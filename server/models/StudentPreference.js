@@ -1,0 +1,31 @@
+import mongoose from 'mongoose';
+
+const studentPreferenceSchema = new mongoose.Schema(
+  {
+    student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    term: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', required: true },
+    preferredDays: [{ type: String }], // e.g. ["Sunday", "Tuesday"][cite: 3]
+    avoidedDays: [{ type: String }],
+    preferredTimeRanges: [
+      {
+        startTime: String, // "08:30"
+        endTime: String, // "13:45"
+      },
+    ],
+    avoidedTimeRanges: [
+      {
+        startTime: String,
+        endTime: String,
+      },
+    ],
+    preferredGroups: [{ type: String }],
+    desiredDaysOff: [{ type: String }],
+    priorityRank: { type: Number, default: 1 },
+    optionalNote: { type: String, default: '' },
+  },
+  { timestamps: true }
+);
+
+studentPreferenceSchema.index({ student: 1, term: 1 }, { unique: true });
+
+export default mongoose.model('StudentPreference', studentPreferenceSchema);

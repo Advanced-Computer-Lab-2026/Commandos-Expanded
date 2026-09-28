@@ -1,0 +1,114 @@
+import mongoose from 'mongoose';
+
+const userSchema = new mongoose.Schema(
+  {
+    fullName: { type: String, required: true, trim: true },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      validate: {
+        validator: function (v) {
+          // Advisor, Coordinator, Administrator: @guc.edu.eg | Students: @student.guc.edu.eg
+          return /^[a-zA-Z0-9._%+-]+@(guc\.edu\.eg|student\.guc\.edu\.eg)$/.test(v);
+        },
+        message: 'Email must be a valid @guc.edu.eg or @student.guc.edu.eg address',
+      },
+    },
+    password: { type: String, required: true },
+    role: {
+      type: String,
+      enum: ['Normal Student', 'Advising Student', 'Advisor', 'Coordinator', 'Administrator'],
+      required: true,
+    },
+    isActive: { type: Boolean, default: true }, // Deactivation blocks login without deleting history
+
+    // Student Identification & Demographics
+    studentId: { type: String, match: /^\d{2}-\d{4,5}$/ }, // e.g. "64-12345"
+    studentType: { type: String, enum: ['Normal Student', 'Advising Student'] },
+    major: { type: String, enum: ['CS', 'DMET', null] },
+    faculty: { type: String, default: 'MET' },
+    currentSemester: { type: Number, min: 1, max: 10 },
+    gpa: { type: Number, min: 0.7, max: 5.0 }, // GUC Scale: >= 3.70 is probation
+    academicStanding: {
+      type: String,
+      enum: ['Good Academic Standing', 'Probation'],
+      default: 'Good Academic Standing',
+    },
+    consecutiveProbationCount: { type: Number, default: 0 }, // Req 118: warning on 2 consecutive
+    assignedAdvisor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }, // Req 14, 15
+    studyGroup: { type: String }, // e.g. "G14"
+
+    // Workflow Engine & Blocking Steps
+    workflowStatus: {
+      type: String,
+      enum: [
+        // Normal Student statuses
+        'Schedule Assigned',
+        'Swap Request Open',
+        'Swap Completed',
+        'Swap Withdrawn',
+        'Swap Expired',
+        // Advising Student statuses
+        'Not Started',
+        'Draft',
+        'Ready for Student Review',
+        'Change Request Pending',
+        'Pending Approval',
+        'Awaiting Payment Choice',
+        'Deferred to Next Installment',
+        'Ready to Process',
+        'Processed',
+        'Reopened',
+      ],
+      default: 'Not Started',
+    },
+    blockingStep: { type: String, default: 'None' }, // Req 6, 122
+    advisingReasons: [
+      {
+        type: String,
+        enum: [
+          'Probation',
+          'More than two failed courses in a season',
+          'Unattended courses',
+          'Undeclared CS or DMET major',
+          'Transfer from another major/university',
+        ],
+      },
+    ], // Req 59
+
+    // Academic Rules & Hours
+    creditHourAllowance: { type: Number, default: 34 }, // System-calculated (Req 59)
+    bachelorProjectEligibility: { type: Boolean, default: false }, // Semesters 1-6 + RPW/English (Req 59)[cite: 3]
+    walletBalance: { type: Number, default: 0.0 }, // Req 89[cite: 3]
+
+    // Academic History Cache[cite: 3]
+    completedCourses: [
+      {
+        course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course' },
+        courseCode: String,
+        grade: String,
+        academicYear: String,
+        season: String,
+        creditHours: Number,
+      },
+    ], // Req 54, 55[cite: 3]
+    failedCourses: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Course' }], // Req 61[cite: 3]
+    unattendedCourses: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Course' }], // Req 61[cite: 3]
+
+    // Authentication & Integration[cite: 3]
+    resetPasswordOTP: { type: String },
+    resetPasswordExpires: { type: Date },
+    calendarSync: {
+      provider: { type: String, enum: ['Google', 'Outlook', null], default: null },
+      accessToken: String,
+      refreshToken: String,
+      lastSyncedAt: Date,
+    }, // Req 116[cite: 3]
+  },
+  { timestamps: true }
+);
+
+export default mongoose.model('User', userSchema);

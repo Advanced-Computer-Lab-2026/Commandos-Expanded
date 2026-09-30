@@ -24,6 +24,7 @@ const userSchema = new mongoose.Schema(
       required: true,
     },
     isActive: { type: Boolean, default: true }, // Deactivation blocks login without deleting history
+    isAdvisingActive: { type: Boolean, default: false }, // Advisors only: onboarded into / removed from the advising system (Req 11, 12)
 
     // Student Identification & Demographics
     studentId: { type: String, match: /^\d{2}-\d{4,5}$/ }, // e.g. "64-12345"

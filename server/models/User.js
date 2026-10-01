@@ -112,4 +112,8 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Advisor lookups: students per advisor (Req 14, 12) and the advisor roster (Req 11)
+userSchema.index({ assignedAdvisor: 1 });
+userSchema.index({ role: 1, isAdvisingActive: 1 });
+
 export default mongoose.model('User', userSchema);

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { addAdvisor, lookupAdvisor, errorMessage } from '../../api/advisorManagementApi';
+import { addAdvisor, lookupAdvisor } from '../../api/advisorManagementApi';
+import { errorMessage } from '../../api/errorMessage';
+import ModalShell from './ModalShell';
 import * as s from './advisorModalStyles';
 
 const STAFF_EMAIL = /^[a-zA-Z0-9._%+-]+@guc\.edu\.eg$/;
@@ -61,9 +63,8 @@ export default function AddAdvisorModal({ onClose, onAdded }) {
   };
 
   return (
-    <div style={s.overlay} onClick={onClose}>
-      <form style={s.card} onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
-        <h2 style={s.title}>Add advisor</h2>
+    <ModalShell title="Add advisor" onClose={onClose} busy={submitting}>
+      <form onSubmit={handleSubmit}>
         <label htmlFor="advisor-email">Advisor GUC email</label>
         <input
           id="advisor-email"
@@ -72,19 +73,19 @@ export default function AddAdvisorModal({ onClose, onAdded }) {
           placeholder="name@guc.edu.eg"
           value={email}
           onChange={handleChange}
-          autoFocus
+          data-autofocus
         />
         {email && !validEmail && <p style={s.errorText}>Enter a valid @guc.edu.eg email</p>}
         {advisor && <p style={s.hintText}>Advisor: <strong style={{ color: 'var(--text-h)' }}>{advisor.fullName}</strong></p>}
         {lookupError && <p style={s.errorText}>{lookupError}</p>}
         {submitError && <p style={s.errorText}>{submitError}</p>}
         <div style={s.actions}>
-          <button type="button" style={s.button} onClick={onClose}>Cancel</button>
+          <button type="button" style={s.button} onClick={onClose} disabled={submitting}>Cancel</button>
           <button type="submit" style={{ ...s.primaryButton, opacity: canSubmit ? 1 : 0.5 }} disabled={!canSubmit}>
             {submitting ? 'Adding…' : 'Add advisor'}
           </button>
         </div>
       </form>
-    </div>
+    </ModalShell>
   );
 }

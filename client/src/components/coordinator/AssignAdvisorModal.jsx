@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { assignAdvisor, listAdvisors, errorMessage } from '../../api/advisorManagementApi';
+import { assignAdvisor, listAdvisors } from '../../api/advisorManagementApi';
+import { errorMessage } from '../../api/errorMessage';
+import ModalShell from './ModalShell';
 import * as s from './advisorModalStyles';
 
 /* Req 14 — assign or reassign an advisor to an advising student. */
@@ -36,9 +38,8 @@ export default function AssignAdvisorModal({ student, onClose, onAssigned }) {
   };
 
   return (
-    <div style={s.overlay} onClick={onClose}>
-      <form style={s.card} onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
-        <h2 style={s.title}>{currentId ? 'Reassign advisor' : 'Assign advisor'}</h2>
+    <ModalShell title={currentId ? 'Reassign advisor' : 'Assign advisor'} onClose={onClose} busy={submitting}>
+      <form onSubmit={handleSubmit}>
         <p style={{ margin: '0 0 12px' }}>
           Student: <strong style={{ color: 'var(--text-h)' }}>{student.fullName}</strong>
           {currentId && <> — currently {student.assignedAdvisor.fullName}</>}
@@ -72,12 +73,12 @@ export default function AssignAdvisorModal({ student, onClose, onAssigned }) {
         </div>
         {error && <p style={s.errorText}>{error}</p>}
         <div style={s.actions}>
-          <button type="button" style={s.button} onClick={onClose}>Cancel</button>
+          <button type="button" style={s.button} onClick={onClose} disabled={submitting}>Cancel</button>
           <button type="submit" style={{ ...s.primaryButton, opacity: canSubmit ? 1 : 0.5 }} disabled={!canSubmit}>
             {submitting ? 'Saving…' : currentId ? 'Reassign' : 'Assign'}
           </button>
         </div>
       </form>
-    </div>
+    </ModalShell>
   );
 }

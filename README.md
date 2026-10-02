@@ -64,16 +64,16 @@ Changing a term's season/year updates its CourseOffering copies in a transaction
 
 ### Explicit development seed
 
-From `server`, run `npm run seed` deliberately. It populates all 16 existing
-Mongoose models, including five terms, 50 courses, 36 development accounts and
-related scheduling, advising and financial scenarios. Matching documents are
-reused without updates; no collections are cleared or dropped. It does not run
-at startup and is disabled in production.
+From `server`, run `npm run seed` deliberately when ready. Its fixtures now contain
+only 36 development users; all non-user seed datasets are empty. Matching users
+are reused without updates. Removing fixtures does not delete previously inserted
+live data. No collections are cleared or dropped. It does not run at startup and
+is disabled in production.
 
 Use `npm run seed:verify` for read-only database validation and `npm run test:seed`
 for offline fixture tests. See [the seed guide](server/scripts/SEED_DATA.md) for
-development-only login credentials, model relationships, scenarios, assumptions,
-deadline dates and shared-database safeguards. These are demonstration records,
+the complete development account list, roles, test cases and shared-database
+safeguards. These are demonstration records,
 not an official complete curriculum import or real student records.
 
 ### Verification
@@ -120,6 +120,6 @@ Modified:
 - This README. No environment files or lockfiles were changed.
 
 Admin API persistence uses `academicterms` and `courses`; related term edits can
-update `courseofferings`. Login reads `users`. The explicit seed populates all 16
-model collections. Deadline hooks apply to `schedules` and `swaprequests`.
+update `courseofferings`. Login reads `users`. The explicit seed populates only
+`users`. Deadline hooks apply to `schedules` and `swaprequests`.
 Other referenced models are read for safe course-deletion checks.

@@ -24,7 +24,7 @@ try {
   console.log((readOnly?'Verifying':'Seeding')+' '+mongoose.connection.name+' through '+Object.keys(models).length+' existing Mongoose models.');
   const writer=makeWriter(models,{readOnly});
   await seedScenarios(models,writer);
-  for(const [name,stats] of Object.entries(writer.stats))if(!stats.ids.length)throw new Error('No seed scenario defined for existing model '+name+'.');
+  if(!writer.stats.User.ids.length)throw new Error('No development users were seeded.');
   const verification=await verifySeed(models,writer.stats);
   const report={database:mongoose.connection.name,mode:readOnly?'verify':'seed',...verification};
   console.table(report.counts);

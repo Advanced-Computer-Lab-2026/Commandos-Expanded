@@ -1,5 +1,8 @@
 import { ApiError } from '../utils/ApiError.js';
-export const role = (...roles) => (req, res, next) => {
-  if (!req.user || !roles.includes(req.user.role)) throw new ApiError(403, 'Administrator access is required.');
+
+/* Restricts a route to the given roles: role('Coordinator', 'Administrator'). */
+export const role = (...allowed) => (req, res, next) => {
+  if (!req.user) return next(new ApiError(401, 'Authentication required'));
+  if (!allowed.includes(req.user.role)) return next(new ApiError(403, 'You do not have access to this resource'));
   next();
 };

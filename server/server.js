@@ -7,6 +7,8 @@ import academicTermRoutes from './routes/academicTermRoutes.js';
 import courseCatalogueRoutes from './routes/courseCatalogueRoutes.js';
 import { adminErrorHandler } from './middleware/adminErrorHandler.js';
 import { pathToFileURL } from 'node:url';
+import studentDetailRoutes from './routes/studentDetailRoutes.js';
+import advisorManagementRoutes from './routes/advisorManagementRoutes.js';
 dotenv.config();
 
 const app = express();
@@ -21,6 +23,9 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/academic-terms', academicTermRoutes);
 app.use('/api/course-catalogue', courseCatalogueRoutes);
+app.use('/api/student-details', studentDetailRoutes);
+app.use('/api/advisors', advisorManagementRoutes);
+
 app.use(adminErrorHandler);
 export default app;
 

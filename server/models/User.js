@@ -24,6 +24,7 @@ const userSchema = new mongoose.Schema(
       required: true,
     },
     isActive: { type: Boolean, default: true }, // Deactivation blocks login without deleting history
+    isAdvisingActive: { type: Boolean, default: false }, // Advisors only: onboarded into / removed from the advising system (Req 11, 12)
 
     // Student Identification & Demographics
     studentId: { type: String, match: /^\d{2}-\d{4,5}$/ }, // e.g. "64-12345"
@@ -110,5 +111,9 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Advisor lookups: students per advisor (Req 14, 12) and the advisor roster (Req 11)
+userSchema.index({ assignedAdvisor: 1 });
+userSchema.index({ role: 1, isAdvisingActive: 1 });
 
 export default mongoose.model('User', userSchema);

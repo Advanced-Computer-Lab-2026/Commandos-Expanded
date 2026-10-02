@@ -31,5 +31,6 @@ const activityLogSchema = new mongoose.Schema(
 );
 
 activityLogSchema.index({ studentId: 1, action: 1, actionDate: -1 });
+activityLogSchema.index({ student: 1, actionDate: -1 }); // student detail recent activity (Req 9)
 
 export default mongoose.model('ActivityLog', activityLogSchema);

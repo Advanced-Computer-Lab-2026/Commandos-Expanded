@@ -10,7 +10,7 @@
     "seed": "node scripts/seed.js",
     "seed:verify": "node scripts/seed.js --verify",
     "test:seed": "node --test tests/seed.test.js",
-    "test": "node --test tests/admin.test.js",
+    "test": "node --test tests/admin.test.js tests/seed.test.js tests/advisorManagement.test.js tests/studentDetail.test.js",
     "test:integration": "node --test tests/admin.integration.test.js"
   },
   "keywords": [],
@@ -29,6 +29,7 @@
     "pdfkit": "^0.20.2"
   },
   "devDependencies": {
+    "mongodb-memory-server": "^11.3.0",
     "nodemon": "^3.1.14"
   }
 }

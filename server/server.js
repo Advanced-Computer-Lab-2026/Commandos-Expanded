@@ -9,6 +9,8 @@ import { adminErrorHandler } from './middleware/adminErrorHandler.js';
 import { pathToFileURL } from 'node:url';
 import studentDetailRoutes from './routes/studentDetailRoutes.js';
 import advisorManagementRoutes from './routes/advisorManagementRoutes.js';
+import profileRoutes from './routes/profileRoutes.js';
+
 dotenv.config();
 
 const app = express();
@@ -25,6 +27,7 @@ app.use('/api/academic-terms', academicTermRoutes);
 app.use('/api/course-catalogue', courseCatalogueRoutes);
 app.use('/api/student-details', studentDetailRoutes);
 app.use('/api/advisors', advisorManagementRoutes);
+app.use('/api/profile', profileRoutes)
 
 app.use(adminErrorHandler);
 export default app;

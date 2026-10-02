@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { removeAdvisor, errorMessage } from '../../api/advisorManagementApi';
+import { removeAdvisor } from '../../api/advisorManagementApi';
+import { errorMessage } from '../../api/errorMessage';
+import ModalShell from './ModalShell';
 import * as s from './advisorModalStyles';
 
 /* Req 12 — confirm removal of an advisor from the advising system by their GUC email. */
@@ -20,9 +22,8 @@ export default function RemoveAdvisorDialog({ advisor, onClose, onRemoved }) {
   };
 
   return (
-    <div style={s.overlay} onClick={onClose}>
-      <div style={s.card} onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true">
-        <h2 style={s.title}>Remove advisor</h2>
+    <ModalShell title="Remove advisor" onClose={onClose} busy={submitting} role="alertdialog">
+      <div>
         <p style={{ margin: 0 }}>
           Remove <strong style={{ color: 'var(--text-h)' }}>{advisor.fullName}</strong> ({advisor.email}) from the advising system?
         </p>
@@ -40,6 +41,6 @@ export default function RemoveAdvisorDialog({ advisor, onClose, onRemoved }) {
           </button>
         </div>
       </div>
-    </div>
+    </ModalShell>
   );
 }

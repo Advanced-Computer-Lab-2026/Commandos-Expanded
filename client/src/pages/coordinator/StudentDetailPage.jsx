@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getStudentDetail } from '../../api/studentDetailApi';
-import { errorMessage } from '../../api/advisorManagementApi';
+import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 

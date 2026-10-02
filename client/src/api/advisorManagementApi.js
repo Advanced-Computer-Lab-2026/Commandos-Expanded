@@ -15,5 +15,3 @@ export const removeAdvisor = (email) => axiosClient.delete('/advisors', { data: 
 /* Req 14 */
 export const assignAdvisor = (studentId, advisorId) =>
   axiosClient.put(`/advisors/students/${studentId}/advisor`, { advisorId }).then((res) => res.data);
-
-export const errorMessage = (err, fallback = 'Something went wrong') => err.response?.data?.message || fallback;

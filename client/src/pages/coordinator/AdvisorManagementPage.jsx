@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { listAdvisors, errorMessage } from '../../api/advisorManagementApi';
+import { listAdvisors } from '../../api/advisorManagementApi';
+import { errorMessage } from '../../api/errorMessage';
 import AddAdvisorModal from '../../components/coordinator/AddAdvisorModal';
 import RemoveAdvisorDialog from '../../components/coordinator/RemoveAdvisorDialog';
 

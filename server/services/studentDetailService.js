@@ -9,15 +9,18 @@ const STUDENT_ROLES = ['Normal Student', 'Advising Student'];
 export async function getStudentDetail(studentId) {
   if (!mongoose.isValidObjectId(studentId)) throw new ApiError(400, 'Invalid student id');
 
-  const student = await User.findOne({ _id: studentId, role: { $in: STUDENT_ROLES } })
-    .select('-password -resetPasswordOTP -resetPasswordExpires -calendarSync')
-    .populate('assignedAdvisor', 'fullName email');
+  // The two lookups are independent (the id is already validated), so they run in parallel.
+  const [student, recentActivity] = await Promise.all([
+    User.findOne({ _id: studentId, role: { $in: STUDENT_ROLES } })
+      .select('-password -resetPasswordOTP -resetPasswordExpires -calendarSync')
+      .populate('assignedAdvisor', 'fullName email'),
+    ActivityLog.find({ student: studentId })
+      .sort('-actionDate')
+      .limit(10)
+      .select('action staffFullName staffEmail staffRole actionDate metadata')
+      .lean(),
+  ]);
   if (!student) throw new ApiError(404, 'Student not found');
-
-  const recentActivity = await ActivityLog.find({ student: student._id })
-    .sort('-actionDate')
-    .limit(10)
-    .select('action staffFullName staffEmail staffRole actionDate metadata');
 
   return {
     id: student._id,

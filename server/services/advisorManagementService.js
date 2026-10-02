@@ -14,26 +14,40 @@ async function findAdvisorAccount(rawEmail) {
   const email = String(rawEmail || '').trim().toLowerCase();
   if (!STAFF_EMAIL.test(email)) throw new ApiError(400, 'Enter a valid GUC staff email (@guc.edu.eg)');
 
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ email }).select('fullName email role isAdvisingActive').lean();
   if (!user) throw new ApiError(404, 'No account exists for this email');
   if (user.role !== 'Advisor') throw new ApiError(400, 'This account is not an advisor account');
   return user;
 }
 
-/* Audit entry for advisor changes. Kept in ActivityLog so the history survives reassignment and removal. */
-async function logAdvisorChange({ student, action, actor, metadata }) {
-  const latest = await Schedule.findOne({ student: student._id }).sort('-updatedAt').select('version');
-  await ActivityLog.create({
-    student: student._id,
-    studentId: student.studentId || String(student._id),
-    action,
-    scheduleVersion: latest?.version ?? 0,
-    staffMember: actor._id,
-    staffFullName: actor.fullName,
-    staffEmail: actor.email,
-    staffRole: actor.role,
-    metadata,
-  });
+/*
+ * Audit entries for advisor changes, kept in ActivityLog so history survives reassignment and removal.
+ * Each student's latest schedule version is fetched in one aggregate and the entries are written with one insertMany,
+ * so removing an advisor with many students costs a fixed number of queries instead of two per student.
+ */
+async function logAdvisorChanges({ students, action, actor, metadataFor }) {
+  if (students.length === 0) return;
+
+  const latest = await Schedule.aggregate([
+    { $match: { student: { $in: students.map((s) => s._id) } } },
+    { $sort: { updatedAt: -1 } },
+    { $group: { _id: '$student', version: { $first: '$version' } } },
+  ]);
+  const versionByStudent = new Map(latest.map((l) => [String(l._id), l.version]));
+
+  await ActivityLog.insertMany(
+    students.map((student) => ({
+      student: student._id,
+      studentId: student.studentId || String(student._id),
+      action,
+      scheduleVersion: versionByStudent.get(String(student._id)) ?? 0,
+      staffMember: actor._id,
+      staffFullName: actor.fullName,
+      staffEmail: actor.email,
+      staffRole: actor.role,
+      metadata: metadataFor(student),
+    }))
+  );
 }
 
 /* Email is best-effort: a mail failure must not undo the roster change (Req 13). */
@@ -50,12 +64,12 @@ async function dispatchEmail(send, advisor) {
 /* Req 11 — show the advisor's full name once a valid email is entered. */
 export async function lookupAdvisor(email) {
   const advisor = await findAdvisorAccount(email);
-  return { ...summary(advisor), isAdvisingActive: advisor.isAdvisingActive };
+  return { ...summary(advisor), isAdvisingActive: Boolean(advisor.isAdvisingActive) };
 }
 
 /* Advisors currently in the advising system, with their student counts (Req 11, 12, 14). */
 export async function listAdvisors() {
-  const advisors = await User.find({ role: 'Advisor', isAdvisingActive: true }).sort('fullName').select('fullName email');
+  const advisors = await User.find({ role: 'Advisor', isAdvisingActive: true }).sort('fullName').select('fullName email').lean();
   const counts = await User.aggregate([
     { $match: { role: 'Advising Student', assignedAdvisor: { $in: advisors.map((a) => a._id) } } },
     { $group: { _id: '$assignedAdvisor', count: { $sum: 1 } } },
@@ -67,10 +81,13 @@ export async function listAdvisors() {
 /* Req 11 + 13 — add an advisor to the advising system by GUC email and email them. */
 export async function addAdvisor(email) {
   const advisor = await findAdvisorAccount(email);
-  if (advisor.isAdvisingActive) throw new ApiError(409, 'This advisor is already in the advising system');
 
-  advisor.isAdvisingActive = true;
-  await advisor.save();
+  // Conditional update: of two concurrent requests only one flips the flag, so only one email is sent.
+  const { modifiedCount } = await User.updateOne(
+    { _id: advisor._id, isAdvisingActive: { $ne: true } },
+    { $set: { isAdvisingActive: true } }
+  );
+  if (modifiedCount === 0) throw new ApiError(409, 'This advisor is already in the advising system');
 
   const emailSent = await dispatchEmail(sendAdvisorAddedEmail, advisor);
   return { advisor: summary(advisor), emailSent };
@@ -79,21 +96,21 @@ export async function addAdvisor(email) {
 /* Req 12 + 13 — remove an advisor by GUC email. Students are unassigned; history is never deleted. */
 export async function removeAdvisor(email, actor) {
   const advisor = await findAdvisorAccount(email);
-  if (!advisor.isAdvisingActive) throw new ApiError(409, 'This advisor is not in the advising system');
 
-  advisor.isAdvisingActive = false;
-  await advisor.save();
+  const { modifiedCount } = await User.updateOne(
+    { _id: advisor._id, isAdvisingActive: true },
+    { $set: { isAdvisingActive: false } }
+  );
+  if (modifiedCount === 0) throw new ApiError(409, 'This advisor is not in the advising system');
 
-  const students = await User.find({ assignedAdvisor: advisor._id });
-  await User.updateMany({ assignedAdvisor: advisor._id }, { $set: { assignedAdvisor: null } });
-  for (const student of students) {
-    await logAdvisorChange({
-      student,
-      action: 'Advisor Removed',
-      actor,
-      metadata: { removedAdvisor: summary(advisor) },
-    });
-  }
+  const students = await User.find({ assignedAdvisor: advisor._id }).select('studentId').lean();
+  await User.updateMany({ _id: { $in: students.map((s) => s._id) } }, { $set: { assignedAdvisor: null } });
+  await logAdvisorChanges({
+    students,
+    action: 'Advisor Removed',
+    actor,
+    metadataFor: () => ({ removedAdvisor: summary(advisor) }),
+  });
 
   const emailSent = await dispatchEmail(sendAdvisorRemovedEmail, advisor);
   return { advisor: summary(advisor), unassignedStudents: students.length, emailSent };
@@ -105,10 +122,14 @@ export async function assignAdvisor(studentId, advisorId, actor) {
     throw new ApiError(400, 'Invalid student or advisor id');
   }
 
-  const student = await User.findById(studentId).populate('assignedAdvisor', 'fullName email');
-  if (!student || student.role !== 'Advising Student') throw new ApiError(404, 'Advising student not found');
-
-  const advisor = await User.findOne({ _id: advisorId, role: 'Advisor', isAdvisingActive: true });
+  const [student, advisor] = await Promise.all([
+    User.findOne({ _id: studentId, role: 'Advising Student' })
+      .select('fullName studentId assignedAdvisor')
+      .populate('assignedAdvisor', 'fullName email')
+      .lean(),
+    User.findOne({ _id: advisorId, role: 'Advisor', isAdvisingActive: true }).select('fullName email').lean(),
+  ]);
+  if (!student) throw new ApiError(404, 'Advising student not found');
   if (!advisor) throw new ApiError(404, 'Advisor not found in the advising system');
 
   const previous = student.assignedAdvisor;
@@ -116,14 +137,18 @@ export async function assignAdvisor(studentId, advisorId, actor) {
     throw new ApiError(409, 'This advisor is already assigned to the student');
   }
 
-  student.assignedAdvisor = advisor._id;
-  await student.save();
+  // Only applies if the student still has the advisor we read, so a concurrent reassignment is never silently overwritten.
+  const { modifiedCount } = await User.updateOne(
+    { _id: student._id, assignedAdvisor: previous?._id ?? null },
+    { $set: { assignedAdvisor: advisor._id } }
+  );
+  if (modifiedCount === 0) throw new ApiError(409, "The student's advisor was changed by someone else. Reload and try again");
 
-  await logAdvisorChange({
-    student,
+  await logAdvisorChanges({
+    students: [student],
     action: 'Advisor Assigned',
     actor,
-    metadata: { previousAdvisor: previous ? summary(previous) : null, newAdvisor: summary(advisor) },
+    metadataFor: () => ({ previousAdvisor: previous ? summary(previous) : null, newAdvisor: summary(advisor) }),
   });
 
   return {

@@ -1,21 +1,42 @@
 import React from 'react';
 
-export default function StudentDirectoryTable({ students, onSelect }) {
+export default function StudentDirectoryTable({ students, loading, onSelect }) {
+  if (loading) {
+    return <div className="resource-state">Loading students...</div>;
+  }
+
+  if (!students || students.length === 0) {
+    return <div className="resource-state">No students match your filters.</div>;
+  }
+
+  const getStatusBadge = (status) => {
+    return <span className="badge">{status}</span>;
+  };
+
+  const getStandingBadge = (standing) => {
+    const isProbation = standing === 'Probation';
+    return <span className={`badge ${isProbation ? 'danger' : ''}`}>{standing}</span>;
+  };
+
+  const getAccountBadge = (isActive) => {
+    return <span className={`badge ${!isActive ? 'danger' : ''}`}>{isActive ? 'Active' : 'Inactive'}</span>;
+  };
+
   return (
     <div className="table-scroll">
       <table>
-        <caption className="sr-only">Student directory and academic status</caption>
+        <caption className="sr-only">Student Directory</caption>
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Name</th>
+            <th>Student ID</th>
+            <th>Full Name</th>
             <th>Email</th>
             <th>Type</th>
             <th>Major</th>
-            <th>Sem.</th>
+            <th>Sem</th>
             <th>Standing</th>
             <th>Advisor</th>
-            <th>Workflow</th>
+            <th>Workflow Status</th>
             <th>Blocking Step</th>
             <th>Last Update</th>
             <th>Account</th>
@@ -26,44 +47,19 @@ export default function StudentDirectoryTable({ students, onSelect }) {
           {students.map(student => (
             <tr key={student._id}>
               <td><strong>{student.studentId}</strong></td>
-              <td>
-                <strong>{student.fullName}</strong>
-              </td>
-              <td>
-                <span className="cell-subtitle">{student.email}</span>
-              </td>
-              <td>
-                <span className="badge">{student.studentType}</span>
-              </td>
+              <td>{student.fullName}</td>
+              <td>{student.email}</td>
+              <td>{student.studentType}</td>
               <td>{student.major}</td>
               <td>{student.currentSemester}</td>
+              <td>{getStandingBadge(student.academicStanding)}</td>
+              <td>{student.assignedAdvisor?.fullName || 'Unassigned'}</td>
+              <td>{getStatusBadge(student.workflowStatus)}</td>
+              <td>{student.blockingStep || '—'}</td>
+              <td>{student.lastUpdate ? new Date(student.lastUpdate).toLocaleDateString() : 'N/A'}</td>
+              <td>{getAccountBadge(student.isActive)}</td>
               <td>
-                <span className="badge">{student.academicStanding}</span>
-              </td>
-              <td>
-                <span className="cell-subtitle">{student.assignedAdvisor?.fullName || 'Unassigned'}</span>
-              </td>
-              <td>
-                <span className="badge">{student.workflowStatus}</span>
-              </td>
-              <td>
-                <span className="cell-subtitle">{student.blockingStep || 'None'}</span>
-              </td>
-              <td>
-                <span className="cell-subtitle">{student.updatedAt ? new Date(student.updatedAt).toLocaleDateString() : 'N/A'}</span>
-              </td>
-              <td>
-                <span className={`badge ${student.isActive ? '' : 'danger'}`}>
-                  {student.isActive ? 'Active' : 'Inactive'}
-                </span>
-              </td>
-              <td>
-                <button
-                  className="text-button"
-                  onClick={() => onSelect(student._id)}
-                >
-                  View
-                </button>
+                <button className="text-button" onClick={() => onSelect(student)}>View</button>
               </td>
             </tr>
           ))}

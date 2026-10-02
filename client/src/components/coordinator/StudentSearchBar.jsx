@@ -2,14 +2,14 @@ import React from 'react';
 
 export default function StudentSearchBar({ value, onChange }) {
   return (
-    <label className="search-label">
+    <div className="search-label">
       Search students
       <input
         type="search"
-        placeholder="Search by name or ID..."
+        placeholder="Search by ID, name, or email…"
         value={value}
-        onChange={onChange}
+        onChange={e => onChange(e.target.value)}
       />
-    </label>
+    </div>
   );
 }

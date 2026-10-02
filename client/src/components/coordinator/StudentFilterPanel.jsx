@@ -1,27 +1,42 @@
 import React from 'react';
 
 export default function StudentFilterPanel({ filters, setFilters, advisors = [], onClear }) {
-  const filterConfigs = [
+  const filterOptions = [
     { key: 'studentType', label: 'Type', options: ['Normal Student', 'Advising Student'] },
     { key: 'major', label: 'Major', options: ['CS', 'DMET'] },
-    { key: 'semester', label: 'Semester', options: [1, 2, 3, 4, 5, 6, 7, 8].map(String) },
+    { key: 'semester', label: 'Semester', options: Array.from({ length: 10 }, (_, i) => (i + 1).toString()) },
     { key: 'standing', label: 'Standing', options: ['Good Academic Standing', 'Probation'] },
-    { key: 'accountStatus', label: 'Account', options: ['active', 'inactive'] },
-    { key: 'status', label: 'Status', options: ['Not Started', 'Draft', 'Ready for Student Review', 'Processed', 'Reopened'] },
-    { key: 'blockingStep', label: 'Blocking Step', options: ['Resolve lecture conflict', 'Choose payment method', 'Retry failed payment', 'Coordinator approval'] },
+    {
+      key: 'workflowStatus',
+      label: 'Workflow',
+      options: [
+        'Schedule Assigned', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn',
+        'Swap Expired', 'Not Started', 'Draft', 'Ready for Student Review',
+        'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice',
+        'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'
+      ]
+    },
+    {
+      key: 'blockingStep',
+      label: 'Blocking Step',
+      options: [
+        'Awaiting group assignment', 'Awaiting advisor', 'Advisor building',
+        'Student review', 'Processing', 'Swap completion', 'Advisor editing'
+      ]
+    },
+    { key: 'accountStatus', label: 'Account', options: ['Active', 'Inactive'] },
   ];
 
-  const handleFilterChange = (key, value) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
-  };
-
   return (
-    <>
-      {filterConfigs.map(({ key, label, options }) => (
+    <div className="toolbar" style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'end' }}>
+      {filterOptions.map(({ key, label, options }) => (
         <label key={key}>
           {label}
-          <select value={filters[key] || ''} onChange={e => handleFilterChange(key, e.target.value)}>
-            <option value="">Any {label.toLowerCase()}</option>
+          <select
+            value={filters[key] || ''}
+            onChange={e => setFilters(key, e.target.value)}
+          >
+            <option value="">All {label.toLowerCase()}s</option>
             {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
           </select>
         </label>
@@ -29,18 +44,19 @@ export default function StudentFilterPanel({ filters, setFilters, advisors = [],
 
       <label>
         Advisor
-        <select value={filters.advisor || ''} onChange={e => handleFilterChange('advisor', e.target.value)}>
-          <option value="">Any Advisor</option>
+        <select
+          value={filters.advisor || ''}
+          onChange={e => setFilters('advisor', e.target.value)}
+        >
+          <option value="">All Advisors</option>
           <option value="unassigned">Unassigned</option>
-          {advisors.map(adv => (
-            <option key={adv._id} value={adv._id}>{adv.fullName}</option>
+          {advisors.map(advisor => (
+            <option key={advisor._id} value={advisor._id}>{advisor.fullName}</option>
           ))}
         </select>
       </label>
 
-      <button className="secondary" onClick={onClear} disabled={Object.values(filters).every(v => !v)}>
-        Clear filters
-      </button>
-    </>
+      <button className="secondary" onClick={onClear}>Clear filters</button>
+    </div>
   );
 }

@@ -85,11 +85,23 @@ export default function StudentDirectoryPage() {
           <h1>Students</h1>
           <p>Complete student roster with live workflow status.</p>
         </div>
-        <div className="info-strip" style={{ padding: '8px 16px', borderRadius: '8px', display: 'flex', gap: '20px', fontSize: '12px', fontWeight: '600' }}>
-          <span>Total: {summary.total}</span>
-          <span>Active: {summary.active}</span>
-          <span>Advising: {summary.advising}</span>
-          <span>Normal: {summary.normal}</span>
+        <div className="info-strip">
+          <div className="stat-tile">
+            <span className="stat-label">Total Students</span>
+            <span className="stat-value">{summary.total}</span>
+          </div>
+          <div className="stat-tile">
+            <span className="stat-label">Active</span>
+            <span className="stat-value">{summary.active}</span>
+          </div>
+          <div className="stat-tile">
+            <span className="stat-label">Advising</span>
+            <span className="stat-value">{summary.advising}</span>
+          </div>
+          <div className="stat-tile">
+            <span className="stat-label">Normal</span>
+            <span className="stat-value">{summary.normal}</span>
+          </div>
         </div>
       </div>
 

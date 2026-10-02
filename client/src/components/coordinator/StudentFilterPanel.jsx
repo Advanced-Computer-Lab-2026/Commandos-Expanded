@@ -28,13 +28,7 @@ export default function StudentFilterPanel({ filters, setFilters, advisors = [],
   ];
 
   return (
-    <div className="filter-grid" style={{
-      display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-      gap: '12px',
-      alignItems: 'end',
-      width: '100%'
-    }}>
+    <div className="filter-grid">
       {filterOptions.map(({ key, label, options }) => (
         <label key={key}>
           {label}

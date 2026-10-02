@@ -28,7 +28,7 @@ export default function StudentFilterPanel({ filters, setFilters, advisors = [],
   ];
 
   return (
-    <div className="filter-grid">
+    <div className="filter-grid" style={{ display: 'contents' }}>
       {filterOptions.map(({ key, label, options }) => (
         <label key={key}>
           {label}
@@ -56,7 +56,7 @@ export default function StudentFilterPanel({ filters, setFilters, advisors = [],
         </select>
       </label>
 
-      <button className="secondary" onClick={onClear}>
+      <button className="secondary" onClick={onClear} style={{ alignSelf: 'flex-end', marginBottom: '4px' }}>
         Clear filters
       </button>
     </div>

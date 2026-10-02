@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import StudentSearchBar from '../../components/coordinator/StudentSearchBar';
 import StudentFilterPanel from '../../components/coordinator/StudentFilterPanel';
@@ -24,21 +24,18 @@ export default function StudentDirectoryPage() {
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [advisors, setAdvisors] = useState([]);
 
-  // Debounce search to prevent API spamming
   const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
     const handler = setTimeout(() => setDebouncedSearch(search), 300);
     return () => clearTimeout(handler);
   }, [search]);
 
-  // Resource hook for students
   const resource = useResource(
     (signal) => {
       const queryParams = {
         search: debouncedSearch,
         ...filters
       };
-      // Remove empty strings from params
       Object.keys(queryParams).forEach(key => {
         if (!queryParams[key]) delete queryParams[key];
       });
@@ -50,15 +47,16 @@ export default function StudentDirectoryPage() {
   const students = resource.data?.items || [];
   const total = resource.data?.total || 0;
 
-  // Computed Summary Strip
-  const summary = {
-    total,
-    active: students.filter(s => s.isActive).length,
-    advising: students.filter(s => s.studentType === 'Advising Student').length,
-    normal: students.filter(s => s.studentType === 'Normal Student').length,
-  };
+  const summary = useMemo(() => {
+    const safeStudents = Array.isArray(students) ? students : [];
+    return {
+      total,
+      active: safeStudents.filter(s => s.isActive).length,
+      advising: safeStudents.filter(s => s.studentType === 'Advising Student').length,
+      normal: safeStudents.filter(s => s.studentType === 'Normal Student').length,
+    };
+  }, [students, total]);
 
-  // Fetch advisors using axiosClient for JWT attachment
   useEffect(() => {
     axiosClient.get('/advisors')
       .then(res => setAdvisors(res.data))
@@ -85,22 +83,22 @@ export default function StudentDirectoryPage() {
           <h1>Students</h1>
           <p>Complete student roster with live workflow status.</p>
         </div>
-        <div className="info-strip">
-          <div className="stat-tile">
-            <span className="stat-label">Total Students</span>
-            <span className="stat-value">{summary.total}</span>
+        <div className="info-strip" style={{ margin: 0, padding: '10px 20px', borderRadius: '8px', display: 'flex', gap: '20px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '10px', color: '#6b82a4', fontWeight: '600' }}>TOTAL</span>
+            <span style={{ fontSize: '18px', fontWeight: '700', color: '#345b91' }}>{summary.total}</span>
           </div>
-          <div className="stat-tile">
-            <span className="stat-label">Active</span>
-            <span className="stat-value">{summary.active}</span>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '10px', color: '#6b82a4', fontWeight: '600' }}>ACTIVE</span>
+            <span style={{ fontSize: '18px', fontWeight: '700', color: '#345b91' }}>{summary.active}</span>
           </div>
-          <div className="stat-tile">
-            <span className="stat-label">Advising</span>
-            <span className="stat-value">{summary.advising}</span>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '10px', color: '#6b82a4', fontWeight: '600' }}>ADVISING</span>
+            <span style={{ fontSize: '18px', fontWeight: '700', color: '#345b91' }}>{summary.advising}</span>
           </div>
-          <div className="stat-tile">
-            <span className="stat-label">Normal</span>
-            <span className="stat-value">{summary.normal}</span>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '10px', color: '#6b82a4', fontWeight: '600' }}>NORMAL</span>
+            <span style={{ fontSize: '18px', fontWeight: '700', color: '#345b91' }}>{summary.normal}</span>
           </div>
         </div>
       </div>
@@ -132,41 +130,41 @@ export default function StudentDirectoryPage() {
           onClose={() => setSelectedStudent(null)}
         >
           <div className="modal-body">
-            <div className="detail-grid">
-              <div className="detail-column">
-                <div className="detail-row">
-                  <span className="detail-label">Student ID</span>
-                  <span className="detail-value">{selectedStudent.studentId}</span>
+            <div className="detail-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '24px' }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #eef1f6' }}>
+                  <span style={{ color: '#8995a8', fontSize: '12px' }}>Student ID</span>
+                  <span style={{ fontWeight: '600' }}>{selectedStudent.studentId}</span>
                 </div>
-                <div className="detail-row">
-                  <span className="detail-label">Email</span>
-                  <span className="detail-value">{selectedStudent.email}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #eef1f6' }}>
+                  <span style={{ color: '#8995a8', fontSize: '12px' }}>Email</span>
+                  <span style={{ fontWeight: '600' }}>{selectedStudent.email}</span>
                 </div>
-                <div className="detail-row">
-                  <span className="detail-label">Major</span>
-                  <span className="detail-value">{selectedStudent.major}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #eef1f6' }}>
+                  <span style={{ color: '#8995a8', fontSize: '12px' }}>Major</span>
+                  <span style={{ fontWeight: '600' }}>{selectedStudent.major}</span>
                 </div>
-                <div className="detail-row">
-                  <span className="detail-label">Semester</span>
-                  <span className="detail-value">{selectedStudent.currentSemester}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #eef1f6' }}>
+                  <span style={{ color: '#8995a8', fontSize: '12px' }}>Semester</span>
+                  <span style={{ fontWeight: '600' }}>{selectedStudent.currentSemester}</span>
                 </div>
               </div>
-              <div className="detail-column">
-                <div className="detail-row">
-                  <span className="detail-label">Academic Standing</span>
-                  <span className="detail-value">{selectedStudent.academicStanding}</span>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #eef1f6' }}>
+                  <span style={{ color: '#8995a8', fontSize: '12px' }}>Academic Standing</span>
+                  <span style={{ fontWeight: '600' }}>{selectedStudent.academicStanding}</span>
                 </div>
-                <div className="detail-row">
-                  <span className="detail-label">Workflow Status</span>
-                  <span className="detail-value">{selectedStudent.workflowStatus}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #eef1f6' }}>
+                  <span style={{ color: '#8995a8', fontSize: '12px' }}>Workflow Status</span>
+                  <span style={{ fontWeight: '600' }}>{selectedStudent.workflowStatus}</span>
                 </div>
-                <div className="detail-row">
-                  <span className="detail-label">Blocking Step</span>
-                  <span className="detail-value">{selectedStudent.blockingStep || 'None'}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #eef1f6' }}>
+                  <span style={{ color: '#8995a8', fontSize: '12px' }}>Blocking Step</span>
+                  <span style={{ fontWeight: '600' }}>{selectedStudent.blockingStep || 'None'}</span>
                 </div>
-                <div className="detail-row">
-                  <span className="detail-label">Last Update</span>
-                  <span className="detail-value">{selectedStudent.lastUpdate ? new Date(selectedStudent.lastUpdate).toLocaleString() : 'N/A'}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #eef1f6' }}>
+                  <span style={{ color: '#8995a8', fontSize: '12px' }}>Last Update</span>
+                  <span style={{ fontWeight: '600' }}>{selectedStudent.lastUpdate ? new Date(selectedStudent.lastUpdate).toLocaleString() : 'N/A'}</span>
                 </div>
               </div>
             </div>

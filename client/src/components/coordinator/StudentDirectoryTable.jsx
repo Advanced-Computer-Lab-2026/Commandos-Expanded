@@ -13,18 +13,18 @@ export default function StudentDirectoryTable({ students, loading, error, onSele
   if (error) {
     return (
       <div className="resource-state error">
-        <div className="error-banner">
-          <strong>API Error:</strong> {error.message || 'Failed to load students'}
+        <div className="error-banner" style={{ color: '#bd3341', marginBottom: '12px', fontWeight: '600' }}>
+          API Error: {error.message || 'Failed to load students'}
         </div>
         <button className="secondary" onClick={() => window.location.reload()}>Retry</button>
       </div>
     );
   }
 
-  if (!students || students.length === 0) {
+  if (!Array.isArray(students) || students.length === 0) {
     return (
       <div className="resource-state empty">
-        <div className="empty-icon">🎓</div>
+        <div style={{ fontSize: '40px', marginBottom: '12px' }}>🎓</div>
         <p>No students match your filters.</p>
         <button className="secondary" onClick={onClearFilters}>Clear all filters</button>
       </div>

@@ -43,7 +43,7 @@ export default function StudentDirectoryPage() {
           <p className="eyebrow">COORDINATOR MANAGEMENT</p>
           <h1>Students</h1>
           <p>View and filter all students to monitor their advising progress.</p>
-        </div]
+        </div>
       </div>
 
       <section className="data-card">

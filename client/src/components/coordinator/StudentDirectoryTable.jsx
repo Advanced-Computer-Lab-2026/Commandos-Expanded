@@ -1,31 +1,43 @@
 import React from 'react';
 
-export default function StudentDirectoryTable({ students, loading, onSelect }) {
+export default function StudentDirectoryTable({ students, loading, error, onSelect }) {
   if (loading) {
     return <div className="resource-state">Loading students...</div>;
+  }
+
+  if (error) {
+    return <div className="resource-state error">Error loading students. Please try again.</div>;
   }
 
   if (!students || students.length === 0) {
     return <div className="resource-state">No students match your filters.</div>;
   }
 
-  const getStatusBadge = (status) => {
-    return <span className="badge">{status}</span>;
+  const getWorkflowBadge = (status) => {
+    const colors = {
+      'Processed': 'success',
+      'Pending Approval': 'info',
+      'Change Request Pending': 'warning',
+      'Swap Expired': 'danger',
+      'Not Started': 'gray'
+    };
+    const colorClass = colors[status] || '';
+    return <span className={`badge ${colorClass}`}>{status}</span>;
   };
 
   const getStandingBadge = (standing) => {
-    const isProbation = standing === 'Probation' || standing === 'Academic Probation';
-    return <span className={`badge ${isProbation ? 'danger' : ''}`}>{standing}</span>;
+    const isProbation = standing?.toLowerCase().includes('probation');
+    return <span className={`badge ${isProbation ? 'danger' : 'success'}`}>{standing}</span>;
   };
 
-  const getAccountBadge = (isActive) => {
-    return <span className={`badge ${!isActive ? 'danger' : ''}`}>{isActive ? 'Active' : 'Inactive'}</span>;
+  const getAccountBadge (isActive) => {
+    return <span className={`badge ${isActive ? 'success' : 'danger'}`}>{isActive ? 'Active' : 'Inactive'}</span>;
   };
 
   return (
     <div className="table-scroll">
       <table>
-        <caption className="sr-only">Student Directory</caption>
+        <caption className="sr-only">Student Directory Roster</caption>
         <thead>
           <tr>
             <th>Student ID</th>
@@ -54,7 +66,7 @@ export default function StudentDirectoryTable({ students, loading, onSelect }) {
               <td>{student.currentSemester}</td>
               <td>{getStandingBadge(student.academicStanding)}</td>
               <td>{student.assignedAdvisor?.fullName || 'Unassigned'}</td>
-              <td>{getStatusBadge(student.workflowStatus)}</td>
+              <td>{getWorkflowBadge(student.workflowStatus)}</td>
               <td>{student.blockingStep || '—'}</td>
               <td>{student.lastUpdate ? new Date(student.lastUpdate).toLocaleDateString() : 'N/A'}</td>
               <td>{getAccountBadge(student.isActive)}</td>

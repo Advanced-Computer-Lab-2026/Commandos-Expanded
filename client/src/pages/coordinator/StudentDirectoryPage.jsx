@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import AdminLayout from '../../components/admin/AdminLayout';
 import StudentSearchBar from '../../components/coordinator/StudentSearchBar';
 import StudentFilterPanel from '../../components/coordinator/StudentFilterPanel';
 import StudentDirectoryTable from '../../components/coordinator/StudentDirectoryTable';
@@ -11,38 +10,69 @@ import { useResource } from '../../components/admin/adminHooks';
 export default function StudentDirectoryPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState({});
+  const [filters, setFilters] = useState({
+    studentType: '',
+    advisor: '',
+    major: '',
+    semester: '',
+    standing: '',
+    status: '',
+    blockingStep: '',
+    accountStatus: ''
+  });
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [advisors, setAdvisors] = useState([]);
 
-  // Debounce search
+  // Debounce search to prevent API spamming
   const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
     const handler = setTimeout(() => setDebouncedSearch(search), 300);
     return () => clearTimeout(handler);
   }, [search]);
 
-  // Resource hook for students
+  // Resource hook for students - automatically re-fetches when search or filters change
   const resource = useResource(
-    (signal) => list({ search: debouncedSearch, ...filters }, signal),
+    (signal) => {
+      const queryParams = {
+        search: debouncedSearch,
+        ...filters
+      };
+      // Remove empty strings from params
+      Object.keys(queryParams).forEach(key => {
+        if (!queryParams[key]) delete queryParams[key];
+      });
+      return list(queryParams, signal);
+    },
     { search: debouncedSearch, ...filters }
   );
+
+  // Fetch advisors for the dropdown on mount
+  useEffect(() => {
+    fetch('/api/advisors')
+      .then(res => res.json())
+      .then(data => setAdvisors(data))
+      .catch(err => console.error("Failed to fetch advisors:", err));
+  }, []);
 
   const updateFilter = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));
   };
 
   const clearFilters = () => {
-    setFilters({});
+    setFilters({
+      studentType: '', advisor: '', major: '', semester: '',
+      standing: '', status: '', blockingStep: '', accountStatus: ''
+    });
     setSearch('');
   };
 
   return (
-    <AdminLayout>
+    <>
       <div className="page-heading">
         <div>
           <p className="eyebrow">COORDINATOR MANAGEMENT</p>
           <h1>Students</h1>
-          <p>View and filter all students to monitor their advising progress.</p>
+          <p>Comprehensive student roster and workflow monitoring system.</p>
         </div>
       </div>
 
@@ -52,7 +82,7 @@ export default function StudentDirectoryPage() {
           <StudentFilterPanel
             filters={filters}
             setFilters={updateFilter}
-            advisors={[]} // Advisors fetched via separate API if needed, or passed here
+            advisors={advisors}
             onClear={clearFilters}
           />
         </div>
@@ -60,65 +90,67 @@ export default function StudentDirectoryPage() {
         <StudentDirectoryTable
           students={resource.data}
           loading={resource.loading}
+          error={resource.error}
           onSelect={setSelectedStudent}
         />
       </section>
 
       {selectedStudent && (
         <Modal
-          title="Student Detail"
+          title="Student Profile"
           subtitle={selectedStudent.fullName}
           onClose={() => setSelectedStudent(null)}
         >
           <div className="modal-body">
             <div className="detail-grid">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
-                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Student ID</dt>
-                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.studentId}</dd>
+              <div className="detail-column">
+                <div className="detail-row">
+                  <span className="detail-label">Student ID</span>
+                  <span className="detail-value">{selectedStudent.studentId}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
-                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Email</dt>
-                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.email}</dd>
+                <div className="detail-row">
+                  <span className="detail-label">Email</span>
+                  <span className="detail-value">{selectedStudent.email}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
-                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Major</dt>
-                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.major}</dd>
+                <div className="detail-row">
+                  <span className="detail-label">Major</span>
+                  <span className="detail-value">{selectedStudent.major}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
-                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Semester</dt>
-                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.currentSemester}</dd>
+                <div className="detail-row">
+                  <span className="detail-label">Semester</span>
+                  <span className="detail-value">{selectedStudent.currentSemester}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
-                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Standing</dt>
-                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.academicStanding}</dd>
+              </div>
+              <div className="detail-column">
+                <div className="detail-row">
+                  <span className="detail-label">Academic Standing</span>
+                  <span className="detail-value">{selectedStudent.academicStanding}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
-                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Workflow Status</dt>
-                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.workflowStatus}</dd>
+                <div className="detail-row">
+                  <span className="detail-label">Workflow Status</span>
+                  <span className="detail-value">{selectedStudent.workflowStatus}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
-                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Blocking Step</dt>
-                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.blockingStep || 'None'}</dd>
+                <div className="detail-row">
+                  <span className="detail-label">Blocking Step</span>
+                  <span className="detail-value">{selectedStudent.blockingStep || 'None'}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
-                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Last Update</dt>
-                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.lastUpdate ? new Date(selectedStudent.lastUpdate).toLocaleString() : 'N/A'}</dd>
+                <div className="detail-row">
+                  <span className="detail-label">Last Update</span>
+                  <span className="detail-value">{selectedStudent.lastUpdate ? new Date(selectedStudent.lastUpdate).toLocaleString() : 'N/A'}</span>
                 </div>
               </div>
             </div>
             <div className="modal-actions">
-              <button className="primary" onClick={() => {
-                const id = selectedStudent._id;
-                setSelectedStudent(null);
-                navigate(`/coordinator/students/${id}`);
-              }}>
+              <button
+                className="primary"
+                onClick={() => navigate(`/coordinator/students/${selectedStudent._id}`)}
+              >
                 View Full Profile
               </button>
             </div>
           </div>
         </Modal>
       )}
-    </AdminLayout>
+    </>
   );
 }

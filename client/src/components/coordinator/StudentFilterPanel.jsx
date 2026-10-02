@@ -7,7 +7,7 @@ export default function StudentFilterPanel({ filters, setFilters, advisors = [],
     { key: 'semester', label: 'Semester', options: Array.from({ length: 10 }, (_, i) => (i + 1).toString()) },
     { key: 'standing', label: 'Standing', options: ['Good Academic Standing', 'Probation'] },
     {
-      key: 'workflowStatus',
+      key: 'status',
       label: 'Workflow',
       options: [
         'Schedule Assigned', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn',
@@ -28,7 +28,7 @@ export default function StudentFilterPanel({ filters, setFilters, advisors = [],
   ];
 
   return (
-    <div className="toolbar" style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'end' }}>
+    <div className="filter-group" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
       {filterOptions.map(({ key, label, options }) => (
         <label key={key}>
           {label}
@@ -56,7 +56,9 @@ export default function StudentFilterPanel({ filters, setFilters, advisors = [],
         </select>
       </label>
 
-      <button className="secondary" onClick={onClear}>Clear filters</button>
+      <button className="secondary" onClick={onClear} style={{ marginLeft: '8px' }}>
+        Clear filters
+      </button>
     </div>
   );
 }

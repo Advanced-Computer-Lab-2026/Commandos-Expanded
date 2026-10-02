@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import { auth } from '../middleware/auth.js';
+import { role } from '../middleware/roles.js';
+import * as controller from '../controllers/courseCatalogueController.js';
+const router = Router();
+router.use(auth, role('Administrator'));
+router.get('/', controller.listCourses);
+router.get('/:id', controller.getCourse);
+router.post('/', controller.createCourse);
+router.patch('/:id', controller.updateCourse);
+router.delete('/:id', controller.deleteCourse);
+export default router;

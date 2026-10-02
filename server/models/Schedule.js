@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { termDeadlineHooks } from '../utils/termDeadlineHooks.js';
 
 const assignedSlotSchema = new mongoose.Schema({
   course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true },
@@ -54,4 +55,5 @@ const scheduleSchema = new mongoose.Schema(
 
 scheduleSchema.index({ student: 1, term: 1 }, { unique: true });
 
+termDeadlineHooks(scheduleSchema, 'advising');
 export default mongoose.model('Schedule', scheduleSchema);

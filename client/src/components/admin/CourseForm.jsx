@@ -1,0 +1,41 @@
+import { useState } from 'react';
+import Modal from './Modal';
+import { useResource, useSubmission } from './adminHooks';
+import { prerequisiteOptions } from '../../api/courseCatalogueApi';
+const loadOptions = (_, signal) => prerequisiteOptions(signal);
+export default function CourseForm({ course, title, save, onClose, onSuccess }) {
+  const options = useResource(loadOptions, {});
+  const [values, setValues] = useState(() => ({
+    code: course?.code ?? '', name: course?.name ?? '', creditHours: course?.creditHours ?? '',
+    lectureHours: course?.lectureHours ?? 0, tutorialHours: course?.tutorialHours ?? 0, labHours: course?.labHours ?? 0,
+    courseType: course?.courseType ?? 'core', faculty: course?.faculty ?? 'MET', major: course?.major ?? 'Both',
+    recommendedSemester: course?.recommendedSemester ?? '', offeringSeason: course?.offeringSeason ?? 'Winter',
+    prerequisites: course?.prerequisites?.map(p => p._id || p) ?? [],
+  }));
+  const { busy, error, submit } = useSubmission(onSuccess);
+  const change = event => setValues(v => ({ ...v, [event.target.name]: event.target.value }));
+  const numeric = ['creditHours', 'lectureHours', 'tutorialHours', 'labHours', 'recommendedSemester'];
+  const total = ['lectureHours', 'tutorialHours', 'labHours'].reduce((sum, key) => sum + Number(values[key]), 0);
+  return <Modal title={title} subtitle="Manage core courses, electives and humanities in one catalogue." onClose={onClose} busy={busy}>
+    <form onSubmit={event => { event.preventDefault(); submit(() => save({ ...values, ...Object.fromEntries(numeric.map(key => [key, Number(values[key])])), totalHours: total, ...(course ? { updatedAt: course.updatedAt } : {}) })); }}>
+      <fieldset disabled={busy} className="form-grid">
+        <label>Course code<input name="code" value={values.code} onChange={change} required maxLength={40} placeholder="CSEN 102" /></label>
+        <label>Course type<select name="courseType" value={values.courseType} onChange={change}>{['core', 'elective', 'huma'].map(x => <option key={x}>{x}</option>)}</select></label>
+        <label className="span-two">Course name<input name="name" value={values.name} onChange={change} required maxLength={200} /></label>
+        <label>Faculty<input name="faculty" value={values.faculty} onChange={change} required /></label>
+        <label>Major<select name="major" value={values.major} onChange={change}>{['CS', 'DMET', 'Both', 'None'].map(x => <option key={x}>{x}</option>)}</select></label>
+        <label>Credit hours<input name="creditHours" type="number" min="0.5" step="0.5" value={values.creditHours} onChange={change} required /></label>
+        <label>Recommended semester<input name="recommendedSemester" type="number" min="1" max="8" step="1" value={values.recommendedSemester} onChange={change} required /></label>
+        <label>Offering season<select name="offeringSeason" value={values.offeringSeason} onChange={change}>{['Winter', 'Spring', 'Summer', 'Both', 'All'].map(x => <option key={x}>{x}</option>)}</select><small>Both = Winter and Spring. All includes Summer.</small></label>
+        <div className="form-section span-two"><h3>Weekly contact hours</h3><p>Lecture + tutorial + lab = {total} total hours.</p></div>
+        {['lectureHours', 'tutorialHours', 'labHours'].map((key, i) => <label key={key}>{['Lecture hours', 'Tutorial hours', 'Lab hours'][i]}<input name={key} type="number" min="0" step="0.5" value={values[key]} onChange={change} required /></label>)}
+        <div className="span-two"><h3>Prerequisites</h3><p className="help">Select existing courses. Leave empty if none are required.</p>
+          {options.loading ? <p role="status">Loading courses…</p> : options.error ? <p role="alert">{options.error} <button type="button" onClick={options.reload}>Retry</button></p> :
+          <div className="prerequisite-list">{options.data.filter(p => p._id !== course?._id).map(p => <label key={p._id} className="check-label"><input type="checkbox" checked={values.prerequisites.includes(p._id)} onChange={event => setValues(v => ({ ...v, prerequisites: event.target.checked ? [...v.prerequisites, p._id] : v.prerequisites.filter(id => id !== p._id) }))} /> <span><strong>{p.code}</strong> {p.name}</span></label>)}{options.data.length === 0 && <p>No other courses yet.</p>}</div>}
+        </div>
+      </fieldset>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <footer className="modal-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={busy || options.loading || !!options.error}>{busy ? 'Saving…' : 'Save course'}</button></footer>
+    </form>
+  </Modal>;
+}

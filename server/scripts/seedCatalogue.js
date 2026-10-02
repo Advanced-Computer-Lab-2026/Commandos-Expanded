@@ -1,0 +1,63 @@
+// Based on the supplied MET/DMET workbook (semesters 1–7), plus explicitly
+// development-only electives. Credits equal contact hours for this demo only;
+// the source workbook does not provide an independent credit-hours column.
+const rows = [
+  ['CSEN 102','Introduction to Computer Science',1,2,2,2,[]],
+  ['MATH 103','Mathematics I',1,4,4,0,[]],
+  ['PHYS 101','Physics I',1,3,2,0,[]],
+  ['CSEN 202','Introduction to Computer Programming',2,2,2,2,['CSEN 102']],
+  ['MATH 203','Mathematics II',2,4,4,0,['MATH 103']],
+  ['ELCT 201','Digital Logic Design',2,2,2,0,[]],
+  ['MATH 301','Mathematics III',3,4,4,0,['MATH 103','MATH 203']],
+  ['ELCT 301','Electric Circuits I',3,2,2,2,[]],
+  ['CSEN 301','Data Structures and Algorithms',3,2,2,2,['CSEN 102','CSEN 202']],
+  ['MATH 401','Probability and Statistics',4,2,2,0,['MATH 103','MATH 203','MATH 301']],
+  ['CSEN 403','Concepts of Programming Languages',4,2,2,0,['CSEN 202']],
+  ['CSIS 402','Computer Organization and System Programming',4,2,2,0,['ELCT 201']],
+  ['CSEN 401','Computer Programming Lab',4,2,0,2,['CSEN 202','CSEN 301']],
+  ['ELCT 401','Electric Circuits II',4,2,2,2,['ELCT 301']],
+  ['COMM 401','Signal and System Theory',4,2,2,2,['MATH 103']],
+  ['MATH 501','Discrete Mathematics',5,2,2,0,[]],
+  ['DMET 501','Introduction to Media Engineering',5,2,2,0,['CSEN 202']],
+  ['CSEN 501','Database I',5,2,2,2,[]],
+  ['CSEN 503','Introduction to Communication Networks',5,2,2,0,['CSEN 301']],
+  ['CSEN 605','Digital System Design',5,2,2,0,[]],
+  ['CSEN 502','Theory of Computation',5,4,2,0,['CSEN 202'],'CS'],
+  ['DMET 502','Computer Graphics',5,2,2,2,['CSEN 202','CSEN 301'],'Both'],
+  ['CSEN 601','Computer System Architecture',6,2,2,2,['ELCT 201','CSIS 402']],
+  ['CSEN 602','Operating Systems',6,2,2,0,['CSEN 301']],
+  ['MNGT 601','Introduction to Management',6,2,0,0,[]],
+  ['DMET 602','Network and Media Lab',6,2,0,2,['CSEN 503']],
+  ['CSEN 603','Software Engineering',6,2,0,2,[],'CS'],
+  ['CSEN 604','Database II',6,2,0,2,['CSEN 501'],'CS'],
+  ['DMET 601','Web Technologies and Usability',6,2,0,2,['CSEN 202'],'DMET'],
+  ['DMET 603','Digital Signal Processing',6,2,2,0,['COMM 401'],'DMET'],
+  ['CSEN 701','Embedded System Architecture',7,3,2,0,[]],
+  ['CSEN 703','Analysis and Design of Algorithms',7,2,2,0,[],'CS'],
+  ['CSEN 702','Microprocessors',7,3,2,0,['CSEN 601'],'CS'],
+  ['CSEN 704','Advanced Computer Lab',7,0,0,4,[],'CS'],
+  ['DMET 702','Visualization and Animation',7,3,2,2,['CSEN 202','CSEN 301','DMET 502'],'DMET'],
+  ['DMET 703','Video and Audio Technology',7,2,2,0,['DMET 603'],'DMET'],
+  ['DMET 704','Multimedia and Networking',7,2,2,0,['CSEN 503'],'DMET'],
+  ['DMET 706','Advanced Media Lab',7,0,0,4,[],'DMET'],
+];
+const electiveTitles = [
+  'Cloud Application Engineering', 'Applied Cybersecurity', 'Data Visualization',
+  'Mobile Application Development', 'Human-Computer Interaction', 'Game Development',
+  'Robotics Programming', 'Digital Audio Production', 'Computational Photography',
+  'Research Skills Seminar',
+];
+export const catalogue = [
+  ...rows.map(([code,name,recommendedSemester,lectureHours,tutorialHours,labHours,prerequisiteCodes,major='Both']) => ({
+    code,name,recommendedSemester,lectureHours,tutorialHours,labHours,prerequisiteCodes,major,
+    totalHours:lectureHours+tutorialHours+labHours,creditHours:lectureHours+tutorialHours+labHours,
+    faculty:'MET',courseType:'core',offeringSeason:code==='DMET 502'?'Both':recommendedSemester%2?'Winter':'Spring',
+  })),
+  ...electiveTitles.map((name,i)=>({
+    code:'DEVE '+(701+i),name,recommendedSemester:7,lectureHours:2,tutorialHours:2,labHours:0,totalHours:4,creditHours:4,
+    courseType:'elective',faculty:'MET',major:i<2?'Both':i%2?'CS':'DMET',offeringSeason:i===9?'Summer':'All',
+    prerequisiteCodes:i===9?[]:['CSEN 301'],
+  })),
+  {code:'AS 102',name:'English for Academic Purposes',recommendedSemester:1,lectureHours:2,tutorialHours:0,labHours:0,totalHours:2,creditHours:2,courseType:'huma',faculty:'MET',major:'Both',offeringSeason:'All',prerequisiteCodes:[]},
+  {code:'RPW 401',name:'Research Paper Writing',recommendedSemester:4,lectureHours:2,tutorialHours:0,labHours:0,totalHours:2,creditHours:2,courseType:'huma',faculty:'MET',major:'Both',offeringSeason:'All',prerequisiteCodes:[]},
+];

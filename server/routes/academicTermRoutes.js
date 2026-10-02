@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import { auth } from '../middleware/auth.js';
+import { role } from '../middleware/roles.js';
+import * as controller from '../controllers/academicTermController.js';
+const router = Router();
+router.use(auth, role('Administrator'));
+router.get('/', controller.listTerms);
+router.get('/:id', controller.getTerm);
+router.post('/', controller.createTerm);
+router.patch('/:id', controller.updateTerm);
+export default router;

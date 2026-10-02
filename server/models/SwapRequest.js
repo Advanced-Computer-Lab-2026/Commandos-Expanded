@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { termDeadlineHooks } from '../utils/termDeadlineHooks.js';
 
 const swapRequestSchema = new mongoose.Schema(
   {
@@ -23,4 +24,5 @@ const swapRequestSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+termDeadlineHooks(swapRequestSchema, 'swap');
 export default mongoose.model('SwapRequest', swapRequestSchema);

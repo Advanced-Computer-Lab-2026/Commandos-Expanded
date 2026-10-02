@@ -10,7 +10,7 @@
     "seed": "node scripts/seed.js",
     "seed:verify": "node scripts/seed.js --verify",
     "test:seed": "node --test tests/seed.test.js",
-    "test": "node --test tests/admin.test.js tests/seed.test.js tests/advisorManagement.test.js tests/studentDetail.test.js",
+    "test": "node --test tests/admin.test.js tests/admin.businessRules.test.js tests/seed.test.js tests/advisorManagement.test.js tests/studentDetail.test.js",
     "test:integration": "node --test tests/admin.integration.test.js"
   },
   "keywords": [],

@@ -46,6 +46,10 @@ Changing a term's season/year updates its CourseOffering copies in a transaction
   changed by these requirements.
 - Course codes use the existing uppercase/trim/unique rules. Semester is 1–8,
   credits are positive, contact hours nonnegative, and totalHours is derived.
+  Credit hours must equal lecture + tutorial + lab hours on both creation and edit.
+  Every term edit is blocked after the original term end date's final UTC calendar
+  day, including attempts to extend the end date or change deadlines. Term forms
+  are read-only for ended terms; the API also enforces this rule.
   Prerequisites must exist and cannot be repeated, self-referential or cyclic.
 - Requirement 21 specifies no cascade policy. Deletion is permanent for unused
   courses; linked courses return 409 to preserve schedules, offerings, prerequisites,

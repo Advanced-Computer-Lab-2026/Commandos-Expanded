@@ -41,14 +41,25 @@ export async function getTerm(id) {
   return term;
 }
 export async function createTerm(body) { return AcademicTerm.create(validateTerm(bodyFields(body, fields))); }
+export function assertTermEditable(term, now = new Date()) {
+  const end = new Date(term?.termEndDate);
+  if (!term?.termEndDate || !Number.isFinite(end.getTime())) throw new ApiError(409, 'The academic term end date is not configured.');
+  // Date-only term boundaries include the entire stored UTC calendar day.
+  end.setUTCHours(23, 59, 59, 999);
+  if (now > end) throw new ApiError(409, 'This academic term has ended and can no longer be edited.');
+}
 export async function updateTerm(id, body) {
   const changes = bodyFields(body, [...fields, 'updatedAt']);
   const term = await getTerm(id);
+  assertTermEditable(term);
   revision(changes, term);
   delete changes.updatedAt;
   const values = validateTerm({ ...term.toObject(), ...changes });
   const update = Object.fromEntries(fields.map(key => [key, values[key]]));
   return AcademicTerm.db.transaction(async session => {
+    // Check the original persisted end date again on every transaction attempt.
+    // A submitted later end date cannot reopen an ended term.
+    assertTermEditable(term);
     const result = await AcademicTerm.findOneAndUpdate({ _id: term._id, updatedAt: term.updatedAt }, { $set: update }, { returnDocument: 'after', runValidators: true, session });
     if (!result) throw new ApiError(409, 'This term changed. Reload it before saving.');
     if (term.season !== result.season || term.academicYear !== result.academicYear) {

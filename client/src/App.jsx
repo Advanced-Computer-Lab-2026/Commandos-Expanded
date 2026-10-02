@@ -6,6 +6,7 @@ import LoginPage from './pages/auth/LoginPage';
 import './components/admin/admin.css';
 import StudentDetailPage from './pages/coordinator/StudentDetailPage';
 import AdvisorManagementPage from './pages/coordinator/AdvisorManagementPage';
+import StudentDirectoryPage from './pages/coordinator/StudentDirectoryPage';
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
             <Route path="academic-terms" element={<AcademicTermsPage />} />
             <Route path="course-catalogue" element={<CourseCataloguePage />} />
           </Route>
+          <Route path="/coordinator/students" element={<StudentDirectoryPage />} />
           <Route path="/coordinator/students/:id" element={<StudentDetailPage />} />
           <Route path="/coordinator/advisors" element={<AdvisorManagementPage />} />
         </Routes>

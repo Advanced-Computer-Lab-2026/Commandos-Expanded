@@ -71,8 +71,7 @@ passwords. These are fictional identities; no email is sent by the seed.
 
 - Administrator: create/edit terms and create/view/edit/delete catalogue courses.
 - Coordinator: view student details and add/remove/assign/reassign advisors.
-- Advisors 1–3 start onboarded (`isAdvisingActive: true`); advisors 4–5 start
-  outside the advising roster and can be added. All five may log in.
+- All five advisors start in the advising roster (`isAdvisingActive: true`) and may log in.
 - Basel Nasser starts with no assigned advisor for assignment testing. Other
   advising students reference the saved IDs of advisors 1–3, cycling in name order.
 - Normal students are semester 3; advising students are semester 5; inactive
@@ -86,11 +85,13 @@ passwords. These are fictional identities; no email is sent by the seed.
   terms, offerings, schedules or financial records in this fixture.
 - Heba and Rami are deliberately inactive; their login should be rejected.
 
-The current login page redirects every role to `/admin/academic-terms`.
-After signing in as coordinator, open `/coordinator/advisors` directly. For student
-details open `/coordinator/students/<student MongoDB _id>`; the URL needs the actual
-user `_id`, not the `99-...` student ID. Advisor/student dashboard files currently
-have no routes in App.jsx, so credentials alone do not enable those unfinished UIs.
+Login sends administrators to `/admin/academic-terms` and coordinators to
+`/coordinator/students`. Staff navigation provides Students and, for coordinators,
+Advisor management. Select View details in the directory to open a student and
+assign/reassign an advisor. Administrators have a Students link in their sidebar
+and can view details but cannot change advisor assignments. Directory links use
+actual MongoDB user IDs automatically. Unauthenticated staff routes return to login.
+Advisor/student logins open `/account`; their dashboards are not implemented yet.
 Empty non-user fixtures mean schedule/payment/history examples must be created
 through implemented features before testing dependent workflows.
 

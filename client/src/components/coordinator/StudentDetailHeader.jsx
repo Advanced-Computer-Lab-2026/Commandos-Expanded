@@ -1,8 +1,8 @@
 const badge = {
   display: 'inline-block',
   padding: '2px 10px',
-  borderRadius: 999,
-  fontSize: 13,
+  borderRadius: 5,
+  fontSize: 10,
   border: '1px solid var(--accent-border)',
   background: 'var(--accent-bg)',
   color: 'var(--text-h)',
@@ -13,10 +13,10 @@ export default function StudentDetailHeader({ student, canAssignAdvisor, onAssig
   const isAdvising = student.studentType === 'Advising Student';
 
   return (
-    <header style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 20, marginBottom: 20 }}>
+    <header className="data-card student-summary" style={{ padding:24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 28, color: 'var(--text-h)' }}>{student.fullName}</h1>
+          <p className="eyebrow">STUDENT DETAILS</p><h1>{student.fullName}</h1>
           <p style={{ margin: '4px 0 12px' }}>{student.email} · ID {student.studentId || '—'}</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <span style={badge}>{student.studentType}</span>
@@ -40,8 +40,8 @@ export default function StudentDetailHeader({ student, canAssignAdvisor, onAssig
             {canAssignAdvisor && (
               <button
                 type="button"
+                className="primary"
                 onClick={onAssignAdvisor}
-                style={{ padding: '6px 12px', border: '1px solid var(--accent)', borderRadius: 6, background: 'transparent', color: 'var(--text-h)', cursor: 'pointer', font: 'inherit' }}
               >
                 {student.assignedAdvisor ? 'Reassign advisor' : 'Assign advisor'}
               </button>

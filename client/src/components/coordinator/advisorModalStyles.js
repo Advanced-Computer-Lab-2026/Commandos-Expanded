@@ -33,9 +33,9 @@ export const input = {
   color: 'var(--text-h)',
   font: 'inherit',
 };
-export const actions = { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 };
+export const actions = { display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 24, paddingTop:18, borderTop:'1px solid #e8edf4' };
 export const button = {
-  padding: '8px 14px',
+  padding: '10px 16px',
   border: '1px solid var(--border)',
   borderRadius: 6,
   background: 'transparent',
@@ -43,7 +43,7 @@ export const button = {
   cursor: 'pointer',
   font: 'inherit',
 };
-export const primaryButton = { ...button, background: 'var(--accent)', borderColor: 'var(--accent)', color: '#fff' };
-export const dangerButton = { ...button, background: '#c0392b', borderColor: '#c0392b', color: '#fff' };
+export const primaryButton = { ...button, background: '#2663dc', borderColor: '#2663dc', color: '#fff' };
+export const dangerButton = { ...button, background: '#bd3341', borderColor: '#bd3341', color: '#fff' };
 export const errorText = { color: '#c0392b', margin: '8px 0 0', fontSize: 14 };
 export const hintText = { margin: '8px 0 0', fontSize: 14 };

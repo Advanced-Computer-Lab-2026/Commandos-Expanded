@@ -67,15 +67,15 @@ export async function lookupAdvisor(email) {
   return { ...summary(advisor), isAdvisingActive: Boolean(advisor.isAdvisingActive) };
 }
 
-/* Advisors currently in the advising system, with their student counts (Req 11, 12, 14). */
+/* All advisor accounts, including those not yet in the advising roster. */
 export async function listAdvisors() {
-  const advisors = await User.find({ role: 'Advisor', isAdvisingActive: true }).sort('fullName').select('fullName email').lean();
+  const advisors = await User.find({ role: 'Advisor' }).sort('fullName').select('fullName email isAdvisingActive').lean();
   const counts = await User.aggregate([
     { $match: { role: 'Advising Student', assignedAdvisor: { $in: advisors.map((a) => a._id) } } },
     { $group: { _id: '$assignedAdvisor', count: { $sum: 1 } } },
   ]);
   const countById = new Map(counts.map((c) => [String(c._id), c.count]));
-  return advisors.map((a) => ({ ...summary(a), studentCount: countById.get(String(a._id)) || 0 }));
+  return advisors.map((a) => ({ ...summary(a), isAdvisingActive: Boolean(a.isAdvisingActive), studentCount: countById.get(String(a._id)) || 0 }));
 }
 
 /* Req 11 + 13 — add an advisor to the advising system by GUC email and email them. */

@@ -14,7 +14,7 @@ export default function StudentDirectoryTable({ students, loading, onSelect }) {
   };
 
   const getStandingBadge = (standing) => {
-    const isProbation = standing === 'Probation';
+    const isProbation = standing === 'Probation' || standing === 'Academic Probation';
     return <span className={`badge ${isProbation ? 'danger' : ''}`}>{standing}</span>;
   };
 

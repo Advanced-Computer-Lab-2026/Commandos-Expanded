@@ -2,7 +2,7 @@ import React from 'react';
 
 export default function StudentSearchBar({ value, onChange }) {
   return (
-    <div className="search-label">
+    <label className="search-label">
       Search students
       <input
         type="search"
@@ -10,6 +10,6 @@ export default function StudentSearchBar({ value, onChange }) {
         value={value}
         onChange={e => onChange(e.target.value)}
       />
-    </div>
+    </label>
   );
 }

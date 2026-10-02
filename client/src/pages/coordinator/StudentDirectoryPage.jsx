@@ -43,7 +43,7 @@ export default function StudentDirectoryPage() {
           <p className="eyebrow">COORDINATOR MANAGEMENT</p>
           <h1>Students</h1>
           <p>View and filter all students to monitor their advising progress.</p>
-        </div>
+        </div]
       </div>
 
       <section className="data-card">
@@ -72,37 +72,39 @@ export default function StudentDirectoryPage() {
         >
           <div className="modal-body">
             <div className="detail-grid">
-              <div>
-                <dt>Student ID</dt>
-                <dd>{selectedStudent.studentId}</dd>
-              </div>
-              <div>
-                <dt>Email</dt>
-                <dd>{selectedStudent.email}</dd>
-              </div>
-              <div>
-                <dt>Major</dt>
-                <dd>{selectedStudent.major}</dd>
-              </div>
-              <div>
-                <dt>Semester</dt>
-                <dd>{selectedStudent.currentSemester}</dd>
-              </div>
-              <div>
-                <dt>Standing</dt>
-                <dd>{selectedStudent.academicStanding}</dd>
-              </div>
-              <div>
-                <dt>Workflow Status</dt>
-                <dd>{selectedStudent.workflowStatus}</dd>
-              </div>
-              <div>
-                <dt>Blocking Step</dt>
-                <dd>{selectedStudent.blockingStep || 'None'}</dd>
-              </div>
-              <div>
-                <dt>Last Update</dt>
-                <dd>{selectedStudent.lastUpdate ? new Date(selectedStudent.lastUpdate).toLocaleString() : 'N/A'}</dd>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
+                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Student ID</dt>
+                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.studentId}</dd>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
+                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Email</dt>
+                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.email}</dd>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
+                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Major</dt>
+                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.major}</dd>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
+                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Semester</dt>
+                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.currentSemester}</dd>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
+                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Standing</dt>
+                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.academicStanding}</dd>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
+                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Workflow Status</dt>
+                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.workflowStatus}</dd>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
+                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Blocking Step</dt>
+                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.blockingStep || 'None'}</dd>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
+                  <dt style={{ fontWeight: 'bold', fontSize: '14px', color: '#666' }}>Last Update</dt>
+                  <dd style={{ margin: 0, fontSize: '14px' }}>{selectedStudent.lastUpdate ? new Date(selectedStudent.lastUpdate).toLocaleString() : 'N/A'}</dd>
+                </div>
               </div>
             </div>
             <div className="modal-actions">

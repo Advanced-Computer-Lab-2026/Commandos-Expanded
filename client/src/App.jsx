@@ -15,14 +15,23 @@ export default function App() {
         <Routes>
           <Route path="/" element={<div><h1 style={{ textAlign: 'center', marginTop: '50px' }}>Commandos-Expanded Advising System</h1><Link to="/admin/academic-terms">Open academic administration</Link></div>} />
           <Route path="/login" element={<LoginPage />} />
+
+          {/* Admin Routes */}
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Navigate to="academic-terms" replace />} />
             <Route path="academic-terms" element={<AcademicTermsPage />} />
             <Route path="course-catalogue" element={<CourseCataloguePage />} />
           </Route>
-          <Route path="/coordinator/students" element={<StudentDirectoryPage />} />
-          <Route path="/coordinator/students/:id" element={<StudentDetailPage />} />
-          <Route path="/coordinator/advisors" element={<AdvisorManagementPage />} />
+
+          {/* Coordinator Routes - Wrapped in AdminLayout to ensure sidebar/topbar render */}
+          <Route path="/coordinator" element={<AdminLayout />}>
+            <Route path="students" element={<StudentDirectoryPage />} />
+            <Route path="students/:id" element={<StudentDetailPage />} />
+            <Route path="advisors" element={<AdvisorManagementPage />} />
+            <Route path="dashboard" element={<div>Coordinator Dashboard (Stub)</div>} />
+            <Route path="templates" element={<div>Templates (Stub)</div>} />
+          </Route>
+
         </Routes>
       </div>
     </BrowserRouter>

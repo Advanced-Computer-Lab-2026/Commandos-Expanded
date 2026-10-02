@@ -3,7 +3,7 @@ import client from './axiosClient';
 /**
  * Fetches a list of students with optional filters and search.
  * @param {Object} params - Filter and search parameters.
- * @returns {Promise<Array>} List of student objects.
+ * @returns {Promise<{items: Array, total: number}>} Paginated list of student objects.
  */
 export const list = (params, signal) =>
   client.get('/students', { params, signal }).then(r => r.data);

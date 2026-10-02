@@ -6,6 +6,7 @@ import StudentDirectoryTable from '../../components/coordinator/StudentDirectory
 import { list } from '../../api/studentDirectoryApi';
 import Modal from '../../components/admin/Modal';
 import { useResource } from '../../components/admin/adminHooks';
+import axiosClient from '../../api/axiosClient';
 
 export default function StudentDirectoryPage() {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ export default function StudentDirectoryPage() {
     return () => clearTimeout(handler);
   }, [search]);
 
-  // Resource hook for students - automatically re-fetches when search or filters change
+  // Resource hook for students
   const resource = useResource(
     (signal) => {
       const queryParams = {
@@ -46,11 +47,21 @@ export default function StudentDirectoryPage() {
     { search: debouncedSearch, ...filters }
   );
 
-  // Fetch advisors for the dropdown on mount
+  const students = resource.data?.items || [];
+  const total = resource.data?.total || 0;
+
+  // Computed Summary Strip
+  const summary = {
+    total,
+    active: students.filter(s => s.isActive).length,
+    advising: students.filter(s => s.studentType === 'Advising Student').length,
+    normal: students.filter(s => s.studentType === 'Normal Student').length,
+  };
+
+  // Fetch advisors using axiosClient for JWT attachment
   useEffect(() => {
-    fetch('/api/advisors')
-      .then(res => res.json())
-      .then(data => setAdvisors(data))
+    axiosClient.get('/advisors')
+      .then(res => setAdvisors(res.data))
       .catch(err => console.error("Failed to fetch advisors:", err));
   }, []);
 
@@ -72,7 +83,13 @@ export default function StudentDirectoryPage() {
         <div>
           <p className="eyebrow">COORDINATOR MANAGEMENT</p>
           <h1>Students</h1>
-          <p>Comprehensive student roster and workflow monitoring system.</p>
+          <p>Complete student roster with live workflow status.</p>
+        </div>
+        <div className="info-strip" style={{ padding: '8px 16px', borderRadius: '8px', display: 'flex', gap: '20px', fontSize: '12px', fontWeight: '600' }}>
+          <span>Total: {summary.total}</span>
+          <span>Active: {summary.active}</span>
+          <span>Advising: {summary.advising}</span>
+          <span>Normal: {summary.normal}</span>
         </div>
       </div>
 
@@ -88,10 +105,11 @@ export default function StudentDirectoryPage() {
         </div>
 
         <StudentDirectoryTable
-          students={resource.data}
+          students={students}
           loading={resource.loading}
           error={resource.error}
           onSelect={setSelectedStudent}
+          onClearFilters={clearFilters}
         />
       </section>
 

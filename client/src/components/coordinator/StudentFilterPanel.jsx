@@ -28,7 +28,13 @@ export default function StudentFilterPanel({ filters, setFilters, advisors = [],
   ];
 
   return (
-    <div className="filter-group" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+    <div className="filter-grid" style={{
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+      gap: '12px',
+      alignItems: 'end',
+      width: '100%'
+    }}>
       {filterOptions.map(({ key, label, options }) => (
         <label key={key}>
           {label}
@@ -56,7 +62,7 @@ export default function StudentFilterPanel({ filters, setFilters, advisors = [],
         </select>
       </label>
 
-      <button className="secondary" onClick={onClear} style={{ marginLeft: '8px' }}>
+      <button className="secondary" onClick={onClear}>
         Clear filters
       </button>
     </div>

@@ -17,6 +17,30 @@ beforeEach(async () => {
 
 const detail = (id, user) => app.call('GET', `/student-details/${id}`, user);
 
+describe('student directory navigation data', () => {
+  it('lists students with usable detail IDs, pagination and no credentials',async()=>{
+    const result=await app.call('GET','/student-details?limit=1',f.coord);
+    assert.equal(result.status,200);assert.equal(result.body.total,2);assert.equal(result.body.items.length,1);
+    const student=result.body.items[0];
+    assert.equal((await detail(student._id,f.coord)).status,200);
+    assert.ok(!('password' in student));
+    const next=await app.call('GET','/student-details?limit=1&page=2',f.coord);
+    assert.notEqual(next.body.items[0]._id,student._id);
+  });
+  it('searches names and IDs and filters student type',async()=>{
+    const result=await app.call('GET','/student-details?search=64-12345&studentType=Advising%20Student',f.admin);
+    assert.equal(result.status,200);assert.equal(result.body.total,1);assert.equal(result.body.items[0]._id,String(f.sara._id));
+    assert.equal((await app.call('GET','/student-details?search=Sara&studentType=Normal%20Student',f.coord)).body.total,0);
+    assert.equal((await app.call('GET','/student-details?studentType=Advisor',f.coord)).status,400);
+  });
+  it('allows staff only',async()=>{
+    assert.equal((await app.call('GET','/student-details',f.admin)).status,200);
+    assert.equal((await app.call('GET','/student-details',f.alice)).status,403);
+    assert.equal((await app.call('GET','/student-details',f.nour)).status,403);
+    assert.equal((await app.call('GET','/student-details')).status,401);
+  });
+});
+
 describe('Req 9 — student detail view', () => {
   it('opens an advising student with their advisor, status and recent activity', async () => {
     await User.updateOne({ _id: f.alice._id }, { isAdvisingActive: true });

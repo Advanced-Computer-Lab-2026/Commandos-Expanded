@@ -7,8 +7,8 @@ import * as s from './advisorModalStyles';
 const STAFF_EMAIL = /^[a-zA-Z0-9._%+-]+@guc\.edu\.eg$/;
 
 /* Req 11 — add an advisor by GUC email; the advisor's full name appears once the email resolves. */
-export default function AddAdvisorModal({ onClose, onAdded }) {
-  const [email, setEmail] = useState('');
+export default function AddAdvisorModal({ onClose, onAdded, initialEmail = '' }) {
+  const [email, setEmail] = useState(initialEmail);
   const [advisor, setAdvisor] = useState(null);
   const [lookupError, setLookupError] = useState('');
   const [submitError, setSubmitError] = useState('');

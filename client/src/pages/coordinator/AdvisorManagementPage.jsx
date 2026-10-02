@@ -3,15 +3,16 @@ import { listAdvisors } from '../../api/advisorManagementApi';
 import { errorMessage } from '../../api/errorMessage';
 import AddAdvisorModal from '../../components/coordinator/AddAdvisorModal';
 import RemoveAdvisorDialog from '../../components/coordinator/RemoveAdvisorDialog';
+import { Plus, UserRoundCheck, Trash2 } from 'lucide-react';
 
-const cell = { padding: '10px 12px', borderBottom: '1px solid var(--border)', textAlign: 'left' };
+const cell = {};
 
 /* Req 11, 12 — advisors in the advising system, with add and remove actions. */
 export default function AdvisorManagementPage() {
   const [advisors, setAdvisors] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(null);
   const [removing, setRemoving] = useState(null);
 
   const [reloadKey, setReloadKey] = useState(0);
@@ -36,45 +37,48 @@ export default function AdvisorManagementPage() {
   const emailNote = (sent) => (sent ? 'A notification email was sent.' : 'The notification email could not be sent.');
 
   return (
-    <div style={{ padding: 24, maxWidth: 960, margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <h1 style={{ color: 'var(--text-h)', margin: 0 }}>Advisor management</h1>
-        <button type="button" onClick={() => setAdding(true)}>Add advisor</button>
+    <div className="advisor-directory">
+      <div className="page-heading">
+        <div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Advisor management</h1><p>Manage the advising roster and support your students.</p></div>
+        <button type="button" className="primary" onClick={() => setAdding({ email: '' })}><Plus size={18} />Add advisor</button>
       </div>
+      <div className="info-strip"><UserRoundCheck size={22} /><div><strong>The right support for every student</strong><p>Add advisors using their GUC email. Roster changes notify the advisor automatically.</p></div></div>
 
-      {notice && <p role="status" style={{ border: '1px solid var(--accent-border)', background: 'var(--accent-bg)', borderRadius: 6, padding: '8px 12px' }}>{notice}</p>}
-      {error && <p style={{ color: '#c0392b' }}>{error}</p>}
+      {notice && <p role="status" className="success-message">{notice}</p>}
+      {error && <p role="alert" className="form-error">{error} <button className="text-button" onClick={reload}>Retry</button></p>}
 
-      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 16 }}>
+      <section className="data-card"><div className="table-scroll"><table>
+        <caption className="sr-only">Advisors in the advising system</caption>
         <thead>
           <tr>
             <th style={cell}>Name</th>
             <th style={cell}>GUC email</th>
-            <th style={cell}>Students</th>
+            <th style={cell}>Roster status</th>
             <th style={cell} />
           </tr>
         </thead>
         <tbody>
-          {advisors === null && <tr><td style={cell} colSpan={4}>Loading…</td></tr>}
-          {advisors?.length === 0 && <tr><td style={cell} colSpan={4}>No advisors in the advising system.</td></tr>}
+          {advisors === null && !error && <tr><td className="empty-row" colSpan={4}>Loading…</td></tr>}
+          {advisors?.length === 0 && <tr><td className="empty-row" colSpan={4}>No advisor accounts found.</td></tr>}
           {advisors?.map((a) => (
             <tr key={a.id}>
               <td style={{ ...cell, color: 'var(--text-h)' }}>{a.fullName}</td>
               <td style={cell}>{a.email}</td>
-              <td style={cell}>{a.studentCount}</td>
+              <td style={cell}>{a.isAdvisingActive ? 'In advising roster' : 'Not in advising roster'}</td>
               <td style={{ ...cell, textAlign: 'right' }}>
-                <button type="button" onClick={() => setRemoving(a)}>Remove</button>
+                {a.isAdvisingActive ? <button type="button" className="secondary" onClick={() => setRemoving(a)}><Trash2 size={15} />Remove</button> : <button type="button" className="secondary" onClick={() => setAdding(a)}><Plus size={15} />Add to roster</button>}
               </td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div></section>
 
       {adding && (
         <AddAdvisorModal
-          onClose={() => setAdding(false)}
+          initialEmail={adding.email}
+          onClose={() => setAdding(null)}
           onAdded={({ advisor, emailSent }) => {
-            setAdding(false);
+            setAdding(null);
             setNotice(`${advisor.fullName} was added to the advising system. ${emailNote(emailSent)}`);
             reload();
           }}

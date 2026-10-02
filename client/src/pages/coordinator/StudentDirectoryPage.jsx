@@ -1,0 +1,12 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import client from '../../api/axiosClient';
+import { useResource } from '../../components/admin/adminHooks';
+import ResourceState, { Pagination } from '../../components/admin/ResourceState';
+const loadStudents = (params,signal) => client.get('/student-details',{params,signal}).then(response=>response.data);
+export default function StudentDirectoryPage() {
+  const [query,setQuery] = useState({page:1,search:'',studentType:''});
+  const resource = useResource(loadStudents,query);
+  function filter(key,value) { setQuery(previous=>({...previous,[key]:value,page:1})); }
+  return <div className="student-directory"><div className="page-heading"><div><p className="eyebrow">STUDENT MANAGEMENT</p><h1>Students</h1><p>Select a student to view details and manage their advisor.</p></div></div><section className="data-card"><div className="toolbar"><label className="search-label">Search students<input type="search" placeholder="Name, email or student ID" value={query.search} onChange={event=>filter('search',event.target.value)} /></label><label>Student type<select value={query.studentType} onChange={event=>filter('studentType',event.target.value)}><option value="">All students</option><option>Normal Student</option><option>Advising Student</option></select></label></div><ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No students found." retry={resource.reload} />{!resource.loading && !resource.error && resource.data?.items.length > 0 && <div className="table-scroll"><table><caption className="sr-only">Student directory</caption><thead><tr><th>Name</th><th>Student ID</th><th>Email</th><th>Type</th><th>Major</th><th>Status</th><th>Details</th></tr></thead><tbody>{resource.data.items.map(student=><tr key={student._id}><td>{student.fullName}</td><td>{student.studentId || '—'}</td><td>{student.email}</td><td>{student.role}</td><td>{student.major || 'Undeclared'}</td><td>{student.isActive ? student.workflowStatus : 'Inactive'}</td><td><Link className="text-button" to={'/coordinator/students/'+student._id} aria-label={'View '+student.fullName}>View details</Link></td></tr>)}</tbody></table></div>}{!resource.loading && !resource.error && resource.data && <Pagination data={resource.data} page={query.page} onPage={page=>setQuery(previous=>({...previous,page}))} />}</section></div>;
+}

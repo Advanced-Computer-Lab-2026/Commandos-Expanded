@@ -5,7 +5,14 @@ import CourseCataloguePage from './pages/admin/CourseCataloguePage';
 import LoginPage from './pages/auth/LoginPage';
 import StudentDetailPage from './pages/coordinator/StudentDetailPage';
 import AdvisorManagementPage from './pages/coordinator/AdvisorManagementPage';
+import LoginPage from './pages/auth/LoginPage';
+import AccountPage from './pages/auth/AccountPage';
 import ProfilePage from './pages/profile/profilePage';
+import CoordinatorLayout from './components/coordinator/CoordinatorLayout';
+import StudentDirectoryPage from './pages/coordinator/StudentDirectoryPage';
+import StudentAdvisorManagementPage from './pages/coordinator/StudentAdvisorManagementPage';
+import StudentDetailPage from './pages/coordinator/StudentDetailPage';
+import AdvisorManagementPage from './pages/coordinator/AdvisorManagementPage';
 import './components/admin/admin.css';
 
 export default function App() {
@@ -13,7 +20,6 @@ export default function App() {
     <BrowserRouter>
       <div className="app-container">
         <Routes>
-          {/* Default redirect to login */}
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<LoginPage />} />
 
@@ -27,12 +33,18 @@ export default function App() {
             <Route path="course-catalogue" element={<CourseCataloguePage />} />
             <Route path="profile" element={<ProfilePage />} />
           </Route>
+            <Route path="course-catalogue" element={<CourseCataloguePage />} />
+            <Route path="profile" element={<ProfilePage />} />
+          </Route>
 
-          {/* Coordinator routes */}
-          <Route path="/coordinator/students/:id" element={<StudentDetailPage />} />
-          <Route path="/coordinator/advisors" element={<AdvisorManagementPage />} />
-
-          {/* Fallback */}
+          <Route path="/coordinator" element={<CoordinatorLayout />}>
+            <Route index element={<Navigate to="students" replace />} />
+            <Route path="students" element={<StudentDirectoryPage />} />
+            <Route path="students/:id" element={<StudentDetailPage />} />
+            <Route path="advisors" element={<AdvisorManagementPage />} />
+            <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
+          </Route>
+          <Route path="/account" element={<AccountPage />} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </div>

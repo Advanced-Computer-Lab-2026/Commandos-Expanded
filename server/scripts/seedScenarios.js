@@ -6,7 +6,7 @@ export const staffAccounts = [
   { key:'administrator', fullName:'Mariam Saad', email:'dev.admin@guc.edu.eg', role:'Administrator' },
   { key:'coordinator', fullName:'Hassan Adel', email:'dev.coordinator@guc.edu.eg', role:'Coordinator' },
   ...['Nadia Salem','Kareem Mansour','Dina Farouk','Omar ElSayed','Salma Nabil'].map((fullName,i)=>({
-    key:'advisor-'+i, fullName, email:'dev.advisor'+(i+1)+'@guc.edu.eg', role:'Advisor', isAdvisingActive:i<3,
+    key:'advisor-'+i, fullName, email:'dev.advisor'+(i+1)+'@guc.edu.eg', role:'Advisor', isAdvisingActive:true,
   })),
 ];
 export const studentGroups = [

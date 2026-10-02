@@ -20,8 +20,8 @@ test('users-only seed validates, supports every role and never seeds other model
   assert.equal(new Set(context.students.map(user=>user.studentId)).size,29);
   assert.equal(new Set(docs.User.map(user=>user.role)).size,5);
   assert.equal(docs.User.filter(user=>!user.isActive).length,2);
-  assert.equal(context.advisors.filter(user=>user.isAdvisingActive).length,3);
-  assert.equal(context.advisors.filter(user=>!user.isAdvisingActive).length,2);
+  assert.equal(context.advisors.filter(user=>user.isAdvisingActive).length,5);
+  assert.equal(context.advisors.filter(user=>!user.isAdvisingActive).length,0);
   assert.ok(context.students.some(user=>user.role==='Advising Student'&&!user.assignedAdvisor));
   for(const user of docs.User) {
     assert.equal(user.workflowStatus,'Not Started');

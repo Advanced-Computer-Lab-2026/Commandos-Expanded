@@ -4,8 +4,10 @@ import { GraduationCap } from 'lucide-react';
 import { login } from '../../api/authApi';
 import { roleHome } from '../../api/roleHome';
 import { useSubmission } from '../../components/admin/adminHooks';
+
 export default function LoginPage() {
-  const [email, setEmail] = useState(''), [password, setPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const navigate = useNavigate();
   const { busy, error, submit } = useSubmission(result => {
     localStorage.setItem('token', result.token);
@@ -28,11 +30,23 @@ export default function LoginPage() {
           <fieldset disabled={busy}>
             <label>
               GUC email
-              <input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required />
+              <input
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                required
+              />
             </label>
             <label>
               Password
-              <input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required />
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                required
+              />
             </label>
           </fieldset>
           {error && (
@@ -42,7 +56,6 @@ export default function LoginPage() {
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
-        <Link to="/">Back to home</Link>
       </div>
     </main>
   );

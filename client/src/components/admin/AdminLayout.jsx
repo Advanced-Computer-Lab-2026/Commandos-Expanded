@@ -11,6 +11,7 @@ export default function AdminLayout() {
   const navigate = useNavigate();
 
   if (!localStorage.getItem('token')) return <Navigate to="/login" replace />;
+
   function logout() {
     localStorage.removeItem('token');
     navigate('/login');
@@ -40,7 +41,6 @@ export default function AdminLayout() {
             <BookOpen size={19} />
             Course catalogue
           </NavLink>
-          <NavLink to="/coordinator/students">Students</NavLink>
         </nav>
 
         <div className="sidebar-bottom">
@@ -139,3 +139,4 @@ export default function AdminLayout() {
       </div>
     </div>
   );
+}

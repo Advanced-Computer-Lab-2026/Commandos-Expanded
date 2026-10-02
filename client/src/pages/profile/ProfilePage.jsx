@@ -1,13 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
 import { getMyProfile } from '../../api/profileApi.js';
 import UserProfileCard from '../../components/profile/UserProfileCard.jsx';
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [dbError, setDbError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const navigate = useNavigate();
+
+  const reload = () => {
+    setLoading(true);
+    setDbError(false);
+    setReloadKey((k) => k + 1);
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -17,12 +25,17 @@ export default function ProfilePage() {
         setLoading(true);
         const res = await getMyProfile();
         if (isMounted) {
-          setProfile(res.data);
-          setError(null);
+          const profileData = res?.data?.data || res?.data?.user || res?.data;
+          if (profileData && (profileData.fullName || profileData.email)) {
+            setProfile(profileData);
+            setDbError(false);
+          } else {
+            setDbError(true);
+          }
         }
       } catch (err) {
         if (isMounted) {
-          setError(err.response?.data?.message || 'Failed to load profile information.');
+          setDbError(true);
         }
       } finally {
         if (isMounted) {
@@ -36,14 +49,13 @@ export default function ProfilePage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const handleBackNavigation = () => {
     if (!profile) {
       navigate(-1);
       return;
     }
-    // Reversible navigation directly back to user's home dashboard
     switch (profile.role) {
       case 'Normal Student':
       case 'Advising Student':
@@ -53,7 +65,7 @@ export default function ProfilePage() {
         navigate('/advisor/dashboard');
         break;
       case 'Coordinator':
-        navigate('/coordinator/advisors');
+        navigate('/coordinator/students');
         break;
       case 'Administrator':
         navigate('/admin/academic-terms');
@@ -65,7 +77,6 @@ export default function ProfilePage() {
 
   return (
     <div style={pageStyles.container}>
-      {/* Reversible Back Navigation Button */}
       <div style={pageStyles.topBar}>
         <button onClick={handleBackNavigation} style={pageStyles.backButton}>
           ← Back to Dashboard
@@ -75,93 +86,63 @@ export default function ProfilePage() {
       {loading && (
         <div style={pageStyles.centerState}>
           <div style={pageStyles.spinner}></div>
-          <p style={pageStyles.stateText}>Loading profile details...</p>
+          <p style={pageStyles.stateText}>Loading profile details from database…</p>
         </div>
       )}
 
-      {error && !loading && (
-        <div style={pageStyles.errorCard}>
-          <h3 style={pageStyles.errorTitle}>Error Loading Profile</h3>
-          <p style={pageStyles.errorMessage}>{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            style={pageStyles.retryButton}
-          >
-            Retry
+      {dbError && !loading && (
+        <div className="resource-state" role="alert">
+          <p style={{ color: '#b91c1c', fontWeight: 600, fontSize: '15px', marginBottom: '12px' }}>
+            Cannot connect to the database. try again
+          </p>
+          <button type="button" className="secondary" onClick={reload}>
+            <RefreshCw size={15} /> Retry
           </button>
         </div>
       )}
 
-      {!loading && !error && profile && <UserProfileCard profile={profile} />}
+      {!loading && !dbError && profile && <UserProfileCard profile={profile} />}
     </div>
   );
 }
 
 const pageStyles = {
   container: {
-    padding: '40px 20px',
-    backgroundColor: '#f9fafb',
-    minHeight: '100vh',
+    padding: '10px 0 30px',
+    backgroundColor: 'transparent',
+    minHeight: 'auto',
     boxSizing: 'border-box',
-    fontFamily: 'system-ui, -apple-system, sans-serif',
+    fontFamily: 'inherit',
   },
   topBar: {
     maxWidth: '800px',
-    margin: '0 auto 24px auto',
+    margin: '0 auto 20px auto',
   },
   backButton: {
     background: '#ffffff',
     border: '1px solid #d1d5db',
-    borderRadius: '8px',
+    borderRadius: '7px',
     padding: '8px 16px',
-    fontSize: '14px',
+    fontSize: '13px',
     fontWeight: '600',
     color: '#374151',
     cursor: 'pointer',
-    transition: 'all 0.2s',
   },
   centerState: {
     textAlign: 'center',
     padding: '60px 0',
   },
   spinner: {
-    width: '40px',
-    height: '40px',
-    border: '4px solid #e5e7eb',
-    borderTop: '4px solid #1e3a8a',
+    width: '36px',
+    height: '36px',
+    border: '3px solid #e5e7eb',
+    borderTop: '3px solid #2663dc',
     borderRadius: '50%',
-    margin: '0 auto 16px auto',
+    margin: '0 auto 14px auto',
     animation: 'spin 1s linear infinite',
   },
   stateText: {
     color: '#6b7280',
-    fontSize: '15px',
-  },
-  errorCard: {
-    maxWidth: '600px',
-    margin: '40px auto',
-    backgroundColor: '#fef2f2',
-    border: '1px solid #f87171',
-    borderRadius: '8px',
-    padding: '24px',
-    textAlign: 'center',
-  },
-  errorTitle: {
-    color: '#991b1b',
-    margin: '0 0 8px 0',
-  },
-  errorMessage: {
-    color: '#7f1d1d',
     fontSize: '14px',
-    marginBottom: '16px',
-  },
-  retryButton: {
-    backgroundColor: '#dc2626',
-    color: '#ffffff',
-    border: 'none',
-    padding: '8px 16px',
-    borderRadius: '6px',
-    fontWeight: '600',
-    cursor: 'pointer',
   },
 };

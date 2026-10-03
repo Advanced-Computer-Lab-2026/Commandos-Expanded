@@ -1,0 +1,129 @@
+import { test, before, after, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import app from '../server.js';
+import User from '../models/User.js';
+
+// Exercise HTTP routes and real bcrypt/JWT behavior without touching MongoDB.
+let server, base, passwordHash;
+let users = [];
+const originalSecret = process.env.JWT_SECRET;
+const secret = 'offline-auth-tests-only';
+const password = 'Login-test-password!';
+const id = 'a'.repeat(24);
+
+before(async () => {
+  process.env.JWT_SECRET = secret;
+  passwordHash = await bcrypt.hash(password, 4);
+  mock.method(User, 'findOne', async query => users.find(user => user.email === query.email) || null);
+  mock.method(User, 'findById', userId => ({ select: async () => users.find(user => user._id === userId) || null }));
+  server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
+  base = `http://127.0.0.1:${server.address().port}/api`;
+});
+
+after(async () => {
+  mock.restoreAll();
+  if (originalSecret === undefined) delete process.env.JWT_SECRET;
+  else process.env.JWT_SECRET = originalSecret;
+  if (server?.listening) await new Promise(resolve => server.close(resolve));
+});
+
+function account(role = 'Administrator', changes = {}) {
+  const domain = role.includes('Student') ? 'student.guc.edu.eg' : 'guc.edu.eg';
+  return { _id: id, fullName: 'Test Account', email: `test@${domain}`, role,
+    password: passwordHash, isActive: true,
+    resetPasswordOTP: 'secret-otp', calendarSync: { accessToken: 'secret-token' }, ...changes };
+}
+
+async function call(path, body, token) {
+  const response = await fetch(base + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  return { status: response.status, body: await response.json(), headers: response.headers };
+}
+
+for (const role of ['Administrator', 'Coordinator', 'Advisor', 'Normal Student', 'Advising Student']) {
+  test(`active ${role} logs in and restores a safe session`, async () => {
+    users = [account(role)];
+    const result = await call('/auth/login', { email: `  ${users[0].email.toUpperCase()}  `, password });
+    assert.equal(result.status, 200);
+    assert.equal(result.headers.get('cache-control'), 'no-store');
+    const claims = jwt.verify(result.body.token, secret, { algorithms: ['HS256'] });
+    assert.equal(claims.sub, id);
+    assert.equal(claims.exp - claims.iat, 8 * 60 * 60);
+    assert.deepEqual(Object.keys(result.body.user).sort(), ['_id', 'email', 'fullName', 'isActive', 'role']);
+    assert.equal(result.body.user.role, role);
+    const session = await call('/auth/me', undefined, result.body.token);
+    assert.equal(session.status, 200);
+    assert.deepEqual(session.body.user, result.body.user);
+    assert.equal(session.headers.get('cache-control'), 'no-store');
+    assert.ok(!JSON.stringify(session.body).includes('secret-'));
+    if (role !== 'Administrator') {
+      assert.equal((await call('/academic-terms', undefined, result.body.token)).status, 403);
+    }
+  });
+}
+
+test('wrong password, unknown account, inactive account and wrong role domains have the same rejection', async () => {
+  users = [account()];
+  const badPassword = await call('/auth/login', { email: users[0].email, password: 'wrong' });
+  const missing = await call('/auth/login', { email: 'missing@guc.edu.eg', password });
+  users = [account('Administrator', { isActive: false })];
+  const inactive = await call('/auth/login', { email: users[0].email, password });
+  users = [account('Advisor', { email: 'test@student.guc.edu.eg' })];
+  const badStaffDomain = await call('/auth/login', { email: users[0].email, password });
+  users = [account('Normal Student', { email: 'test@guc.edu.eg' })];
+  const badStudentDomain = await call('/auth/login', { email: users[0].email, password });
+  users = [account('Unexpected Role')];
+  const badRole = await call('/auth/login', { email: users[0].email, password });
+  users = [account('Administrator', { email: 'test@guc.edu.eg@' })];
+  const malformedIdentity = await call('/auth/login', { email: users[0].email, password });
+  for (const result of [badPassword, missing, inactive, badStaffDomain, badStudentDomain, badRole, malformedIdentity]) {
+    assert.equal(result.status, 401);
+    assert.deepEqual(result.body, { message: 'Invalid email or password.' });
+  }
+});
+
+test('malformed credentials are rejected before a database query', async () => {
+  for (const body of [{}, { email: { $ne: null }, password }, { email: ' ', password },
+    { email: 'test@guc.edu.eg', password: 1 }, { email: 'test@guc.edu.eg', password: '' },
+    { email: 'x'.repeat(255), password }, { email: 'test@guc.edu.eg', password: 'x'.repeat(1025) }]) {
+    assert.equal((await call('/auth/login', body)).status, 400);
+  }
+});
+
+test('invalid, expired, missing and unsupported-algorithm tokens are rejected', async () => {
+  users = [account()];
+  const tokens = [undefined, 'invalid', jwt.sign({}, 'wrong-secret', { subject: id }),
+    jwt.sign({}, secret, { subject: id, expiresIn: -1 }),
+    jwt.sign({}, secret, { subject: id, algorithm: 'HS384' }),
+    jwt.sign({}, secret, { subject: 'bad-id' })];
+  for (const token of tokens) assert.equal((await call('/auth/me', undefined, token)).status, 401);
+});
+
+test('existing sessions reload role and reject deactivated, removed or invalid-identity users', async () => {
+  users = [account()];
+  const token = (await call('/auth/login', { email: users[0].email, password })).body.token;
+  users[0].role = 'Coordinator';
+  assert.equal((await call('/auth/me', undefined, token)).body.user.role, 'Coordinator');
+  assert.equal((await call('/academic-terms', undefined, token)).status, 403);
+  users[0].isActive = false;
+  assert.equal((await call('/auth/me', undefined, token)).status, 401);
+  users[0].isActive = true;
+  users[0].email = 'test@student.guc.edu.eg';
+  assert.equal((await call('/auth/me', undefined, token)).status, 401);
+  users = [];
+  assert.equal((await call('/auth/me', undefined, token)).status, 401);
+});
+
+test('missing signing configuration fails safely', async () => {
+  delete process.env.JWT_SECRET;
+  try {
+    assert.equal((await call('/auth/login', { email: 'test@guc.edu.eg', password })).status, 503);
+    assert.equal((await call('/auth/me', undefined, 'some-token')).status, 503);
+  } finally { process.env.JWT_SECRET = secret; }
+});

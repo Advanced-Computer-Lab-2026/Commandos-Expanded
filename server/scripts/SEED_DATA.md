@@ -86,11 +86,12 @@ passwords. These are fictional identities; no email is sent by the seed.
   terms, offerings, schedules or financial records in this fixture.
 - Heba and Rami are deliberately inactive; their login should be rejected.
 
-The current login page redirects every role to `/admin/academic-terms`.
-After signing in as coordinator, open `/coordinator/advisors` directly. For student
-details open `/coordinator/students/<student MongoDB _id>`; the URL needs the actual
-user `_id`, not the `99-...` student ID. Advisor/student dashboard files currently
-have no routes in App.jsx, so credentials alone do not enable those unfinished UIs.
+Login now sends Administrators to `/admin/academic-terms`, Coordinators to
+`/coordinator/advisors`, Advisors to `/advisor`, and both student types to `/student`.
+Advisor/student destinations are basic account landing pages; scheduling features
+remain unfinished. For student details open
+`/coordinator/students/<student MongoDB _id>` as Coordinator or Administrator;
+the URL needs the actual user `_id`, not the `99-...` student ID.
 Empty non-user fixtures mean schedule/payment/history examples must be created
 through implemented features before testing dependent workflows.
 

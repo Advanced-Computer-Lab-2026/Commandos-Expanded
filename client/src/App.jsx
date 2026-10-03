@@ -10,6 +10,7 @@ import StudentDirectoryPage from './pages/coordinator/StudentDirectoryPage';
 import StudentDetailPage from './pages/coordinator/StudentDetailPage';
 import AdvisorManagementPage from './pages/coordinator/AdvisorManagementPage';
 import StudentAdvisorManagementPage from './pages/coordinator/StudentAdvisorManagementPage';
+import ScheduleTemplatesPage from './pages/coordinator/ScheduleTemplatesPage';
 
 import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
 import StudentDashboard from './pages/student/StudentDashboard';
@@ -63,8 +64,11 @@ export default function App() {
                 <Route index element={<Navigate to="students" replace />} />
                 <Route path="students" element={<StudentDirectoryPage />} />
                 <Route path="students/:id" element={<StudentDetailPage />} />
-                <Route path="advisors" element={<AdvisorManagementPage />} />
-                <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
+                <Route element={<ProtectedRoute roles={['Coordinator']} />}>
+                  <Route path="advisors" element={<AdvisorManagementPage />} />
+                  <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
+                  <Route path="schedule-templates" element={<ScheduleTemplatesPage />} />
+                </Route>
                 <Route path="profile" element={<ProfilePage />} />
               </Route>
             </Route>

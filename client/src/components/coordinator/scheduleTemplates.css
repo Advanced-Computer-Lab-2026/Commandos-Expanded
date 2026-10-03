@@ -1,0 +1,29 @@
+.template-toolbar { flex-wrap:wrap; }
+.template-toolbar > label:first-child { flex:1; min-width:180px; }
+.template-actions { display:flex; gap:8px; }
+.template-course-codes { display:block; white-space:normal; min-width:180px; max-width:330px; }
+.template-timetable { margin-top:8px; white-space:normal; font-size:11px; }
+.template-timetable summary { cursor:pointer; color:#3564a7; }
+.template-timetable ul { margin:8px 0 0; padding-left:16px; }
+.template-timetable li { margin:6px 0; }
+.template-timetable li span { display:block; color:#8390a4; }
+.template-course-section,.template-publish { padding:0 28px 22px; }
+.template-course-list,.template-publish,.template-student-fields { border:0; margin:0; min-width:0; }
+.template-course-list,.template-student-fields { padding:0; }
+.template-course { padding:14px; border:1px solid #e4e9f1; border-radius:7px; margin:10px 0; }
+.schedule-template-form .check-label { align-items:flex-start; }
+.schedule-template-form .check-label input { flex-shrink:0; margin-top:2px; }
+.template-slot { margin:12px 0 0 32px; }
+.component-name { text-transform:capitalize; }
+.template-slot small { font-weight:400; }
+.admin-modal .template-warning { display:block; margin-top:5px; color:#a8681f; font-size:11px; font-weight:400; }
+.template-publish { padding-top:18px; border-top:1px solid #e8edf4; }
+.template-student-list { max-height:320px; overflow-y:auto; display:grid; gap:8px; margin-top:16px; }
+.admin-modal .template-student-option { flex-direction:row; align-items:flex-start; padding:12px; border:1px solid #e4e9f1; border-radius:6px; gap:12px; font-weight:400; }
+.template-student-option input { width:16px; height:16px; flex-shrink:0; margin-top:3px; }
+.template-student-option small { display:block; color:#8390a4; margin-top:3px; }
+.template-student-option:has(input:checked) { border-color:#2663dc; background:#f5f8ff; }
+.template-student-option:has(input:disabled) { opacity:.65; }
+.template-student-picker .pagination { padding:15px 0; }
+.template-student-picker .form-error { margin:0 0 18px!important; }
+@media(max-width:700px) { .template-course-section,.template-publish { padding-left:20px; padding-right:20px; } .template-slot { margin-left:0; } .template-actions { flex-direction:column; } .coordinator-shell .admin-sidebar nav { flex-wrap:wrap; } .template-student-picker .pagination { flex-wrap:wrap; } }

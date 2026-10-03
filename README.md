@@ -12,11 +12,11 @@ The supported roles are Normal Student, Advising Student, Advisor, Coordinator, 
 
 ## Build Status
 
-**In development — Sprint 1. Last reviewed: 3 October 2026, after login PR #6 was merged into `main` (`5ea146c`).**
+**In development — Sprint 1. Last reviewed: 3 October 2026, including login PR #6 and schedule-template PR #7 (`2ede2ca`).**
 
 | Check | Latest verified result |
 | --- | --- |
-| Server automated suite | 65 tests passed; isolated database tests used MongoDB 7.0.35 |
+| Server automated suite | 85 tests passed on the combined main branch; isolated database tests used MongoDB 7.0.35 |
 | Client lint | Passed: `npm run lint --prefix client` |
 | Client production build | Passed: `npm run build --prefix client` |
 | Browser verification | All five login roles, profiles, refresh, logout, access guards, staff directory, and administrator student details checked |
@@ -29,7 +29,7 @@ These results describe the implemented subset. Passing tests does not mean all s
 - **Requirement 2:** OTP password reset is not implemented. The reset page and existing reset fields are scaffolding.
 - **Requirement 10:** administrators cannot yet activate/deactivate accounts through an implemented UI/API. Authentication already rejects inactive users and their subsequent protected requests.
 - **Requirements 6–8:** student search and a student-type filter work. The directory does not yet expose every required field/filter, and the complete workflow-driven status calculation depends on unfinished scheduling actions.
-- In-app notifications/read status, complete schedule creation/review/approval/processing, swaps, financial/payment workflows, graduation planning, and external integrations remain unfinished. Model files for a feature are not evidence that its UI and API work.
+- In-app notifications/read status, complete advising schedule creation/review/approval/processing, swaps, financial/payment workflows, graduation planning, and external integrations remain unfinished. Model files for a feature are not evidence that its UI and API work.
 - Advisor/student dashboards currently provide profile and account overviews, not the complete scheduling workspaces.
 - Actual advisor email delivery requires SMTP configuration. Without it, the existing mailer logs a JSON message rather than delivering email. A roster change can succeed while returning `emailSent: false` if delivery fails.
 - Logout removes the local browser token; it does not revoke an issued JWT. Tokens expire after eight hours. Tokens are stored in `localStorage`; a production session-storage/security review remains necessary.
@@ -140,6 +140,7 @@ Requirement numbers refer to the supplied **University Scheduling System Require
 | 15 | Advising student sees assigned advisor's name/email in their own profile | Available through profile |
 | 16–17 | Administrator creates/edits terms, teaching dates, advising/swap deadlines; ended-term edits are blocked | Available term management; future dependent actions still need integration |
 | 18–21 | Administrator creates, lists, views, edits, and safely deletes catalogue courses, including electives/prerequisites | Available |
+| 28–30 | Coordinator creates/edits standard schedule templates and assigns/reassigns matching normal students; publication, capacity, and history rules are enforced | Available; published offerings and replica-set transactions required |
 | 2, 5, 10 and remaining workbook requirements | OTP reset, notifications, account controls, and the remaining university scheduling workflows | Not complete; see Build Status |
 
 ### Business rules and data architecture
@@ -153,6 +154,66 @@ Requirement numbers refer to the supplied **University Scheduling System Require
 - Course codes are normalized, prerequisites must exist and remain acyclic, and credit hours must equal lecture + tutorial + lab hours. Lists support search/filter/pagination.
 - Updates use the original `updatedAt` value to detect stale records. Linked catalogue courses cannot be deleted; `409` preserves dependent records instead of cascading deletion.
 - Advisor roster membership (`isAdvisingActive`) and account login access (`isActive`) are separate concepts. Removing an advisor from the roster does not delete their account or previous activity.
+
+## Standard schedule templates (Requirements 28–30)
+
+Coordinators can open `/coordinator/schedule-templates` to create or edit a
+template for an academic term, major, semester and study group, then assign or
+reassign active normal students from the matching cohort. Requirements 32, 33
+and 49 are outside this implementation.
+
+All `/api/schedule-templates` endpoints require an active Coordinator token.
+
+| Operation | Endpoint |
+| --- | --- |
+| List/filter templates | GET /api/schedule-templates?term=&major=&semester=&isPublished=&page=1 |
+| Term choices | GET /api/schedule-templates/options |
+| Eligible published offerings | GET /api/schedule-templates/offerings?term=&major=&semester= |
+| Read a template | GET /api/schedule-templates/:id |
+| Create/edit a template | POST /api/schedule-templates; PATCH /api/schedule-templates/:id |
+| Find matching normal students | GET /api/schedule-templates/students?term=&major=&semester=&search=&page=1 |
+| Assign/reassign one student | PUT /api/schedule-templates/:id/students/:studentId |
+
+Create/edit payloads use `term`, `major`, `semester`, `studyGroup`,
+`courseIds`, `slots` and `isPublished`. Each slot contains only
+`{ courseOffering, slotId }`; the server derives course codes and timetable
+details from the selected term's published offerings. The major is CS or DMET;
+semester is 1–10, matching the student model. Study group names are trimmed and
+uppercased and are unique within a term, major and semester. An offering's
+configured eligible groups must match the cohort; an empty eligibility list
+uses its catalogue course's major eligibility.
+
+A draft may have incomplete component selections. Publishing requires one
+slot for every lecture, tutorial and lab with positive hours in each selected
+course, and selections must not overlap. Templates allocate no seats themselves.
+A student's processed schedule is created only when assigned to a published
+template, and the server rechecks publication, authoritative slot details and
+capacity immediately before saving.
+
+The mapping UI supplies the template's `updatedAt`, plus the student's
+`expectedGroup` (null if unassigned) and `expectedVersion` (0 if no schedule).
+Stale mappings return 409. Editing also accepts `updatedAt` and the UI supplies
+it. Assignment, processed schedule, slot counts, workflow status and activity
+entry commit in one MongoDB transaction. Reassignment releases old seats and
+reserves new ones; slots shared by both groups keep their seat allocation.
+An advising schedule cannot be overwritten by this operation.
+
+Template content edits preserve existing processed schedule snapshots.
+A group with processed schedules cannot be renamed, moved or unpublished.
+The schedule stores its `sourceTemplate`; older schedules without this link
+also protect templates with their recorded term and study group. Standard
+mapping does not use the advising or student swap deadline.
+
+MongoDB Atlas or a replica set is required for transactions. Academic terms,
+catalogue courses and published offerings must already exist; this feature
+does not seed or implement the separate offering administration requirements.
+The new API tests use an isolated in-memory replica set and do not connect to
+the configured application database.
+
+Run the server suite with `JWT_SECRET` configured (a temporary test value is
+sufficient), then `npm test --prefix server`. The suite includes
+`server/tests/scheduleTemplate.test.js`. Client checks are
+`npm run lint --prefix client` and `npm run build --prefix client`.
 
 ## Code Examples
 
@@ -358,6 +419,14 @@ Protected endpoints require `Authorization: Bearer <token>`. IDs in routes are M
 | POST | `/advisors` | Coordinator | Add to roster with `{ email }` |
 | DELETE | `/advisors` | Coordinator | Remove from roster with `{ email }`; preserves history |
 | PUT | `/advisors/students/:studentId/advisor` | Coordinator | Assign/reassign with `{ advisorId }` |
+| GET | `/schedule-templates` | Coordinator | Filter templates by term, major, semester, publication, page/limit |
+| GET | `/schedule-templates/options` | Coordinator | Academic term choices |
+| GET | `/schedule-templates/offerings` | Coordinator | Published offerings for term, major, semester |
+| GET | `/schedule-templates/students` | Coordinator | Matching normal students by cohort/search |
+| GET | `/schedule-templates/:id` | Coordinator | Read one template |
+| POST | `/schedule-templates` | Coordinator | Create draft/published template |
+| PATCH | `/schedule-templates/:id` | Coordinator | Edit template; original `updatedAt` supported |
+| PUT | `/schedule-templates/:id/students/:studentId` | Coordinator | Assign/reassign with expected group/schedule version |
 | GET | `/academic-terms` | Administrator | `search`, `season`, `page`, `limit` |
 | POST | `/academic-terms` | Administrator | Create a validated academic term |
 | GET | `/academic-terms/:id` | Administrator | Read one term |
@@ -431,6 +500,7 @@ The last successful run used `/usr/local/bin/mongod` version 7.0.35 instead of t
 | Student detail permissions | Staff can read; Administrator cannot assign advisors | [studentDetail.test.js](server/tests/studentDetail.test.js) |
 | Advisor concurrent reassignment | Stale change rejected; schedule/history preserved | [advisorManagement.test.js](server/tests/advisorManagement.test.js) |
 | Advisor email failure | Roster change retained and `emailSent: false` reported | [advisorManagement.test.js](server/tests/advisorManagement.test.js) |
+| Schedule template publication and assignment | Invalid components, overlaps, stale mappings, and capacity conflicts rejected; seat counts/history updated atomically | [scheduleTemplate.test.js](server/tests/scheduleTemplate.test.js) |
 | Development fixture | Stable users, hashed passwords, and no non-user fixtures | [seed.test.js](server/tests/seed.test.js) |
 
 ### Opt-in integration test against the configured database
@@ -450,7 +520,7 @@ Check each role's destination, `/profile` and `/account` redirects, refresh pers
 
 1. Start the API and client, then open `/login`. Use an existing active account; there is no sign-up.
 2. Administrators arrive at `/admin/academic-terms`. Use the sidebar for course catalogue, students, and your profile. Create/edit terms or catalogue courses using their forms; linked courses cannot be deleted.
-3. Coordinators arrive at `/coordinator/students`. Search by name/email/student ID, filter by student type, and select **View details**. Use **Advisor management** for roster changes and **Student advisor management** for assignments. These actions can modify the database and send emails when SMTP is configured.
+3. Coordinators arrive at `/coordinator/students`. Search by name/email/student ID, filter by student type, and select **View details**. Use **Advisor management** for roster changes and **Student advisor management** for assignments. Open **Schedule templates** to create/edit a cohort timetable and map matching normal students once offerings are published. These actions can modify the database; roster changes can send emails when SMTP is configured.
 4. Advisors arrive at `/advisor/dashboard`; students arrive at `/student/dashboard`. Open your profile to view applicable account/academic details. An advising student's assigned advisor is shown there.
 5. `/profile` and `/account` direct each user to their own profile. Use **Sign out** to clear the local session. After a reload, the app validates the saved token with the server before displaying protected pages.
 

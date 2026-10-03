@@ -1,15 +1,15 @@
-import React from 'react';
-
-export default function StudentSearchBar({ value, onChange }) {
+export default function StudentSearchBar({
+  value,
+  onChange,
+  placeholder = 'Search by ID, name, or email',
+}) {
   return (
-    <label className="search-label">
-      Search students
-      <input
-        type="search"
-        placeholder="Search by ID, name, or email..."
-        value={value}
-        onChange={e => onChange(e.target.value)}
-      />
-    </label>
+    <input
+      type="search"
+      aria-label="Search students"
+      placeholder={placeholder}
+      value={value}
+      onChange={event => onChange(event.target.value)}
+    />
   );
 }

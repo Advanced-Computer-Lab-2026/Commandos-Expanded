@@ -1,23 +1,30 @@
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { GraduationCap, CalendarDays, BookOpen, Users, LogOut, LayoutDashboard, FileText } from 'lucide-react';
-import { currentUser } from '../../api/authApi';
-import { useResource } from './adminHooks';
+import { useAuth } from '../../context/AuthContext';
 import ResourceState from './ResourceState';
 
-const loadUser = (_, signal) => currentUser(signal);
-
-export default function AdminLayout() {
-  const session = useResource(loadUser, {});
+export default function AdminLayout({ allowedRoles = ['Administrator', 'Coordinator'] }) {
+  const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
 
-  if (!localStorage.getItem('token')) return <Navigate to="/login" replace />;
-
-  function logout() {
-    localStorage.removeItem('token');
-    navigate('/login');
+  if (loading) {
+    return (
+      <div className="admin-shell">
+        <div className="admin-main">
+          <ResourceState loading={true} />
+        </div>
+      </div>
+    );
   }
 
-  const role = session.data?.role;
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const role = user.role;
+  if (!allowedRoles.includes(role)) {
+    return <Navigate to={role === 'Coordinator' ? '/coordinator/students' : '/login'} replace />;
+  }
 
   return (
     <div className="admin-shell">
@@ -33,11 +40,12 @@ export default function AdminLayout() {
             <nav aria-label="Administration">
               <NavLink to="/admin/academic-terms"><CalendarDays size={19} />Academic terms</NavLink>
               <NavLink to="/admin/course-catalogue"><BookOpen size={19} />Course catalogue</NavLink>
+              <NavLink to="/admin/students"><Users size={19} />Students</NavLink>
             </nav>
           </>
         )}
 
-        {(role === 'Coordinator' || role === 'Administrator') && (
+        {role === 'Coordinator' && (
           <>
             <p className="nav-label">COORDINATOR</p>
             <nav aria-label="Coordinator">
@@ -50,12 +58,12 @@ export default function AdminLayout() {
         )}
 
         <div className="sidebar-bottom">
-          <span className="avatar">{session.data?.fullName?.slice(0, 1) || 'A'}</span>
+          <span className="avatar">{user.fullName?.slice(0, 1) || 'A'}</span>
           <div>
-            <strong>{session.data?.fullName || 'Account'}</strong>
-            <small>{session.data?.role || 'Administration'}</small>
+            <strong>{user.fullName || 'Account'}</strong>
+            <small>{user.role || 'Administration'}</small>
           </div>
-          <button className="icon-button" aria-label="Sign out" onClick={logout}><LogOut size={18} /></button>
+          <button className="icon-button" aria-label="Sign out" onClick={() => { logout(); navigate('/login'); }}><LogOut size={18} /></button>
         </div>
       </aside>
       <div className="admin-workspace">
@@ -64,16 +72,7 @@ export default function AdminLayout() {
           <span className="workspace-label">{role === 'Coordinator' ? 'Coordinator workspace' : 'Academic workspace'}</span>
         </header>
         <main className="admin-main">
-          {session.loading || session.error ? (
-            <>
-              <ResourceState loading={session.loading} error={session.error} retry={session.reload} />
-              {session.error && <button className="secondary" onClick={logout}>Return to sign in</button>}
-            </>
-          ) : (
-            (role === 'Administrator' || role === 'Coordinator')
-              ? <Outlet />
-              : <div className="resource-state" role="alert">Administrator access is required for these pages.</div>
-          )}
+          <Outlet />
         </main>
       </div>
     </div>

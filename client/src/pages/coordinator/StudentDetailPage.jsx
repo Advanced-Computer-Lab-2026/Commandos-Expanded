@@ -1,11 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');
+const detailTheme = {
+  color: '#000',
+  '--text': '#000',
+  '--text-h': '#182844',
+  '--bg': '#fff',
+  '--border': '#e5e4e7',
+  '--accent': '#2663dc',
+  '--accent-bg': '#eaf1ff',
+  '--accent-border': '#b8cdf7',
+  '--shadow': 'rgba(0,0,0,0.1) 0 10px 15px -3px, rgba(0,0,0,0.05) 0 4px 6px -2px',
+};
 
 /* Req 9 — details of the student selected from the directory search/filter results. */
 export default function StudentDetailPage() {
@@ -35,13 +47,16 @@ export default function StudentDetailPage() {
 
   if (error) {
     return (
-      <div style={{ padding: 24 }}>
-        <button type="button" onClick={() => navigate(-1)}>← Back</button>
+      <div style={{ ...detailTheme, padding: 24 }}>
+        <button type="button" className="secondary" onClick={() => navigate(-1)}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back
+        </button>
         <p style={{ color: '#c0392b' }}>{error}</p>
       </div>
     );
   }
-  if (!data) return <div style={{ padding: 24 }}>Loading student…</div>;
+  if (!data) return <div style={{ ...detailTheme, padding: 24 }}>Loading student…</div>;
 
   const { student, permissions } = data;
   const fields = [
@@ -60,8 +75,11 @@ export default function StudentDetailPage() {
   ];
 
   return (
-    <div style={{ padding: 24, maxWidth: 960, margin: '0 auto', textAlign: 'left' }}>
-      <button type="button" onClick={() => navigate(-1)} style={{ marginBottom: 16 }}>← Back to results</button>
+    <div style={{ ...detailTheme, padding: 24, maxWidth: 960, margin: '0 auto', textAlign: 'left' }}>
+      <button type="button" className="secondary" onClick={() => navigate(-1)} style={{ marginBottom: 16 }}>
+        <ArrowLeft size={16} aria-hidden="true" />
+        Back to results
+      </button>
 
       <StudentDetailHeader
         student={student}

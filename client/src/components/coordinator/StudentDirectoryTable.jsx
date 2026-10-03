@@ -1,74 +1,127 @@
-import React from 'react';
+import { LoaderCircle, UsersRound } from 'lucide-react';
 
-export default function StudentDirectoryTable({ students, loading, error, onSelect, onClearFilters }) {
+const badgeTones = {
+  green: { background: '#e9f6f0', color: '#327f62' },
+  gray: { background: '#f1f3f6', color: '#687385' },
+  blue: { background: '#eaf2ff', color: '#3564a7' },
+  red: { background: '#fff0f1', color: '#a93042' },
+  yellow: { background: '#fff8e6', color: '#9a6a13' },
+  orange: { background: '#fff1e6', color: '#a65a1d' },
+  purple: { background: '#f3edfc', color: '#8063a4' },
+};
+
+const workflowTones = {
+  'Schedule Assigned': 'green',
+  'Not Started': 'gray',
+  'Swap Request Open': 'blue',
+  'Swap Completed': 'green',
+  'Swap Withdrawn': 'gray',
+  'Swap Expired': 'red',
+  Draft: 'yellow',
+  'Ready for Student Review': 'blue',
+  'Change Request Pending': 'yellow',
+  'Pending Approval': 'yellow',
+  'Awaiting Payment Choice': 'orange',
+  'Deferred to Next Installment': 'purple',
+  'Ready to Process': 'blue',
+  Processed: 'green',
+  Reopened: 'red',
+  Normal: 'green',
+  Advising: 'yellow',
+};
+
+function formatDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
+}
+
+function StatusBadge({ value, tone }) {
+  return (
+    <span
+      className="badge"
+      style={{
+        ...(badgeTones[tone] || badgeTones.gray),
+        borderRadius: '999px',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {value || '—'}
+    </span>
+  );
+}
+
+function AdvisorCell({ advisor }) {
+  if (!advisor) return 'Unassigned';
+
+  if (typeof advisor === 'string') {
+    return advisor;
+  }
+
+  return (
+    <>
+      {advisor.fullName || advisor.name || 'Advisor'}
+      {advisor.email && <span className="cell-subtitle">{advisor.email}</span>}
+    </>
+  );
+}
+
+export default function StudentDirectoryTable({
+  students = [],
+  loading,
+  error,
+  onSelect,
+}) {
   if (loading) {
     return (
-      <div className="resource-state">
-        <div className="spinner"></div>
-        <p>Loading student roster...</p>
+      <div className="resource-state" role="status">
+        <LoaderCircle size={24} aria-hidden="true" />
+        <span className="sr-only">Loading students</span>
       </div>
     );
   }
 
   if (error) {
+    const message = typeof error === 'string'
+      ? error
+      : error.message || 'Failed to load students.';
+
     return (
-      <div className="resource-state error">
-        <div className="error-banner" style={{ color: '#bd3341', marginBottom: '12px', fontWeight: '600' }}>
-          API Error: {error.message || 'Failed to load students'}
-        </div>
-        <button className="secondary" onClick={() => window.location.reload()}>Retry</button>
+      <div
+        className="resource-state"
+        role="alert"
+        style={{
+          margin: '20px',
+          padding: '16px',
+          textAlign: 'left',
+          color: '#a93042',
+          background: '#fff0f1',
+          border: '1px solid #f5d3da',
+          borderRadius: '6px',
+        }}
+      >
+        {message}
       </div>
     );
   }
 
-  if (!Array.isArray(students) || students.length === 0) {
+  if (students.length === 0) {
     return (
-      <div className="resource-state empty">
-        <div style={{ fontSize: '40px', marginBottom: '12px' }}>🎓</div>
-        <p>No students match your filters.</p>
-        <button className="secondary" onClick={onClearFilters}>Clear all filters</button>
+      <div className="resource-state">
+        <UsersRound size={28} aria-hidden="true" />
+        <h3>No students match your filters.</h3>
       </div>
     );
   }
-
-  const getWorkflowBadge = (status) => {
-    const colors = {
-      'Processed': 'success',
-      'Swap Completed': 'success',
-      'Ready for Student Review': 'info',
-      'Ready to Process': 'info',
-      'Swap Request Open': 'info',
-      'Change Request Pending': 'warning',
-      'Pending Approval': 'warning',
-      'Draft': 'warning',
-      'Awaiting Payment Choice': 'orange',
-      'Deferred to Next Installment': 'purple',
-      'Swap Expired': 'danger',
-      'Reopened': 'danger',
-      'Not Started': 'gray',
-      'Swap Withdrawn': 'gray'
-    };
-    const colorClass = colors[status] || '';
-    return <span className={`badge ${colorClass}`}>{status}</span>;
-  };
-
-  const getStandingBadge = (standing) => {
-    const isProbation = standing?.toLowerCase().includes('probation');
-    return <span className={`badge ${isProbation ? 'warning' : 'success'}`}>{standing}</span>;
-  };
-
-  const getAccountBadge = (isActive) => {
-    return <span className={`badge ${isActive ? 'success' : 'danger'}`}>{isActive ? 'Active' : 'Inactive'}</span>;
-  };
 
   return (
     <div className="table-scroll">
-      <table>
-        <caption className="sr-only">Student Directory Roster</caption>
+      <table style={{ color: '#000' }}>
+        <caption className="sr-only">Student directory roster</caption>
         <thead>
           <tr>
             <th>Student ID</th>
-            <th>Full Name</th>
+            <th>Name</th>
             <th>Email</th>
             <th>Type</th>
             <th>Major</th>
@@ -83,25 +136,50 @@ export default function StudentDirectoryTable({ students, loading, error, onSele
           </tr>
         </thead>
         <tbody>
-          {students.map(student => (
-            <tr key={student._id}>
-              <td><strong>{student.studentId}</strong></td>
-              <td>{student.fullName}</td>
-              <td>{student.email}</td>
-              <td>{student.studentType}</td>
-              <td>{student.major}</td>
-              <td>{student.currentSemester}</td>
-              <td>{getStandingBadge(student.academicStanding)}</td>
-              <td>{student.assignedAdvisor?.fullName || 'Unassigned'}</td>
-              <td>{getWorkflowBadge(student.workflowStatus)}</td>
-              <td>{student.blockingStep || '—'}</td>
-              <td>{student.lastUpdate ? new Date(student.lastUpdate).toLocaleDateString() : 'N/A'}</td>
-              <td>{getAccountBadge(student.isActive)}</td>
-              <td>
-                <button className="text-button" onClick={() => onSelect(student)}>View</button>
-              </td>
-            </tr>
-          ))}
+          {students.map(student => {
+            const standingTone = student.academicStanding?.toLowerCase().includes('probation')
+              ? 'yellow'
+              : 'green';
+            const accountTone = student.isActive ? 'green' : 'red';
+
+            return (
+              <tr key={student._id}>
+                <td><strong>{student.studentId || '—'}</strong></td>
+                <td>{student.fullName || '—'}</td>
+                <td>{student.email || '—'}</td>
+                <td>{student.studentType || '—'}</td>
+                <td>{student.major || '—'}</td>
+                <td>{student.currentSemester ?? '—'}</td>
+                <td>
+                  <StatusBadge value={student.academicStanding} tone={standingTone} />
+                </td>
+                <td><AdvisorCell advisor={student.assignedAdvisor} /></td>
+                <td>
+                  <StatusBadge
+                    value={student.workflowStatus}
+                    tone={workflowTones[student.workflowStatus] || 'gray'}
+                  />
+                </td>
+                <td>{student.blockingStep || '—'}</td>
+                <td>{formatDate(student.lastUpdate)}</td>
+                <td>
+                  <StatusBadge
+                    value={student.isActive ? 'Active' : 'Inactive'}
+                    tone={accountTone}
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => onSelect?.(student)}
+                  >
+                    View
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

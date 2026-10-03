@@ -10,6 +10,7 @@ import CoordinatorLayout from './components/coordinator/CoordinatorLayout';
 import StudentDirectoryPage from './pages/coordinator/StudentDirectoryPage';
 import AccountPage from './pages/auth/AccountPage';
 import StudentAdvisorManagementPage from './pages/coordinator/StudentAdvisorManagementPage';
+import ScheduleTemplatesPage from './pages/coordinator/ScheduleTemplatesPage';
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
             <Route path="students/:id" element={<StudentDetailPage />} />
             <Route path="advisors" element={<AdvisorManagementPage />} />
             <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
+            <Route path="schedule-templates" element={<ScheduleTemplatesPage />} />
           </Route>
           <Route path="/account" element={<AccountPage />} />
           <Route path="*" element={<Navigate to="/account" replace />} />

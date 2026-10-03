@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { login, currentUser } from '../api/authApi';
 import client from '../api/axiosClient';
-import { errorMessage } from '../components/admin/adminHooks';
+import { errorMessage } from '../api/errorMessage';
 import { AuthContext, roleDestinations } from './authSession';
 
 function storedSession() {

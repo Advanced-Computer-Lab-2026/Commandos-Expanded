@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
@@ -35,8 +36,11 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
   if (error) {
     return (
-      <div>
-        <button type="button" className="secondary" onClick={() => navigate(basePath)}>← Back</button>
+      <div className="resource-state">
+        <button type="button" className="secondary" onClick={() => navigate(basePath)}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back
+        </button>
         <p role="alert" className="form-error">{error}</p>
       </div>
     );
@@ -61,7 +65,10 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
   return (
     <div className="student-details">
-      <button type="button" className="secondary" onClick={() => navigate(basePath)}>← Back to results</button>
+      <button type="button" className="secondary" onClick={() => navigate(basePath)} style={{ marginBottom: 16 }}>
+        <ArrowLeft size={16} aria-hidden="true" />
+        Back to results
+      </button>
 
       <StudentDetailHeader
         student={student}

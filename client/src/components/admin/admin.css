@@ -7,6 +7,28 @@
 .student-fact small { color:#8390a4; font-size:11px; }
 .student-fact div { color:#24334c; margin-top:6px; overflow-wrap:anywhere; }
 .student-details .activity-card { padding:24px; }
+.student-details .student-summary { border-color:#d8dee8; box-shadow:0 14px 34px #10182712; }
+.student-details .student-summary h1 { color:#111827; font-size:30px; letter-spacing:-.7px; }
+.student-details .student-summary p { color:#384457; }
+.student-details .student-fact { background:#fff; border-color:#dce2ea; box-shadow:0 5px 18px #10182708; }
+.student-details .student-fact small { color:#596579; font-weight:650; letter-spacing:.04em; text-transform:uppercase; }
+.student-details .student-fact div { color:#101827; font-weight:600; }
+.student-details .activity-card { border-color:#d8dee8; color:#202a3a; }
+.student-details .activity-card h2 { color:#111827; }
+.student-directory-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px; align-items:end; padding:20px 22px; background:#fafbfc; border-bottom:1px solid #e5eaf2; }
+.student-directory-filters select { color:#111827; }
+.student-filter-heading { grid-column:1/-1; display:flex; align-items:center; gap:9px; color:#182844; }
+.student-filter-heading h3 { margin:0; }
+.student-filter-clear { grid-column:1/-1; justify-self:end; }
+.badge.green { background:#e8f5ed; color:#28764b; }
+.badge.yellow,.badge.orange { background:#fff4dc; color:#946316; }
+.badge.red { background:#fff0f1; color:#a93042; }
+.badge.purple { background:#f2edfc; color:#7654a4; }
+.badge.gray { background:#eef1f5; color:#68768a; }
+.admin-shell .table-scroll table { color:#111827; }
+.admin-shell .table-scroll td { color:#202a3a; }
+.admin-shell .table-scroll td strong { color:#111827; }
+.student-details > .secondary { color:#111827; }
 .activity-card h2 { margin-bottom:16px; }
 .activity-card li { padding:12px 0; color:#6b7890; }
 .advisor-directory .empty-row { padding:42px 20px; text-align:center; color:#8390a4; }

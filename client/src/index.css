@@ -66,6 +66,8 @@ body {
   box-sizing: border-box;
 }
 
+#root:has(.admin-shell), #root:has(.admin-login), #root:has(.student-home) { width:100%; max-width:none; border:0; text-align:left; }
+
 h1,
 h2 {
   font-family: var(--heading);
@@ -106,6 +108,5 @@ code,
 code {
   font-size: 15px;
   line-height: 135%;
-  padding: 4px 8px;
   background: var(--code-bg);
 }

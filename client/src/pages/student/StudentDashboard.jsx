@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyProfile } from '../../api/profileApi';
 import { Clock, AlertTriangle, CheckCircle2, User, RefreshCw } from 'lucide-react';

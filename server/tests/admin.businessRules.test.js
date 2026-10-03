@@ -18,6 +18,8 @@ test('term form expiry includes the end day and uses the original term',()=>{
 });
 
 test('admin APIs reject mismatched course hours and every edit to an ended term without changing data', {timeout:120000},async()=>{
+  const previousSecret = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = 'isolated-business-rule-test-secret';
   const replset=await MongoMemoryReplSet.create({replSet:{count:1}});
   let server;
   try {
@@ -77,6 +79,8 @@ test('admin APIs reject mismatched course hours and every edit to an ended term 
     const saved=await AcademicTerm.findById(ongoing.data._id);
     assert.equal(saved.name,'Open Term Edited');assert.equal(saved.advisingDeadline.toISOString(),deadline);
   } finally {
+    if (previousSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = previousSecret;
     if(server)await new Promise(resolve=>server.close(resolve));
     await mongoose.disconnect();
     await replset.stop();

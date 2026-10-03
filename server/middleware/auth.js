@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
+import { hasValidLoginIdentity } from '../utils/authIdentity.js';
 export const auth = asyncHandler(async (req, res, next) => {
   const token = req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
   if (!token) throw new ApiError(401, 'Please sign in to continue.');
@@ -12,7 +13,7 @@ export const auth = asyncHandler(async (req, res, next) => {
   const id = payload.sub || payload.id || payload._id || payload.userId;
   if (typeof id !== 'string' || !/^[a-f\d]{24}$/i.test(id)) throw new ApiError(401, 'Invalid session.');
   const user = await User.findById(id).select('_id fullName email role isActive');
-  if (!user?.isActive) throw new ApiError(401, 'This account is unavailable.');
+  if (!user?.isActive || !hasValidLoginIdentity(user)) throw new ApiError(401, 'This account is unavailable.');
   req.user = user;
   next();
 });

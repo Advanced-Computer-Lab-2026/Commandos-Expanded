@@ -1,56 +1,17 @@
-import { NavLink, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { currentUser } from '../../api/authApi';
-import { useResource } from '../admin/adminHooks';
-import ResourceState from '../admin/ResourceState';
-import { 
-  GraduationCap, 
-  Users, 
-  UserRoundCheck, 
-  CalendarDays, 
-  BookOpen, 
-  LogOut, 
-  User 
+import { NavLink, Outlet } from 'react-router-dom';
+import { useAuth } from '../../context/authSession';
+import {
+  GraduationCap,
+  Users,
+  UserRoundCheck,
+  CalendarDays,
+  BookOpen,
+  LogOut,
+  User
 } from 'lucide-react';
 
-const loadUser = (_, signal) => currentUser(signal);
-
-function SignedInLayout() {
-  const session = useResource(loadUser, {});
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  function logout() {
-    localStorage.removeItem('token');
-    navigate('/login', { replace: true });
-  }
-
-  if (session.loading || session.error) {
-    return (
-      <main style={{ padding: 24 }}>
-        <ResourceState
-          loading={session.loading}
-          error={session.error}
-          retry={session.reload}
-        />
-        {session.error && (
-          <button className="secondary" onClick={logout}>
-            Return to sign in
-          </button>
-        )}
-      </main>
-    );
-  }
-
-  const user = session.data;
-
-  // Protect coordinator-specific routes from students and advisors
-  if (
-    user.role !== 'Coordinator' &&
-    user.role !== 'Administrator' &&
-    ['/coordinator/advisors', '/coordinator/student-advisors', '/coordinator/students'].includes(location.pathname)
-  ) {
-    return <Navigate to="/login" replace />;
-  }
+export default function CoordinatorLayout() {
+  const { user, logout } = useAuth();
 
   const getNavLabel = (role) => {
     if (role === 'Administrator') return 'ADMINISTRATION';
@@ -177,7 +138,7 @@ function SignedInLayout() {
               className="icon-button"
               aria-label="Sign out"
               title="Sign out"
-              onClick={logout}
+              onClick={() => logout()}
             >
               <LogOut size={18} />
             </button>
@@ -200,8 +161,4 @@ function SignedInLayout() {
       </div>
     </div>
   );
-}
-
-export default function CoordinatorLayout() {
-  return localStorage.getItem('token') ? <SignedInLayout /> : <Navigate to="/login" replace />;
 }

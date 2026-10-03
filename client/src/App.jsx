@@ -13,80 +13,85 @@ import StudentAdvisorManagementPage from './pages/coordinator/StudentAdvisorMana
 
 import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
 import StudentDashboard from './pages/student/StudentDashboard';
-import ProfilePage from './pages/profile/profilePage';
-import AccountPage from './pages/auth/AccountPage';
+import ProfilePage from './pages/profile/ProfilePage';
+import AuthProvider from './context/AuthContext';
+import { useAuth, homeForRole, profileForRole } from './context/authSession';
+import ProtectedRoute from './components/auth/ProtectedRoute';
+import SessionStatus from './components/auth/SessionStatus';
+import './components/auth/auth.css';
+
+function HomeRedirect() {
+  const { status, user } = useAuth();
+  if (status === 'loading' || status === 'error') return <SessionStatus />;
+  return <Navigate to={homeForRole(user?.role)} replace />;
+}
 
 function ProfileRedirect() {
-  const token = localStorage.getItem('token');
-  if (!token) return <Navigate to="/login" replace />;
-
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    switch (payload.role) {
-      case 'Coordinator':
-        return <Navigate to="/coordinator/profile" replace />;
-      case 'Advisor':
-        return <Navigate to="/advisor/profile" replace />;
-      case 'Normal Student':
-      case 'Advising Student':
-        return <Navigate to="/student/profile" replace />;
-      default:
-        return <Navigate to="/admin/profile" replace />;
-    }
-  } catch (e) {
-    return <Navigate to="/login" replace />;
-  }
+  const { user } = useAuth();
+  return <Navigate to={profileForRole(user.role)} replace />;
 }
 
 export default function App() {
   return (
     <BrowserRouter>
-      <div className="app-container">
-        <Routes>
-          <Route path="/" element={<Navigate to="/login" replace />} />
-          <Route path="/login" element={<LoginPage />} />
+      <AuthProvider>
+        <div className="app-container">
+          <Routes>
+            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/login" element={<LoginPage />} />
 
-          {/* Dynamic Profile Redirect */}
-          <Route path="/profile" element={<ProfileRedirect />} />
+            {/* Dynamic Profile Redirect */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/profile" element={<ProfileRedirect />} />
+            </Route>
 
-          {/* Admin Workspace */}
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<Navigate to="academic-terms" replace />} />
-            <Route path="academic-terms" element={<AcademicTermsPage />} />
-            <Route path="course-catalogue" element={<CourseCataloguePage />} />
-            <Route path="profile" element={<ProfilePage />} />
-            <Route path="students" element={<StudentDirectoryPage basePath="/admin/students" />} />
-            <Route path="students/:id" element={<StudentDetailPage basePath="/admin/students" />} />
-          </Route>
+            {/* Admin Workspace */}
+            <Route element={<ProtectedRoute roles={['Administrator']} />}>
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<Navigate to="academic-terms" replace />} />
+                <Route path="academic-terms" element={<AcademicTermsPage />} />
+                <Route path="course-catalogue" element={<CourseCataloguePage />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="students" element={<StudentDirectoryPage basePath="/admin/students" />} />
+                <Route path="students/:id" element={<StudentDetailPage basePath="/admin/students" />} />
+              </Route>
+            </Route>
 
-          {/* Coordinator Workspace */}
-          <Route path="/coordinator" element={<CoordinatorLayout />}>
-            <Route index element={<Navigate to="students" replace />} />
-            <Route path="students" element={<StudentDirectoryPage />} />
-            <Route path="students/:id" element={<StudentDetailPage />} />
-            <Route path="advisors" element={<AdvisorManagementPage />} />
-            <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
-            <Route path="profile" element={<ProfilePage />} />
-          </Route>
+            {/* Coordinator Workspace */}
+            <Route element={<ProtectedRoute roles={['Coordinator', 'Administrator']} />}>
+              <Route path="/coordinator" element={<CoordinatorLayout />}>
+                <Route index element={<Navigate to="students" replace />} />
+                <Route path="students" element={<StudentDirectoryPage />} />
+                <Route path="students/:id" element={<StudentDetailPage />} />
+                <Route path="advisors" element={<AdvisorManagementPage />} />
+                <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
+                <Route path="profile" element={<ProfilePage />} />
+              </Route>
+            </Route>
 
-          {/* Advisor Workspace */}
-          <Route path="/advisor" element={<CoordinatorLayout />}>
-            <Route index element={<Navigate to="dashboard" replace />} />
-            <Route path="dashboard" element={<AdvisorDashboard />} />
-            <Route path="profile" element={<ProfilePage />} />
-          </Route>
+            {/* Advisor Workspace */}
+            <Route element={<ProtectedRoute roles={['Advisor']} />}>
+              <Route path="/advisor" element={<CoordinatorLayout />}>
+                <Route index element={<Navigate to="dashboard" replace />} />
+                <Route path="dashboard" element={<AdvisorDashboard />} />
+                <Route path="profile" element={<ProfilePage />} />
+              </Route>
+            </Route>
 
-          {/* Student Workspace */}
-          <Route path="/student" element={<CoordinatorLayout />}>
-            <Route index element={<Navigate to="dashboard" replace />} />
-            <Route path="dashboard" element={<StudentDashboard />} />
-            <Route path="profile" element={<ProfilePage />} />
-          </Route>
+            {/* Student Workspace */}
+            <Route element={<ProtectedRoute roles={['Normal Student', 'Advising Student']} />}>
+              <Route path="/student" element={<CoordinatorLayout />}>
+                <Route index element={<Navigate to="dashboard" replace />} />
+                <Route path="dashboard" element={<StudentDashboard />} />
+                <Route path="profile" element={<ProfilePage />} />
+              </Route>
+            </Route>
 
-          <Route path="/account" element={<Navigate to="/profile" replace />} />
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
-      </div>
+            <Route path="/account" element={<Navigate to="/profile" replace />} />
+            <Route path="*" element={<HomeRedirect />} />
+          </Routes>
+        </div>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

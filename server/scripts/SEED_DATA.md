@@ -91,7 +91,9 @@ Advisor management. Select View details in the directory to open a student and
 assign/reassign an advisor. Administrators have a Students link in their sidebar
 and can view details but cannot change advisor assignments. Directory links use
 actual MongoDB user IDs automatically. Unauthenticated staff routes return to login.
-Advisor/student logins open `/account`; their dashboards are not implemented yet.
+Advisor logins open `/advisor/dashboard`; both student types open
+`/student/dashboard`. All roles can open their own profile using `/profile` or
+the sidebar profile link.
 Empty non-user fixtures mean schedule/payment/history examples must be created
 through implemented features before testing dependent workflows.
 

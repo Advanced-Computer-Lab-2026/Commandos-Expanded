@@ -1,13 +1,50 @@
 # Commandos-Expanded
 
+## Login (Requirement 1)
+
+Sign in at `/login` with an existing active GUC account. There is no signup.
+Staff accounts use `@guc.edu.eg`; Normal and Advising Students use
+`@student.guc.edu.eg`. The API rejects role/domain mismatches, inactive accounts
+and invalid credentials with the same login error.
+
+Successful login routes Administrators to `/admin/academic-terms`, Coordinators
+to `/coordinator/students`, Advisors to `/advisor/dashboard`, and both student
+types to `/student/dashboard`. The existing main-branch dashboards, profiles,
+student directories and advisor assignments are preserved. `/profile` and
+`/account` redirect to the signed-in user’s profile using the verified session.
+
+The shared AuthProvider restores a saved session through `/api/auth/me` after a
+refresh. Route guards prevent access to another role's pages. Backend middleware
+reloads the account on protected requests and checks role/active status; frontend
+guards do not replace API authorization. A rejected session clears the local
+token and returns to login. Temporary server/network failures offer retry without
+discarding the stored session. Signing out clears the browser token; it does not
+revoke a JWT already issued to another client.
+
+Set a private, random `JWT_SECRET` in ignored `server/.env` before starting the
+backend. Tokens expire after eight hours. The frontend stores the bearer token in
+`localStorage` and sends it using the existing Axios client. Never commit secrets.
+Password reset (Requirement 2) and account activation controls (Requirement 10)
+are not implemented by this login feature.
+
+If macOS AirPlay occupies port 5000, set `PORT=5001` in `server/.env` and
+`VITE_API_URL=http://localhost:5001/api` in ignored `client/.env`, then restart both
+servers. Keep `CLIENT_URL` aligned with the frontend origin, normally
+`http://localhost:5173`.
+
+Run `npm run test:auth --prefix server` for database-free login/session tests.
+The full server suite uses isolated MongoDB test instances; when using an installed
+MongoDB executable, run `MONGOMS_SYSTEM_BINARY=/path/to/mongod npm test --prefix server`.
+Neither test command needs to write to the shared application database.
+
 ## Academic administration (Requirements 16–21)
 
 Run `npm run dev` from the repository root after `npm run install:all`.
 The admin pages are at `/admin/academic-terms` and `/admin/course-catalogue`.
 Sign in at `/login` using an active Administrator account in the existing User
-collection. The previously empty login/auth files now provide the minimal JWT
-integration these pages need; they do not implement password reset or signup.
-The existing server environment and client Axios configuration remain in use.
+collection. The shared login/session flow provides the JWT integration these
+pages need; it does not implement password reset or signup. See the login section
+above for local environment and port settings.
 
 ### API
 

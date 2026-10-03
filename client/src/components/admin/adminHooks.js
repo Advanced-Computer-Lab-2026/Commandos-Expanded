@@ -63,14 +63,6 @@ export function displayDate(date) {
   });
 }
 
-/**
- * Formats a deadline date and indicates if it has passed.
- */
-export function displayDeadline(date) {
-  if (!date) return '—';
-  return new Date(date).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+export function errorMessage(error) {
+  return error?.response?.data?.message ?? error?.message ?? 'An unexpected error occurred.';
 }

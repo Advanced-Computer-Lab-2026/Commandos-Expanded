@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { GraduationCap } from 'lucide-react';
 import { useSubmission } from '../../components/admin/adminHooks';
 import { useAuth, homeForRole } from '../../context/authSession';
@@ -8,6 +8,7 @@ import SessionStatus from '../../components/auth/SessionStatus';
 export default function LoginPage() {
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
   const { signIn, status, user, error: sessionError } = useAuth();
   const { busy, error, submit } = useSubmission(user => navigate(homeForRole(user.role), { replace: true }));
 
@@ -21,6 +22,7 @@ export default function LoginPage() {
         <p className="eyebrow">COMMANDOS · UNIVERSITY SCHEDULING</p>
         <h1>Welcome back</h1>
         <p>Sign in with your existing GUC account.</p>
+        {location.state?.passwordReset && <p className="reset-notice" role="status">Password reset successfully. Sign in with your new password.</p>}
         <form aria-busy={busy} onSubmit={e => { e.preventDefault(); submit(() => signIn({ email: email.trim(), password })); }}>
           <fieldset disabled={busy}>
             <label>GUC email
@@ -33,6 +35,7 @@ export default function LoginPage() {
           {(error || sessionError) && <p className="form-error" role="alert">{error || sessionError}</p>}
           <button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
+        <p><Link to="/reset-password">Forgot your password?</Link></p>
         <p className="login-help">Use your university-provided account. Students use @student.guc.edu.eg; staff use @guc.edu.eg.</p>
       </div>
     </main>

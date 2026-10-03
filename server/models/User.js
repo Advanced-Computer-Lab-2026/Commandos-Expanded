@@ -100,8 +100,13 @@ const userSchema = new mongoose.Schema(
     unattendedCourses: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Course' }], // Req 61[cite: 3]
 
     // Authentication & Integration[cite: 3]
-    resetPasswordOTP: { type: String },
-    resetPasswordExpires: { type: Date },
+    // Reset metadata is private and must be explicitly selected by the reset service.
+    resetPasswordOTP: { type: String, select: false },
+    resetPasswordExpires: { type: Date, select: false },
+    resetPasswordChallenge: { type: String, select: false },
+    resetPasswordAttempts: { type: Number, default: 0, select: false },
+    resetPasswordLastSentAt: { type: Date, select: false },
+    sessionVersion: { type: Number, default: 0, select: false },
     calendarSync: {
       provider: { type: String, enum: ['Google', 'Outlook', null], default: null },
       accessToken: String,

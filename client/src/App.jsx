@@ -3,6 +3,7 @@ import AdminLayout from './components/admin/AdminLayout';
 import AcademicTermsPage from './pages/admin/AcademicTermsPage';
 import CourseCataloguePage from './pages/admin/CourseCataloguePage';
 import LoginPage from './pages/auth/LoginPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import './components/admin/admin.css';
 
 import CoordinatorLayout from './components/coordinator/CoordinatorLayout';
@@ -40,6 +41,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomeRedirect />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
 
             {/* Dynamic Profile Redirect */}
             <Route element={<ProtectedRoute />}>

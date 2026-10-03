@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { UsersRound } from 'lucide-react';
 import StudentSearchBar from '../../components/coordinator/StudentSearchBar';
 import StudentFilterPanel from '../../components/coordinator/StudentFilterPanel';
 import StudentDirectoryTable from '../../components/coordinator/StudentDirectoryTable';
 import { listStudents } from '../../api/studentDirectoryApi';
 import { listAdvisors } from '../../api/advisorManagementApi';
 import Modal from '../../components/admin/Modal';
+import { Pagination } from '../../components/admin/ResourceState';
 import { useAuth } from '../../context/authSession';
 
 const emptyFilters = {
@@ -30,7 +30,6 @@ function getErrorMessage(error) {
   }
   return error.response?.data?.error || error.response?.data?.message || error.message || 'Failed to load students.';
 }
-
 export default function StudentDirectoryPage({ basePath = '/coordinator/students' }) {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -38,10 +37,11 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [students, setStudents] = useState([]);
   const [advisors, setAdvisors] = useState([]);
-  const [advisorError, setAdvisorError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageData, setPageData] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -50,7 +50,7 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
         if (active) setAdvisors(Array.isArray(result) ? result : []);
       })
       .catch(loadError => {
-        if (active) setAdvisorError(getErrorMessage(loadError));
+        console.error('Unable to load advisor options; showing fallback options.', loadError);
       });
     return () => {
       active = false;
@@ -75,11 +75,9 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
       status: filters.status,
       blockingStep: filters.blockingStep,
       accountStatus: filters.accountStatus,
+      page,
+      limit: 20,
     };
-    const onlyUnassigned = query.advisor === 'unassigned';
-    const onlyUnblocked = query.blockingStep === '—';
-    if (onlyUnassigned) delete query.advisor;
-    if (onlyUnblocked) delete query.blockingStep;
     Object.keys(query).forEach(key => {
       if (query[key] === '') delete query[key];
     });
@@ -94,12 +92,8 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
           : Array.isArray(result?.items)
             ? result.items
             : [];
-        const filteredItems = items.filter(student => {
-          if (onlyUnassigned && student.assignedAdvisor) return false;
-          if (onlyUnblocked && student.blockingStep) return false;
-          return true;
-        });
-        setStudents(filteredItems.map(student => {
+        setPageData(result?.items ? result : null);
+        setStudents(items.map(student => {
           const assignedAdvisor = student.assignedAdvisor;
           if (!assignedAdvisor || typeof assignedAdvisor === 'object') return student;
           const advisor = advisors.find(item => String(item._id) === String(assignedAdvisor));
@@ -130,14 +124,17 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
     filters.status,
     filters.blockingStep,
     filters.accountStatus,
+    page,
   ]);
 
   function updateFilter(key, value) {
+    setPage(1);
     setFilters(current => ({ ...current, [key]: value }));
   }
 
   const clearFilters = () => {
     setFilters({ ...emptyFilters });
+    setPage(1);
     setSelectedStudent(null);
   };
 
@@ -145,20 +142,13 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">{user?.role === 'Administrator' ? 'ACADEMIC MANAGEMENT' : 'COORDINATOR MANAGEMENT'}</p>
+          <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
           <h1>Students</h1>
-          <p>Complete student roster with live workflow status.</p>
-        </div>
-      </div>
-      <div className="info-strip">
-        <UsersRound size={22} />
-        <div>
-          <strong>A clear view of student progress</strong>
-          <p>Review advising standing, workflow status, and schedules in one place.</p>
+          <p>View, search, and filter all GUC students.</p>
         </div>
       </div>
 
-      <section className="data-card">
+      <section className="data-card" style={{ marginBottom: '24px' }}>
         <div className="toolbar">
           <label className="search-label">
             Search students
@@ -174,13 +164,16 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
           advisors={advisors}
           onClear={clearFilters}
         />
-        {advisorError && <p className="page-note" role="status">Advisor options unavailable: {advisorError}</p>}
+      </section>
+
+      <section className="data-card">
         <StudentDirectoryTable
           students={students}
           loading={loading}
           error={error}
           onSelect={setSelectedStudent}
         />
+        {!loading && !error && pageData && <Pagination data={pageData} page={page} onPage={setPage} />}
       </section>
 
       {selectedStudent && (

@@ -12,11 +12,50 @@ export async function listStudents(query) {
   if(query.studentType)filter.role=enumeration(query.studentType,STUDENT_ROLES,'studentType');
   const search=searchText(query.search);
   if(search)filter.$or=['fullName','email','studentId'].map(field=>({[field]:{$regex:search,$options:'i'}}));
+  if (query.advisor) {
+    if (query.advisor === 'unassigned') filter.assignedAdvisor = null;
+    else if (mongoose.isValidObjectId(query.advisor)) filter.assignedAdvisor = new mongoose.Types.ObjectId(query.advisor);
+    else throw new ApiError(400, 'Invalid advisor.');
+  }
+  if (query.major) {
+    if (query.major === 'unset') {
+      filter.$and = [...(filter.$and || []), { $or: [{ major: null }, { major: { $exists: false } }] }];
+    } else {
+      filter.major = enumeration(query.major, ['CS', 'DMET'], 'major');
+    }
+  }
+  if (query.semester) {
+    if (query.semester === 'unset') {
+      filter.$and = [...(filter.$and || []), { $or: [{ currentSemester: null }, { currentSemester: { $exists: false } }] }];
+    } else {
+      const semester = Number(query.semester);
+      if (!Number.isInteger(semester) || semester < 1 || semester > 10) throw new ApiError(400, 'Invalid semester.');
+      filter.currentSemester = semester;
+    }
+  }
+  if (query.standing) filter.academicStanding = enumeration(query.standing, ['Good Academic Standing', 'Probation'], 'standing');
+  if (query.accountStatus) filter.isActive = enumeration(query.accountStatus, ['Active', 'Inactive'], 'accountStatus') === 'Active';
+  if (query.status) filter.workflowStatus = enumeration(query.status, [
+    'Schedule Assigned', 'Not Started', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired',
+    'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice',
+    'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened',
+  ], 'workflow status');
+  if (query.blockingStep) {
+    if (query.blockingStep === 'None') {
+      const noBlock = { $or: [{ blockingStep: null }, { blockingStep: 'None' }] };
+      if (filter.$or) {
+        filter.$and = [...(filter.$and || []), { $or: filter.$or }];
+        delete filter.$or;
+      }
+      filter.$and = [...(filter.$and || []), noBlock];
+    }
+    else filter.blockingStep = query.blockingStep;
+  }
   const [items,total]=await Promise.all([
-    User.find(filter).select('_id fullName email studentId role major isActive workflowStatus assignedAdvisor').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1}).skip((page-1)*limit).limit(limit).lean(),
+    User.find(filter).select('_id fullName email studentId role major currentSemester academicStanding isActive workflowStatus blockingStep assignedAdvisor updatedAt').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1}).skip((page-1)*limit).limit(limit).lean(),
     User.countDocuments(filter),
   ]);
-  return {items,total,page,limit};
+  return {items: items.map(student => ({ ...student, studentType: student.role, lastUpdate: student.updatedAt })),total,page,limit};
 }
 
 /* Req 9 — full detail of one GUC student, opened from the directory search/filter results. */

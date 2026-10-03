@@ -50,8 +50,8 @@ describe('Req 11 — add advisor by GUC email', () => {
     }
   });
 
-  it('is restricted to the Coordinator', async () => {
-    assert.equal((await app.call('GET', '/advisors', f.admin)).status, 403);
+  it('allows staff to read advisor options while rejecting students and anonymous requests', async () => {
+    assert.equal((await app.call('GET', '/advisors', f.admin)).status, 200);
     assert.equal((await app.call('GET', '/advisors', f.alice)).status, 403);
     assert.equal((await app.call('GET', '/advisors')).status, 401);
   });

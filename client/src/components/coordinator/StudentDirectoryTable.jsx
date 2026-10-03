@@ -1,15 +1,5 @@
 import { LoaderCircle, UsersRound } from 'lucide-react';
 
-const badgeTones = {
-  green: { background: '#e9f6f0', color: '#327f62' },
-  gray: { background: '#f1f3f6', color: '#687385' },
-  blue: { background: '#eaf2ff', color: '#3564a7' },
-  red: { background: '#fff0f1', color: '#a93042' },
-  yellow: { background: '#fff8e6', color: '#9a6a13' },
-  orange: { background: '#fff1e6', color: '#a65a1d' },
-  purple: { background: '#f3edfc', color: '#8063a4' },
-};
-
 const workflowTones = {
   'Schedule Assigned': 'green',
   'Not Started': 'gray',
@@ -36,16 +26,9 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
 }
 
-function StatusBadge({ value, tone }) {
+function StatusBadge({ value, tone = 'gray' }) {
   return (
-    <span
-      className="badge"
-      style={{
-        ...(badgeTones[tone] || badgeTones.gray),
-        borderRadius: '999px',
-        whiteSpace: 'nowrap',
-      }}
-    >
+    <span className={`badge ${tone}`}>
       {value || '—'}
     </span>
   );
@@ -58,12 +41,8 @@ function AdvisorCell({ advisor }) {
     return advisor;
   }
 
-  return (
-    <>
-      {advisor.fullName || advisor.name || 'Advisor'}
-      {advisor.email && <span className="cell-subtitle">{advisor.email}</span>}
-    </>
-  );
+  const name = advisor.fullName || advisor.name || 'Advisor';
+  return advisor.email ? `${name} (${advisor.email})` : name;
 }
 
 export default function StudentDirectoryTable({
@@ -116,8 +95,17 @@ export default function StudentDirectoryTable({
 
   return (
     <div className="table-scroll">
-      <table style={{ color: '#000' }}>
+      <table style={{ minWidth: '1500px', tableLayout: 'fixed' }}>
         <caption className="sr-only">Student directory roster</caption>
+        <colgroup>
+          <col style={{ width: '100px' }} /><col style={{ width: '120px' }} />
+          <col style={{ width: '180px' }} /><col style={{ width: '85px' }} />
+          <col style={{ width: '70px' }} /><col style={{ width: '50px' }} />
+          <col style={{ width: '120px' }} /><col style={{ width: '170px' }} />
+          <col style={{ width: '160px' }} /><col style={{ width: '160px' }} />
+          <col style={{ width: '100px' }} /><col style={{ width: '90px' }} />
+          <col style={{ width: '70px' }} />
+        </colgroup>
         <thead>
           <tr>
             <th>Student ID</th>
@@ -136,22 +124,30 @@ export default function StudentDirectoryTable({
           </tr>
         </thead>
         <tbody>
-          {students.map(student => {
-            const standingTone = student.academicStanding?.toLowerCase().includes('probation')
-              ? 'yellow'
-              : 'green';
+          {students.map((student, index) => {
+            const standingTone = !student.academicStanding
+              ? 'gray'
+              : student.academicStanding.toLowerCase().includes('probation') ? 'gray' : 'green';
             const accountTone = student.isActive ? 'green' : 'red';
 
             return (
-              <tr key={student._id}>
+              <tr
+                key={student._id}
+                style={{ backgroundColor: index % 2 ? '#fbfcff' : 'white' }}
+                onMouseEnter={event => { event.currentTarget.style.backgroundColor = '#f6f8fc'; }}
+                onMouseLeave={event => { event.currentTarget.style.backgroundColor = index % 2 ? '#fbfcff' : 'white'; }}
+              >
                 <td><strong>{student.studentId || '—'}</strong></td>
                 <td>{student.fullName || '—'}</td>
                 <td>{student.email || '—'}</td>
-                <td>{student.studentType || '—'}</td>
-                <td>{student.major || '—'}</td>
+                <td>{student.studentType ? student.studentType.replace(' Student', '') : '—'}</td>
+                <td>{student.major || 'Not set'}</td>
                 <td>{student.currentSemester ?? '—'}</td>
                 <td>
-                  <StatusBadge value={student.academicStanding} tone={standingTone} />
+                  <StatusBadge
+                    value={!student.academicStanding ? '—' : student.academicStanding.toLowerCase().includes('probation') ? 'Probation' : 'Good'}
+                    tone={standingTone}
+                  />
                 </td>
                 <td><AdvisorCell advisor={student.assignedAdvisor} /></td>
                 <td>
@@ -160,8 +156,8 @@ export default function StudentDirectoryTable({
                     tone={workflowTones[student.workflowStatus] || 'gray'}
                   />
                 </td>
-                <td>{student.blockingStep || '—'}</td>
-                <td>{formatDate(student.lastUpdate)}</td>
+                <td>{student.blockingStep === 'None' || !student.blockingStep ? 'None' : student.blockingStep}</td>
+                <td>{formatDate(student.lastUpdate || student.updatedAt)}</td>
                 <td>
                   <StatusBadge
                     value={student.isActive ? 'Active' : 'Inactive'}

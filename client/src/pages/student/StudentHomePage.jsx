@@ -8,7 +8,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { getMyStudentPortal } from '../../api/studentPortalApi';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/authSession';
 
 const theme = {
   color: '#000',

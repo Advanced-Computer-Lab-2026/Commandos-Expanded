@@ -3,7 +3,6 @@ import AdminLayout from './components/admin/AdminLayout';
 import AcademicTermsPage from './pages/admin/AcademicTermsPage';
 import CourseCataloguePage from './pages/admin/CourseCataloguePage';
 import LoginPage from './pages/auth/LoginPage';
-import StudentHomePage from './pages/student/StudentHomePage';
 import './components/admin/admin.css';
 
 import CoordinatorLayout from './components/coordinator/CoordinatorLayout';

@@ -16,8 +16,9 @@ export default function CourseForm({ course, title, save, onClose, onSuccess }) 
   const change = event => setValues(v => ({ ...v, [event.target.name]: event.target.value }));
   const numeric = ['creditHours', 'lectureHours', 'tutorialHours', 'labHours', 'recommendedSemester'];
   const total = ['lectureHours', 'tutorialHours', 'labHours'].reduce((sum, key) => sum + Number(values[key]), 0);
+  const hoursMismatch = values.creditHours !== '' && Number(values.creditHours) !== total;
   return <Modal title={title} subtitle="Manage core courses, electives and humanities in one catalogue." onClose={onClose} busy={busy}>
-    <form onSubmit={event => { event.preventDefault(); submit(() => save({ ...values, ...Object.fromEntries(numeric.map(key => [key, Number(values[key])])), totalHours: total, ...(course ? { updatedAt: course.updatedAt } : {}) })); }}>
+    <form onSubmit={event => { event.preventDefault(); if (hoursMismatch) return; submit(() => save({ ...values, ...Object.fromEntries(numeric.map(key => [key, Number(values[key])])), totalHours: total, ...(course ? { updatedAt: course.updatedAt } : {}) })); }}>
       <fieldset disabled={busy} className="form-grid">
         <label>Course code<input name="code" value={values.code} onChange={change} required maxLength={40} placeholder="CSEN 102" /></label>
         <label>Course type<select name="courseType" value={values.courseType} onChange={change}>{['core', 'elective', 'huma'].map(x => <option key={x}>{x}</option>)}</select></label>
@@ -27,7 +28,7 @@ export default function CourseForm({ course, title, save, onClose, onSuccess }) 
         <label>Credit hours<input name="creditHours" type="number" min="0.5" step="0.5" value={values.creditHours} onChange={change} required /></label>
         <label>Recommended semester<input name="recommendedSemester" type="number" min="1" max="8" step="1" value={values.recommendedSemester} onChange={change} required /></label>
         <label>Offering season<select name="offeringSeason" value={values.offeringSeason} onChange={change}>{['Winter', 'Spring', 'Summer', 'Both', 'All'].map(x => <option key={x}>{x}</option>)}</select><small>Both = Winter and Spring. All includes Summer.</small></label>
-        <div className="form-section span-two"><h3>Weekly contact hours</h3><p>Lecture + tutorial + lab = {total} total hours.</p></div>
+        <div className="form-section span-two"><h3>Weekly contact hours</h3><p>Lecture + tutorial + lab = {total} total hours. This must equal Credit Hours.</p>{hoursMismatch && <p className="form-error" role="alert">Credit hours must equal the sum of lecture, tutorial and lab hours.</p>}</div>
         {['lectureHours', 'tutorialHours', 'labHours'].map((key, i) => <label key={key}>{['Lecture hours', 'Tutorial hours', 'Lab hours'][i]}<input name={key} type="number" min="0" step="0.5" value={values[key]} onChange={change} required /></label>)}
         <div className="span-two"><h3>Prerequisites</h3><p className="help">Select existing courses. Leave empty if none are required.</p>
           {options.loading ? <p role="status">Loading courses…</p> : options.error ? <p role="alert">{options.error} <button type="button" onClick={options.reload}>Retry</button></p> :
@@ -35,7 +36,7 @@ export default function CourseForm({ course, title, save, onClose, onSuccess }) 
         </div>
       </fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <footer className="modal-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={busy || options.loading || !!options.error}>{busy ? 'Saving…' : 'Save course'}</button></footer>
+      <footer className="modal-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={busy || hoursMismatch || options.loading || !!options.error}>{busy ? 'Saving…' : 'Save course'}</button></footer>
     </form>
   </Modal>;
 }

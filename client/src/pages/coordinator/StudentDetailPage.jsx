@@ -7,20 +7,9 @@ import StudentDetailHeader from '../../components/coordinator/StudentDetailHeade
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');
-const detailTheme = {
-  color: '#000',
-  '--text': '#000',
-  '--text-h': '#182844',
-  '--bg': '#fff',
-  '--border': '#e5e4e7',
-  '--accent': '#2663dc',
-  '--accent-bg': '#eaf1ff',
-  '--accent-border': '#b8cdf7',
-  '--shadow': 'rgba(0,0,0,0.1) 0 10px 15px -3px, rgba(0,0,0,0.05) 0 4px 6px -2px',
-};
 
 /* Req 9 — details of the student selected from the directory search/filter results. */
-export default function StudentDetailPage() {
+export default function StudentDetailPage({ basePath = '/coordinator/students' }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
@@ -47,16 +36,16 @@ export default function StudentDetailPage() {
 
   if (error) {
     return (
-      <div style={{ ...detailTheme, padding: 24 }}>
-        <button type="button" className="secondary" onClick={() => navigate(-1)}>
+      <div className="resource-state">
+        <button type="button" className="secondary" onClick={() => navigate(basePath)}>
           <ArrowLeft size={16} aria-hidden="true" />
           Back
         </button>
-        <p style={{ color: '#c0392b' }}>{error}</p>
+        <p role="alert" className="form-error">{error}</p>
       </div>
     );
   }
-  if (!data) return <div style={{ ...detailTheme, padding: 24 }}>Loading student…</div>;
+  if (!data) return <div className="resource-state" role="status">Loading student…</div>;
 
   const { student, permissions } = data;
   const fields = [
@@ -75,8 +64,8 @@ export default function StudentDetailPage() {
   ];
 
   return (
-    <div style={{ ...detailTheme, padding: 24, maxWidth: 960, margin: '0 auto', textAlign: 'left' }}>
-      <button type="button" className="secondary" onClick={() => navigate(-1)} style={{ marginBottom: 16 }}>
+    <div className="student-details">
+      <button type="button" className="secondary" onClick={() => navigate(basePath)} style={{ marginBottom: 16 }}>
         <ArrowLeft size={16} aria-hidden="true" />
         Back to results
       </button>
@@ -87,16 +76,16 @@ export default function StudentDetailPage() {
         onAssignAdvisor={() => setAssigning(true)}
       />
 
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
+      <section className="student-facts" aria-label="Academic information">
         {fields.map(([label, value]) => (
-          <div key={label} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '10px 14px' }}>
+          <div key={label} className="student-fact">
             <small>{label}</small>
-            <div style={{ color: 'var(--text-h)' }}>{value}</div>
+            <div>{value}</div>
           </div>
         ))}
       </section>
 
-      <h2 style={{ color: 'var(--text-h)', marginTop: 28 }}>Recent activity</h2>
+      <section className="data-card activity-card"><h2>Recent activity</h2>
       {student.recentActivity.length === 0 ? (
         <p>No activity recorded yet.</p>
       ) : (
@@ -109,6 +98,7 @@ export default function StudentDetailPage() {
         </ul>
       )}
 
+      </section>
       {assigning && (
         <AssignAdvisorModal
           student={student}

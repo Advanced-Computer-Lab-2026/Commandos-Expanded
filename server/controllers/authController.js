@@ -2,13 +2,18 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
+import { hasValidLoginIdentity, sessionUser } from '../utils/authIdentity.js';
 export async function login(req, res) {
   const { email, password } = req.body || {};
-  if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password || password.length > 1024) throw new ApiError(400, 'Email and password are required.');
+  if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password || email.length > 254 || password.length > 1024) throw new ApiError(400, 'Email and password are required.');
   if (!process.env.JWT_SECRET) throw new ApiError(503, 'Authentication is not configured.');
   const user = await User.findOne({ email: email.trim().toLowerCase() });
-  if (!user?.isActive || !(await bcrypt.compare(password, user.password))) throw new ApiError(401, 'Invalid email or password.');
+  if (!user?.isActive || !hasValidLoginIdentity(user) || !(await bcrypt.compare(password, user.password))) throw new ApiError(401, 'Invalid email or password.');
   const token = jwt.sign({}, process.env.JWT_SECRET, { subject: String(user._id), expiresIn: '8h', algorithm: 'HS256' });
-  res.json({ token, user: { _id: user._id, fullName: user.fullName, email: user.email, role: user.role } });
+  res.set('Cache-Control', 'no-store');
+  res.json({ token, user: sessionUser(user) });
 }
-export function me(req, res) { res.json({ user: req.user }); }
+export function me(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json({ user: sessionUser(req.user) });
+}

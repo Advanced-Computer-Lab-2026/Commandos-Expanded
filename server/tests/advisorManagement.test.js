@@ -5,6 +5,8 @@ import { getTransporter } from '../config/mailer.js';
 import User from '../models/User.js';
 import Schedule from '../models/Schedule.js';
 import ActivityLog from '../models/ActivityLog.js';
+import GraduationPlan from '../models/GraduationPlan.js';
+import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 
 let app;
 let f; // fixtures from seed()
@@ -60,7 +62,7 @@ describe('Req 11 — add advisor by GUC email', () => {
     assert.equal((await User.findById(f.alice._id)).isAdvisingActive, true);
 
     const list = await app.call('GET', '/advisors', f.coord);
-    assert.deepEqual(list.body.advisors.map((a) => [a.email, a.studentCount]), [['alice@guc.edu.eg', 0]]);
+    assert.deepEqual(list.body.advisors.map((a) => [a.email, a.isAdvisingActive, a.studentCount]), [['alice@guc.edu.eg', true, 0], ['bob@guc.edu.eg', false, 0]]);
   });
 
   it('refuses to add the same advisor twice', async () => {
@@ -126,8 +128,17 @@ describe('Req 14 — assign / reassign advisor', () => {
   });
 
   it('preserves the schedule and records advisor history', async () => {
+    const plan = await GraduationPlan.create({ student: f.sara._id, advisor: f.alice._id, termsPlan: [] });
+    const request = await ExtraHoursRequest.create({ student: f.sara._id, advisor: f.alice._id, term: f.schedule.term, totalRequestedHours: 3, totalCost: 2400 });
+    const before = JSON.stringify(await Schedule.findById(f.schedule._id).lean());
     await assign(f.sara, f.alice);
     await assign(f.sara, f.bob);
+
+    assert.equal(JSON.stringify(await Schedule.findById(f.schedule._id).lean()), before);
+    assert.deepEqual(await GraduationPlan.findById(plan._id).lean(), plan.toObject());
+    assert.deepEqual(await ExtraHoursRequest.findById(request._id).lean(), request.toObject());
+    const directory = await app.call('GET', '/student-details?studentType=Advising%20Student', f.coord);
+    assert.equal(directory.body.items.find(s => s._id === String(f.sara._id)).assignedAdvisor.fullName, 'Bob Advisor');
 
     const schedule = await Schedule.findById(f.schedule._id);
     assert.equal(schedule.version, 3);

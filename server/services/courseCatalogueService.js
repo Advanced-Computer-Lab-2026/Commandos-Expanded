@@ -20,6 +20,7 @@ export function validateCourse(data) {
   number(result.creditHours, 'Credit hours', 0.5);
   for (const field of ['lectureHours', 'tutorialHours', 'labHours']) result[field] = number(data[field] ?? 0, field);
   result.totalHours = result.lectureHours + result.tutorialHours + result.labHours;
+  if (result.creditHours !== result.totalHours) throw new ApiError(400, 'Credit hours must equal the sum of lecture, tutorial and lab hours.');
   if (data.totalHours !== undefined && data.totalHours !== result.totalHours) throw new ApiError(400, 'Total hours must equal lecture, tutorial and lab hours.');
   number(result.recommendedSemester, 'Recommended semester', 1, true);
   if (result.recommendedSemester > 8) throw new ApiError(400, 'Recommended semester must be between 1 and 8.');

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useNavigate, useParams } from 'react-router-dom';
 import { UsersRound } from 'lucide-react';
 import StudentSearchBar from '../../components/coordinator/StudentSearchBar';
 import StudentFilterPanel from '../../components/coordinator/StudentFilterPanel';
@@ -8,6 +7,7 @@ import StudentDirectoryTable from '../../components/coordinator/StudentDirectory
 import { listStudents } from '../../api/studentDirectoryApi';
 import { listAdvisors } from '../../api/advisorManagementApi';
 import Modal from '../../components/admin/Modal';
+import { useAuth } from '../../context/authSession';
 
 const emptyFilters = {
   search: '',
@@ -31,7 +31,7 @@ function getErrorMessage(error) {
   return error.response?.data?.error || error.response?.data?.message || error.message || 'Failed to load students.';
 }
 
-export default function StudentDirectoryPage() {
+export default function StudentDirectoryPage({ basePath = '/coordinator/students' }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [filters, setFilters] = useState(emptyFilters);
@@ -204,7 +204,7 @@ export default function StudentDirectoryPage() {
               <button className="primary" onClick={() => {
                 const id = selectedStudent._id;
                 setSelectedStudent(null);
-                const studentPath = user?.role === 'Administrator' ? '/admin/students' : '/coordinator/students';
+                const studentPath = user?.role === 'Administrator' ? '/admin/students' : basePath;
                 navigate(`${studentPath}/${id}`);
               }}>
                 View Full Profile

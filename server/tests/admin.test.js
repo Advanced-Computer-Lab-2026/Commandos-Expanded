@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import app from '../server.js';
-import { validateTerm, checkDeadline } from '../services/academicTermService.js';
+import { validateTerm, checkDeadline, assertTermEditable } from '../services/academicTermService.js';
 import { validateCourse } from '../services/courseCatalogueService.js';
 import { objectId, searchText } from '../utils/adminValidation.js';
 import { adminErrorHandler } from '../middleware/adminErrorHandler.js';
@@ -31,6 +31,16 @@ test('course normalizes code and derives contact hours', () => {
 test('invalid calendar days are rejected and the term end day is inclusive', () => {
   assert.throws(() => validateTerm({ ...term, advisingDeadline: '2026-02-30T10:00:00Z' }), { status: 400 });
   assert.doesNotThrow(() => validateTerm({ ...term, advisingDeadline: '2027-01-31T23:59:00Z' }));
+});
+test('term edits are permitted through the end day and blocked afterward', () => {
+  assert.doesNotThrow(() => assertTermEditable(term, new Date('2027-01-31T23:59:59.999Z')));
+  assert.throws(() => assertTermEditable(term, new Date('2027-02-01T00:00:00Z')), { status: 409 });
+  assert.throws(() => assertTermEditable({ termEndDate: 'invalid' }), { status: 409 });
+});
+test('course credit hours must match component hours, including fractional hours', () => {
+  assert.throws(() => validateCourse({ ...course, creditHours: 5 }), { status: 400 });
+  assert.throws(() => validateCourse({ ...course, lectureHours: 3 }), { status: 400 });
+  assert.doesNotThrow(() => validateCourse({ ...course, creditHours: 4.5, lectureHours: 1.5, tutorialHours: 1, labHours: 2 }));
 });
 for (const [label, patch] of [['negative hours', { creditHours: -1 }], ['invalid type', { courseType: 'optional' }], ['invalid semester', { recommendedSemester: 9 }], ['invalid major', { major: 'unlisted' }], ['inconsistent total', { totalHours: 100 }], ['invalid prerequisites', { prerequisites: ['not-an-id'] }], ['duplicate prerequisites', { prerequisites: ['a'.repeat(24), 'a'.repeat(24)] }]]) {
   test('course rejects ' + label, () => assert.throws(() => validateCourse({ ...course, ...patch }), { status: 400 }));

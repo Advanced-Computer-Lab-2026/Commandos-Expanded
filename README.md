@@ -1,125 +1,565 @@
-# Commandos-Expanded
+# Commandos Expanded — GUC University Schedule Management System
 
-## Academic administration (Requirements 16–21)
+A MERN web application for the German University in Cairo that brings student scheduling, academic advising, advisor coordination, and academic administration into one platform.
 
-Run `npm run dev` from the repository root after `npm run install:all`.
-The admin pages are at `/admin/academic-terms` and `/admin/course-catalogue`.
-Sign in at `/login` using an active Administrator account in the existing User
-collection. The previously empty login/auth files now provide the minimal JWT
-integration these pages need; they do not implement password reset or signup.
-The existing server environment and client Axios configuration remain in use.
+Developed for **CSEN 704 / DMET 706 — Advanced Computer Lab, Winter 2026**. This README describes the code currently available on `main`, not the completed project.
 
-### API
+## Motivation
 
-All administration endpoints require an active Administrator bearer token.
-List responses contain `items`, `total`, `page`, and `limit` (maximum 100).
+Advising students need their schedules prepared and reviewed with academic advisors. Coordinators need to find students, track their progress, and manage advisor assignments. Administrators need a consistent course catalogue and academic calendar. The project aims to replace disconnected, paper-based advising activities with a shared system that preserves academic records and provides clear responsibilities for each role.
 
-| Requirement | Endpoint |
+The supported roles are Normal Student, Advising Student, Advisor, Coordinator, and Administrator. Normal students and advising students follow different scheduling workflows; those complete workflows are still under development.
+
+## Build Status
+
+**In development — Sprint 1. Last reviewed: 3 October 2026, including login PR #6 and schedule-template PR #7 (`2ede2ca`).**
+
+| Check | Latest verified result |
 | --- | --- |
-| 16: create term | POST /api/academic-terms |
-| 17: read/edit term | GET, PATCH /api/academic-terms/:id |
-| List terms | GET /api/academic-terms?search=&season=&page=1 |
-| 18: create course | POST /api/course-catalogue |
-| 19: list/detail | GET /api/course-catalogue; GET /api/course-catalogue/:id |
-| 20: edit course | PATCH /api/course-catalogue/:id |
-| 21: delete course | DELETE /api/course-catalogue/:id |
-| Login/session | POST /api/auth/login; GET /api/auth/me |
+| Server automated suite | 85 tests passed on the combined main branch; isolated database tests used MongoDB 7.0.35 |
+| Client lint | Passed: `npm run lint --prefix client` |
+| Client production build | Passed: `npm run build --prefix client` |
+| Browser verification | All five login roles, profiles, refresh, logout, access guards, staff directory, and administrator student details checked |
+| Deployment / CI | Local development verified; no hosted deployment or automated CI workflow is configured in this repository |
 
-Course filters are `search`, `courseType`, `major`, and `offeringSeason`.
-Edits and deletes accept the original `updatedAt` to detect stale UI records.
-The UI supplies it automatically. Course details populate prerequisite ObjectIds;
-prerequisiteCodes are maintained by the service rather than accepted from clients.
-Course and AcademicTerm retain their existing schema fields and collections.
-Changing a term's season/year updates its CourseOffering copies in a transaction.
+These results describe the implemented subset. Passing tests does not mean all sprint requirements have been completed.
 
-### Rules and assumptions
+### Known issues, limitations, and unfinished work
 
-- The source workbook's Functional Requirements rows 17–22 specify the six features.
-  The supplied screenshot was unavailable; the implementation follows the requested
-  white/pale-blue administration design.
-- Term dates are calendar days. Deadline inputs use the browser's local timezone,
-  are stored as UTC instants, and block actions strictly after the selected instant.
-  Teaching dates must be ordered within the term; deadlines may precede term start
-  but cannot exceed the end of the term's final UTC day.
-- Term names are unique according to the existing index. Academic years use
-  consecutive YYYY/YYYY values. The existing isCurrent flag is displayed but not
-  changed by these requirements.
-- Course codes use the existing uppercase/trim/unique rules. Semester is 1–8,
-  credits are positive, contact hours nonnegative, and totalHours is derived.
-  Prerequisites must exist and cannot be repeated, self-referential or cyclic.
-- Requirement 21 specifies no cascade policy. Deletion is permanent for unused
-  courses; linked courses return 409 to preserve schedules, offerings, prerequisites,
-  requests, graduation plans and student history. Historical course-code snapshots
-  remain unchanged on catalogue renames; live prerequisite caches are refreshed.
-- Schedule and SwapRequest have deadline hooks for saves, query updates,
-  insertMany and bulkWrite. Standard schedules are unaffected; swap withdrawal
-  and expiry remain possible after the deadline. No schema fields were changed.
-  The existing advising/swap UI and route handlers are empty and remain outside
-  this feature. Future handlers should also call assertTermActionAllowed immediately
-  before acting, using the term resolved from the authoritative schedule/request.
-  Raw MongoDB collection writes bypass Mongoose hooks.
-- Transactions require MongoDB Atlas or a replica set. Catalogue transactions
-  serialize edits involving shared prerequisites. Other teams' writers must also
-  validate references; MongoDB itself does not provide foreign-key constraints.
+- **Requirement 2:** OTP password reset is not implemented. The reset page and existing reset fields are scaffolding.
+- **Requirement 10:** administrators cannot yet activate/deactivate accounts through an implemented UI/API. Authentication already rejects inactive users and their subsequent protected requests.
+- **Requirements 6–8:** student search and a student-type filter work. The directory does not yet expose every required field/filter, and the complete workflow-driven status calculation depends on unfinished scheduling actions.
+- In-app notifications/read status, complete advising schedule creation/review/approval/processing, swaps, financial/payment workflows, graduation planning, and external integrations remain unfinished. Model files for a feature are not evidence that its UI and API work.
+- Advisor/student dashboards currently provide profile and account overviews, not the complete scheduling workspaces.
+- Actual advisor email delivery requires SMTP configuration. Without it, the existing mailer logs a JSON message rather than delivering email. A roster change can succeed while returning `emailSent: false` if delivery fails.
+- Logout removes the local browser token; it does not revoke an issued JWT. Tokens expire after eight hours. Tokens are stored in `localStorage`; a production session-storage/security review remains necessary.
+- Bcrypt checking is present, but password creation must explicitly hash passwords: the User model has no automatic hashing hook. Bcrypt's 72-byte password limit must be addressed when password reset is implemented; login's current input cap is not a bcrypt-length policy.
+- Multi-document operations require MongoDB Atlas or a replica set. A standalone MongoDB server is insufficient for transaction-dependent writes.
+- The seed supplies demonstration users, not a complete curriculum or scheduling dataset. Existing users are reused without resetting their data or passwords; screenshots may differ from a fresh database.
+- Deadline hooks protect supported Mongoose write paths, but raw MongoDB collection writes bypass them. Future scheduling handlers must enforce deadlines and reference validation too.
+- UI/UX, accessibility, deployment, the complete requirements checklist, external-source credits, and the repository's license decision still need final team review before Sprint 2 submission.
 
-### Explicit development seed
+## Code Style
 
-From `server`, run `npm run seed` deliberately. It populates all 16 existing
-Mongoose models, including five terms, 50 courses, 36 development accounts and
-related scheduling, advising and financial scenarios. Matching documents are
-reused without updates; no collections are cleared or dropped. It does not run
-at startup and is disabled in production.
+The repository uses JavaScript ES modules (`import`/`export`) on the client and server. React components use **PascalCase** names, such as `LoginPage` and `ProtectedRoute`. Functions and local variables use **camelCase**, such as `hasValidLoginIdentity` and `getStudentDetail`; fixed constants commonly use **UPPER_SNAKE_CASE**.
 
-Use `npm run seed:verify` for read-only database validation and `npm run test:seed`
-for offline fixture tests. See [the seed guide](server/scripts/SEED_DATA.md) for
-development-only login credentials, model relationships, scenarios, assumptions,
-deadline dates and shared-database safeguards. These are demonstration records,
-not an official complete curriculum import or real student records.
+React pages/components use `.jsx`. Backend responsibilities are separated into routes, controllers, services, models, middleware, and utilities. Controllers handle HTTP input/output; services enforce business rules and persistence. Reusable React hooks manage loading and submission states. Backend validation and role middleware remain authoritative even when the UI also validates input or hides actions.
 
-### Verification
+Existing files vary in formatting; no repository-wide Prettier configuration or universal style migration has been applied. Follow the surrounding file's style, keep changes focused, and run the client's ESLint configuration before submitting frontend changes.
 
-- `npm test --prefix server`: validation, deadline boundaries, safe error responses,
-  malformed JSON and unauthenticated access; does not require MongoDB.
-- From `server`, `npm run test:integration`: explicitly uses the configured database.
-  Creates randomly named QA records, checks API persistence, duplicate/stale writes,
-  prerequisite cycles/cache changes, deletion protections and model-level deadlines.
-  Finally deletes only the exact IDs created by that run.
-- `npm run lint --prefix client` and `npm run build --prefix client`.
+### Project structure
 
-Browser verification exercised login, both term operations and all course CRUD,
-refresh persistence, details/prerequisites, search, invalid forms, double submission,
-reference-protected deletion, server failure/retry, and desktop/mobile rendering.
-Temporary browser-test accounts and data are removed afterward. The separate,
-explicit seed provisions development accounts and data for other teams' workflows;
-it does not implement those unfinished handlers or pages.
+```text
+Commandos-Expanded/
+├── client/
+│   ├── src/
+│   │   ├── api/          # Axios client and endpoint wrappers
+│   │   ├── components/   # Layouts, forms, modals, auth guards, profile cards
+│   │   ├── context/      # Shared authentication/session state
+│   │   ├── pages/        # Role-specific pages and authentication screens
+│   │   └── App.jsx       # Workspace routes and role guards
+│   └── package.json
+├── server/
+│   ├── config/           # MongoDB connection and mail transport
+│   ├── controllers/      # HTTP request/response handlers
+│   ├── middleware/       # Authentication, roles, safe error responses
+│   ├── models/           # Mongoose schemas and indexes
+│   ├── routes/           # API endpoint definitions
+│   ├── services/         # Business rules and database operations
+│   ├── scripts/          # Explicit development seed and verification
+│   ├── tests/            # Node test runner suites
+│   ├── utils/            # Validation, safe identity responses, deadline hooks
+│   └── server.js         # Express app and mounted APIs
+├── assets/readme/        # Screenshots used below
+├── package.json          # Combined development commands
+└── README.md
+```
 
-### Changed-file inventory
+## Screenshots
 
-Created:
+Actual running application screenshots captured on 3 October 2026 using fictional development accounts. They show current functionality; dataset contents and dates are illustrative. No application data was created, updated, or deleted to capture these images.
 
-- Backend: `controllers/academicTermController.js`, `controllers/courseCatalogueController.js`,
-  `routes/academicTermRoutes.js`, `routes/courseCatalogueRoutes.js`,
-  `services/academicTermService.js`, `services/courseCatalogueService.js`,
-  `middleware/adminErrorHandler.js`, `utils/adminValidation.js`,
-  `utils/termDeadlineHooks.js`, `tests/admin.test.js`, `tests/admin.integration.test.js`.
-- Frontend API: `api/academicTermApi.js`, `api/courseCatalogueApi.js`, `api/authApi.js`.
-- Frontend pages: `pages/admin/AcademicTermsPage.jsx`, `pages/admin/CourseCataloguePage.jsx`.
-- Admin components: `AdminLayout.jsx`, `CreateTermModal.jsx`, `EditTermModal.jsx`,
-  `CreateCourseModal.jsx`, `EditCourseModal.jsx`, `CourseDetailModal.jsx`,
-  `DeleteCourseDialog.jsx`, `CourseCatalogueTable.jsx`, `TermForm.jsx`, `CourseForm.jsx`,
-  `Modal.jsx`, `RecordModal.jsx`, `ResourceState.jsx`, `adminHooks.js`, `admin.css`.
+### 1. GUC account login
 
-Modified:
+![Login screen for existing GUC accounts](assets/readme/01-login.jpg)
 
-- `client/index.html`, `client/src/App.jsx`, `client/src/api/axiosClient.js`,
-  `client/src/pages/auth/LoginPage.jsx`.
-- `server/server.js`, `server/package.json`, `server/scripts/seed.js`,
-  `server/controllers/authController.js`, `server/routes/authRoutes.js`,
-  `server/middleware/auth.js`, `server/middleware/roles.js`,
-  `server/models/Schedule.js`, `server/models/SwapRequest.js`.
-- This README. No environment files or lockfiles were changed.
+### 2. Administrator academic terms
 
-Admin API persistence uses `academicterms` and `courses`; related term edits can
-update `courseofferings`. Login reads `users`. The explicit seed populates all 16
-model collections. Deadline hooks apply to `schedules` and `swaprequests`.
-Other referenced models are read for safe course-deletion checks.
+![Academic calendar, advising deadlines, and term management](assets/readme/02-academic-terms.jpg)
+
+### 3. Administrator course catalogue
+
+![Course catalogue with filters and course actions](assets/readme/03-course-catalogue.jpg)
+
+### 4. Coordinator student directory
+
+![Student directory with search, student-type filter, and detail links](assets/readme/04-student-directory.jpg)
+
+### 5. Coordinator advisor management
+
+![Advisor roster and management actions](assets/readme/05-advisor-management.jpg)
+
+### 6. Advising student profile
+
+![Role-specific student profile and assigned advisor information](assets/readme/06-student-profile.jpg)
+
+## Tech / Framework Used
+
+| Technology | Use in this project |
+| --- | --- |
+| MongoDB + Mongoose 9 | Persist users, academic terms, courses, relationships, and advising records; validate schemas and perform transactions |
+| Express 5 + Node.js | REST API, authentication, authorization, validation, and business services |
+| React 19 + React Router 7 | Role-specific pages, shared session state, and navigation |
+| Vite 8 | Client development server and production bundle |
+| Axios | Shared HTTP client with bearer-token attachment |
+| bcryptjs + jsonwebtoken | Salted password-hash verification and signed eight-hour JWT sessions |
+| Nodemailer | Advisor roster-change emails through SMTP or development JSON transport |
+| Lucide React + CSS | Icons and the current application interface |
+| Node's built-in test runner + mongodb-memory-server | Unit/HTTP checks and isolated database tests |
+| ESLint | Frontend static checks |
+| Git + GitHub | Feature branches, pull requests, reviews, and contribution history |
+
+Additional installed packages include `csv-parser`, `multer`, and `pdfkit`. Their presence supports planned work; it does not establish that CSV import, uploads, or PDF exports are currently implemented. Exact resolved dependency versions are recorded in the committed lockfiles.
+
+## Features
+
+Requirement numbers refer to the supplied **University Scheduling System Requirements** workbook. “Available” describes the current implementation; the TA's end-to-end evaluation determines requirement credit.
+
+| Requirement | Current functionality | Status |
+| --- | --- | --- |
+| 1 | Existing-account login for all five roles; GUC role/domain checks; bcrypt verification; session restoration; inactive-account rejection; role-based navigation | Available |
+| 3 | Sign out from role workspaces; shared session is cleared | Available; local logout limitation documented above |
+| 4 | View only the signed-in user's profile; students see academic fields and assigned advisor when applicable | Available |
+| 6 | Staff directory with student identity, type, major, activity status, and detail navigation | Partial: remaining fields and full derived workflow behavior pending |
+| 7 | Search students by full name, email, or student ID | Available |
+| 8 | Filter directory by student type | Partial: other required filters pending |
+| 9 | Coordinator/Administrator opens student details, academic information, advisor information, and recent activity | Available |
+| 11–12 | Coordinator looks up advisors by GUC email and adds/removes them from the advising roster; history is preserved | Available |
+| 13 | Advisor receives add/remove email through configured SMTP; failures are reported | Implemented; real delivery depends on environment |
+| 14 | Coordinator assigns/reassigns an advisor to an advising student; concurrent changes are detected and history is preserved | Available |
+| 15 | Advising student sees assigned advisor's name/email in their own profile | Available through profile |
+| 16–17 | Administrator creates/edits terms, teaching dates, advising/swap deadlines; ended-term edits are blocked | Available term management; future dependent actions still need integration |
+| 18–21 | Administrator creates, lists, views, edits, and safely deletes catalogue courses, including electives/prerequisites | Available |
+| 28–30 | Coordinator creates/edits standard schedule templates and assigns/reassigns matching normal students; publication, capacity, and history rules are enforced | Available; published offerings and replica-set transactions required |
+| 2, 5, 10 and remaining workbook requirements | OTP reset, notifications, account controls, and the remaining university scheduling workflows | Not complete; see Build Status |
+
+### Business rules and data architecture
+
+- Staff use `@guc.edu.eg`; both student roles use `@student.guc.edu.eg`. There is no sign-up; credentials must already exist in MongoDB.
+- Authentication reloads the current user for protected requests. Role middleware protects APIs independently of React guards.
+- Main active collections include `users`, `academicterms`, `courses`, and `activitylogs`. Term changes can update related `courseofferings`; advisor changes can affect related schedules and history. Other models provide the foundation for unfinished workflows.
+- Mongoose ObjectIds link records. APIs expect MongoDB `_id` values, not a displayed student ID such as `99-90013`.
+- Term dates are calendar days. Deadline inputs use the browser's local timezone and are stored as UTC instants. An action is allowed at its deadline and blocked strictly afterward.
+- Term edits are blocked after the original end date's final UTC day, including attempts to extend an ended term. Academic years use consecutive `YYYY/YYYY` values.
+- Course codes are normalized, prerequisites must exist and remain acyclic, and credit hours must equal lecture + tutorial + lab hours. Lists support search/filter/pagination.
+- Updates use the original `updatedAt` value to detect stale records. Linked catalogue courses cannot be deleted; `409` preserves dependent records instead of cascading deletion.
+- Advisor roster membership (`isAdvisingActive`) and account login access (`isActive`) are separate concepts. Removing an advisor from the roster does not delete their account or previous activity.
+
+## Standard schedule templates (Requirements 28–30)
+
+Coordinators can open `/coordinator/schedule-templates` to create or edit a
+template for an academic term, major, semester and study group, then assign or
+reassign active normal students from the matching cohort. Requirements 32, 33
+and 49 are outside this implementation.
+
+All `/api/schedule-templates` endpoints require an active Coordinator token.
+
+| Operation | Endpoint |
+| --- | --- |
+| List/filter templates | GET /api/schedule-templates?term=&major=&semester=&isPublished=&page=1 |
+| Term choices | GET /api/schedule-templates/options |
+| Eligible published offerings | GET /api/schedule-templates/offerings?term=&major=&semester= |
+| Read a template | GET /api/schedule-templates/:id |
+| Create/edit a template | POST /api/schedule-templates; PATCH /api/schedule-templates/:id |
+| Find matching normal students | GET /api/schedule-templates/students?term=&major=&semester=&search=&page=1 |
+| Assign/reassign one student | PUT /api/schedule-templates/:id/students/:studentId |
+
+Create/edit payloads use `term`, `major`, `semester`, `studyGroup`,
+`courseIds`, `slots` and `isPublished`. Each slot contains only
+`{ courseOffering, slotId }`; the server derives course codes and timetable
+details from the selected term's published offerings. The major is CS or DMET;
+semester is 1–10, matching the student model. Study group names are trimmed and
+uppercased and are unique within a term, major and semester. An offering's
+configured eligible groups must match the cohort; an empty eligibility list
+uses its catalogue course's major eligibility.
+
+A draft may have incomplete component selections. Publishing requires one
+slot for every lecture, tutorial and lab with positive hours in each selected
+course, and selections must not overlap. Templates allocate no seats themselves.
+A student's processed schedule is created only when assigned to a published
+template, and the server rechecks publication, authoritative slot details and
+capacity immediately before saving.
+
+The mapping UI supplies the template's `updatedAt`, plus the student's
+`expectedGroup` (null if unassigned) and `expectedVersion` (0 if no schedule).
+Stale mappings return 409. Editing also accepts `updatedAt` and the UI supplies
+it. Assignment, processed schedule, slot counts, workflow status and activity
+entry commit in one MongoDB transaction. Reassignment releases old seats and
+reserves new ones; slots shared by both groups keep their seat allocation.
+An advising schedule cannot be overwritten by this operation.
+
+Template content edits preserve existing processed schedule snapshots.
+A group with processed schedules cannot be renamed, moved or unpublished.
+The schedule stores its `sourceTemplate`; older schedules without this link
+also protect templates with their recorded term and study group. Standard
+mapping does not use the advising or student swap deadline.
+
+MongoDB Atlas or a replica set is required for transactions. Academic terms,
+catalogue courses and published offerings must already exist; this feature
+does not seed or implement the separate offering administration requirements.
+The new API tests use an isolated in-memory replica set and do not connect to
+the configured application database.
+
+Run the server suite with `JWT_SECRET` configured (a temporary test value is
+sufficient), then `npm test --prefix server`. The suite includes
+`server/tests/scheduleTemplate.test.js`. Client checks are
+`npm run lint --prefix client` and `npm run build --prefix client`.
+
+## Code Examples
+
+The following six function examples come from the current source. Imports and surrounding context are omitted where appropriate; use the linked files for the complete implementation.
+
+### 1. Validate a login role and email domain
+
+Source: [server/utils/authIdentity.js](server/utils/authIdentity.js).
+
+```js
+export function hasValidLoginIdentity(user) {
+  const domain = STUDENT_ROLES.has(user.role) ? 'student.guc.edu.eg'
+    : STAFF_ROLES.has(user.role) ? 'guc.edu.eg' : null;
+  if (!domain || typeof user.email !== 'string') return false;
+  const parts = user.email.toLowerCase().split('@');
+  if (parts.length !== 2) return false;
+  const [local, actualDomain] = parts;
+  return /^[a-z0-9._%+-]+$/i.test(local) && actualDomain === domain;
+}
+```
+
+This function is shared by login and protected-session checks so both enforce the same identity rules.
+
+### 2. Return a safe session response
+
+Source: [server/utils/authIdentity.js](server/utils/authIdentity.js).
+
+```js
+export function sessionUser(user) {
+  return { _id: user._id, fullName: user.fullName, email: user.email,
+    role: user.role, isActive: user.isActive };
+}
+```
+
+Only these fields reach the login/session response. Password hashes, OTP fields, and integration credentials are excluded.
+
+### 3. Enforce backend role access
+
+Source: [server/middleware/roles.js](server/middleware/roles.js).
+
+```js
+export const role = (...allowed) => (req, res, next) => {
+  if (!req.user) return next(new ApiError(401, 'Authentication required'));
+  if (!allowed.includes(req.user.role)) {
+    return next(new ApiError(403, 'You do not have access to this resource'));
+  }
+  next();
+};
+```
+
+Routes call this after authentication, for example `role('Coordinator', 'Administrator')` for student details.
+
+### 4. Enforce an academic deadline
+
+Source: [server/services/academicTermService.js](server/services/academicTermService.js).
+
+```js
+export function checkDeadline(term, action, now = new Date()) {
+  const field = { advising: 'advisingDeadline', swap: 'normalStudentSwapDeadline' }[action];
+  if (!field) throw new ApiError(400, 'Unknown deadline action.');
+  if (!term?.[field] || !Number.isFinite(new Date(term[field]).getTime())) {
+    throw new ApiError(409, 'The applicable deadline has not been configured.');
+  }
+  if (now > new Date(term[field])) {
+    throw new ApiError(409, action === 'swap'
+      ? 'The whole-schedule swap deadline has passed.'
+      : 'The advising deadline has passed.');
+  }
+}
+```
+
+The injectable `now` makes exact deadline boundaries testable without changing the computer's clock.
+
+### 5. Validate pagination inputs
+
+Source: [server/utils/adminValidation.js](server/utils/adminValidation.js).
+
+```js
+export function pagination(query) {
+  const page = Number(query.page ?? 1), limit = Number(query.limit ?? 20);
+  if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit)
+      || limit < 1 || limit > 100) {
+    throw new ApiError(400, 'Invalid pagination.');
+  }
+  return { page, limit };
+}
+```
+
+Shared validation gives directory and catalogue APIs predictable page sizes and prevents unsupported values.
+
+### 6. Block a page until the session and role are valid
+
+Source: [client/src/components/auth/ProtectedRoute.jsx](client/src/components/auth/ProtectedRoute.jsx).
+
+```jsx
+export default function ProtectedRoute({ roles }) {
+  const { status, user } = useAuth();
+  if (status === 'loading' || status === 'error') return <SessionStatus />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (roles && !roles.includes(user.role)) {
+    return <Navigate to={homeForRole(user.role)} replace />;
+  }
+  return <Outlet />;
+}
+```
+
+This prevents the UI from rendering another role's workspace. Backend permission checks still protect every sensitive operation.
+
+## Installation
+
+### Prerequisites
+
+- Git, Node.js, and npm. Vite 8 requires **Node.js 20.19+ within v20, or 22.12+ on newer versions**. The most recent local checks used Node.js 26.6.0 and npm 11.18.0.
+- MongoDB Atlas or a local MongoDB replica set for transaction-dependent operations. A MongoDB database with existing user records is needed for login.
+- A browser. VS Code and Postman are useful development tools, but Postman is not required to run the automated tests.
+- An SMTP account if actual advisor emails need to be delivered.
+
+### 1. Clone and install the locked dependencies
+
+```sh
+git clone https://github.com/Advanced-Computer-Lab-2026/Commandos-Expanded.git
+cd Commandos-Expanded
+npm ci
+npm ci --prefix server
+npm ci --prefix client
+```
+
+The root `npm run install:all` command is also available, but it uses `npm install`; `npm ci` is preferable when reproducing the committed lockfiles.
+
+### 2. Configure the server
+
+Create an ignored `server/.env` file. Replace these placeholders with your local configuration; never commit credentials.
+
+```dotenv
+MONGO_URI=mongodb://127.0.0.1:27017/commandos_dev?replicaSet=rs0
+JWT_SECRET=replace-with-a-private-random-secret
+PORT=5000
+CLIENT_URL=http://localhost:5173
+```
+
+The example URI assumes that a local replica set named `rs0` has already been initialized. Alternatively, use your authorized Atlas connection string with an explicit database name. Ensure Atlas network access permits your development machine. Run backend commands from `server`, or use the npm scripts below, so its environment is loaded correctly.
+
+For actual email delivery, add the following optional settings using your provider's values:
+
+```dotenv
+SMTP_HOST=your-smtp-host
+SMTP_PORT=2525
+SMTP_USER=your-smtp-user
+SMTP_PASS=your-smtp-password
+MAIL_FROM=GUC Advising System <your-authorized-sender@example.com>
+```
+
+The current transporter defaults to port 2525. Its TLS/transport settings may need adaptation for a provider that requires a different connection mode. Without `SMTP_USER`, mail is logged locally, not delivered.
+
+### 3. Configure the client
+
+Create an ignored `client/.env` file:
+
+```dotenv
+VITE_API_URL=http://localhost:5000/api
+```
+
+If macOS AirPlay occupies port 5000, use `PORT=5001` on the server and `VITE_API_URL=http://localhost:5001/api` on the client. Restart both after environment changes. Keep `CLIENT_URL` aligned with the browser's frontend origin.
+
+### 4. Prepare demonstration users if needed
+
+On your intended development database, explicitly run:
+
+```sh
+npm run seed --prefix server
+npm run seed:verify --prefix server
+```
+
+Seeding creates missing development users and reuses existing users without overwriting them. It never clears collections, runs automatically at startup, or supplies complete term/course/schedule fixtures. It is disabled in production. `seed:verify` reads the configured database without modifying it.
+
+See [the seed guide](server/scripts/SEED_DATA.md) for all 36 fictional accounts and safeguards. Fresh accounts use the development-only password `DevOnly-Commandos-2026!`; existing accounts may retain different passwords. A `SEED_DEV_PASSWORD` override affects newly inserted users only.
+
+### 5. Start the application
+
+```sh
+npm run dev
+```
+
+This starts the API through nodemon and the client through Vite. Open `http://localhost:5173`. The API defaults to `http://localhost:5000/api`; check `/api/health` to confirm it is running. Separate terminals can run `npm run server` and `npm run client` from the repository root instead.
+
+For the client bundle, run `npm run build --prefix client`; `npm run preview --prefix client` previews that bundle locally. This is not a production hosting configuration.
+
+## API References
+
+Protected endpoints require `Authorization: Bearer <token>`. IDs in routes are MongoDB ObjectIds. The base URL defaults to `http://localhost:5000/api`.
+
+| Method | Route | Access | Purpose / inputs |
+| --- | --- | --- | --- |
+| GET | `/health` | Public | API health status |
+| POST | `/auth/login` | Public | `{ email, password }`; returns `{ token, user }` |
+| GET | `/auth/me` | Any active authenticated role | Safe current session user |
+| GET | `/profile/me` | Any active authenticated role | Own role-specific profile; `{ success, data }` |
+| GET | `/profile` | Any active authenticated role | Alias for own profile |
+| GET | `/student-details` | Coordinator, Administrator | `search`, `studentType`, `page`, `limit` |
+| GET | `/student-details/:id` | Coordinator, Administrator | Student detail and recent activity |
+| GET | `/advisors` | Coordinator | Current advising roster |
+| GET | `/advisors/lookup?email=...` | Coordinator | Preview an existing advisor's name/email |
+| POST | `/advisors` | Coordinator | Add to roster with `{ email }` |
+| DELETE | `/advisors` | Coordinator | Remove from roster with `{ email }`; preserves history |
+| PUT | `/advisors/students/:studentId/advisor` | Coordinator | Assign/reassign with `{ advisorId }` |
+| GET | `/schedule-templates` | Coordinator | Filter templates by term, major, semester, publication, page/limit |
+| GET | `/schedule-templates/options` | Coordinator | Academic term choices |
+| GET | `/schedule-templates/offerings` | Coordinator | Published offerings for term, major, semester |
+| GET | `/schedule-templates/students` | Coordinator | Matching normal students by cohort/search |
+| GET | `/schedule-templates/:id` | Coordinator | Read one template |
+| POST | `/schedule-templates` | Coordinator | Create draft/published template |
+| PATCH | `/schedule-templates/:id` | Coordinator | Edit template; original `updatedAt` supported |
+| PUT | `/schedule-templates/:id/students/:studentId` | Coordinator | Assign/reassign with expected group/schedule version |
+| GET | `/academic-terms` | Administrator | `search`, `season`, `page`, `limit` |
+| POST | `/academic-terms` | Administrator | Create a validated academic term |
+| GET | `/academic-terms/:id` | Administrator | Read one term |
+| PATCH | `/academic-terms/:id` | Administrator | Edit a term; include original `updatedAt` |
+| GET | `/course-catalogue` | Administrator | `search`, `courseType`, `major`, `offeringSeason`, `page`, `limit` |
+| POST | `/course-catalogue` | Administrator | Create a course with validated prerequisite IDs |
+| GET | `/course-catalogue/:id` | Administrator | Course details and populated prerequisites |
+| PATCH | `/course-catalogue/:id` | Administrator | Edit a course; include original `updatedAt` |
+| DELETE | `/course-catalogue/:id` | Administrator | Delete an unused course; original `updatedAt` supported |
+
+Term, catalogue, and directory list responses use `{ items, total, page, limit }`; the maximum `limit` is 100. Advisor operations report mail delivery where applicable. Errors normally return `{ message }`: `400` invalid input, `401` missing/invalid session, `403` insufficient role, `404` missing resource, `409` business-rule/stale-record conflict, or `503` missing authentication configuration.
+
+Example development login:
+
+```sh
+curl -X POST http://localhost:5000/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"dev.admin@guc.edu.eg","password":"DevOnly-Commandos-2026!"}'
+```
+
+Use the returned token in a protected request:
+
+```sh
+curl http://localhost:5000/api/academic-terms \
+  -H 'Authorization: Bearer <token-from-login>'
+```
+
+For complete request validation, see the [term service](server/services/academicTermService.js), [catalogue service](server/services/courseCatalogueService.js), and [mounted APIs](server/server.js). Empty route scaffolds are not available endpoints.
+
+## Tests
+
+The server uses **Node's built-in test runner**, not Jest. Tests exercise validation, real bcrypt/JWT behavior, HTTP responses, access permissions, and database-backed business rules. Mail is mocked in advisor tests so tests do not email real accounts.
+
+### Run checks
+
+```sh
+# HTTP authentication/profile tests with mocked database lookups
+npm run test:auth --prefix server
+
+# Offline fixture validation
+npm run test:seed --prefix server
+
+# Full suite, including temporary MongoDB replica sets
+npm test --prefix server
+
+# Frontend checks
+npm run lint --prefix client
+npm run build --prefix client
+```
+
+`mongodb-memory-server` downloads a MongoDB executable when one is not cached; its databases use temporary disk storage. The full suite needs local port access and a usable MongoDB binary, but does not use the application's Atlas database. If download/version checks fail, an installed compatible binary can be selected explicitly:
+
+```sh
+MONGOMS_SYSTEM_BINARY=/path/to/mongod npm test --prefix server
+```
+
+The last successful run used `/usr/local/bin/mongod` version 7.0.35 instead of the runner's requested 8.2.6. Compatibility with that requested version has not been separately verified.
+
+### Representative automated tests
+
+| Test | Expected result | Source |
+| --- | --- | --- |
+| Active login for each of the five roles | Correct safe user returned, eight-hour JWT issued, session/profile restored | [auth.test.js](server/tests/auth.test.js) |
+| Wrong password, unknown/inactive account, role/domain mismatch | Same `401` login rejection | [auth.test.js](server/tests/auth.test.js) |
+| Expired/malformed/unsupported-algorithm token | Session/profile access rejected | [auth.test.js](server/tests/auth.test.js) |
+| Account deactivated after login | Existing session rejected on subsequent request | [auth.test.js](server/tests/auth.test.js) |
+| Deadline boundary | Allowed at the exact instant; blocked immediately afterward | [admin.test.js](server/tests/admin.test.js) |
+| Ended academic-term edits | Every edit rejected without changing data | [admin.businessRules.test.js](server/tests/admin.businessRules.test.js) |
+| Course credit/contact-hour mismatch | Creation/edit validation rejects inconsistent values | [admin.test.js](server/tests/admin.test.js) |
+| Student directory search and pagination | Correct students and usable detail IDs returned without credentials | [studentDetail.test.js](server/tests/studentDetail.test.js) |
+| Student detail permissions | Staff can read; Administrator cannot assign advisors | [studentDetail.test.js](server/tests/studentDetail.test.js) |
+| Advisor concurrent reassignment | Stale change rejected; schedule/history preserved | [advisorManagement.test.js](server/tests/advisorManagement.test.js) |
+| Advisor email failure | Roster change retained and `emailSent: false` reported | [advisorManagement.test.js](server/tests/advisorManagement.test.js) |
+| Schedule template publication and assignment | Invalid components, overlaps, stale mappings, and capacity conflicts rejected; seat counts/history updated atomically | [scheduleTemplate.test.js](server/tests/scheduleTemplate.test.js) |
+| Development fixture | Stable users, hashed passwords, and no non-user fixtures | [seed.test.js](server/tests/seed.test.js) |
+
+### Opt-in integration test against the configured database
+
+```sh
+cd server
+npm run test:integration
+```
+
+Unlike the full isolated suite, this command connects to `MONGO_URI`, creates uniquely named QA records, exercises persistence and reference/deadline protections, and deletes the exact records it created in cleanup. Use a dedicated development database and review [admin.integration.test.js](server/tests/admin.integration.test.js) before running it. It is not executed automatically by `npm test`.
+
+### Manual browser checks
+
+Check each role's destination, `/profile` and `/account` redirects, refresh persistence, unauthorized direct URLs, wrong-password/inactive-account behavior, logout, network-failure retry, staff student search/detail navigation, and current admin forms. Check mobile layouts and keyboard navigation as features are added. The Screenshots section records current UI views, not Postman test screenshots or proof of every workbook requirement.
+
+## How to Use
+
+1. Start the API and client, then open `/login`. Use an existing active account; there is no sign-up.
+2. Administrators arrive at `/admin/academic-terms`. Use the sidebar for course catalogue, students, and your profile. Create/edit terms or catalogue courses using their forms; linked courses cannot be deleted.
+3. Coordinators arrive at `/coordinator/students`. Search by name/email/student ID, filter by student type, and select **View details**. Use **Advisor management** for roster changes and **Student advisor management** for assignments. Open **Schedule templates** to create/edit a cohort timetable and map matching normal students once offerings are published. These actions can modify the database; roster changes can send emails when SMTP is configured.
+4. Advisors arrive at `/advisor/dashboard`; students arrive at `/student/dashboard`. Open your profile to view applicable account/academic details. An advising student's assigned advisor is shown there.
+5. `/profile` and `/account` direct each user to their own profile. Use **Sign out** to clear the local session. After a reload, the app validates the saved token with the server before displaying protected pages.
+
+## Contribute
+
+1. Read the relevant workbook requirement and agree on ownership with the team. Keep the feature's UI, API, and database behavior consistent.
+2. Sync `main` and create a branch named for the feature, such as `feat/password-reset` or `fix/student-filters`; avoid branches named after people.
+3. Make focused changes and meaningful commits. Use descriptive titles such as `feat(auth): add OTP password reset`, `fix(profile): correct role redirect`, or `docs: update project guide`.
+4. Add meaningful tests for behavior changes, run the relevant suite, and check frontend lint/build when affected.
+5. Update this README's status, feature list, API references, screenshots, and known issues whenever the documented behavior changes.
+6. Open a pull request into `main` with the problem, resulting behavior, requirement numbers, validation, and limitations. Obtain team review and use a regular merge; avoid rebasing shared work or force pushing.
+7. Keep secrets out of commits. Do not reset shared database data or run shared-database integration tests without coordinating with the team.
+
+Course requirements include at least **three meaningful commits per member per sprint**, a working integrated version on `main`, weekly reports on the `REPORTS` branch, and AI chatlog submission. Follow the current CMS instructions and team process; a README does not replace those deliverables. The ignored `/documentation/` folder remains a local draft pending team agreement, so essential setup information is included here.
+
+## Credits
+
+- **Commandos Expanded team:** implementation and review contributions are recorded in the [repository's contribution history](https://github.com/Advanced-Computer-Lab-2026/Commandos-Expanded/graphs/contributors). This history is the current source for attribution; the team should add its agreed full roster/roles before final submission.
+- **GUC Advanced Computer Lab teaching team:** project brief, evaluation rubric, supplied University Scheduling System Requirements workbook, and curriculum context. The README follows section 6.3.3 of the supplied `CSEN704 - ACL Course Information (Project)-1.pdf`.
+- **Supplied architecture reference:** `GUC Advising System - MongoDB Schema Design & Architecture.pdf` informed the project context; current executable schemas are in `server/models`.
+- **README structure:** the [Great Learning README guide](https://www.mygreatlearning.com/blog/readme-file/) linked by the course brief.
+- **Technical references:** [React](https://react.dev/), [React Router](https://reactrouter.com/), [Express](https://expressjs.com/), [Mongoose](https://mongoosejs.com/docs/), [MongoDB transactions](https://www.mongodb.com/docs/manual/core/transactions/), [Vite](https://vite.dev/guide/), [bcryptjs](https://github.com/dcodeIO/bcrypt.js), [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken), and [Nodemailer](https://nodemailer.com/).
+- **AI assistance:** Codex assisted with implementation, tests, integration, and documentation. Team members remain responsible for understanding/reviewing their contributions and submitting the required chatlogs.
+
+Each contributor must add any other tutorials, repositories, articles, or YouTube videos they actually used. No unverified external sources or contributor identities are asserted here.
+
+## License
+
+**Repository license: not yet agreed by the team.** There is currently no root `LICENSE` file. `server/package.json` declares `ISC`, but that metadata alone does not establish a complete, consistent license for the entire repository. Until the team chooses and adds one, do not describe this project as MIT/Apache-licensed or assume permission to redistribute it.
+
+Third-party dependencies retain their own licenses. The following identifiers were checked in installed package metadata; their full terms are included with the packages:
+
+| Dependency | License |
+| --- | --- |
+| React, React DOM, React Router, Express, Mongoose, Vite, Axios, jsonwebtoken, ESLint | MIT |
+| Lucide React | ISC |
+| bcryptjs | BSD-3-Clause |
+| Nodemailer | MIT-0 |
+| dotenv | BSD-2-Clause |
+| multer, csv-parser, pdfkit | MIT |
+
+MongoDB and any external service have their own applicable terms; consult the distribution/provider documentation. No Stripe integration is implemented or claimed. Before final submission, agree on the repository license, add its full text, resolve inconsistent metadata, and review notices for all shipped dependencies/assets.

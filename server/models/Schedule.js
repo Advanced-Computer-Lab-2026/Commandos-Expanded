@@ -18,6 +18,7 @@ const scheduleSchema = new mongoose.Schema(
     student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     term: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', required: true },
     scheduleType: { type: String, enum: ['Standard', 'Advising'], required: true },
+    sourceTemplate: { type: mongoose.Schema.Types.ObjectId, ref: 'ScheduleTemplate', default: null },
     status: {
       type: String,
       enum: ['Draft', 'Ready for Student Review', 'Processed', 'Reopened'],

@@ -63,6 +63,17 @@ export function displayDate(date) {
   });
 }
 
+export function displayDeadline(date) {
+  if (!date) return '—';
+  return new Date(date).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export function errorMessage(error) {
   return error?.response?.data?.message ?? error?.message ?? 'An unexpected error occurred.';
 }

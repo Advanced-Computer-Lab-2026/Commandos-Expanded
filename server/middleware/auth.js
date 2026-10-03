@@ -16,3 +16,4 @@ export const auth = asyncHandler(async (req, res, next) => {
   req.user = user;
   next();
 });
+export { auth as verifyToken };

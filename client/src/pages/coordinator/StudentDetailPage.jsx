@@ -8,7 +8,7 @@ import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal'
 const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');
 
 /* Req 9 — details of the student selected from the directory search/filter results. */
-export default function StudentDetailPage() {
+export default function StudentDetailPage({ basePath = '/coordinator/students' }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
@@ -36,7 +36,7 @@ export default function StudentDetailPage() {
   if (error) {
     return (
       <div>
-        <button type="button" className="secondary" onClick={() => navigate('/coordinator/students')}>← Back</button>
+        <button type="button" className="secondary" onClick={() => navigate(basePath)}>← Back</button>
         <p role="alert" className="form-error">{error}</p>
       </div>
     );
@@ -61,7 +61,7 @@ export default function StudentDetailPage() {
 
   return (
     <div className="student-details">
-      <button type="button" className="secondary" onClick={() => navigate('/coordinator/students')}>← Back to results</button>
+      <button type="button" className="secondary" onClick={() => navigate(basePath)}>← Back to results</button>
 
       <StudentDetailHeader
         student={student}

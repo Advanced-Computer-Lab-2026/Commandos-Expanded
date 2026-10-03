@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import studentDetailRoutes from './routes/studentDetailRoutes.js';
 import advisorManagementRoutes from './routes/advisorManagementRoutes.js';
 import scheduleTemplateRoutes from './routes/scheduleTemplateRoutes.js';
+import profileRoutes from './routes/profileRoutes.js';
 dotenv.config();
 
 const app = express();
@@ -27,6 +28,7 @@ app.use('/api/course-catalogue', courseCatalogueRoutes);
 app.use('/api/student-details', studentDetailRoutes);
 app.use('/api/advisors', advisorManagementRoutes);
 app.use('/api/schedule-templates', scheduleTemplateRoutes);
+app.use('/api/profile', profileRoutes);
 
 app.use(adminErrorHandler);
 export default app;

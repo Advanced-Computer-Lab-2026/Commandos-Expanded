@@ -55,6 +55,8 @@ export default function App() {
             <Route path="academic-terms" element={<AcademicTermsPage />} />
             <Route path="course-catalogue" element={<CourseCataloguePage />} />
             <Route path="profile" element={<ProfilePage />} />
+            <Route path="students" element={<StudentDirectoryPage basePath="/admin/students" />} />
+            <Route path="students/:id" element={<StudentDetailPage basePath="/admin/students" />} />
           </Route>
 
           {/* Coordinator Workspace */}

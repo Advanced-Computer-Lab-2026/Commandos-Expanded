@@ -1,5 +1,5 @@
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
-import { GraduationCap, CalendarDays, BookOpen, LogOut, User } from 'lucide-react';
+import { GraduationCap, CalendarDays, BookOpen, LogOut, User, Users } from 'lucide-react';
 import { currentUser } from '../../api/authApi';
 import { useResource } from './adminHooks';
 import ResourceState from './ResourceState';
@@ -33,6 +33,10 @@ export default function AdminLayout() {
         <p className="nav-label">ADMINISTRATION</p>
 
         <nav aria-label="Administration">
+          <NavLink to="/admin/students">
+            <Users size={19} />
+            Students
+          </NavLink>
           <NavLink to="/admin/academic-terms">
             <CalendarDays size={19} />
             Academic terms

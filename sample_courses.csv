@@ -1,0 +1,8 @@
+Course Code,Name,Credit Hours,Course Type,Faculty/Major,Recommended Semester,Offering Season,Prerequisites
+CSEN 102,Introduction to Computer Science,4,core,MET/Both,1,Winter,
+CSEN 103,Programming I,4,core,MET/Both,2,Spring,CSEN 102
+MATH 101,Calculus I,4,core,MET/Both,1,Winter,
+MATH 102,Calculus II,4,core,MET/Both,2,Spring,MATH 101
+DMET 201,Digital Media Fundamentals,4,core,MET/DMET,3,Winter,CSEN 103
+HUMA 101,Introduction to Humanities,2,huma,MET/Both,1,All,
+ELCT 301,Advanced Topics,4,elective,MET/CS,5,Spring,"CSEN 103, MATH 102"

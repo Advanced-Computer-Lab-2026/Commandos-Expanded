@@ -12,8 +12,10 @@ import AdvisorManagementPage from './pages/coordinator/AdvisorManagementPage';
 import StudentAdvisorManagementPage from './pages/coordinator/StudentAdvisorManagementPage';
 
 import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
+import AdvisingStudentListPage from './pages/advisor/AdvisingStudentListPage';
+import AcademicHistoryPage from './pages/academic/AcademicHistoryPage';
 import StudentDashboard from './pages/student/StudentDashboard';
-import ProfilePage from './pages/profile/profilePage';
+import ProfilePage from './pages/profile/ProfilePage';
 import AccountPage from './pages/auth/AccountPage';
 
 function ProfileRedirect() {
@@ -73,6 +75,7 @@ export default function App() {
           <Route path="/advisor" element={<CoordinatorLayout />}>
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<AdvisorDashboard />} />
+            <Route path="students" element={<AdvisingStudentListPage />} />
             <Route path="profile" element={<ProfilePage />} />
           </Route>
 
@@ -80,6 +83,7 @@ export default function App() {
           <Route path="/student" element={<CoordinatorLayout />}>
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<StudentDashboard />} />
+            <Route path="history" element={<AcademicHistoryPage />} />
             <Route path="profile" element={<ProfilePage />} />
           </Route>
 

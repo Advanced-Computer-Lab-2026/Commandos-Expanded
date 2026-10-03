@@ -62,8 +62,8 @@ export async function seed() {
   const [coord, admin, alice, bob, sara, nour] = await Promise.all([
     makeUser({ fullName: 'Cora Coordinator', email: 'cora@guc.edu.eg', role: 'Coordinator' }),
     makeUser({ fullName: 'Adam Admin', email: 'adam@guc.edu.eg', role: 'Administrator' }),
-    makeUser({ fullName: 'Alice Advisor', email: 'alice@guc.edu.eg', role: 'Advisor' }),
-    makeUser({ fullName: 'Bob Advisor', email: 'bob@guc.edu.eg', role: 'Advisor' }),
+    makeUser({ fullName: 'Alice Advisor', email: 'alice@guc.edu.eg', role: 'Advisor', isAdvisingActive: false }),
+    makeUser({ fullName: 'Bob Advisor', email: 'bob@guc.edu.eg', role: 'Advisor', isAdvisingActive: false }),
     makeUser({
       fullName: 'Sara Student',
       email: 'sara@student.guc.edu.eg',

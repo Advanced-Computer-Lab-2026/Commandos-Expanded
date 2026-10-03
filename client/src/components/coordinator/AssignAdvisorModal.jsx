@@ -14,7 +14,7 @@ export default function AssignAdvisorModal({ student, onClose, onAssigned }) {
 
   useEffect(() => {
     listAdvisors()
-      .then(setAdvisors)
+      .then(result => setAdvisors(result.filter(advisor => advisor.isAdvisingActive)))
       .catch((err) => {
         setAdvisors([]);
         setError(errorMessage(err, 'Could not load advisors'));

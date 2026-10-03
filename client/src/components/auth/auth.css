@@ -1,18 +1,2 @@
 .session-actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:20px; }
 .login-help { font-size:12px; color:#53627a; }
-#root:has(.session-layout) { width:100%; max-width:none; border:0; text-align:left; }
-.session-layout { min-height:100svh; background:#f6f8fc; color:#24334c; font:14px/1.5 "Segoe UI",system-ui,sans-serif; color-scheme:light; }
-.session-header { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 28px; background:white; border-bottom:1px solid #e1e7ef; }
-.session-header a { color:#255abc; font-size:20px; font-weight:650; text-decoration:none; }
-.session-header > div { display:flex; align-items:center; gap:20px; }
-.session-layout button { font:inherit; cursor:pointer; }
-.session-layout :focus-visible { outline:2px solid #3778e5; outline-offset:3px; }
-.account-home { max-width:760px; margin:0 auto; padding:48px 24px; }
-.account-home section { padding:28px; background:white; border:1px solid #e1e7ef; border-radius:14px; }
-.account-home h1 { color:#182844; font-size:30px; font-weight:650; line-height:1.2; margin:12px 0; letter-spacing:-.8px; }
-.account-home .eyebrow { color:#476b9b; font-size:11px; letter-spacing:1px; }
-.account-home dl { margin:24px 0 0; }
-.account-home dl > div { padding:12px 0; border-top:1px solid #edf0f5; }
-.account-home dt { color:#53627a; font-size:12px; }
-.account-home dd { margin:4px 0 0; overflow-wrap:anywhere; }
-@media(max-width:600px) { .session-header,.session-header > div { align-items:flex-start; flex-direction:column; gap:12px; } .session-header { padding:20px; } .account-home { padding:24px 16px; } .account-home section { padding:20px; } }

@@ -8,9 +8,10 @@ Staff accounts use `@guc.edu.eg`; Normal and Advising Students use
 and invalid credentials with the same login error.
 
 Successful login routes Administrators to `/admin/academic-terms`, Coordinators
-to `/coordinator/advisors`, Advisors to `/advisor`, and both student types to
-`/student`. Advisor/student destinations currently show basic account landing
-pages; their scheduling dashboards remain separate feature work.
+to `/coordinator/students`, Advisors to `/advisor/dashboard`, and both student
+types to `/student/dashboard`. The existing main-branch dashboards, profiles,
+student directories and advisor assignments are preserved. `/profile` and
+`/account` redirect to the signed-in user’s profile using the verified session.
 
 The shared AuthProvider restores a saved session through `/api/auth/me` after a
 refresh. Route guards prevent access to another role's pages. Backend middleware

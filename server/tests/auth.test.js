@@ -17,7 +17,12 @@ before(async () => {
   process.env.JWT_SECRET = secret;
   passwordHash = await bcrypt.hash(password, 4);
   mock.method(User, 'findOne', async query => users.find(user => user.email === query.email) || null);
-  mock.method(User, 'findById', userId => ({ select: async () => users.find(user => user._id === userId) || null }));
+  mock.method(User, 'findById', userId => ({ select: () => {
+    const user = users.find(user => user._id === userId) || null;
+    const query = Promise.resolve(user);
+    query.populate = async () => user;
+    return query;
+  } }));
   server = app.listen(0, '127.0.0.1');
   await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   base = `http://127.0.0.1:${server.address().port}/api`;
@@ -62,6 +67,16 @@ for (const role of ['Administrator', 'Coordinator', 'Advisor', 'Normal Student',
     assert.deepEqual(session.body.user, result.body.user);
     assert.equal(session.headers.get('cache-control'), 'no-store');
     assert.ok(!JSON.stringify(session.body).includes('secret-'));
+    // Main's profile routes use verifyToken and the named asyncHandler export.
+    // Tokens deliberately have no role claim: the API reloads the current user.
+    assert.equal(claims.role, undefined);
+    for (const path of ['/profile', '/profile/me']) {
+      const profile = await call(path, undefined, result.body.token);
+      assert.equal(profile.status, 200);
+      assert.equal(profile.body.data.role, role);
+      assert.equal(profile.body.data._id, id);
+      assert.ok(!JSON.stringify(profile.body).includes('secret-'));
+    }
     if (role !== 'Administrator') {
       assert.equal((await call('/academic-terms', undefined, result.body.token)).status, 403);
     }
@@ -102,7 +117,11 @@ test('invalid, expired, missing and unsupported-algorithm tokens are rejected', 
     jwt.sign({}, secret, { subject: id, expiresIn: -1 }),
     jwt.sign({}, secret, { subject: id, algorithm: 'HS384' }),
     jwt.sign({}, secret, { subject: 'bad-id' })];
-  for (const token of tokens) assert.equal((await call('/auth/me', undefined, token)).status, 401);
+  for (const token of tokens) {
+    for (const path of ['/auth/me', '/profile/me']) {
+      assert.equal((await call(path, undefined, token)).status, 401);
+    }
+  }
 });
 
 test('existing sessions reload role and reject deactivated, removed or invalid-identity users', async () => {
@@ -113,6 +132,7 @@ test('existing sessions reload role and reject deactivated, removed or invalid-i
   assert.equal((await call('/academic-terms', undefined, token)).status, 403);
   users[0].isActive = false;
   assert.equal((await call('/auth/me', undefined, token)).status, 401);
+  assert.equal((await call('/profile/me', undefined, token)).status, 401);
   users[0].isActive = true;
   users[0].email = 'test@student.guc.edu.eg';
   assert.equal((await call('/auth/me', undefined, token)).status, 401);

@@ -1,0 +1,396 @@
+import { before, after, beforeEach, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
+import jwt from 'jsonwebtoken';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import app from '../server.js';
+import User from '../models/User.js';
+import AcademicTerm from '../models/AcademicTerm.js';
+import Course from '../models/Course.js';
+import CourseOffering from '../models/CourseOffering.js';
+import ScheduleTemplate from '../models/ScheduleTemplate.js';
+import Schedule from '../models/Schedule.js';
+import ActivityLog from '../models/ActivityLog.js';
+
+process.env.JWT_SECRET = 'isolated-schedule-template-test-secret';
+
+const models = [User, AcademicTerm, Course, CourseOffering, ScheduleTemplate, Schedule, ActivityLog];
+let replset, server, base, f;
+
+before(async () => {
+  replset = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  await mongoose.connect(replset.getUri());
+  await Promise.all(models.map(model => model.init()));
+  server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  base = 'http://127.0.0.1:' + server.address().port + '/api/schedule-templates';
+}, { timeout: 120000 });
+
+after(async () => {
+  if (server) await new Promise(resolve => server.close(resolve));
+  await mongoose.disconnect();
+  if (replset) await replset.stop();
+});
+
+beforeEach(async () => {
+  // These collections belong exclusively to the temporary replica set above.
+  await Promise.all(models.map(model => model.deleteMany({})));
+  const account = (name, role, extras = {}) => User.create({
+    fullName: name, email: name.toLowerCase().replaceAll(' ', '.') + (role.includes('Student') ? '@student.guc.edu.eg' : '@guc.edu.eg'),
+    password: 'isolated-test-password', role, major: 'CS', currentSemester: 3,
+    ...extras,
+  });
+  const [coordinator, admin, advisor, alice, bob, advising, inactive, wrongMajor, wrongSemester] = await Promise.all([
+    account('Test Coordinator', 'Coordinator'), account('Test Administrator', 'Administrator'), account('Test Advisor', 'Advisor'),
+    account('Alice Normal', 'Normal Student', { studentId: '64-10001' }),
+    account('Bob Normal', 'Normal Student', { studentId: '64-10002' }),
+    account('Advising Student', 'Advising Student'), account('Inactive Student', 'Normal Student', { isActive: false }),
+    account('Other Major', 'Normal Student', { major: 'DMET' }), account('Other Semester', 'Normal Student', { currentSemester: 5 }),
+  ]);
+  const now = Date.now(), day = 86400000;
+  const termInput = name => ({
+    name, academicYear: '2026/2027', season: 'Winter', termStartDate: new Date(now - 5 * day), termEndDate: new Date(now + 60 * day),
+    teachingStartDate: new Date(now - 4 * day), teachingEndDate: new Date(now + 59 * day),
+    advisingDeadline: new Date(now - day), normalStudentSwapDeadline: new Date(now - day),
+  });
+  const [term, otherTerm] = await Promise.all([AcademicTerm.create(termInput('Main test term')), AcademicTerm.create(termInput('Other test term'))]);
+  const courseInput = (code, extra = {}) => ({
+    code, name: code + ' course', creditHours: 6, lectureHours: 2, tutorialHours: 2, labHours: 2, totalHours: 6,
+    courseType: 'core', major: 'Both', recommendedSemester: 3, offeringSeason: 'Winter', ...extra,
+  });
+  const [course, extraCourse] = await Promise.all([
+    Course.create(courseInput('CSEN 301')),
+    Course.create(courseInput('CSEN 302', { creditHours: 2, lectureHours: 2, tutorialHours: 0, labHours: 0, totalHours: 2 })),
+  ]);
+  const slot = (componentType, groupNumber, dayName, startTime, endTime) => ({
+    componentType, groupNumber, day: dayName, startTime, endTime, room: 'C7.101', maxCapacity: 2, assignedStudentCount: 0, remainingCapacity: 2,
+  });
+  const offeringInput = (courseId, termId, slots) => ({
+    course: courseId, term: termId, academicYear: '2026/2027', season: 'Winter',
+    eligibleMajorGroups: [{ major: 'Both', semester: 3 }], isPublished: true, slots,
+  });
+  const slots = [
+    slot('lecture', 'L1', 'Monday', '08:30', '10:00'),
+    slot('tutorial', 'T1', 'Tuesday', '10:00', '11:30'),
+    slot('tutorial', 'T2', 'Wednesday', '10:00', '11:30'),
+    slot('lab', 'B1', 'Thursday', '10:00', '11:30'),
+    slot('lab', 'B2', 'Friday', '10:00', '11:30'),
+  ];
+  const [offering, otherOffering, extraOffering] = await Promise.all([
+    CourseOffering.create(offeringInput(course._id, term._id, slots)),
+    CourseOffering.create(offeringInput(course._id, otherTerm._id, slots)),
+    CourseOffering.create(offeringInput(extraCourse._id, term._id, [slot('lecture', 'L1', 'Monday', '09:00', '10:30')])),
+  ]);
+  f = { coordinator, admin, advisor, alice, bob, advising, inactive, wrongMajor, wrongSemester, term, otherTerm, course, extraCourse, offering, otherOffering, extraOffering };
+});
+
+async function request(path = '', method = 'GET', body, actor = f.coordinator) {
+  const response = await fetch(base + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(actor ? { Authorization: 'Bearer ' + jwt.sign({}, process.env.JWT_SECRET, { subject: String(actor._id) }) } : {}) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+const refs = (offering = f.offering, tutorial = 1, lab = 3) => [0, tutorial, lab].map(index => ({ courseOffering: String(offering._id), slotId: String(offering.slots[index]._id) }));
+const templateInput = (patch = {}) => ({
+  term: String(f.term._id), major: 'CS', semester: 3, studyGroup: 'G14', courseIds: [String(f.course._id)], slots: refs(), isPublished: true, ...patch,
+});
+async function createTemplate(patch = {}) {
+  const result = await request('', 'POST', templateInput(patch));
+  assert.equal(result.status, 201, JSON.stringify(result.body));
+  return result.body;
+}
+const assign = (template, student = f.alice, previous = {}) => request('/' + template._id + '/students/' + student._id, 'PUT', {
+  updatedAt: template.updatedAt, expectedGroup: null, expectedVersion: 0, ...previous,
+});
+const cohortQuery = (term = f.term) => '?term=' + term._id + '&major=CS&semester=3';
+const capacity = async (index, fields) => CourseOffering.updateOne({ _id: f.offering._id }, { $set: Object.fromEntries(Object.entries(fields).map(([key, value]) => ['slots.' + index + '.' + key, value])) });
+
+describe('Req 28 — standard schedule template setup', () => {
+  it('restricts reads and mutations to active coordinators', async () => {
+    for (const actor of [null, f.admin, f.advisor, f.alice]) {
+      const status = actor ? 403 : 401;
+      for (const [path, method, body] of [
+        ['', 'GET'], ['/options', 'GET'], ['/offerings' + cohortQuery(), 'GET'], ['/students' + cohortQuery(), 'GET'],
+        ['', 'POST', templateInput()], ['/' + f.course._id, 'PATCH', { studyGroup: 'G15' }],
+        ['/' + f.course._id + '/students/' + f.alice._id, 'PUT', {}],
+      ]) assert.equal((await request(path, method, body, actor)).status, status);
+    }
+    assert.equal((await request('/options')).status, 200);
+  });
+
+  it('normalizes group identity, derives snapshots, and leaves seats untouched until assignment', async () => {
+    const template = await createTemplate({ studyGroup: '  g14  ' });
+    assert.equal(template.studyGroup, 'G14');
+    assert.equal(template.term.name, f.term.name);
+    assert.equal(template.courseIds[0].code, f.course.code);
+    assert.deepEqual(template.courseCodes, [f.course.code]);
+    assert.deepEqual(template.slots.map(slot => slot.componentType), ['lecture', 'tutorial', 'lab']);
+    assert.equal(template.slots[0].course.code, f.course.code);
+    assert.equal(template.slots[0].room, 'C7.101');
+    assert.equal((await request('', 'POST', templateInput({ studyGroup: 'g14' }))).status, 409);
+    const offering = await CourseOffering.findById(f.offering._id).lean();
+    assert.ok(offering.slots.every(slot => slot.assignedStudentCount === 0 && slot.remainingCapacity === 2));
+    const list = await request(cohortQuery() + '&isPublished=true&studyGroup=g14');
+    assert.equal(list.body.total, 1);
+    assert.equal(list.body.items[0]._id, template._id);
+    assert.equal((await request('/' + template._id)).body.studyGroup, 'G14');
+  });
+
+  it('enforces unique group identity for concurrent creates', async () => {
+    const results = await Promise.all([request('', 'POST', templateInput()), request('', 'POST', templateInput({ studyGroup: ' g14 ' }))]);
+    assert.deepEqual(results.map(result => result.status).sort(), [201, 409]);
+    assert.equal(await ScheduleTemplate.countDocuments(), 1);
+  });
+
+  it('allows an incomplete draft and refuses publication until every required component is selected', async () => {
+    const draft = await createTemplate({ isPublished: false, slots: [] });
+    assert.equal(draft.slots.length, 0);
+    for (const slots of [[], refs().slice(0, 1), refs().slice(0, 2)]) {
+      const result = await request('/' + draft._id, 'PATCH', { isPublished: true, slots, updatedAt: draft.updatedAt });
+      assert.equal(result.status, 400, JSON.stringify(result.body));
+      assert.equal((await ScheduleTemplate.findById(draft._id)).isPublished, false);
+    }
+    assert.equal((await assign(draft)).status, 409);
+    const published = await request('/' + draft._id, 'PATCH', { isPublished: true, slots: refs(), updatedAt: draft.updatedAt });
+    assert.equal(published.status, 200);
+    assert.equal(published.body.isPublished, true);
+  });
+
+  it('rejects malformed fields, repeated courses or components, and forged slot details', async () => {
+    for (const patch of [
+      { term: 'invalid' }, { major: 'Other' }, { semester: 0 }, { semester: 3.5 }, { semester: 11 }, { studyGroup: ' ' },
+      { isPublished: null }, { courseIds: [] }, { courseIds: [String(f.course._id), String(f.course._id)] },
+      { courseCodes: ['FORGED'] }, { slots: [...refs(), refs()[1]] },
+      { slots: [refs()[0], { ...refs()[1], room: 'FORGED' }, refs()[2]] },
+      { slots: [refs()[0], ...refs(f.offering, 2).slice(1, 2), refs()[1], refs()[2]] },
+    ]) assert.equal((await request('', 'POST', templateInput(patch))).status, 400, JSON.stringify(patch));
+    assert.equal(await ScheduleTemplate.countDocuments(), 0);
+  });
+
+  it('requires current published offerings in the selected term and cohort, and rejects foreign slots', async () => {
+    for (const patch of [
+      { term: String(f.otherTerm._id) },
+      { courseIds: [String(new mongoose.Types.ObjectId())] },
+      { slots: [{ courseOffering: String(f.extraOffering._id), slotId: String(f.extraOffering.slots[0]._id) }, ...refs().slice(1)] },
+      { slots: [{ courseOffering: String(f.offering._id), slotId: String(new mongoose.Types.ObjectId()) }, ...refs().slice(1)] },
+    ]) assert.equal((await request('', 'POST', templateInput(patch))).status, 400);
+    await CourseOffering.updateOne({ _id: f.offering._id }, { $set: { eligibleMajorGroups: [{ major: 'DMET', semester: 3 }] } });
+    assert.equal((await request('', 'POST', templateInput())).status, 400);
+    assert.equal((await request('/offerings' + cohortQuery())).body.items.some(item => item._id === String(f.offering._id)), false);
+    await CourseOffering.updateOne({ _id: f.offering._id }, { $set: { eligibleMajorGroups: [{ major: 'Both', semester: 3 }], isPublished: false } });
+    assert.equal((await request('', 'POST', templateInput())).status, 400);
+  });
+
+  it('rejects overlaps and permits adjacent sessions', async () => {
+    const input = templateInput({ courseIds: [String(f.course._id), String(f.extraCourse._id)], slots: [...refs(), { courseOffering: String(f.extraOffering._id), slotId: String(f.extraOffering.slots[0]._id) }] });
+    assert.equal((await request('', 'POST', input)).status, 400);
+    await CourseOffering.updateOne({ _id: f.extraOffering._id }, { $set: { 'slots.0.startTime': '10:00', 'slots.0.endTime': '11:30' } });
+    assert.equal((await request('', 'POST', input)).status, 201);
+  });
+});
+
+describe('Req 29 — standard schedule template editing', () => {
+  it('edits groups and component selections while rejecting stale edits and duplicate identities', async () => {
+    const template = await createTemplate();
+    await createTemplate({ studyGroup: 'G15' });
+    const changed = await request('/' + template._id, 'PATCH', { studyGroup: 'g16', slots: refs(f.offering, 2), updatedAt: template.updatedAt });
+    assert.equal(changed.status, 200);
+    assert.equal(changed.body.studyGroup, 'G16');
+    assert.equal(String(changed.body.slots[1].slotId), String(f.offering.slots[2]._id));
+    assert.equal((await request('/' + template._id, 'PATCH', { studyGroup: 'G17', updatedAt: template.updatedAt })).status, 409);
+    assert.equal((await request('/' + template._id, 'PATCH', { studyGroup: 'G15', updatedAt: changed.body.updatedAt })).status, 409);
+    assert.equal((await ScheduleTemplate.findById(template._id)).studyGroup, 'G16');
+  });
+
+  it('preserves processed snapshots after content edits and protects the assigned group identity and publication', async () => {
+    const template = await createTemplate();
+    assert.equal((await assign(template)).status, 200);
+    const beforeSchedule = await Schedule.findOne({ student: f.alice._id }).lean();
+    const beforeOffering = await CourseOffering.findById(f.offering._id).lean();
+    const edited = await request('/' + template._id, 'PATCH', { slots: refs(f.offering, 2), updatedAt: template.updatedAt });
+    assert.equal(edited.status, 200);
+    assert.deepEqual(await Schedule.findById(beforeSchedule._id).lean(), beforeSchedule);
+    assert.deepEqual((await CourseOffering.findById(f.offering._id).lean()).slots, beforeOffering.slots);
+    for (const patch of [{ studyGroup: 'G99' }, { major: 'DMET' }, { semester: 5 }, { term: String(f.otherTerm._id) }, { isPublished: false }]) {
+      assert.equal((await request('/' + template._id, 'PATCH', { ...patch, updatedAt: edited.body.updatedAt })).status, 409);
+    }
+    assert.equal((await assign(template, f.bob)).status, 409, 'an assignment using the old template revision is refused');
+    assert.equal(await Schedule.countDocuments({ student: f.bob._id }), 0);
+  });
+
+  it('protects historical processed groups without sourceTemplate after the student advances to another semester', async () => {
+    const template = await createTemplate();
+    await Schedule.create({ student: f.alice._id, term: f.term._id, scheduleType: 'Standard', status: 'Processed', studyGroup: template.studyGroup, allowedCreditHours: 34 });
+    await User.updateOne({ _id: f.alice._id }, { $set: { currentSemester: 5 } });
+    for (const patch of [{ studyGroup: 'G99' }, { isPublished: false }]) {
+      assert.equal((await request('/' + template._id, 'PATCH', { ...patch, updatedAt: template.updatedAt })).status, 409);
+    }
+  });
+});
+
+describe('Req 30 — normal student cohort-group mapping', () => {
+  it('creates a processed Standard schedule, reserves seats, updates the student, and records the coordinator', async () => {
+    const template = await createTemplate();
+    const result = await assign(template);
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal(result.body.previousGroup, null);
+    assert.equal(result.body.student.studyGroup, 'G14');
+    const schedule = await Schedule.findOne({ student: f.alice._id, term: f.term._id }).lean();
+    assert.equal(schedule.status, 'Processed');
+    assert.equal(schedule.scheduleType, 'Standard');
+    assert.equal(String(schedule.sourceTemplate), template._id);
+    assert.equal(schedule.version, 1);
+    assert.equal(schedule.selectedCourses[0].courseCode, f.course.code);
+    assert.equal(schedule.totalRegisteredHours, 6);
+    assert.equal(schedule.remainingCreditHours, 28);
+    assert.equal(schedule.assignedSlots.length, 3);
+    assert.equal(String(schedule.processedBy), String(f.coordinator._id));
+    assert.ok(schedule.processedAt instanceof Date);
+    const student = await User.findById(f.alice._id).lean();
+    assert.equal(student.studyGroup, 'G14');
+    assert.equal(student.workflowStatus, 'Schedule Assigned');
+    const offering = await CourseOffering.findById(f.offering._id).lean();
+    assert.deepEqual(offering.slots.map(slot => [slot.assignedStudentCount, slot.remainingCapacity]), [[1, 1], [1, 1], [0, 2], [1, 1], [0, 2]]);
+    const log = await ActivityLog.findOne({ student: f.alice._id }).lean();
+    assert.equal(log.action, 'Schedule Processed');
+    assert.equal(log.scheduleVersion, 1);
+    assert.equal(log.staffEmail, f.coordinator.email);
+    assert.equal(log.metadata.newGroup, 'G14');
+    assert.equal((await assign(template, f.alice, { expectedGroup: 'G14', expectedVersion: 1 })).status, 409);
+    assert.equal(await ActivityLog.countDocuments(), 1);
+  });
+
+  it('lists only active normal students in the cohort and uses term schedules instead of the global group field', async () => {
+    await User.updateOne({ _id: f.alice._id }, { $set: { studyGroup: 'HISTORICAL' } });
+    await Schedule.create({ student: f.alice._id, term: f.otherTerm._id, scheduleType: 'Standard', status: 'Processed', studyGroup: 'HISTORICAL', allowedCreditHours: 34, version: 4 });
+    const list = await request('/students' + cohortQuery());
+    assert.equal(list.status, 200);
+    assert.equal(list.body.total, 2);
+    assert.deepEqual(list.body.items.map(student => student.fullName), ['Alice Normal', 'Bob Normal']);
+    assert.ok(list.body.items.every(student => student.studyGroup === null && student.scheduleVersion === 0));
+    assert.ok(list.body.items.every(student => !('password' in student)));
+    const historical = await request('/students' + cohortQuery(f.otherTerm) + '&search=64-10001');
+    assert.equal(historical.body.items[0].studyGroup, 'HISTORICAL');
+    assert.equal(historical.body.items[0].scheduleVersion, 4);
+    assert.equal((await request('/students' + cohortQuery() + '&limit=1&page=2')).body.items[0].fullName, 'Bob Normal');
+  });
+
+  it('rejects ineligible students, missing revision data, stale assignments, and existing advising schedules', async () => {
+    const template = await createTemplate();
+    for (const student of [f.advising, f.inactive, f.wrongMajor, f.wrongSemester]) assert.equal((await assign(template, student)).status, 400);
+    const path = '/' + template._id + '/students/' + f.alice._id;
+    for (const body of [
+      { expectedGroup: null, expectedVersion: 0 }, { updatedAt: template.updatedAt, expectedGroup: null },
+      { updatedAt: template.updatedAt, expectedVersion: 0 }, { updatedAt: template.updatedAt, expectedGroup: null, expectedVersion: -1 },
+    ]) assert.equal((await request(path, 'PUT', body)).status, 400);
+    assert.equal((await assign(template, f.alice, { expectedGroup: 'G99' })).status, 409);
+    assert.equal((await assign(template, f.alice, { expectedVersion: 1 })).status, 409);
+    // Keep the advising deadline open only for this fixture's advising schedule.
+    await AcademicTerm.updateOne({ _id: f.term._id }, { $set: { advisingDeadline: new Date(Date.now() + 86400000) } });
+    await Schedule.create({ student: f.alice._id, term: f.term._id, scheduleType: 'Advising', allowedCreditHours: 34 });
+    assert.equal((await assign(template)).status, 409);
+    assert.equal((await Schedule.findOne({ student: f.alice._id })).scheduleType, 'Advising');
+    assert.equal(await ActivityLog.countDocuments(), 0);
+  });
+
+  it('reassigns without reallocating shared full slots and releases only the old exclusive slots', async () => {
+    await capacity(0, { maxCapacity: 1, remainingCapacity: 1 });
+    const first = await createTemplate();
+    const second = await createTemplate({ studyGroup: 'G15', slots: refs(f.offering, 2) });
+    assert.equal((await assign(first)).status, 200);
+    const result = await assign(second, f.alice, { expectedGroup: 'G14', expectedVersion: 1 });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal(result.body.previousGroup, 'G14');
+    assert.equal(result.body.schedule.version, 2);
+    assert.equal(result.body.schedule.sourceTemplate, second._id);
+    assert.equal((await User.findById(f.alice._id)).studyGroup, 'G15');
+    const offering = await CourseOffering.findById(f.offering._id).lean();
+    assert.deepEqual(offering.slots.map(slot => [slot.assignedStudentCount, slot.remainingCapacity]), [[1, 0], [0, 2], [1, 1], [1, 1], [0, 2]]);
+    assert.equal(await Schedule.countDocuments(), 1);
+    assert.equal(await ActivityLog.countDocuments(), 2);
+    assert.equal((await assign(first, f.alice, { expectedGroup: 'G14', expectedVersion: 1 })).status, 409);
+  });
+
+  it('rolls back seat changes, the schedule, the user, and the log when a target slot is full', async () => {
+    const first = await createTemplate();
+    const second = await createTemplate({ studyGroup: 'G15', slots: refs(f.offering, 2) });
+    assert.equal((await assign(first)).status, 200);
+    await capacity(2, { assignedStudentCount: 2, remainingCapacity: 0 });
+    const before = {
+      offering: await CourseOffering.findById(f.offering._id).lean(), schedule: await Schedule.findOne({ student: f.alice._id }).lean(),
+      student: await User.findById(f.alice._id).lean(), logCount: await ActivityLog.countDocuments(),
+    };
+    const result = await assign(second, f.alice, { expectedGroup: 'G14', expectedVersion: 1 });
+    assert.equal(result.status, 409, JSON.stringify(result.body));
+    assert.deepEqual(await CourseOffering.findById(f.offering._id).lean(), before.offering);
+    assert.deepEqual(await Schedule.findById(before.schedule._id).lean(), before.schedule);
+    assert.deepEqual(await User.findById(f.alice._id).lean(), before.student);
+    assert.equal(await ActivityLog.countDocuments(), before.logCount);
+  });
+
+  it('allows only one of two students competing for the last seat and leaves the loser unassigned', async () => {
+    await capacity(0, { maxCapacity: 1, remainingCapacity: 1 });
+    const template = await createTemplate();
+    const results = await Promise.all([assign(template, f.alice), assign(template, f.bob)]);
+    assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
+    assert.equal(await Schedule.countDocuments(), 1);
+    assert.equal(await ActivityLog.countDocuments(), 1);
+    const offering = await CourseOffering.findById(f.offering._id).lean();
+    assert.deepEqual(offering.slots.map(slot => slot.assignedStudentCount), [1, 1, 0, 1, 0]);
+    assert.equal(offering.slots[0].remainingCapacity, 0);
+    const loser = results[0].status === 409 ? f.alice : f.bob;
+    assert.equal((await User.findById(loser._id)).studyGroup, undefined);
+  });
+
+  it('allows only one concurrent initial group assignment for the same student', async () => {
+    const first = await createTemplate();
+    const second = await createTemplate({ studyGroup: 'G15', slots: refs(f.offering, 2) });
+    const results = await Promise.all([assign(first), assign(second)]);
+    assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
+    const winner = results.find(result => result.status === 200).body;
+    assert.equal(await Schedule.countDocuments(), 1);
+    assert.equal(await ActivityLog.countDocuments(), 1);
+    assert.equal((await User.findById(f.alice._id)).studyGroup, winner.student.studyGroup);
+    const offering = await CourseOffering.findById(f.offering._id).lean();
+    assert.equal(offering.slots.reduce((sum, slot) => sum + slot.assignedStudentCount, 0), 3);
+  });
+
+  it('refuses an outdated published slot snapshot and permits assignment after refreshing the template', async () => {
+    const template = await createTemplate();
+    await CourseOffering.updateOne({ _id: f.offering._id }, { $set: { 'slots.0.room': 'D4.201' } });
+    assert.equal((await assign(template)).status, 409);
+    assert.equal(await Schedule.countDocuments(), 0);
+    assert.equal(await ActivityLog.countDocuments(), 0);
+    assert.ok((await CourseOffering.findById(f.offering._id)).slots.every(slot => slot.assignedStudentCount === 0));
+    const refreshed = await request('/' + template._id, 'PATCH', { slots: refs(), updatedAt: template.updatedAt });
+    assert.equal(refreshed.status, 200);
+    assert.equal(refreshed.body.slots[0].room, 'D4.201');
+    assert.equal((await assign(refreshed.body)).status, 200);
+  });
+
+  it('rejects invalid capacity counters without allocating seats or creating a schedule', async () => {
+    const template = await createTemplate();
+    await capacity(0, { assignedStudentCount: 1, remainingCapacity: 2 });
+    assert.equal((await assign(template)).status, 409);
+    assert.equal(await Schedule.countDocuments(), 0);
+    assert.equal(await ActivityLog.countDocuments(), 0);
+    assert.equal((await User.findById(f.alice._id)).studyGroup, undefined);
+  });
+
+  it('assigns a student independently in another term without altering the original schedule or seats', async () => {
+    const first = await createTemplate();
+    const second = await createTemplate({ term: String(f.otherTerm._id), slots: refs(f.otherOffering), studyGroup: 'G20' });
+    assert.equal((await assign(first)).status, 200);
+    const oldSchedule = await Schedule.findOne({ student: f.alice._id, term: f.term._id }).lean();
+    const oldOffering = await CourseOffering.findById(f.offering._id).lean();
+    assert.equal((await assign(second)).status, 200);
+    assert.equal(await Schedule.countDocuments({ student: f.alice._id }), 2);
+    assert.deepEqual(await Schedule.findById(oldSchedule._id).lean(), oldSchedule);
+    assert.deepEqual(await CourseOffering.findById(f.offering._id).lean(), oldOffering);
+    assert.equal((await request('/students' + cohortQuery())).body.items[0].studyGroup, 'G14');
+    assert.equal((await request('/students' + cohortQuery(f.otherTerm))).body.items[0].studyGroup, 'G20');
+  });
+});

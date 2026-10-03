@@ -70,6 +70,9 @@ export default function CoordinatorLayout() {
               <NavLink to="/coordinator/student-advisors">
                 <Users size={19} /> Student advisor management
               </NavLink>
+              <NavLink to="/coordinator/schedule-templates">
+                <CalendarDays size={19} /> Schedule templates
+              </NavLink>
             </>
           )}
 

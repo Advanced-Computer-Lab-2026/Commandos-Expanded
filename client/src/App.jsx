@@ -21,6 +21,8 @@ import StudentDashboard from './pages/student/StudentDashboard';
 import AccountPage from './pages/auth/AccountPage';
 import RegisteredCoursesPage from './pages/student/RegisteredCoursesPage';
 import ProfilePage from './pages/profile/ProfilePage';
+import StudentSchedulePage from './pages/schedule/studentSchedules';
+import SwapSchedulesPage from './pages/schedule/SwapSchedulesPage';
 import AuthProvider from './context/AuthContext';
 import { useAuth, homeForRole, profileForRole } from './context/authSession';
 import ProtectedRoute from './components/auth/ProtectedRoute';
@@ -100,6 +102,8 @@ export default function App() {
                 <Route path="history" element={<AcademicHistoryPage />} />
                 <Route path="registered-courses" element={<RegisteredCoursesPage />} />
                 <Route path="profile" element={<ProfilePage />} />
+                <Route path="schedule" element={<StudentSchedulePage />} />
+                <Route path="swap" element={<SwapSchedulesPage />} />
               </Route>
             </Route>
 

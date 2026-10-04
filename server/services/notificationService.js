@@ -1,9 +1,9 @@
 import Notification from '../models/Notification.js'; 
 import { ApiError } from '../utils/ApiError.js';
 
-export async function getNotifications(userId){
+export async function getNotifications(objectId){
     try{
-        const notifications = await Notification.find({ recipient: userId }).sort({ createdAt: -1 });
+        const notifications = await Notification.find({ recipient: objectId }).sort({ createdAt: -1 });
         return notifications;
     } catch (error) {
         throw new ApiError(500, "Error fetching notifications");

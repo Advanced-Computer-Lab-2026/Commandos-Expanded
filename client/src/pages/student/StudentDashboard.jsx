@@ -139,9 +139,14 @@ export function StudentDashboard() {
           <p style={{ color: '#64748b', fontSize: '13px', marginBottom: '16px' }}>
             View your complete academic contact details, student role status, and registered email.
           </p>
-          <Link to="/student/profile" className="secondary" style={{ textDecoration: 'none', display: 'inline-flex' }}>
-            Manage Profile
-          </Link>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            <Link to="/student/profile" className="secondary" style={{ textDecoration: 'none', display: 'inline-flex' }}>
+              Manage Profile
+            </Link>
+            <Link to="/student/schedule" className="primary" style={{ textDecoration: 'none', display: 'inline-flex' }}>
+              View My Schedule
+            </Link>
+          </div>
         </div>
       </div>
     </div>

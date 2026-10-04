@@ -15,6 +15,7 @@ import ScheduleTemplatesPage from './pages/coordinator/ScheduleTemplatesPage';
 import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
 import StudentDashboard from './pages/student/StudentDashboard';
 import ProfilePage from './pages/profile/ProfilePage';
+import StudentSchedulePage from './pages/schedule/studentSchedules';
 import AuthProvider from './context/AuthContext';
 import { useAuth, homeForRole, profileForRole } from './context/authSession';
 import ProtectedRoute from './components/auth/ProtectedRoute';
@@ -88,6 +89,7 @@ export default function App() {
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<StudentDashboard />} />
                 <Route path="profile" element={<ProfilePage />} />
+                <Route path="schedule" element={<StudentSchedulePage />} />
               </Route>
             </Route>
 

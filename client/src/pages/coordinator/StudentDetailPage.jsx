@@ -48,13 +48,11 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
   if (error) {
     return (
-     <div className="resource-state">
-          <button type="button" className="secondary" onClick={handleBack}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            Back
-          </button>
-      </div>
-
+      <div className="resource-state">
+        <button type="button" className="secondary" onClick={handleBack}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back
+        </button>
         <p role="alert" className="form-error">{error}</p>
       </div>
     );

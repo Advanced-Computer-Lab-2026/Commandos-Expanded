@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import connectDB from "./config/db.js";
 import authRoutes from './routes/authRoutes.js';
+import userAccountRoutes from './routes/userAccountRoutes.js';
 import academicTermRoutes from './routes/academicTermRoutes.js';
 import courseCatalogueRoutes from './routes/courseCatalogueRoutes.js';
 import studentRoutes from './routes/studentRoutes.js';
@@ -27,6 +28,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/users', userAccountRoutes);
 app.use('/api/academic-terms', academicTermRoutes);
 app.use('/api/course-catalogue', courseCatalogueRoutes);
 app.use('/api/students', studentRoutes);

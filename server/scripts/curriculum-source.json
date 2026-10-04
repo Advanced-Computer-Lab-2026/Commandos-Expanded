@@ -1,0 +1,1337 @@
+[
+  {
+    "cells": {
+      "A": "Note that 2 hours = 1 lecture or 1 tutorial or 1 lab. E.g. MATH 103 has 4 lecture hours and 4 tutorial hours which means it has 2 lectures and 2 tutorials.\n The 8th semester is by default for the bachelor projects for non-Advising students."
+    },
+    "row": 1
+  },
+  {
+    "cells": {
+      "A": "1st Semester"
+    },
+    "row": 2
+  },
+  {
+    "cells": {
+      "G": "Total Hours",
+      "D": "Lecture Hours",
+      "C": "Course Title",
+      "E": "Tutorial Hours",
+      "A": "Course Code",
+      "H": "Prerequisite 1",
+      "F": "Lab Hours",
+      "I": "Prerequisite 2",
+      "J": "Prerequisite 3"
+    },
+    "row": 3
+  },
+  {
+    "cells": {
+      "G": "6",
+      "J": "X",
+      "D": "2.0",
+      "C": "Introduction to Computer Science ",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "X",
+      "F": "2.0",
+      "I": "X",
+      "B": "102.0"
+    },
+    "row": 4
+  },
+  {
+    "cells": {
+      "G": "8",
+      "J": "X",
+      "D": "4.0",
+      "C": "Maths",
+      "E": "4.0",
+      "A": "MATH",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "103.0"
+    },
+    "row": 5
+  },
+  {
+    "cells": {
+      "G": "2",
+      "J": "X",
+      "D": "0.0",
+      "C": "Chemistry ",
+      "E": "0.0",
+      "A": "CHEMp",
+      "H": "X",
+      "F": "2.0",
+      "I": "X",
+      "B": "102.0"
+    },
+    "row": 6
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Chemistry",
+      "E": "2.0",
+      "A": "CHEMt",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "102.0"
+    },
+    "row": 7
+  },
+  {
+    "cells": {
+      "G": "5",
+      "J": "X",
+      "D": "3.0",
+      "C": "Physics ",
+      "E": "2.0",
+      "A": "PHYS",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "101.0"
+    },
+    "row": 8
+  },
+  {
+    "cells": {
+      "G": "3",
+      "J": "X",
+      "D": "1.0",
+      "C": "Production Technology",
+      "E": "2.0",
+      "A": "EDPT",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "201.0"
+    },
+    "row": 9
+  },
+  {
+    "cells": {
+      "A": "2nd Semester "
+    },
+    "row": 12
+  },
+  {
+    "cells": {
+      "G": "Total Hours",
+      "D": "Lecture Hours",
+      "C": "Course",
+      "E": "Tutorial Hours",
+      "A": "Course Code",
+      "H": "Prerequisite 1",
+      "F": "Lab Hours",
+      "I": "Prerequisite 2",
+      "J": "Prerequisite 3"
+    },
+    "row": 13
+  },
+  {
+    "cells": {
+      "G": "8",
+      "J": "X",
+      "D": "4.0",
+      "C": "Mathematics I",
+      "E": "4.0",
+      "A": "MATH",
+      "H": "MATH 103",
+      "F": "0.0",
+      "I": "X",
+      "B": "203.0"
+    },
+    "row": 14
+  },
+  {
+    "cells": {
+      "G": "5",
+      "J": "X",
+      "D": "3.0",
+      "C": "Physics II",
+      "E": "2.0",
+      "A": "PHYS",
+      "H": "PHYS 101",
+      "F": "0.0",
+      "I": "X",
+      "B": "202.0"
+    },
+    "row": 15
+  },
+  {
+    "cells": {
+      "G": "6",
+      "J": "X",
+      "D": "2.0",
+      "C": "Introduction to Computer Programming",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "CSEN 102",
+      "F": "2.0",
+      "I": "X",
+      "B": "202.0"
+    },
+    "row": 16
+  },
+  {
+    "cells": {
+      "G": "3",
+      "J": "X",
+      "D": "1.0",
+      "C": "Engineering Drawing & Design",
+      "E": "2.0",
+      "A": "ENGD",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "301.0"
+    },
+    "row": 17
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Digital Logic Design",
+      "E": "2.0",
+      "A": "ELCT",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "201.0"
+    },
+    "row": 18
+  },
+  {
+    "cells": {
+      "A": "3rd Semester"
+    },
+    "row": 21
+  },
+  {
+    "cells": {
+      "G": "Total Hours",
+      "D": "Lecture Hours",
+      "C": "Course",
+      "E": "Tutorial Hours",
+      "A": "Course Code",
+      "H": "Prerequisite 1",
+      "F": "Lab Hours",
+      "I": "Prerequisite 2",
+      "J": "Prerequisite 3"
+    },
+    "row": 22
+  },
+  {
+    "cells": {
+      "G": "8",
+      "J": "X",
+      "D": "4.0",
+      "C": "Mathematics III",
+      "E": "4.0",
+      "A": "MATH",
+      "H": "MATH 103",
+      "F": "0.0",
+      "I": "MATH 203",
+      "B": "301.0"
+    },
+    "row": 23
+  },
+  {
+    "cells": {
+      "G": "2",
+      "J": "X",
+      "D": "0.0",
+      "C": "Physics III (p)",
+      "E": "0.0",
+      "A": "PHYSp",
+      "H": "X",
+      "F": "2.0",
+      "I": "X",
+      "B": "301.0"
+    },
+    "row": 24
+  },
+  {
+    "cells": {
+      "G": "5",
+      "J": "X",
+      "D": "3.0",
+      "C": "Physics III (t)",
+      "E": "2.0",
+      "A": "PHYSt",
+      "H": "PHYS 101",
+      "F": "0.0",
+      "I": "PHYS 202",
+      "B": "301.0"
+    },
+    "row": 25
+  },
+  {
+    "cells": {
+      "G": "6",
+      "J": "X",
+      "D": "2.0",
+      "C": "Electric Circuits I",
+      "E": "2.0",
+      "A": "ELCT",
+      "H": "X",
+      "F": "2.0",
+      "I": "X",
+      "B": "301.0"
+    },
+    "row": 26
+  },
+  {
+    "cells": {
+      "G": "6",
+      "J": "X",
+      "D": "2.0",
+      "C": "Data Structures and Algorithms",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "CSEN 102",
+      "F": "2.0",
+      "I": "CSEN 202",
+      "B": "301.0"
+    },
+    "row": 27
+  },
+  {
+    "cells": {
+      "A": "4th Semester"
+    },
+    "row": 30
+  },
+  {
+    "cells": {
+      "G": "Total Hours",
+      "D": "Lecture Hours",
+      "C": "Course",
+      "E": "Tutorial Hours",
+      "A": "Course Code",
+      "H": "Prerequisite 1",
+      "F": "Lab Hours",
+      "I": "Prerequisite 2",
+      "J": "Prerequisite 3"
+    },
+    "row": 31
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "MATH 301",
+      "D": "2.0",
+      "C": "Mathematics IV Probability and Statistics",
+      "E": "2.0",
+      "A": "MATH",
+      "H": "MATH 103",
+      "F": "0.0",
+      "I": "MATH 203",
+      "B": "401.0"
+    },
+    "row": 32
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Concepts of Programming Languages",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "CSEN 202",
+      "F": "0.0",
+      "I": "X",
+      "B": "403.0"
+    },
+    "row": 33
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Computer Organization and System Programming ",
+      "E": "2.0",
+      "A": "CSIS",
+      "H": "ELCT 201",
+      "F": "0.0",
+      "I": "X",
+      "B": "402.0"
+    },
+    "row": 34
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Computer Programming Lab",
+      "E": "0.0",
+      "A": "CSEN",
+      "H": "CSEN 202",
+      "F": "2.0",
+      "I": "CSEN 301",
+      "B": "401.0"
+    },
+    "row": 35
+  },
+  {
+    "cells": {
+      "G": "6",
+      "J": "X",
+      "D": "2.0",
+      "C": "Electric Circuits II ",
+      "E": "2.0",
+      "A": "ELCT",
+      "H": "ELCT 301",
+      "F": "2.0",
+      "I": "X",
+      "B": "401.0"
+    },
+    "row": 36
+  },
+  {
+    "cells": {
+      "G": "6",
+      "J": "X",
+      "D": "2.0",
+      "C": "Signal and System Theory",
+      "E": "2.0",
+      "A": "COMM",
+      "H": "MATH 103",
+      "F": "2.0",
+      "I": "X",
+      "B": "401.0"
+    },
+    "row": 37
+  },
+  {
+    "cells": {
+      "A": "5th Semester"
+    },
+    "row": 40
+  },
+  {
+    "cells": {
+      "G": "Total Hours",
+      "D": "Lecture Hours",
+      "C": "Course",
+      "E": "Tutorial Hours",
+      "A": "Course Code",
+      "H": "Prerequisite 1",
+      "F": "Lab Hours",
+      "I": "Prerequisite 2",
+      "J": "Prerequisite 3"
+    },
+    "row": 41
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Mathematics V (Discrete Math)",
+      "E": "2.0",
+      "A": "MATH",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "501.0"
+    },
+    "row": 42
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Introduction to Media Engineering",
+      "E": "2.0",
+      "A": "DMET",
+      "H": "CSEN 202",
+      "F": "0.0",
+      "I": "X",
+      "B": "501.0"
+    },
+    "row": 43
+  },
+  {
+    "cells": {
+      "G": "6",
+      "J": "X",
+      "D": "2.0",
+      "C": "Data Base I",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "X",
+      "F": "2.0",
+      "I": "X",
+      "B": "501.0"
+    },
+    "row": 44
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Introduction to Communication Networks",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "CSEN 301",
+      "F": "0.0",
+      "I": "X",
+      "B": "503.0"
+    },
+    "row": 45
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Digital System Design",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "605.0"
+    },
+    "row": 46
+  },
+  {
+    "cells": {
+      "C": "For CSEN Major:"
+    },
+    "row": 47
+  },
+  {
+    "cells": {
+      "G": "6",
+      "J": "X",
+      "D": "4.0",
+      "C": "Theory of Computation ",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "CSEN 202",
+      "F": "0.0",
+      "I": "X",
+      "B": "502.0"
+    },
+    "row": 48
+  },
+  {
+    "cells": {
+      "C": "For DMET Major:"
+    },
+    "row": 49
+  },
+  {
+    "cells": {
+      "G": "0",
+      "J": "X",
+      "D": "2",
+      "C": "Computer Graphics",
+      "E": "2",
+      "A": "DMET",
+      "H": "CSEN 202",
+      "F": "2",
+      "I": "CSEN 301",
+      "B": "502.0"
+    },
+    "row": 50
+  },
+  {
+    "cells": {
+      "A": "6th Semester"
+    },
+    "row": 53
+  },
+  {
+    "cells": {
+      "G": "Total Hours",
+      "D": "Lecture Hours",
+      "C": "Course",
+      "E": "Tutorial Hours",
+      "A": "Course Code",
+      "H": "Prerequisite 1",
+      "F": "Lab Hours",
+      "I": "Prerequisite 2",
+      "J": "Prerequisite 3"
+    },
+    "row": 54
+  },
+  {
+    "cells": {
+      "G": "6",
+      "J": "X",
+      "D": "2.0",
+      "C": "Computer System Architecture",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "ELCT 201",
+      "F": "2.0",
+      "I": "CSIS 402",
+      "B": "601.0"
+    },
+    "row": 55
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Operating Systems",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "CSEN 301",
+      "F": "0.0",
+      "I": "X",
+      "B": "602.0"
+    },
+    "row": 56
+  },
+  {
+    "cells": {
+      "G": "2",
+      "J": "X",
+      "D": "2.0",
+      "C": "Introduction to Management",
+      "E": "0.0",
+      "A": "MNGT",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "601.0"
+    },
+    "row": 57
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Network and Media lab  ",
+      "E": "0.0",
+      "A": "DMET",
+      "H": "CSEN 503",
+      "F": "2.0",
+      "I": "X",
+      "B": "602.0"
+    },
+    "row": 58
+  },
+  {
+    "cells": {
+      "C": "For CSEN Major:"
+    },
+    "row": 59
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Software Engineering",
+      "E": "0.0",
+      "A": "CSEN",
+      "H": "X",
+      "F": "2.0",
+      "I": "X",
+      "B": "603.0"
+    },
+    "row": 60
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Data Bases II",
+      "E": "0.0",
+      "A": "CSEN",
+      "H": "CSEN 501",
+      "F": "2.0",
+      "I": "X",
+      "B": "604.0"
+    },
+    "row": 61
+  },
+  {
+    "cells": {
+      "C": "For DMET Major:"
+    },
+    "row": 62
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Web Technologies and Usability",
+      "E": "0.0",
+      "A": "DMET",
+      "H": "CSEN 202",
+      "F": "2.0",
+      "I": "X",
+      "B": "601.0"
+    },
+    "row": 63
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Digital Signal Processing",
+      "E": "2.0",
+      "A": "DMET",
+      "H": "COMM 401",
+      "F": "0.0",
+      "I": "X",
+      "B": "603.0"
+    },
+    "row": 64
+  },
+  {
+    "cells": {
+      "A": "7th Semester"
+    },
+    "row": 68
+  },
+  {
+    "cells": {
+      "G": "Total Hours",
+      "D": "Lecture Hours",
+      "C": "Course",
+      "E": "Tutorial Hours",
+      "A": "Course Code",
+      "H": "Prerequisite 1",
+      "F": "Lab Hours",
+      "I": "Prerequisite 2",
+      "J": "Prerequisite 3"
+    },
+    "row": 69
+  },
+  {
+    "cells": {
+      "G": "5",
+      "J": "X",
+      "D": "3.0",
+      "C": "Embedded System Architecture",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "701.0"
+    },
+    "row": 70
+  },
+  {
+    "cells": {
+      "C": "For CSEN Major:"
+    },
+    "row": 71
+  },
+  {
+    "cells": {
+      "G": "6",
+      "J": "X",
+      "D": "2.0",
+      "C": "Computer Graphics",
+      "E": "2.0",
+      "A": "DMET",
+      "H": "CSEN 202",
+      "F": "2.0",
+      "I": "CSEN 301",
+      "B": "502.0"
+    },
+    "row": 72
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Analysis and Design of Algorithms",
+      "E": "2.0",
+      "A": "CSEN ",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "703.0"
+    },
+    "row": 73
+  },
+  {
+    "cells": {
+      "G": "5",
+      "J": "X",
+      "D": "3.0",
+      "C": "Microprocessors",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "CSEN 601",
+      "F": "0.0",
+      "I": "X",
+      "B": "702.0"
+    },
+    "row": 74
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "0.0",
+      "C": "Advanced Computer Lab",
+      "E": "0.0",
+      "A": "CSEN",
+      "H": "X",
+      "F": "4.0",
+      "I": "X",
+      "B": "704.0"
+    },
+    "row": 75
+  },
+  {
+    "cells": {
+      "C": "For DMET Major"
+    },
+    "row": 76
+  },
+  {
+    "cells": {
+      "G": "7",
+      "J": "DMET 502",
+      "D": "3.0",
+      "C": "Visualization and Animation",
+      "E": "2.0",
+      "A": "DMET",
+      "H": "CSEN 202",
+      "F": "2.0",
+      "I": "CSEN 301",
+      "B": "702.0"
+    },
+    "row": 77
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Video and Audio Technology",
+      "E": "2.0",
+      "A": "DMET",
+      "H": "DMET603",
+      "F": "0.0",
+      "I": "X",
+      "B": "703.0"
+    },
+    "row": 78
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Multimedia & Networking ",
+      "E": "2.0",
+      "A": "DMET",
+      "H": "CSEN 503",
+      "F": "0.0",
+      "I": "X",
+      "B": "704.0"
+    },
+    "row": 79
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "0.0",
+      "C": "Advanced Media Lab",
+      "E": "0.0",
+      "A": "DMET",
+      "H": "X",
+      "F": "4.0",
+      "I": "X",
+      "B": "706.0"
+    },
+    "row": 80
+  },
+  {
+    "cells": {
+      "A": "9th Semester"
+    },
+    "row": 84
+  },
+  {
+    "cells": {
+      "G": "Total Hours",
+      "D": "Lecture Hours",
+      "C": "Course",
+      "E": "Tutorial Hours",
+      "A": "Course Code",
+      "H": "Prerequisite 1",
+      "F": "Lab Hours",
+      "I": "Prerequisite 2",
+      "J": "Prerequisite 3"
+    },
+    "row": 85
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Computer Vision",
+      "E": "2.0",
+      "A": "DMET",
+      "H": "DMET 502",
+      "F": "0.0",
+      "I": "X",
+      "B": "901.0"
+    },
+    "row": 86
+  },
+  {
+    "cells": {
+      "C": "For CSEN Major:"
+    },
+    "row": 87
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Artificial Intelligence ",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "CSEN 301",
+      "F": "0.0",
+      "I": "X",
+      "B": "901.0"
+    },
+    "row": 88
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "0.0",
+      "C": "Advanced Computer Lab",
+      "E": "0.0",
+      "A": "CSEN",
+      "H": "X",
+      "F": "4.0",
+      "I": "X",
+      "B": "903.0"
+    },
+    "row": 89
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Elective I",
+      "E": "2.0",
+      "A": "CSEN/ DMET",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "xxxx"
+    },
+    "row": 90
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Elective II",
+      "E": "2.0",
+      "A": "CSEN/ DMET",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "xxxx"
+    },
+    "row": 91
+  },
+  {
+    "cells": {
+      "C": "For DMET Major"
+    },
+    "row": 92
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Advanced Video Processing",
+      "E": "2.0",
+      "A": "DMET",
+      "H": "DMET 603",
+      "F": "0.0",
+      "I": "DMET 703",
+      "B": "902.0"
+    },
+    "row": 93
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "0.0",
+      "C": "Advanced Media Lab",
+      "E": "0.0",
+      "A": "DMET",
+      "H": "X",
+      "F": "4.0",
+      "I": "X",
+      "B": "904.0"
+    },
+    "row": 94
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Elective I",
+      "E": "2.0",
+      "A": "CSEN/ DMET",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "xxxx"
+    },
+    "row": 95
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Elective II",
+      "E": "2.0",
+      "A": "CSEN/ DMET",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "xxxx"
+    },
+    "row": 96
+  },
+  {
+    "cells": {
+      "A": "10th Semester"
+    },
+    "row": 100
+  },
+  {
+    "cells": {
+      "G": "Total Hours",
+      "D": "Lecture Hours",
+      "C": "Course",
+      "E": "Tutorial Hours",
+      "A": "Course Code",
+      "H": "Prerequisite 1",
+      "F": "Lab Hours",
+      "I": "Prerequisite 2",
+      "J": "Prerequisite 3"
+    },
+    "row": 101
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Project Management",
+      "E": "2.0",
+      "A": "HUMA",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "1001.0"
+    },
+    "row": 102
+  },
+  {
+    "cells": {
+      "G": "2",
+      "J": "X",
+      "D": "2.0",
+      "C": "Seminar",
+      "E": "0.0",
+      "A": "CSEN/ DMET",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "xxxx"
+    },
+    "row": 103
+  },
+  {
+    "cells": {
+      "C": "For CSEN Major:"
+    },
+    "row": 104
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Computer and Network Security",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "1001.0"
+    },
+    "row": 105
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "0.0",
+      "C": "Advanced Computer Lab",
+      "E": "0.0",
+      "A": "CSEN",
+      "H": "X",
+      "F": "4.0",
+      "I": "X",
+      "B": "1002.0"
+    },
+    "row": 106
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Compiler",
+      "E": "2.0",
+      "A": "CSEN",
+      "H": "CSEN 502",
+      "F": "0.0",
+      "I": "X",
+      "B": "1003.0"
+    },
+    "row": 107
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Elective I",
+      "E": "2.0",
+      "A": "DMET/ CSEN",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "xxxx"
+    },
+    "row": 108
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Elective II",
+      "E": "2.0",
+      "A": "DMET/ CSEN",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "xxxx"
+    },
+    "row": 109
+  },
+  {
+    "cells": {
+      "C": "For DMET Major"
+    },
+    "row": 110
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Image Processing",
+      "E": "2.0",
+      "A": "DMET",
+      "H": "DMET 603",
+      "F": "0.0",
+      "I": "X",
+      "B": "1001.0"
+    },
+    "row": 111
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "0.0",
+      "C": "Advanced Media Lab",
+      "E": "0.0",
+      "A": "DMET",
+      "H": "X",
+      "F": "4.0",
+      "I": "X",
+      "B": "1002.0"
+    },
+    "row": 112
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Audio and Acoustics",
+      "E": "2.0",
+      "A": "DMET",
+      "H": "DMET 603",
+      "F": "0.0",
+      "I": "COMM 401",
+      "B": "1003.0"
+    },
+    "row": 113
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Elective I",
+      "E": "2.0",
+      "A": "DMET/ CSEN",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "xxxx"
+    },
+    "row": 114
+  },
+  {
+    "cells": {
+      "G": "4",
+      "J": "X",
+      "D": "2.0",
+      "C": "Elective II",
+      "E": "2.0",
+      "A": "DMET/ CSEN",
+      "H": "X",
+      "F": "0.0",
+      "I": "X",
+      "B": "xxxx"
+    },
+    "row": 115
+  },
+  {
+    "cells": {
+      "A": "English courses (usually assigned from semesters 1-4)"
+    },
+    "row": 118
+  },
+  {
+    "cells": {
+      "D": "2 Hours",
+      "A": "AS",
+      "B": "102.0",
+      "C": "English for Academic Pruposes"
+    },
+    "row": 119
+  },
+  {
+    "cells": {
+      "D": "2 Hours",
+      "A": "SM",
+      "B": "101.0",
+      "C": "Scientific Methods"
+    },
+    "row": 120
+  },
+  {
+    "cells": {
+      "D": "2 Hours",
+      "A": "CPS",
+      "B": "402.0",
+      "C": "Communication and Presentation Skills"
+    },
+    "row": 121
+  },
+  {
+    "cells": {
+      "D": "2 Hours",
+      "A": "RPW",
+      "B": "401.0",
+      "C": "Research Paper Writing"
+    },
+    "row": 122
+  },
+  {
+    "cells": {
+      "A": "German courses (usually assigned from semesters 1-4)"
+    },
+    "row": 124
+  },
+  {
+    "cells": {
+      "D": "4 Hours",
+      "A": "DE",
+      "B": "101.0",
+      "C": "German 1"
+    },
+    "row": 125
+  },
+  {
+    "cells": {
+      "D": "4 Hours",
+      "A": "DE",
+      "B": "202.0",
+      "C": "German 2"
+    },
+    "row": 126
+  },
+  {
+    "cells": {
+      "D": "4 Hours",
+      "A": "DE",
+      "B": "303.0",
+      "C": "German 3"
+    },
+    "row": 127
+  },
+  {
+    "cells": {
+      "D": "4 Hours",
+      "A": "DE",
+      "B": "404.0",
+      "C": "German 4"
+    },
+    "row": 128
+  }
+]

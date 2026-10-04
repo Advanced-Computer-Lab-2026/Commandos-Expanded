@@ -1,5 +1,12 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import {
+  NavLink,
+  Outlet,
+  useLocation,
+  Navigate,
+} from 'react-router-dom';
+
 import { useAuth } from '../../context/authSession';
+
 import {
   GraduationCap,
   Users,
@@ -7,24 +14,47 @@ import {
   CalendarDays,
   BookOpen,
   LogOut,
-  User
+  User,
 } from 'lucide-react';
 
 export default function CoordinatorLayout() {
   const { user, logout } = useAuth();
+  const location = useLocation();
+
+  // Protect coordinator-specific routes from students and advisors.
+  // We only do this if the user is actually logged in.
+  if (user) {
+    if (
+      user.role !== 'Coordinator' &&
+      user.role !== 'Administrator' &&
+      (
+        location.pathname === '/coordinator/advisors' ||
+        location.pathname === '/coordinator/student-advisors' ||
+        location.pathname === '/coordinator/students'
+      )
+    ) {
+      return <Navigate to="/login" replace />;
+    }
+  }
 
   const getNavLabel = (role) => {
     if (role === 'Administrator') return 'ADMINISTRATION';
     if (role === 'Coordinator') return 'COORDINATION';
     if (role === 'Advisor') return 'ADVISING';
+
     return 'STUDENT WORKSPACE';
   };
 
   const profilePath =
-    user.role === 'Administrator' ? '/admin/profile' :
-    user.role === 'Coordinator' ? '/coordinator/profile' :
-    user.role === 'Advisor' ? '/advisor/profile' :
-    '/student/profile';
+    user?.role === 'Administrator'
+      ? '/admin/profile'
+      : user?.role === 'Coordinator'
+        ? '/coordinator/profile'
+        : user?.role === 'Advisor'
+          ? '/advisor/profile'
+          : '/student/profile';
+
+  if (!user) return null;
 
   return (
     <div className="admin-shell coordinator-shell">
@@ -33,39 +63,38 @@ export default function CoordinatorLayout() {
           <span className="brand-icon">
             <GraduationCap size={24} />
           </span>
+
           <span>
             Commandos
-            <span className="brand-subtitle">UNIVERSITY SCHEDULING</span>
+            <span className="brand-subtitle">
+              UNIVERSITY SCHEDULING
+            </span>
           </span>
         </NavLink>
 
-        <p className="nav-label">{getNavLabel(user.role)}</p>
+        <p className="nav-label">
+          {getNavLabel(user.role)}
+        </p>
 
         {/* Sidebar Navigation */}
         <nav aria-label="Role navigation">
-          {['Advisor', 'Coordinator'].includes(user.role) && (
-            <NavLink to={`/${user.role === 'Advisor' ? 'advisor' : 'coordinator'}/advising-students`}>
-              <Users size={19} /> Advising students
-            </NavLink>
-          )}
-          {user.role === 'Advising Student' && (
-            <>
-              <NavLink to="/student/preferences"><CalendarDays size={19} /> Scheduling preferences</NavLink>
-              <NavLink to="/student/transcript"><BookOpen size={19} /> Transcript</NavLink>
-              <NavLink to="/student/wallet"><BookOpen size={19} /> Wallet</NavLink>
-            </>
-          )}
+
           {/* Administrator Navigation */}
           {user.role === 'Administrator' && (
             <>
               <NavLink to="/admin/academic-terms">
-                <CalendarDays size={19} /> Academic terms
+                <CalendarDays size={19} />
+                Academic terms
               </NavLink>
+
               <NavLink to="/admin/course-catalogue">
-                <BookOpen size={19} /> Course catalogue
+                <BookOpen size={19} />
+                Course catalogue
               </NavLink>
+
               <NavLink to="/coordinator/students">
-                <Users size={19} /> Students
+                <Users size={19} />
+                Students
               </NavLink>
             </>
           )}
@@ -74,28 +103,100 @@ export default function CoordinatorLayout() {
           {user.role === 'Coordinator' && (
             <>
               <NavLink to="/coordinator/students">
-                <Users size={19} /> Students
+                <Users size={19} />
+                Students
               </NavLink>
+
               <NavLink to="/coordinator/advisors">
-                <UserRoundCheck size={19} /> Advisor management
+                <UserRoundCheck size={19} />
+                Advisor management
               </NavLink>
+
               <NavLink to="/coordinator/student-advisors">
-                <Users size={19} /> Student advisor management
+                <Users size={19} />
+                Student advisor management
               </NavLink>
+
               <NavLink to="/coordinator/schedule-templates">
-                <CalendarDays size={19} /> Schedule templates
+                <CalendarDays size={19} />
+                Schedule templates
+              </NavLink>
+
+              {/* Yassin Sprint 1 - Req 53 / 58 / 61 */}
+              <NavLink to="/coordinator/advising-students">
+                <Users size={19} />
+                Advising students
               </NavLink>
             </>
           )}
 
-          {['Normal Student', 'Advising Student'].includes(user.role) && (
+          {/* Advisor Navigation */}
+          {user.role === 'Advisor' && (
+            <>
+              <NavLink to="/advisor/dashboard">
+                <CalendarDays size={19} />
+                Dashboard
+              </NavLink>
+
+              {/* New main student-directory flow */}
+              <NavLink to="/advisor/students">
+                <Users size={19} />
+                My Students
+              </NavLink>
+
+              {/* Yassin Sprint 1 - Req 53 / 58 / 61 */}
+              <NavLink to="/advisor/advising-students">
+                <Users size={19} />
+                Advising students
+              </NavLink>
+            </>
+          )}
+
+          {/* Student Navigation */}
+          {['Normal Student', 'Advising Student'].includes(
+            user.role
+          ) && (
             <NavLink to="/student/registered-courses">
-              <CalendarDays size={19} /> Registered courses &amp; schedule
+              <CalendarDays size={19} />
+              Registered courses &amp; schedule
             </NavLink>
           )}
 
-          {/* Advisor and student profile navigation */}
-          {['Advisor', 'Normal Student', 'Advising Student'].includes(user.role) && (
+          {/* Advising Student Navigation */}
+          {user.role === 'Advising Student' && (
+            <>
+              {/* Main branch academic-history feature */}
+              <NavLink to="/student/history">
+                <BookOpen size={19} />
+                Academic history
+              </NavLink>
+
+              {/* Yassin Sprint 1 - Req 57 */}
+              <NavLink to="/student/preferences">
+                <CalendarDays size={19} />
+                Scheduling preferences
+              </NavLink>
+
+              {/* Yassin Sprint 1 - Req 56 */}
+              <NavLink to="/student/transcript">
+                <BookOpen size={19} />
+                Transcript
+              </NavLink>
+
+              {/* Yassin Sprint 1 - Req 89 */}
+              <NavLink to="/student/wallet">
+                <BookOpen size={19} />
+                Wallet
+              </NavLink>
+            </>
+          )}
+
+          {/* Advisor and Student Profile Navigation */}
+          {[
+            'Advisor',
+            'Normal Student',
+            'Advising Student',
+          ].includes(user.role) && (
             <NavLink to={profilePath}>
               <User size={19} />
               View profile
@@ -121,7 +222,13 @@ export default function CoordinatorLayout() {
             <span className="avatar">
               {user.fullName?.slice(0, 1) || 'U'}
             </span>
-            <div style={{ minWidth: 0, overflow: 'hidden' }}>
+
+            <div
+              style={{
+                minWidth: 0,
+                overflow: 'hidden',
+              }}
+            >
               <strong
                 style={{
                   display: 'block',
@@ -132,6 +239,7 @@ export default function CoordinatorLayout() {
               >
                 {user.fullName}
               </strong>
+
               <small
                 style={{
                   display: 'block',
@@ -145,7 +253,13 @@ export default function CoordinatorLayout() {
             </div>
           </NavLink>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+            }}
+          >
             <NavLink
               to={profilePath}
               className="icon-button"
@@ -171,9 +285,14 @@ export default function CoordinatorLayout() {
         <header className="admin-topbar">
           <span>
             University scheduling
-            <span className="breadcrumb">/ {user.role} workspace</span>
+            <span className="breadcrumb">
+              / {user.role} workspace
+            </span>
           </span>
-          <span className="workspace-label">{user.role}</span>
+
+          <span className="workspace-label">
+            {user.role}
+          </span>
         </header>
 
         <main className="admin-main">

@@ -12,23 +12,32 @@ export function useResource(resourceFn, query = {}) {
     error: null,
   });
 
-  const reload = useCallback(async (signal) => {
-    setState(s => ({ ...s, loading: true, error: null }));
-    try {
-      const data = await resourceFn(query, signal);
-      setState({ data, loading: false, error: null });
-    } catch (err) {
-      setState({ data: null, loading: false, error: err.response?.data?.message ?? err.message ?? 'Request failed.' });
-    }
-  }, [resourceFn]);
+  const [version, setVersion] = useState(0);
+  const serializedQuery = JSON.stringify(query);
+  const signature = `${serializedQuery}:${version}`;
+  const reload = useCallback(() => setVersion(value => value + 1), []);
 
   useEffect(() => {
     const controller = new AbortController();
-    reload(controller.signal);
+    const fetchResource = async () => {
+      try {
+        const data = await resourceFn(JSON.parse(serializedQuery), controller.signal);
+        if (!controller.signal.aborted) {
+          setState({ data, loading: false, error: null, signature });
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setState({ data: null, loading: false, error: err.response?.data?.message ?? err.message ?? 'Request failed.', signature });
+        }
+      }
+    };
+    fetchResource();
     return () => controller.abort();
-  }, [reload]);
+  }, [resourceFn, serializedQuery, signature]);
 
-  return { ...state, reload };
+  return state.signature === signature
+    ? { ...state, reload }
+    : { data: null, loading: true, error: null, reload };
 }
 
 export function useSubmission(onSuccess) {

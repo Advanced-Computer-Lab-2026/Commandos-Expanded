@@ -111,8 +111,8 @@ describe('Req 9 — student detail view', () => {
     assert.equal(res.body.student.accountStatus, 'Inactive');
   });
 
-  it('is restricted to Coordinator and Administrator', async () => {
-    assert.equal((await detail(f.sara._id, f.alice)).status, 403);
+  it('allows staff detail access and rejects student and anonymous access', async () => {
+    assert.equal((await detail(f.sara._id, f.alice)).status, 200);
     assert.equal((await detail(f.sara._id, f.nour)).status, 403);
     assert.equal((await detail(f.sara._id)).status, 401);
   });

@@ -52,21 +52,47 @@ export default function AssignAdvisorModal({ student, onClose, onAssigned }) {
               key={a.id}
               style={{
                 display: 'flex',
-                gap: 10,
+                gap: 12,
                 alignItems: 'center',
-                padding: '8px 10px',
-                border: '1px solid var(--border)',
-                borderRadius: 6,
+                padding: '12px 14px',
+                border: '2px solid',
+                borderRadius: 8,
                 cursor: 'pointer',
+                transition: 'all 0.2s ease',
                 borderColor: selected === a.id ? 'var(--accent)' : 'var(--border)',
+                backgroundColor: selected === a.id ? 'rgba(38, 99, 220, 0.05)' : 'transparent',
               }}
             >
-              <input type="radio" name="advisor" value={a.id} checked={selected === a.id} onChange={() => setSelected(a.id)} />
-              <span style={{ flex: 1 }}>
-                <span style={{ color: 'var(--text-h)' }}>{a.fullName}</span>
-                {a.id === currentId && ' (current)'}
-                <br />
-                <small>{a.email} · {a.studentCount} student(s)</small>
+              <input
+                type="radio"
+                name="advisor"
+                value={a.id}
+                checked={selected === a.id}
+                onChange={() => setSelected(a.id)}
+                style={{
+                  width: '18px',
+                  height: '18px',
+                  cursor: 'pointer',
+                  accentColor: 'var(--accent)',
+                }}
+              />
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <span style={{
+                  color: 'var(--text-h)',
+                  fontSize: '16px',
+                  fontWeight: 600,
+                  lineHeight: '1.4'
+                }}>
+                  {a.fullName}
+                  {a.id === currentId && <span style={{ marginLeft: '8px', fontSize: '12px', fontWeight: 400, color: '#64748b' }}>(current)</span>}
+                </span>
+                <span style={{
+                  fontSize: '13px',
+                  color: '#64748b',
+                  marginTop: '2px'
+                }}>
+                  {a.email} · {a.studentCount} student(s)
+                </span>
               </span>
             </label>
           ))}

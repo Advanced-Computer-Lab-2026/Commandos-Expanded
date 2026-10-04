@@ -4,6 +4,13 @@ export const getCourse = (id, signal) => client.get('/course-catalogue/' + id, {
 export const createCourse = body => client.post('/course-catalogue', body).then(r => r.data);
 export const updateCourse = (id, body) => client.patch('/course-catalogue/' + id, body).then(r => r.data);
 export const deleteCourse = (id, updatedAt) => client.delete('/course-catalogue/' + id, { data: { updatedAt } });
+export const importCourses = file => {
+  const data = new FormData();
+  data.append('file', file);
+  return client.post('/course-catalogue/import', data, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  }).then(r => r.data);
+};
 export async function prerequisiteOptions(signal) {
   const first = await listCourses({ limit: 100 }, signal);
   const pages = await Promise.all(Array.from({ length: Math.ceil(first.total / 100) - 1 }, (_, i) => listCourses({ page: i + 2, limit: 100 }, signal)));

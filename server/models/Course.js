@@ -12,7 +12,7 @@ const courseSchema = new mongoose.Schema(
     courseType: { type: String, enum: ['core', 'elective', 'huma'], required: true }, //[cite: 3]
     faculty: { type: String, default: 'MET' },
     major: { type: String, enum: ['CS', 'DMET', 'Both', 'None'], default: 'Both' },
-    recommendedSemester: { type: Number, min: 1, max: 8 },
+    recommendedSemester: { type: Number, min: 1, max: 10 },
     offeringSeason: { type: String, enum: ['Winter', 'Spring', 'Summer', 'Both', 'All'], required: true }, //[cite: 3]
     prerequisites: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Course' }], //[cite: 3]
     prerequisiteCodes: [{ type: String }], // Cached code array for fast validation[cite: 3]

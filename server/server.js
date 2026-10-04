@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -11,9 +12,12 @@ import { adminErrorHandler } from './middleware/adminErrorHandler.js';
 import { pathToFileURL } from 'node:url';
 import studentDetailRoutes from './routes/studentDetailRoutes.js';
 import advisorManagementRoutes from './routes/advisorManagementRoutes.js';
+import advisorStudentDirectoryRoutes from './routes/advisorStudentDirectoryRoutes.js';
+import academicHistoryRoutes from './routes/academicHistoryRoutes.js';
 import studentPortalRoutes from './routes/studentPortalRoutes.js';
 import scheduleTemplateRoutes from './routes/scheduleTemplateRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
+import courseOfferingRoutes from './routes/courseOfferingRoutes.js';
 import studentScheduleViewRoutes from './routes/studentScheduleViewRoutes.js';
 import advisingRoutes from './routes/advisingRoutes.js';
 import financialRoutes from './routes/financialRoutes.js';
@@ -22,11 +26,21 @@ dotenv.config();
 
 const app = express();
 app.disable('x-powered-by');
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173', credentials: true }));
+
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    credentials: true,
+  })
+);
+
 app.use(express.json());
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'Commandos-Expanded API running', timestamp: new Date() });
+  res.json({
+    status: 'Commandos-Expanded API running',
+    timestamp: new Date(),
+  });
 });
 
 app.use('/api/auth', authRoutes);
@@ -37,17 +51,34 @@ app.use('/api/students', studentRoutes);
 app.use('/api/student-portal', studentPortalRoutes);
 app.use('/api/student-details', studentDetailRoutes);
 app.use('/api/advisors', advisorManagementRoutes);
-app.use('/api/schedule-templates', scheduleTemplateRoutes);
+app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
+app.use('/api/academic-history', academicHistoryRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/schedule-templates', scheduleTemplateRoutes);
+
+import userRoutes from './routes/userRoutes.js';
+
+app.use('/api/users', userRoutes);
+app.use('/api/course-offerings', courseOfferingRoutes);
 app.use('/api/student-schedule-view', studentScheduleViewRoutes);
+
+/* Yassin Sprint 1 */
 app.use('/api/advising', advisingRoutes);
 app.use('/api/financial', financialRoutes);
 
 app.use(adminErrorHandler);
+
 export default app;
 
 const PORT = process.env.PORT || 5000;
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   await connectDB();
-  app.listen(PORT, () => console.log(`Backend running on port ${PORT}`));
+
+  app.listen(PORT, () => {
+    console.log(`Backend running on port ${PORT}`);
+  });
 }

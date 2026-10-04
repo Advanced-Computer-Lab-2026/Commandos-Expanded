@@ -49,8 +49,9 @@ export default function ResetPasswordPage() {
       setEmail(normalized);
       setOtp('');
       setNotice(result.message);
-      cooldown.current = Date.now() + 60000;
-      setSeconds(60);
+      const resendSeconds = Math.max(0, Number(result.resendAfterSeconds) || 0);
+      cooldown.current = Date.now() + resendSeconds * 1000;
+      setSeconds(resendSeconds);
       setStep('code');
     });
   }

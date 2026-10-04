@@ -5,37 +5,56 @@ import { pagination, searchText, enumeration } from '../utils/adminValidation.js
 const STUDENT_ROLES = ['Normal Student', 'Advising Student'];
 
 export async function listStudents(advisorId, query) {
+  console.log('--- Advisor Directory Fetch ---');
+  console.log('Received advisorId:', advisorId);
+  console.log('Received query:', JSON.stringify(query));
+
   const { page, limit } = pagination(query);
 
-  // Only students assigned to this advisor
   const filter = {
-    assignedAdvisor: advisorId,
     role: { $in: STUDENT_ROLES }
   };
+
+  // Req 50/52: Advisors can view all students, or filter by specific advisor
+  if (query.advisorId) {
+    if (query.advisorId !== 'all') {
+      const rawId = query.advisorId === 'me' ? advisorId : query.advisorId;
+      // Explicitly cast to ObjectId to ensure type match in MongoDB
+      filter.assignedAdvisor = new mongoose.Types.ObjectId(rawId);
+    }
+  } else if (advisorId) {
+    // Default: show only logged-in advisor's students if no filter specified
+    filter.assignedAdvisor = new mongoose.Types.ObjectId(advisorId);
+  }
 
   // Multi-filters
   if (query.major) filter.major = enumeration(query.major, ['CS', 'DMET'], 'major');
   if (query.academicStanding) filter.academicStanding = enumeration(query.academicStanding, ['Good Academic Standing', 'Probation'], 'academicStanding');
   if (query.workflowStatus) filter.workflowStatus = query.workflowStatus;
   if (query.currentSemester) filter.currentSemester = parseInt(query.currentSemester, 10);
+  if (query.advisingReason) filter.advisingReasons = query.advisingReason;
 
   // Search
-  const search = searchText(query.search);
-  if (search) {
-    filter.$or = ['fullName', 'email', 'studentId'].map(field => ({
-      [field]: { $regex: search, $options: 'i' }
-    }));
+  if (query.search) {
+    const searchField = query.searchBy === 'email' ? 'email' : query.searchBy === 'studentId' ? 'studentId' : 'fullName';
+    filter[searchField] = { $regex: query.search, $options: 'i' };
   }
+
+  console.log('Final MongoDB Filter:', JSON.stringify(filter, null, 2));
 
   const [items, total] = await Promise.all([
     User.find(filter)
-      .select('_id fullName email studentId role major academicStanding workflowStatus currentSemester assignedAdvisor')
+      .select('_id fullName email studentId role major academicStanding workflowStatus currentSemester assignedAdvisor blockingStep updatedAt')
+      .populate('assignedAdvisor', 'fullName email')
       .sort({ fullName: 1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean(),
     User.countDocuments(filter),
   ]);
+
+  console.log('Results found:', items.length, 'out of', total);
+  console.log('-----------------------------');
 
   return { items, total, page, limit };
 }

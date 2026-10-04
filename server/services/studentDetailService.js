@@ -10,8 +10,17 @@ export async function listStudents(query) {
   const {page,limit} = pagination(query);
   const filter = {role:{$in:STUDENT_ROLES}};
   if(query.studentType)filter.role=enumeration(query.studentType,STUDENT_ROLES,'studentType');
-  const search=searchText(query.search);
-  if(search)filter.$or=['fullName','email','studentId'].map(field=>({[field]:{$regex:search,$options:'i'}}));
+
+  if(query.workflowStatus) filter.workflowStatus = query.workflowStatus;
+  if(query.advisingReason) filter.advisingReason = { $in: query.advisingReason === 'All Reasons' ? [] : [query.advisingReason] };
+  if(query.major) filter.major = query.major;
+  if(query.academicStanding) filter.academicStanding = query.academicStanding;
+
+  if(query.search) {
+    const searchField = query.searchBy === 'email' ? 'email' : query.searchBy === 'studentId' ? 'studentId' : 'fullName';
+    filter[searchField] = { $regex: query.search, $options: 'i' };
+  }
+
   const [items,total]=await Promise.all([
     User.find(filter).select('_id fullName email studentId role major isActive workflowStatus assignedAdvisor').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1}).skip((page-1)*limit).limit(limit).lean(),
     User.countDocuments(filter),

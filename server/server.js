@@ -12,6 +12,8 @@ import { adminErrorHandler } from './middleware/adminErrorHandler.js';
 import { pathToFileURL } from 'node:url';
 import studentDetailRoutes from './routes/studentDetailRoutes.js';
 import advisorManagementRoutes from './routes/advisorManagementRoutes.js';
+import advisorStudentDirectoryRoutes from './routes/advisorStudentDirectoryRoutes.js';
+import academicHistoryRoutes from './routes/academicHistoryRoutes.js';
 import studentPortalRoutes from './routes/studentPortalRoutes.js';
 import scheduleTemplateRoutes from './routes/scheduleTemplateRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
@@ -36,9 +38,12 @@ app.use('/api/students', studentRoutes);
 app.use('/api/student-portal', studentPortalRoutes);
 app.use('/api/student-details', studentDetailRoutes);
 app.use('/api/advisors', advisorManagementRoutes);
+app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
+app.use('/api/academic-history', academicHistoryRoutes);
+app.use('/api/profile', profileRoutes)
 app.use('/api/schedule-templates', scheduleTemplateRoutes);
-app.use('/api/profile', profileRoutes);
 app.use('/api/student-schedule-view', studentScheduleViewRoutes);
+
 
 app.use(adminErrorHandler);
 export default app;

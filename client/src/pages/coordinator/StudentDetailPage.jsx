@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -10,10 +10,17 @@ import { useAuth } from '../../context/authSession';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');
 
-/* Req 9 — details of the student selected from the directory search/filter results. */
 export default function StudentDetailPage({ basePath = '/coordinator/students' }) {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const handleBack = () => {
+    // If we are an advisor and we are in the coordinator space,
+    // navigate(-1) is safer to avoid hitting restricted coordinator lists.
+    navigate(-1);
+  };
+
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [assigning, setAssigning] = useState(false);
@@ -41,11 +48,13 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
   if (error) {
     return (
-      <div className="resource-state">
-        <button type="button" className="secondary" onClick={() => navigate(basePath)}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back
-        </button>
+     <div className="resource-state">
+          <button type="button" className="secondary" onClick={handleBack}>
+            <ArrowLeft size={16} aria-hidden="true" />
+            Back
+          </button>
+      </div>
+
         <p role="alert" className="form-error">{error}</p>
       </div>
     );
@@ -70,10 +79,11 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
   return (
     <div className="student-details">
-      <button type="button" className="secondary" onClick={() => navigate(basePath)} style={{ marginBottom: 16 }}>
-        <ArrowLeft size={16} aria-hidden="true" />
-        Back to results
-      </button>
+      <button type="button" className="secondary" onClick={handleBack} style={{ marginBottom: 16 }}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to results
+        </button>
+
 
       <StudentDetailHeader
         student={student}

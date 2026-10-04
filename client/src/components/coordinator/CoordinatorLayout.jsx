@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import NotificationBell from '../common/NotificationBell';
 import {
@@ -13,7 +13,6 @@ import {
 
 export default function CoordinatorLayout() {
 const { user, logout } = useAuth();
-const navigate = useNavigate();
 const location = useLocation();
 
 // Protect coordinator-specific routes from students and advisors
@@ -108,16 +107,21 @@ return (
         )}
 
         {['Normal Student', 'Advising Student'].includes(user.role) && (
-          <NavLink to="/student/registered-courses">
-            <CalendarDays size={19} /> Registered courses &amp; schedule
-          </NavLink>
+          <>
+            <NavLink to="/student/registered-courses">
+              <BookOpen size={19} /> Registered courses
+            </NavLink>
+            <NavLink to="/student/schedule">
+              <CalendarDays size={19} /> View My Schedule
+            </NavLink>
+          </>
         )}
 
         {/* Advisor and student profile navigation */}
         {['Advisor', 'Normal Student', 'Advising Student'].includes(user.role) && (
           <NavLink to={profilePath}>
             <User size={19} />
-            View profile
+            {user.role === 'Advisor' ? 'View profile' : 'Manage Profile'}
           </NavLink>
         )}
       </nav>

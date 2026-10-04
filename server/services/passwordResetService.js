@@ -6,7 +6,8 @@ import { hasValidLoginIdentity } from '../utils/authIdentity.js';
 import { passwordResetConfiguration, sendPasswordResetEmail } from './passwordResetEmailService.js';
 
 export const RESET_EXPIRY_MS = 10 * 60 * 1000;
-export const RESET_COOLDOWN_MS = 60 * 1000;
+const configuredCooldown = Number(process.env.RESET_COOLDOWN_SECONDS ?? 60);
+export const RESET_COOLDOWN_MS = (process.env.NODE_ENV !== 'production' && Number.isFinite(configuredCooldown) && configuredCooldown >= 0 ? configuredCooldown : 60) * 1000;
 const MAX_ATTEMPTS = 5;
 const PRIVATE_FIELDS = '+resetPasswordOTP +resetPasswordExpires +resetPasswordChallenge +resetPasswordAttempts +resetPasswordLastSentAt';
 const INVALID_CODE = 'Invalid or expired reset code. Request a new code if needed.';

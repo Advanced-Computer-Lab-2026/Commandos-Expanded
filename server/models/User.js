@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: ['Normal Student', 'Advising Student', 'Advisor', 'Coordinator', 'Administrator'],
-      required: true,
+      required: false,
     },
     isActive: { type: Boolean, default: true }, // Deactivation blocks login without deleting history
     isAdvisingActive: { type: Boolean, default: function () { return this.role === 'Advisor'; } }, // Advisor accounts join the roster by default; removal explicitly sets false.

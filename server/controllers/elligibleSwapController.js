@@ -3,5 +3,5 @@ import { findEligibleSwapGroups } from '../services/findEligibleSwapGroupsServic
 
 export const getEligibleSwapGroups = asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json(await findEligibleSwapGroups(req.user._id));
+  res.json(await findEligibleSwapGroups(req.user._id, req.query));
 });

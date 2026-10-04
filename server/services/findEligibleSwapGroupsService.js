@@ -7,10 +7,6 @@ import { loadMySchedule } from './studentScheduleViewService.js';
 const studentRoles = ['Normal Student', 'Advising Student'];
 const publicFields = 'student term scheduleType status studyGroup selectedCourses assignedSlots validationIssues updatedAt';
 
-function courseSet(schedule) {
-  return schedule.selectedCourses.map(course => String(course.course?._id ?? course.course ?? course.courseCode)).sort().join(',');
-}
-
 function formatSchedule(schedule) {
   return {
     ...schedule,
@@ -38,13 +34,26 @@ export async function viewSchedule(userId, studentId, role) {
   return formatSchedule(schedule);
 }
 
-export async function findEligibleSwapGroups(userId) {
+export async function findEligibleSwapGroups(userId, query = {}) {
+  const page = Number(query.page ?? 1), limit = Number(query.limit ?? 20);
+  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+    throw new ApiError(400, 'Invalid swap pagination.');
+  }
   const { schedule } = await loadMySchedule({ _id: userId, role: 'Normal Student' });
   if (!schedule) throw new ApiError(404, 'You must have a current-term schedule to view eligible swaps.');
-  const ownCourses = courseSet(schedule);
-  // Limit the database result to current-term processed schedules and public timetable fields.
-  const candidates = await Schedule.find({ term: schedule.term, student: { $ne: userId }, status: 'Processed' })
-    .select('term studyGroup selectedCourses assignedSlots status')
-    .populate('assignedSlots.course', 'code').lean();
-  return candidates.filter(candidate => courseSet(candidate) === ownCourses).map(formatSchedule);
+  const courses = schedule.selectedCourses.map(item => new mongoose.Types.ObjectId(String(item.course?._id ?? item.course)));
+  // Match courses in MongoDB, then select one timetable per named group before pagination.
+  const [result] = await Schedule.aggregate([
+    { $match: { term: schedule.term, student: { $ne: new mongoose.Types.ObjectId(String(userId)) },
+      status: 'Processed', scheduleType: 'Standard', studyGroup: { $nin: [null, '', schedule.studyGroup] },
+      $expr: { $setEquals: ['$selectedCourses.course', courses] } } },
+    { $sort: { updatedAt: -1, _id: 1 } },
+    { $group: { _id: '$studyGroup', schedule: { $first: '$$ROOT' } } },
+    { $sort: { _id: 1 } },
+    { $facet: { total: [{ $count: 'count' }], items: [{ $skip: (page - 1) * limit }, { $limit: limit },
+      { $replaceRoot: { newRoot: '$schedule' } },
+      { $project: { studyGroup: 1, selectedCourses: 1, assignedSlots: 1, status: 1, term: 1 } }] } },
+  ]);
+  const items = await Schedule.populate(result.items, { path: 'assignedSlots.course', select: 'code' });
+  return { items: items.map(formatSchedule), total: result.total[0]?.count ?? 0, page, limit };
 }

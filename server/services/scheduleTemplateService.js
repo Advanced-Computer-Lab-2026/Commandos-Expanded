@@ -6,6 +6,7 @@ import ScheduleTemplate from '../models/ScheduleTemplate.js';
 import Schedule from '../models/Schedule.js';
 import User from '../models/User.js';
 import ActivityLog from '../models/ActivityLog.js';
+import Notification from '../models/Notification.js';
 import { ApiError } from '../utils/ApiError.js';
 import { objectId, bodyFields, text, enumeration, number, pagination, searchText, revision } from '../utils/adminValidation.js';
 
@@ -339,6 +340,9 @@ export async function assignStudentGroup(templateId, studentId, body, actor) {
       staffMember: actor._id, staffFullName: actor.fullName, staffEmail: actor.email, staffRole: actor.role,
       metadata: { template: template._id, previousGroup, newGroup: template.studyGroup, term: template.term },
     }], { session });
+    await Notification.create([{ recipientId: student._id, category: 'Schedule Processed',
+      title: 'Your schedule is ready', message: `Your schedule for group ${template.studyGroup} has been processed.`,
+      actionLink: '/student/schedule' }], { session });
     return { student: { id: student._id, fullName: student.fullName, studyGroup: template.studyGroup }, schedule: schedule.toObject(), previousGroup };
   });
 }

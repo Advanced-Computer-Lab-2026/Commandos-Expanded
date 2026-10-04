@@ -1,100 +1,87 @@
-import React, { useState, useEffect } from 'react';
-import { Bell, CheckCheck } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Bell } from 'lucide-react';
 import { getNotifications, markAsRead, markAllRead } from '../../api/notificationApi';
+import './NotificationBell.css';
 
-const NotificationBell = () => {
-  const [notifications, setNotifications] = useState([]);
+export default function NotificationBell() {
+  const [data, setData] = useState({ items: [], unreadCount: 0, page: 1, total: 0 });
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-
-  const fetchNotifications = async () => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const container = useRef(null);
+  const generation = useRef(0);
+  const navigate = useNavigate();
+  const refresh = useCallback(async (page = 1) => {
+    const request = ++generation.current;
+    setLoading(true);
     try {
-      const data = await getNotifications();
-      setNotifications(data);
+      const result = await getNotifications(page);
+      if (request !== generation.current) return;
+      setData(result);
+      setError('');
     } catch (err) {
-      console.error("Failed to fetch notifications", err);
+      if (request === generation.current) setError(err.response?.data?.message || 'Unable to load notifications.');
     } finally {
-      setLoading(false);
+      if (request === generation.current) setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchNotifications();
   }, []);
+  const cancelRequests = useCallback(() => { generation.current++; }, []);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => { if (active) refresh(); });
+    const timer = setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+    const outside = event => { if (!container.current?.contains(event.target)) setIsOpen(false); };
+    const escape = event => { if (event.key === 'Escape') setIsOpen(false); };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      active = false;
+      cancelRequests();
+      clearInterval(timer);
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [refresh, cancelRequests]);
 
-  const handleMarkRead = async (id) => {
+  async function read(notification) {
+    if (busy) return;
+    setBusy(true);
     try {
-      await markAsRead(id);
-      setNotifications(prev => prev.map(n => n._id === id ? { ...n, isRead: true } : n));
+      if (notification) await markAsRead(notification._id); else await markAllRead();
+      await refresh(data.page);
+      // Only allow navigation to local application routes.
+      if (notification?.actionLink?.startsWith('/') && !notification.actionLink.startsWith('//')
+        && !notification.actionLink.includes('\\')) {
+        setIsOpen(false);
+        navigate(notification.actionLink);
+      }
     } catch (err) {
-      console.error("Failed to mark read", err);
-    }
-  };
-
-  const handleMarkAllRead = async () => {
-    try {
-      await markAllRead();
-      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-    } catch (err) {
-      console.error("Failed to mark all read", err);
-    }
-  };
-
-  const unreadCount = notifications.filter(n => !n.isRead).length;
-
-  return (
-    <div className="relative" style={{ display: 'inline-block' }}>
-      <button 
-        onClick={() => setIsOpen(!isOpen)}
-        className="p-2 rounded-full hover:bg-gray-100 relative"
-        style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-      >
-        <Bell size={20} />
-        {unreadCount > 0 && (
-          <span className="absolute top-0 right-0 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center font-bold">
-            {unreadCount}
-          </span>
-        )}
-      </button>
-
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-xl border border-gray-200 z-50 overflow-hidden">
-          <div className="p-3 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
-            <span className="font-bold text-sm">Notifications</span>
-            {unreadCount > 0 && (
-              <button 
-                onClick={handleMarkAllRead} 
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1"
-              >
-                <CheckCheck size={12} /> Mark all as read
-              </button>
-            )}
-          </div>
-
-          <div className="max-h-96 overflow-y-auto">
-            {notifications.length === 0 ? (
-              <div className="p-4 text-center text-gray-500 text-sm">No notifications yet</div>
-            ) : (
-              notifications.map(n => (
-                <div 
-                  key={n._id} 
-                  className={`p-3 border-b border-gray-100 flex justify-between items-start hover:bg-gray-50 cursor-pointer ${n.isRead ? 'opacity-60' : 'bg-blue-50/30'}`}
-                  onClick={() => handleMarkRead(n._id)}
-                >
-                  <div className="flex-1 pr-2">
-                    <div className="font-semibold text-xs text-gray-800">{n.title}</div>
-                    <div className="text-xs text-gray-600 mt-1 leading-relaxed">{n.message}</div>
-                    <div className="text-[10px] text-gray-400 mt-1">{new Date(n.createdAt).toLocaleDateString()}</div>
-                  </div>
-                  {!n.isRead && <div className="w-2 h-2 bg-blue-500 rounded-full shrink-0 mt-1" />}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-export default NotificationBell;
+      setError(err.response?.data?.message || 'Unable to mark notifications as read.');
+    } finally { setBusy(false); }
+  }
+  return <div className="notification-bell" ref={container}>
+    <button className="notification-toggle" aria-label="Notifications" aria-expanded={isOpen}
+      onClick={() => { setIsOpen(!isOpen); if (!isOpen) refresh(); }}>
+      <Bell size={20} />{data.unreadCount > 0 && <span className="notification-count">{data.unreadCount}</span>}
+    </button>
+    {isOpen && <section className="notification-panel" aria-label="Notification list">
+      <div className="notification-heading"><strong>Notifications</strong>
+        <button disabled={loading || busy} onClick={() => refresh(data.page)}>Refresh</button>
+        {data.unreadCount > 0 && <button disabled={busy || loading} onClick={() => read(null)}>Mark all read</button>}
+      </div>
+      {error && <p role="alert">{error} <button disabled={loading} onClick={() => refresh(data.page)}>Retry</button></p>}
+      {loading && <p role="status">Loading notifications…</p>}
+      {!loading && !error && !data.items.length && <p>No notifications yet.</p>}
+      <div className="notification-items">{data.items.map(item => <button key={item._id} disabled={busy || loading}
+        className={`notification-item ${item.isRead ? '' : 'notification-unread'}`} onClick={() => read(item)}>
+        <strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.createdAt).toLocaleString()}</small>
+      </button>)}</div>
+      {data.total > 20 && <div className="notification-heading">
+        <button disabled={loading || data.page === 1} onClick={() => refresh(data.page - 1)}>Previous</button>
+        <span>Page {data.page}</span><button disabled={loading || data.page * 20 >= data.total} onClick={() => refresh(data.page + 1)}>Next</button>
+      </div>}
+    </section>}
+  </div>;
+}

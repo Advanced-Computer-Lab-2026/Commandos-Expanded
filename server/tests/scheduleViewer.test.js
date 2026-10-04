@@ -46,15 +46,24 @@ test('advising students cannot view drafts', async () => {
   setup(fixture({ status: 'Draft', scheduleType: 'Advising' }));
   await assert.rejects(viewSchedule(student, String(student), 'Advising Student'), { status: 403 });
 });
-test('swaps select processed current-term candidates and match course identities', async () => {
-  setup();
-  mock.method(Schedule, 'find', filter => {
+test('swaps match courses and group before pagination in MongoDB', async () => {
+  setup(fixture({studyGroup: 'G1'}));
+  mock.method(Schedule, 'aggregate', async pipeline => {
+    const filter = pipeline[0].$match;
     assert.equal(String(filter.term), String(term));
     assert.equal(filter.status, 'Processed');
     assert.equal(String(filter.student.$ne), String(student));
-    return query([fixture({ student: other }), fixture({ selectedCourses: [{ course: new mongoose.Types.ObjectId() }] })]);
+    assert.deepEqual(filter.studyGroup.$nin, [null, '', 'G1']);
+    assert.equal(String(filter.$expr.$setEquals[1][0]), String(course));
+    assert.equal(pipeline[2].$group._id, '$studyGroup');
+    assert.equal(pipeline[4].$facet.items[0].$skip, 20);
+    return [{ items: [fixture({studyGroup:'G2'})], total: [{count:21}] }];
   });
-  const result = await findEligibleSwapGroups(student);
-  assert.equal(result.length, 1);
-  assert.equal(result[0].assignedSlots[0].courseCode, 'CS101');
+  mock.method(Schedule, 'populate', async items => items);
+  const result = await findEligibleSwapGroups(student, {page:2});
+  assert.equal(result.items.length, 1); assert.equal(result.total,21);
+  assert.equal(result.items[0].assignedSlots[0].courseCode, 'CS101');
+});
+test('swap pagination validates inputs before database access', async () => {
+  await assert.rejects(findEligibleSwapGroups(student, {limit:101}), {status:400});
 });

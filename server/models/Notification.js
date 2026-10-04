@@ -23,4 +23,8 @@ const notificationSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now, index: true }
 }, { timestamps: true });
 
+// Support recipient-scoped pagination and unread counts without scanning all notifications.
+notificationSchema.index({ recipientId: 1, createdAt: -1, _id: -1 });
+notificationSchema.index({ recipientId: 1, isRead: 1 });
+
 export default mongoose.model('Notification', notificationSchema);

@@ -5,20 +5,27 @@ import TimetableGrid from '../../components/schedule/TimetableGrid';
 const SwapSchedulesPage = () => {
   const [eligibleGroups, setEligibleGroups] = useState([]);
   const [selectedSchedule, setSelectedSchedule] = useState(null);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    getEligibleSwaps()
+    let cancelled = false;
+    getEligibleSwaps(page)
       .then(data => {
-        setEligibleGroups(data);
+        if (cancelled) return;
+        setEligibleGroups(data.items);
+        setTotal(data.total);
         setLoading(false);
       })
       .catch(err => {
+        if (cancelled) return;
         setError(err.response?.data?.message || "Failed to load eligible swaps");
         setLoading(false);
       });
-  }, []);
+    return () => { cancelled = true; };
+  }, [page]);
 
   if (loading) return <div className="resource-state">Searching for eligible groups...</div>;
   if (error) return <div className="resource-state" style={{ color: 'red' }}>{error}</div>;
@@ -45,6 +52,11 @@ const SwapSchedulesPage = () => {
             ))}
           </div>
         )}
+        {total > 20 && <div>
+          <button disabled={page === 1} onClick={() => { setLoading(true); setSelectedSchedule(null); setPage(page - 1); }}>Previous</button>
+          <span> Page {page} </span>
+          <button disabled={page * 20 >= total} onClick={() => { setLoading(true); setSelectedSchedule(null); setPage(page + 1); }}>Next</button>
+        </div>}
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>

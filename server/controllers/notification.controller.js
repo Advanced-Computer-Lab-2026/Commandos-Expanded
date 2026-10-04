@@ -1,29 +1,15 @@
-import * as NotificationService from '../services/notification.service.js';
+import * as service from '../services/notification.service.js';
+import asyncHandler from '../utils/asyncHandler.js';
 
-export const getNotifications = async (req, res) => {
-  try {
-    const notifications = await NotificationService.getNotificationsForUser(req.user.id);
-    res.status(200).json(notifications);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
-export const markNotificationRead = async (req, res) => {
-  try {
-    const { id } = req.params;
-    await NotificationService.markAsRead(id);
-    res.status(200).json({ message: 'Notification marked as read' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
-export const markAllRead = async (req, res) => {
-  try {
-    await NotificationService.markAllAsRead(req.user.id);
-    res.status(200).json({ message: 'All notifications marked as read' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
+export const getNotifications = asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await service.getNotificationsForUser(req.user._id, req.query));
+});
+export const markNotificationRead = asyncHandler(async (req, res) => {
+  await service.markAsRead(req.params.id, req.user._id);
+  res.json({ message: 'Notification marked as read' });
+});
+export const markAllRead = asyncHandler(async (req, res) => {
+  await service.markAllAsRead(req.user._id);
+  res.json({ message: 'All notifications marked as read' });
+});

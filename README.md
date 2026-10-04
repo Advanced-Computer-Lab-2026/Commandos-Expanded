@@ -583,3 +583,11 @@ Third-party dependencies retain their own licenses. The following identifiers we
 | multer, csv-parser, pdfkit | MIT |
 
 MongoDB and any external service have their own applicable terms; consult the distribution/provider documentation. No Stripe integration is implemented or claimed. Before final submission, agree on the repository license, add its full text, resolve inconsistent metadata, and review notices for all shipped dependencies/assets.
+
+### In-app notifications and schedule viewing
+
+The notification bell refreshes on opening, on explicit refresh, and every 60 seconds while the page is visible. It shows loading and retry states, supports keyboard navigation and Escape dismissal, and opens local notification links after marking them read. Notification pages contain 20 items, with the unread badge counting all unread items, including other pages.
+
+`GET /api/notifications?page=1&limit=20` returns `{ items, total, unreadCount, page, limit }`. Both mark-read endpoints use the authenticated recipient; malformed IDs return 400 and missing or foreign notifications return 404. Standard group assignment creates a Schedule Processed notification in the same MongoDB transaction as the schedule and activity history. Other event categories require integration when their workflows are implemented.
+
+`GET /api/eligible-swaps/eligible-swaps?page=1&limit=20` returns `{ items, total, page, limit }`. MongoDB matches the current-term processed Standard schedules by their exact course set, excludes the student's current group, and returns one representative timetable per named group before pagination. This endpoint previews candidate groups; it does not execute a swap.

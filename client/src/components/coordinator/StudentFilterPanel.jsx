@@ -58,7 +58,7 @@ export default function StudentFilterPanel({ filters = {}, setFilters, advisors 
         <select value={filters.advisor || ''} onChange={event => setFilters('advisor', event.target.value)}>
           <option value="">All advisors</option>
           <option value="unassigned">Unassigned</option>
-          {advisors.map(advisor => <option key={advisor._id} value={advisor._id}>{advisor.fullName || advisor.name}</option>)}
+          {advisors.map(advisor => <option key={advisor.id || advisor._id} value={advisor.id || advisor._id}>{advisor.fullName || advisor.name}</option>)}
         </select>
       </label>
       <button type="button" className="secondary student-filter-clear" onClick={onClear}>

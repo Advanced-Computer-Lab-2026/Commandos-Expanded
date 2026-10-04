@@ -76,7 +76,13 @@ export default function CoordinatorLayout() {
             </>
           )}
 
-          {/* Advisor and Students: STRICTLY "View profile" ONLY */}
+          {['Normal Student', 'Advising Student'].includes(user.role) && (
+            <NavLink to="/student/registered-courses">
+              <CalendarDays size={19} /> Registered courses &amp; schedule
+            </NavLink>
+          )}
+
+          {/* Advisor and student profile navigation */}
           {['Advisor', 'Normal Student', 'Advising Student'].includes(user.role) && (
             <NavLink to={profilePath}>
               <User size={19} />

@@ -42,7 +42,7 @@ function AdvisorCell({ advisor }) {
   }
 
   const name = advisor.fullName || advisor.name || 'Advisor';
-  return advisor.email ? `${name} (${advisor.email})` : name;
+  return name;
 }
 
 export default function StudentDirectoryTable({
@@ -95,7 +95,7 @@ export default function StudentDirectoryTable({
 
   return (
     <div className="table-scroll">
-      <table style={{ minWidth: '1500px', tableLayout: 'fixed' }}>
+      <table className="student-directory-table" style={{ minWidth: '1900px', tableLayout: 'fixed' }}>
         <caption className="sr-only">Student directory roster</caption>
         <colgroup>
           <col style={{ width: '100px' }} /><col style={{ width: '120px' }} />
@@ -115,7 +115,7 @@ export default function StudentDirectoryTable({
             <th>Major</th>
             <th>Sem</th>
             <th>Standing</th>
-            <th>Advisor</th>
+            <th>Advisor name</th>
             <th>Workflow Status</th>
             <th>Blocking Step</th>
             <th>Last Update</th>

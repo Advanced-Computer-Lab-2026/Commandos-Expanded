@@ -109,6 +109,9 @@
 .admin-shell table { width:100%; border-collapse:collapse; font-size:12px; text-align:left; white-space:nowrap; }
 .admin-shell th { background:#f8fafd; color:#8090a6; font-size:10px; font-weight:650; text-transform:uppercase; letter-spacing:.7px; padding:14px 20px; border-bottom:1px solid #e5eaf2; }
 .admin-shell td { padding:18px 20px; border-bottom:1px solid #eef1f6; }
+.admin-shell .student-directory-table td { padding:24px 14px; line-height:1.65; vertical-align:middle; white-space:normal; overflow-wrap:anywhere; }
+.admin-shell .student-directory-table th { padding-left:14px; padding-right:14px; }
+.student-directory-table .badge { white-space:normal; line-height:1.5; }
 .admin-shell tbody tr:last-child td { border:0; }
 .admin-shell tbody tr:hover { background:#fbfcff; }
 .cell-subtitle { display:block; color:#8390a4; font-size:11px; margin-top:4px; white-space:normal; min-width:105px; max-width:290px; }

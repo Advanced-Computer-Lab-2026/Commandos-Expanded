@@ -43,6 +43,18 @@ export default function CoordinatorLayout() {
 
         {/* Sidebar Navigation */}
         <nav aria-label="Role navigation">
+          {['Advisor', 'Coordinator'].includes(user.role) && (
+            <NavLink to={`/${user.role === 'Advisor' ? 'advisor' : 'coordinator'}/advising-students`}>
+              <Users size={19} /> Advising students
+            </NavLink>
+          )}
+          {user.role === 'Advising Student' && (
+            <>
+              <NavLink to="/student/preferences"><CalendarDays size={19} /> Scheduling preferences</NavLink>
+              <NavLink to="/student/transcript"><BookOpen size={19} /> Transcript</NavLink>
+              <NavLink to="/student/wallet"><BookOpen size={19} /> Wallet</NavLink>
+            </>
+          )}
           {/* Administrator Navigation */}
           {user.role === 'Administrator' && (
             <>

@@ -1,0 +1,25 @@
+import { Router } from 'express';
+import { auth } from '../middleware/auth.js';
+import { role } from '../middleware/roles.js';
+import asyncHandler from '../utils/asyncHandler.js';
+import * as controller from '../controllers/advisingController.js';
+
+const router = Router();
+router.use(auth, (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+const staff = role('Advisor', 'Coordinator');
+const own = role('Advising Student');
+router.get('/terms', staff, asyncHandler(controller.terms));
+router.get('/students', staff, asyncHandler(controller.list));
+router.get('/me/preferences', own, asyncHandler(controller.myPreferences));
+router.put('/me/preferences', own, asyncHandler(controller.savePreferences));
+router.get('/me/transcript-years', own, asyncHandler(controller.years));
+router.get('/me/transcript', own, asyncHandler(controller.transcript));
+router.get('/me/transcript.pdf', own, asyncHandler(controller.transcriptPdf));
+router.get('/students/:id', staff, asyncHandler(controller.detail));
+router.get('/students/:id/preferences', staff, asyncHandler(controller.preferences));
+router.get('/students/:id/draft-context', staff, asyncHandler(controller.draft));
+router.get('/students/:id/mandatory-candidates', staff, asyncHandler(controller.mandatory));
+router.get('/students/:id/transcript-years', staff, asyncHandler(controller.years));
+router.get('/students/:id/transcript', role('Advisor', 'Coordinator', 'Advising Student'), asyncHandler(controller.transcript));
+router.get('/students/:id/transcript.pdf', role('Advisor', 'Coordinator', 'Advising Student'), asyncHandler(controller.transcriptPdf));
+export default router;

@@ -15,6 +15,8 @@ import studentPortalRoutes from './routes/studentPortalRoutes.js';
 import scheduleTemplateRoutes from './routes/scheduleTemplateRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
 import studentScheduleViewRoutes from './routes/studentScheduleViewRoutes.js';
+import advisingRoutes from './routes/advisingRoutes.js';
+import financialRoutes from './routes/financialRoutes.js';
 
 dotenv.config();
 
@@ -38,6 +40,8 @@ app.use('/api/advisors', advisorManagementRoutes);
 app.use('/api/schedule-templates', scheduleTemplateRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/student-schedule-view', studentScheduleViewRoutes);
+app.use('/api/advising', advisingRoutes);
+app.use('/api/financial', financialRoutes);
 
 app.use(adminErrorHandler);
 export default app;

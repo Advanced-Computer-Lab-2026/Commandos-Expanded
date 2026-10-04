@@ -1,32 +1,30 @@
 import mongoose from 'mongoose';
 
-const notificationSchema = new mongoose.Schema(
-  {
-    recipient: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    title: { type: String, required: true },
-    message: { type: String, required: true },
-    type: {
-      type: String,
-      enum: [
-        'Swap',
-        'SlotChange',
-        'ScheduleReview',
-        'ScheduleProcessed',
-        'ScheduleReopened',
-        'ExtraHours',
-        'Payment',
-        'GraduationPlan',
-        'ExitExam',
-        'ProbationWarning',
-        'DeadlineReminder',
-        'AdvisorAssignment',
-      ],
-      required: true,
-    }, // Req 117, 118, 119, 120[cite: 3]
-    link: { type: String, default: '' },
-    isRead: { type: Boolean, default: false }, // Req 5[cite: 3]
+const notificationSchema = new mongoose.Schema({
+  recipientId: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: 'User', 
+    required: true, 
+    index: true 
   },
-  { timestamps: true }
-);
+  category: { 
+    type: String, 
+    enum: [
+      'Schedule Swap', 'Slot Change', 'Schedule Processed', 
+      'Schedule Reopened', 'Extra Hours', 'Payment Confirmation', 
+      'Refund', 'Graduation Plan', 'Exit Exam', 'Probation Warning', 
+      'Deadline Reminder'
+    ] 
+  },
+  title: { type: String, required: true },
+  message: { type: String, required: true },
+  actionLink: { type: String, default: null },
+  isRead: { type: Boolean, default: false, index: true },
+  createdAt: { type: Date, default: Date.now, index: true }
+}, { timestamps: true });
+
+// Support recipient-scoped pagination and unread counts without scanning all notifications.
+notificationSchema.index({ recipientId: 1, createdAt: -1, _id: -1 });
+notificationSchema.index({ recipientId: 1, isRead: 1 });
 
 export default mongoose.model('Notification', notificationSchema);

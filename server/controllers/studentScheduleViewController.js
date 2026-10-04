@@ -1,6 +1,7 @@
 import asyncHandler from '../utils/asyncHandler.js';
 import * as scheduleView from '../services/studentScheduleViewService.js';
 import { createSchedulePdf, createSchedulePrintHtml, scheduleExportFilename } from '../services/schedulePdfExportService.js';
+import { viewSchedule as viewService } from '../services/findEligibleSwapGroupsService.js';
 
 export const getRegisteredCourses = asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -25,4 +26,11 @@ export const printProcessedSchedule = asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'");
   res.type('html').send(createSchedulePrintHtml(data));
+});
+
+export const viewSchedule = asyncHandler(async (req, res) => {
+  // Pass the user ID from the auth middleware and the student ID from params
+  res.set('Cache-Control', 'no-store');
+  const result = await viewService(req.user._id, req.params.studentId, req.user.role);
+  res.status(200).json(result);
 });

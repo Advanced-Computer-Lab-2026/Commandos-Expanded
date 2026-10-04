@@ -1,47 +1,59 @@
-// --- SHARED HELPER ---
-function getSortedCourseCodes(schedule) {
-    return schedule.selectedCourses
-        .map(c => c.courseCode)
-        .sort()
-        .join(','); // Convert to string for easy comparison
+import mongoose from 'mongoose';
+import Schedule from '../models/Schedule.js';
+import AcademicTerm from '../models/AcademicTerm.js';
+import { ApiError } from '../utils/ApiError.js';
+import { loadMySchedule } from './studentScheduleViewService.js';
+
+const studentRoles = ['Normal Student', 'Advising Student'];
+const publicFields = 'student term scheduleType status studyGroup selectedCourses assignedSlots validationIssues updatedAt';
+
+function formatSchedule(schedule) {
+  return {
+    ...schedule,
+    assignedSlots: schedule.assignedSlots.map(slot => ({
+      ...slot, courseCode: slot.course?.code || schedule.selectedCourses.find(course =>
+        String(course.course?._id ?? course.course) === String(slot.course?._id ?? slot.course))?.courseCode || 'Unknown',
+    })),
+  };
 }
 
-// --- REQUIREMENT 31 (View) ---
 export async function viewSchedule(userId, studentId, role) {
-    const schedule = await Schedule.findOne({ student: studentId });
-    const isProcessed = schedule.status === 'Processed';
-    
-    // Normal Students only see Processed
-    if (role === 'Normal Student' && !isProcessed) {
-      throw new Error('NOT_AVAILABLE');
-    }else{
-         return schedule;
+  if (!mongoose.isValidObjectId(studentId)) throw new ApiError(400, 'Invalid student id.');
+  if (studentRoles.includes(role) && String(userId) !== String(studentId)) {
+    throw new ApiError(403, 'You can only view your own schedule.');
+  }
+  let schedule;
+  if (studentRoles.includes(role)) {
+    ({ schedule } = await loadMySchedule({ _id: userId, role }));
+  } else {
+    const term = await AcademicTerm.findOne({ isCurrent: true }).select('_id').lean();
+    if (term) schedule = await Schedule.findOne({ student: studentId, term: term._id })
+      .select(publicFields).populate('assignedSlots.course', 'code').lean();
+  }
+  if (!schedule) throw new ApiError(404, 'No schedule is available for the current term.');
+  return formatSchedule(schedule);
 }
 
-    }
-
-   
-
-// --- REQUIREMENT 34 (Swap) ---
-export async function findEligibleSwapGroups(userId) {
-    // 1. Use your "View" logic or a similar query to get the current student's schedule
-    const mySchedule = await Schedule.findOne({ student: userId });
-    if (!mySchedule) throw new Error('NO_SCHEDULE_FOUND');
-
-    // 2. Get the "Key" (the sorted list of courses)
-    const myCourseSet = getSortedCourseCodes(mySchedule);
-
-    // 3. Find all other schedules in the same term
-    const allSchedules = await Schedule.find({ term: mySchedule.term });
-
-    // 4. Filter for the "Exact Match"
-    const eligible = allSchedules.filter(otherSched => {
-        // Don't include yourself in the swap list!
-        if (otherSched.student.toString() === userId.toString()) return false;
-
-        const otherCourseSet = getSortedCourseCodes(otherSched);
-        return myCourseSet === otherCourseSet; // EXACT MATCH check
-    });
-
-    return eligible;
+export async function findEligibleSwapGroups(userId, query = {}) {
+  const page = Number(query.page ?? 1), limit = Number(query.limit ?? 20);
+  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+    throw new ApiError(400, 'Invalid swap pagination.');
+  }
+  const { schedule } = await loadMySchedule({ _id: userId, role: 'Normal Student' });
+  if (!schedule) throw new ApiError(404, 'You must have a current-term schedule to view eligible swaps.');
+  const courses = schedule.selectedCourses.map(item => new mongoose.Types.ObjectId(String(item.course?._id ?? item.course)));
+  // Match courses in MongoDB, then select one timetable per named group before pagination.
+  const [result] = await Schedule.aggregate([
+    { $match: { term: schedule.term, student: { $ne: new mongoose.Types.ObjectId(String(userId)) },
+      status: 'Processed', scheduleType: 'Standard', studyGroup: { $nin: [null, '', schedule.studyGroup] },
+      $expr: { $setEquals: ['$selectedCourses.course', courses] } } },
+    { $sort: { updatedAt: -1, _id: 1 } },
+    { $group: { _id: '$studyGroup', schedule: { $first: '$$ROOT' } } },
+    { $sort: { _id: 1 } },
+    { $facet: { total: [{ $count: 'count' }], items: [{ $skip: (page - 1) * limit }, { $limit: limit },
+      { $replaceRoot: { newRoot: '$schedule' } },
+      { $project: { studyGroup: 1, selectedCourses: 1, assignedSlots: 1, status: 1, term: 1 } }] } },
+  ]);
+  const items = await Schedule.populate(result.items, { path: 'assignedSlots.course', select: 'code' });
+  return { items: items.map(formatSchedule), total: result.total[0]?.count ?? 0, page, limit };
 }

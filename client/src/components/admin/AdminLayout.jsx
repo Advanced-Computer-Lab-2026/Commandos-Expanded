@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { GraduationCap, CalendarDays, BookOpen, LogOut, User, Users, Layers } from 'lucide-react';
 import { useAuth } from '../../context/authSession';
+import NotificationBell from '../common/NotificationBell';
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
@@ -111,7 +112,10 @@ export default function AdminLayout() {
           <span>
             University scheduling <span className="breadcrumb">/ Administration</span>
           </span>
-          <span className="workspace-label">Academic workspace</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <NotificationBell />
+            <span className="workspace-label">Academic workspace</span>
+          </div>
         </header>
 
         <main className="admin-main">

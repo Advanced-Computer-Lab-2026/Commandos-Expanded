@@ -1,31 +1,38 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getEligibleSwaps } from '../../api/viewStudentScheduleApi';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
 
 const SwapSchedulesPage = () => {
   const [eligibleGroups, setEligibleGroups] = useState([]);
   const [selectedSchedule, setSelectedSchedule] = useState(null);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    getEligibleSwaps()
+    let cancelled = false;
+    getEligibleSwaps(page)
       .then(data => {
-        setEligibleGroups(data);
+        if (cancelled) return;
+        setEligibleGroups(data.items);
+        setTotal(data.total);
         setLoading(false);
       })
       .catch(err => {
+        if (cancelled) return;
         setError(err.response?.data?.message || "Failed to load eligible swaps");
         setLoading(false);
       });
-  }, []);
+    return () => { cancelled = true; };
+  }, [page]);
 
   if (loading) return <div className="resource-state">Searching for eligible groups...</div>;
   if (error) return <div className="resource-state" style={{ color: 'red' }}>{error}</div>;
 
   return (
     <div className="page-container" style={{ padding: '24px', display: 'flex', gap: '24px' }}>
-      <div style={{ width: '300px', borderRight: '1px solid #ddd', paddingRight: '20px' }}>
+      <div style={{ width: '220px', flexShrink: 0, borderRight: '1px solid #ddd', paddingRight: '20px' }}>
         <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px' }}>Eligible Groups</h2>
         {eligibleGroups.length === 0 ? (
           <p>No groups found with matching subjects.</p>
@@ -33,19 +40,26 @@ const SwapSchedulesPage = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {eligibleGroups.map((group, idx) => (
               <button
-                key={idx}
+                key={group._id}
                 onClick={() => setSelectedSchedule(group)}
-                className={`p-3 text-left rounded border transition-all ${selectedSchedule === group ? 'bg-blue-50 border-blue-500' : 'bg-white hover:bg-gray-50'}`}
-                style={{ cursor: 'pointer', fontSize: '14px', fontWeight: 500 }}
+                className="btn-secondary"
+                style={{ cursor: 'pointer', fontSize: '14px', fontWeight: 500, textAlign: 'left', padding: '12px',
+                  background: selectedSchedule === group ? '#eff6ff' : 'white',
+                  border: `1px solid ${selectedSchedule === group ? '#3b82f6' : '#ddd'}` }}
               >
                 Group {group.studyGroup || idx + 1}
               </button>
             ))}
           </div>
         )}
+        {total > 20 && <div>
+          <button disabled={page === 1} onClick={() => { setLoading(true); setSelectedSchedule(null); setPage(page - 1); }}>Previous</button>
+          <span> Page {page} </span>
+          <button disabled={page * 20 >= total} onClick={() => { setLoading(true); setSelectedSchedule(null); setPage(page + 1); }}>Next</button>
+        </div>}
       </div>
 
-      <div style={{ flex: 1 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
         {selectedSchedule ? (
           <div>
             <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px' }}>

@@ -6,6 +6,7 @@ import {
 } from 'react-router-dom';
 
 import { useAuth } from '../../context/authSession';
+import NotificationBell from '../common/NotificationBell';
 
 import {
   GraduationCap,
@@ -156,10 +157,14 @@ export default function CoordinatorLayout() {
           {['Normal Student', 'Advising Student'].includes(
             user.role
           ) && (
-            <NavLink to="/student/registered-courses">
-              <CalendarDays size={19} />
-              Registered courses &amp; schedule
-            </NavLink>
+            <>
+              <NavLink to="/student/registered-courses">
+                <BookOpen size={19} /> Registered courses
+              </NavLink>
+              <NavLink to="/student/schedule">
+                <CalendarDays size={19} /> View My Schedule
+              </NavLink>
+            </>
           )}
 
           {/* Advising Student Navigation */}
@@ -199,7 +204,7 @@ export default function CoordinatorLayout() {
           ].includes(user.role) && (
             <NavLink to={profilePath}>
               <User size={19} />
-              View profile
+              {user.role === 'Advisor' ? 'View profile' : 'Manage Profile'}
             </NavLink>
           )}
         </nav>
@@ -290,9 +295,10 @@ export default function CoordinatorLayout() {
             </span>
           </span>
 
-          <span className="workspace-label">
-            {user.role}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <NotificationBell />
+            <span className="workspace-label">{user.role}</span>
+          </div>
         </header>
 
         <main className="admin-main">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyProfile } from '../../api/profileApi';
-import { Clock, AlertTriangle, CheckCircle2, User, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, User, RefreshCw } from 'lucide-react';
 
 export function StudentDashboard() {
   const [profile, setProfile] = useState(null);
@@ -129,29 +129,7 @@ export function StudentDashboard() {
         </div>
       </div>
 
-      {/* Action Card */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-        <div className="data-card" style={{ padding: '24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-            <div className="brand-icon"><Clock size={20} /></div>
-            <h3 style={{ margin: 0 }}>My Schedule & Profile</h3>
-          </div>
-          <p style={{ color: '#64748b', fontSize: '13px', marginBottom: '16px' }}>
-            View your complete academic contact details, student role status, and registered email.
-          </p>
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-            <Link to="/student/profile" className="secondary" style={{ textDecoration: 'none', display: 'inline-flex' }}>
-              Manage Profile
-            </Link>
-            <Link to="/student/schedule" className="primary" style={{ textDecoration: 'none', display: 'inline-flex' }}>
-              View My Schedule
-            </Link>
-            <Link to="/student/swap" className="primary" style={{ textDecoration: 'none', display: 'inline-flex' }}>
-              View Eligible Swaps
-            </Link>
-          </div>
-        </div>
-      </div>
+
     </div>
   );
 }

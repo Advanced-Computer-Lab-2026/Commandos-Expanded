@@ -21,6 +21,8 @@ import courseOfferingRoutes from './routes/courseOfferingRoutes.js';
 import studentScheduleViewRoutes from './routes/studentScheduleViewRoutes.js';
 import advisingRoutes from './routes/advisingRoutes.js';
 import financialRoutes from './routes/financialRoutes.js';
+import notificationRoutes from './routes/notification.routes.js';
+import eligibleSwapRoutes from './routes/eligibleSwapRoutes.js';
 
 dotenv.config();
 
@@ -61,6 +63,8 @@ import userRoutes from './routes/userRoutes.js';
 app.use('/api/users', userRoutes);
 app.use('/api/course-offerings', courseOfferingRoutes);
 app.use('/api/student-schedule-view', studentScheduleViewRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/eligible-swaps', eligibleSwapRoutes);
 
 /* Yassin Sprint 1 */
 app.use('/api/advising', advisingRoutes);

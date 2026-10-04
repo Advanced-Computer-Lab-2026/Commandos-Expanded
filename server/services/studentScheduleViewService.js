@@ -31,7 +31,7 @@ function completeReviewSchedule(schedule) {
 }
 
 // All lookups use the authenticated student and current term; callers cannot select another student.
-async function loadMySchedule(user, processedOnly = false) {
+export async function loadMySchedule(user, processedOnly = false) {
   if (!user?._id) throw new ApiError(401, 'Please sign in to continue.');
   if (!studentRoles.includes(user.role)) throw new ApiError(403, 'Only students can view their registered schedule.');
   const term = await AcademicTerm.findOne({ isCurrent: true })

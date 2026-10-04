@@ -11,10 +11,11 @@ import CourseOffering from '../models/CourseOffering.js';
 import ScheduleTemplate from '../models/ScheduleTemplate.js';
 import Schedule from '../models/Schedule.js';
 import ActivityLog from '../models/ActivityLog.js';
+import Notification from '../models/Notification.js';
 
 process.env.JWT_SECRET = 'isolated-schedule-template-test-secret';
 
-const models = [User, AcademicTerm, Course, CourseOffering, ScheduleTemplate, Schedule, ActivityLog];
+const models = [User, AcademicTerm, Course, CourseOffering, ScheduleTemplate, Schedule, ActivityLog, Notification];
 let replset, server, base, f;
 
 before(async () => {
@@ -259,8 +260,13 @@ describe('Req 30 — normal student cohort-group mapping', () => {
     assert.equal(log.scheduleVersion, 1);
     assert.equal(log.staffEmail, f.coordinator.email);
     assert.equal(log.metadata.newGroup, 'G14');
+    const notification = await Notification.findOne({ recipientId: f.alice._id }).lean();
+    assert.equal(notification.category, 'Schedule Processed');
+    assert.equal(notification.actionLink, '/student/schedule');
+    assert.equal(notification.isRead, false);
     assert.equal((await assign(template, f.alice, { expectedGroup: 'G14', expectedVersion: 1 })).status, 409);
     assert.equal(await ActivityLog.countDocuments(), 1);
+    assert.equal(await Notification.countDocuments(), 1);
   });
 
   it('lists only active normal students in the cohort and uses term schedules instead of the global group field', async () => {
@@ -338,6 +344,7 @@ describe('Req 30 — normal student cohort-group mapping', () => {
     assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
     assert.equal(await Schedule.countDocuments(), 1);
     assert.equal(await ActivityLog.countDocuments(), 1);
+    assert.equal(await Notification.countDocuments(), 1);
     const offering = await CourseOffering.findById(f.offering._id).lean();
     assert.deepEqual(offering.slots.map(slot => slot.assignedStudentCount), [1, 1, 0, 1, 0]);
     assert.equal(offering.slots[0].remainingCapacity, 0);
@@ -353,6 +360,7 @@ describe('Req 30 — normal student cohort-group mapping', () => {
     const winner = results.find(result => result.status === 200).body;
     assert.equal(await Schedule.countDocuments(), 1);
     assert.equal(await ActivityLog.countDocuments(), 1);
+    assert.equal(await Notification.countDocuments(), 1);
     assert.equal((await User.findById(f.alice._id)).studyGroup, winner.student.studyGroup);
     const offering = await CourseOffering.findById(f.offering._id).lean();
     assert.equal(offering.slots.reduce((sum, slot) => sum + slot.assignedStudentCount, 0), 3);

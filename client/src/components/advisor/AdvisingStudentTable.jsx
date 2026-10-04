@@ -9,9 +9,12 @@ export default function AdvisingStudentTable({ students, onStudentClick }) {
           <tr>
             <th>Student</th>
             <th>ID</th>
+            <th>Advisor</th>
             <th>Major</th>
             <th>Standing</th>
             <th>Status</th>
+            <th>Blocking Step</th>
+            <th>Last Update</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -24,6 +27,7 @@ export default function AdvisingStudentTable({ students, onStudentClick }) {
                 </button>
               </td>
               <td>{student.studentId}</td>
+              <td>{student.assignedAdvisor?.fullName || 'Unassigned'}</td>
               <td>{student.major}</td>
               <td>
                 <span className={`badge ${student.academicStanding === 'Probation' ? 'danger' : 'success'}`}>
@@ -33,6 +37,8 @@ export default function AdvisingStudentTable({ students, onStudentClick }) {
               <td>
                 <span className="cell-subtitle">{student.workflowStatus}</span>
               </td>
+              <td>{student.blockingStep || 'None'}</td>
+              <td>{student.updatedAt ? new Date(student.updatedAt).toLocaleDateString() : '—'}</td>
               <td>
                 <button className="icon-button" onClick={() => onStudentClick(student._id)}>
                   View Profile
@@ -42,7 +48,7 @@ export default function AdvisingStudentTable({ students, onStudentClick }) {
           ))}
           {students.length === 0 && (
             <tr>
-              <td colSpan="6" style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>
+              <td colSpan="9" style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>
                 No students found matching the criteria.
               </td>
             </tr>

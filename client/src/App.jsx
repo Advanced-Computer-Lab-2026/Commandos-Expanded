@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import AdminLayout from './components/admin/AdminLayout';
 import AcademicTermsPage from './pages/admin/AcademicTermsPage';
 import CourseCataloguePage from './pages/admin/CourseCataloguePage';
@@ -15,6 +15,7 @@ import ScheduleTemplatesPage from './pages/coordinator/ScheduleTemplatesPage';
 
 import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
 import StudentDashboard from './pages/student/StudentDashboard';
+import RegisteredCoursesPage from './pages/student/RegisteredCoursesPage';
 import ProfilePage from './pages/profile/ProfilePage';
 import AuthProvider from './context/AuthContext';
 import { useAuth, homeForRole, profileForRole } from './context/authSession';
@@ -31,6 +32,20 @@ function HomeRedirect() {
 function ProfileRedirect() {
   const { user } = useAuth();
   return <Navigate to={profileForRole(user.role)} replace />;
+}
+
+function StudentDashboardWithSchedule() {
+  return <>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end', marginBottom: 20 }}>
+      <Link to="/student/registered-courses" className="secondary" style={{ textDecoration: 'none' }}>
+        Registered courses &amp; schedule
+      </Link>
+      <Link to="/student/registered-courses#schedule-export" className="secondary" style={{ textDecoration: 'none' }}>
+        Download or print schedule
+      </Link>
+    </div>
+    <StudentDashboard />
+  </>;
 }
 
 export default function App() {
@@ -88,7 +103,8 @@ export default function App() {
             <Route element={<ProtectedRoute roles={['Normal Student', 'Advising Student']} />}>
               <Route path="/student" element={<CoordinatorLayout />}>
                 <Route index element={<Navigate to="dashboard" replace />} />
-                <Route path="dashboard" element={<StudentDashboard />} />
+                <Route path="dashboard" element={<StudentDashboardWithSchedule />} />
+                <Route path="registered-courses" element={<RegisteredCoursesPage />} />
                 <Route path="profile" element={<ProfilePage />} />
               </Route>
             </Route>

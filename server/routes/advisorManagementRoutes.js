@@ -11,10 +11,11 @@ import {
 
 const router = Router();
 
+/* Directory filter options are read-only for both staff roles. */
+router.get('/', auth, role('Coordinator', 'Administrator'), listAdvisors);
+
 /* Req 11, 12, 14 — Coordinator only */
 router.use(auth, role('Coordinator'));
-
-router.get('/', listAdvisors);
 router.get('/lookup', lookupAdvisor);
 router.post('/', addAdvisor);
 router.delete('/', removeAdvisor);

@@ -16,7 +16,7 @@ const id = 'a'.repeat(24);
 before(async () => {
   process.env.JWT_SECRET = secret;
   passwordHash = await bcrypt.hash(password, 4);
-  mock.method(User, 'findOne', async query => users.find(user => user.email === query.email) || null);
+  mock.method(User, 'findOne', query => ({ select: async () => users.find(user => user.email === query.email) || null }));
   mock.method(User, 'findById', userId => ({ select: () => {
     const user = users.find(user => user._id === userId) || null;
     const query = Promise.resolve(user);
@@ -59,6 +59,7 @@ for (const role of ['Administrator', 'Coordinator', 'Advisor', 'Normal Student',
     assert.equal(result.headers.get('cache-control'), 'no-store');
     const claims = jwt.verify(result.body.token, secret, { algorithms: ['HS256'] });
     assert.equal(claims.sub, id);
+    assert.equal(claims.sessionVersion, 0);
     assert.equal(claims.exp - claims.iat, 8 * 60 * 60);
     assert.deepEqual(Object.keys(result.body.user).sort(), ['_id', 'email', 'fullName', 'isActive', 'role']);
     assert.equal(result.body.user.role, role);
@@ -146,4 +147,16 @@ test('missing signing configuration fails safely', async () => {
     assert.equal((await call('/auth/login', { email: 'test@guc.edu.eg', password })).status, 503);
     assert.equal((await call('/auth/me', undefined, 'some-token')).status, 503);
   } finally { process.env.JWT_SECRET = secret; }
+});
+
+test('password reset invalidates both legacy and versioned tokens', async () => {
+  users = [account()];
+  const legacy = jwt.sign({}, secret, { subject: id });
+  const current = (await call('/auth/login', { email: users[0].email, password })).body.token;
+  assert.equal((await call('/auth/me', undefined, legacy)).status, 200);
+  users[0].sessionVersion = 1;
+  for (const token of [legacy, current]) assert.equal((await call('/auth/me', undefined, token)).status, 401);
+  const renewed = (await call('/auth/login', { email: users[0].email, password })).body.token;
+  assert.equal(jwt.verify(renewed, secret).sessionVersion, 1);
+  assert.equal((await call('/auth/me', undefined, renewed)).status, 200);
 });

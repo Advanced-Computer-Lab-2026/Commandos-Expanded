@@ -1,6 +1,6 @@
 export async function getNotifications(req, res) {
-  const { userId } = req.params;
-  const notifications = await service.getNotifications(userId);
+  const { objectId} = req.params;
+  const notifications = await service.getNotifications(objectId);
   res.status(200).json(notifications);
 }
 export async function markNotificationAsRead(req, res) {

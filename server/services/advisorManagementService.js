@@ -10,13 +10,13 @@ const STAFF_EMAIL = /^[a-zA-Z0-9._%+-]+@guc\.edu\.eg$/;
 const summary = (u) => ({ id: u._id, fullName: u.fullName, email: u.email });
 
 /* Finds the advisor account behind a GUC email, or explains why that email cannot be an advisor. */
-async function findAdvisorAccount(rawEmail) {
+async function findAdvisorAccount(rawEmail, allowUnassigned = false) {
   const email = String(rawEmail || '').trim().toLowerCase();
   if (!STAFF_EMAIL.test(email)) throw new ApiError(400, 'Enter a valid GUC staff email (@guc.edu.eg)');
 
   const user = await User.findOne({ email }).select('fullName email role isAdvisingActive').lean();
   if (!user) throw new ApiError(404, 'No account exists for this email');
-  if (user.role !== 'Advisor') throw new ApiError(400, 'This account is not an advisor account');
+  if (user.role !== 'Advisor' && !(allowUnassigned && !user.role)) throw new ApiError(400, 'This account already has a different role');
   return user;
 }
 
@@ -53,6 +53,7 @@ async function logAdvisorChanges({ students, action, actor, metadataFor }) {
 /* Email is best-effort: a mail failure must not undo the roster change (Req 13). */
 async function dispatchEmail(send, advisor) {
   try {
+    if (!process.env.SMTP_USER) throw new Error('SMTP is not configured; no notification email was sent');
     await send({ email: advisor.email, fullName: advisor.fullName });
     return true;
   } catch (err) {
@@ -63,29 +64,29 @@ async function dispatchEmail(send, advisor) {
 
 /* Req 11 — show the advisor's full name once a valid email is entered. */
 export async function lookupAdvisor(email) {
-  const advisor = await findAdvisorAccount(email);
+  const advisor = await findAdvisorAccount(email, true);
   return { ...summary(advisor), isAdvisingActive: Boolean(advisor.isAdvisingActive) };
 }
 
 /* All advisor accounts, including those not yet in the advising roster. */
 export async function listAdvisors() {
-  const advisors = await User.find({ role: 'Advisor' }).sort('fullName').select('fullName email isAdvisingActive').lean();
+  const advisors = await User.find({ $or: [{ role: 'Advisor' }, { role: null }, { role: '' }] }).sort('fullName').select('fullName email role isAdvisingActive').lean();
   const counts = await User.aggregate([
     { $match: { role: 'Advising Student', assignedAdvisor: { $in: advisors.map((a) => a._id) } } },
     { $group: { _id: '$assignedAdvisor', count: { $sum: 1 } } },
   ]);
   const countById = new Map(counts.map((c) => [String(c._id), c.count]));
-  return advisors.map((a) => ({ ...summary(a), isAdvisingActive: Boolean(a.isAdvisingActive), studentCount: countById.get(String(a._id)) || 0 }));
+  return advisors.map((a) => ({ ...summary(a), role: a.role || null, isAdvisingActive: a.role === 'Advisor' && Boolean(a.isAdvisingActive), studentCount: countById.get(String(a._id)) || 0 }));
 }
 
 /* Req 11 + 13 — add an advisor to the advising system by GUC email and email them. */
 export async function addAdvisor(email) {
-  const advisor = await findAdvisorAccount(email);
+  const advisor = await findAdvisorAccount(email, true);
 
   // Conditional update: of two concurrent requests only one flips the flag, so only one email is sent.
   const { modifiedCount } = await User.updateOne(
-    { _id: advisor._id, isAdvisingActive: { $ne: true } },
-    { $set: { isAdvisingActive: true } }
+    { _id: advisor._id, role: advisor.role ?? null, isAdvisingActive: { $ne: true } },
+    { $set: { role: 'Advisor', isAdvisingActive: true } }
   );
   if (modifiedCount === 0) throw new ApiError(409, 'This advisor is already in the advising system');
 

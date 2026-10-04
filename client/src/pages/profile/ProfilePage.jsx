@@ -92,7 +92,7 @@ export default function ProfilePage() {
 
       {dbError && !loading && (
         <div className="resource-state" role="alert">
-          <p style={{ color: '#b91c1c', fontWeight: 600, fontSize: '15px', marginBottom: '12px' }}>
+          <p style={{ color: '#000000', fontWeight: 600, fontSize: '15px', marginBottom: '12px' }}>
             Cannot connect to the database. try again
           </p>
           <button type="button" className="secondary" onClick={reload}>
@@ -113,6 +113,7 @@ const pageStyles = {
     minHeight: 'auto',
     boxSizing: 'border-box',
     fontFamily: 'inherit',
+    color: '#000000',
   },
   topBar: {
     maxWidth: '800px',
@@ -125,7 +126,7 @@ const pageStyles = {
     padding: '8px 16px',
     fontSize: '13px',
     fontWeight: '600',
-    color: '#374151',
+    color: '#000000',
     cursor: 'pointer',
   },
   centerState: {
@@ -142,7 +143,7 @@ const pageStyles = {
     animation: 'spin 1s linear infinite',
   },
   stateText: {
-    color: '#6b7280',
+    color: '#000000',
     fontSize: '14px',
   },
 };

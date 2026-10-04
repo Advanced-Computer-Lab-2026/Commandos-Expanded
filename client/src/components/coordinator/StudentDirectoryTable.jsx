@@ -1,4 +1,5 @@
 import { LoaderCircle, UsersRound } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const workflowTones = {
   'Schedule Assigned': 'green',
@@ -49,7 +50,10 @@ export default function StudentDirectoryTable({
   students = [],
   loading,
   error,
+  onRetry,
   onSelect,
+  basePath = '/coordinator/students',
+  showAcademicHistory = false,
 }) {
   if (loading) {
     return (
@@ -79,7 +83,7 @@ export default function StudentDirectoryTable({
           borderRadius: '6px',
         }}
       >
-        {message}
+        {message} {onRetry && <button type="button" className="text-button" onClick={onRetry}>Retry</button>}
       </div>
     );
   }
@@ -95,16 +99,16 @@ export default function StudentDirectoryTable({
 
   return (
     <div className="table-scroll">
-      <table className="student-directory-table" style={{ minWidth: '1900px', tableLayout: 'fixed' }}>
+      <table className="student-directory-table">
         <caption className="sr-only">Student directory roster</caption>
         <colgroup>
-          <col style={{ width: '100px' }} /><col style={{ width: '120px' }} />
-          <col style={{ width: '180px' }} /><col style={{ width: '85px' }} />
-          <col style={{ width: '70px' }} /><col style={{ width: '50px' }} />
-          <col style={{ width: '120px' }} /><col style={{ width: '170px' }} />
-          <col style={{ width: '160px' }} /><col style={{ width: '160px' }} />
-          <col style={{ width: '100px' }} /><col style={{ width: '90px' }} />
-          <col style={{ width: '70px' }} />
+          <col style={{ width: '115px' }} /><col style={{ width: '170px' }} />
+          <col style={{ width: '220px' }} /><col style={{ width: '125px' }} />
+          <col style={{ width: '100px' }} /><col style={{ width: '125px' }} />
+          <col style={{ width: '175px' }} /><col style={{ width: '170px' }} />
+          <col style={{ width: '180px' }} /><col style={{ width: '165px' }} />
+          <col style={{ width: '125px' }} /><col style={{ width: '90px' }} />
+          <col style={{ width: '180px' }} />
         </colgroup>
         <thead>
           <tr>
@@ -113,9 +117,9 @@ export default function StudentDirectoryTable({
             <th>Email</th>
             <th>Type</th>
             <th>Major</th>
-            <th>Sem</th>
+            <th>Current Semester</th>
             <th>Standing</th>
-            <th>Advisor name</th>
+            <th>Assigned Advisor</th>
             <th>Workflow Status</th>
             <th>Blocking Step</th>
             <th>Last Update</th>
@@ -165,13 +169,11 @@ export default function StudentDirectoryTable({
                   />
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => onSelect?.(student)}
-                  >
-                    View
-                  </button>
+                  <div className="student-directory-actions">
+                    <button type="button" className="text-button" onClick={() => onSelect?.(student)}>Quick view</button>
+                    <Link className="text-button" to={`${basePath}/${student._id}`}>View profile</Link>
+                    {showAcademicHistory && student.studentType === 'Advising Student' && <Link className="text-button" to={`/coordinator/students/${student._id}/history`}>Academic history</Link>}
+                  </div>
                 </td>
               </tr>
             );

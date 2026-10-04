@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import client from '../../api/axiosClient';
 import { useResource } from '../../components/admin/adminHooks';
-import ResourceState, { Pagination } from '../../components/admin/ResourceState';
+import { Pagination } from '../../components/admin/ResourceState';
 import StudentSearchBar from '../../components/common/StudentSearchBar';
 import StudentFilterPanel from '../../components/coordinator/StudentFilterPanel';
+import StudentDirectoryTable from '../../components/coordinator/StudentDirectoryTable';
 import { listAdvisors } from '../../api/advisorManagementApi';
 import Modal from '../../components/admin/Modal';
 import { useAuth } from '../../context/authSession';
@@ -60,58 +61,15 @@ return (
           onChange={handleSearchChange}
         />
         <section className="data-card">
-          <ResourceState
+          <StudentDirectoryTable
+            students={resource.data?.items || []}
             loading={resource.loading}
             error={resource.error}
-            empty={resource.data?.items.length === 0}
-            emptyText="No students found."
-            retry={resource.reload}
+            onRetry={resource.reload}
+            onSelect={setSelectedStudent}
+            basePath={basePath}
+            showAcademicHistory={user?.role === 'Coordinator'}
           />
-          {!resource.loading && !resource.error && resource.data?.items.length > 0 && (
-            <div className="table-scroll">
-              <table>
-                <caption className="sr-only">Student directory</caption>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Student ID</th>
-                    <th>Email</th>
-                    <th>Type</th>
-                    <th>Major</th>
-                    <th>Status</th>
-                    <th>Details</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {resource.data.items.map(student => (
-                    <tr key={student._id}>
-                      <td>{student.fullName}</td>
-                      <td>{student.studentId || '—'}</td>
-                      <td>{student.email}</td>
-                      <td>{student.role}</td>
-                      <td>{student.major || 'Undeclared'}</td>
-                      <td>{student.isActive ? student.workflowStatus : 'Inactive'}</td>
-                      <td>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          <button
-                            className="text-button"
-                            onClick={() => setSelectedStudent(student)}
-                            style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}
-                          >
-                            Quick View
-                          </button>
-                          <Link className="text-button" to={basePath + '/' + student._id} aria-label={'View ' + student.fullName}>
-                            Full Profile
-                          </Link>
-                          {user.role === 'Coordinator' && student.role === 'Advising Student' && <Link className="text-button" to={`/coordinator/students/${student._id}/history`}>Academic history</Link>}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
           {!resource.loading && !resource.error && resource.data && (
             <Pagination
               data={resource.data}

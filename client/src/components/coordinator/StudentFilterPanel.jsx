@@ -6,6 +6,8 @@ const workflowStatuses = [
   'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened',
 ];
 const blockingSteps = [
+  'Swap Approval',
+  'Schedule Creation',
   'Awaiting group assignment',
   'Awaiting advisor',
   'Advisor building',
@@ -16,13 +18,13 @@ const blockingSteps = [
   'None',
 ];
 const filterOptions = [
-  { key: 'studentType', label: 'STUDENT TYPE', allLabel: 'All', options: [{ value: 'Normal Student', label: 'Normal' }, { value: 'Advising Student', label: 'Advising' }] },
-  { key: 'major', label: 'MAJOR', allLabel: 'All', options: ['CS', 'DMET'] },
-  { key: 'semester', label: 'CURRENT SEMESTER', allLabel: 'All', options: Array.from({ length: 10 }, (_, index) => String(index + 1)) },
-  { key: 'standing', label: 'ACADEMIC STANDING', allLabel: 'All', options: [{ value: 'Good Academic Standing', label: 'Good' }, 'Probation'] },
-  { key: 'status', label: 'WORKFLOW STATUS', allLabel: 'All', options: workflowStatuses },
-  { key: 'blockingStep', label: 'BLOCKING STEP', allLabel: 'All', options: blockingSteps },
-  { key: 'accountStatus', label: 'ACCOUNT STATUS', allLabel: 'All', options: ['Active', 'Inactive'] },
+  { key: 'studentType', label: 'STUDENT TYPE', allLabel: 'All student types', options: [{ value: 'Normal Student', label: 'Normal Student' }, { value: 'Advising Student', label: 'Advising Student' }] },
+  { key: 'major', label: 'MAJOR', allLabel: 'All majors', options: [{ value: 'CS', label: 'Computer Science (CS)' }, { value: 'DMET', label: 'Digital Media Engineering (DMET)' }] },
+  { key: 'semester', label: 'CURRENT SEMESTER', allLabel: 'All semesters', options: Array.from({ length: 10 }, (_, index) => String(index + 1)) },
+  { key: 'standing', label: 'ACADEMIC STANDING', allLabel: 'All academic standings', options: [{ value: 'Good Academic Standing', label: 'Good Academic Standing' }, 'Probation'] },
+  { key: 'status', label: 'WORKFLOW STATUS', allLabel: 'All workflow statuses', options: workflowStatuses },
+  { key: 'blockingStep', label: 'BLOCKING STEP', allLabel: 'All blocking steps', options: blockingSteps },
+  { key: 'accountStatus', label: 'ACCOUNT STATUS', allLabel: 'All account statuses', options: ['Active', 'Inactive'] },
 ];
 
 export default function StudentFilterPanel({ filters = {}, setFilters, advisors = [], onClear }) {
@@ -46,7 +48,7 @@ export default function StudentFilterPanel({ filters = {}, setFilters, advisors 
       <label>
         <span className="eyebrow">ASSIGNED ADVISOR</span>
         <select value={filters.advisor || ''} onChange={event => setFilters('advisor', event.target.value)}>
-          <option value="">All advisors</option>
+          <option value="">All assigned advisors</option>
           <option value="unassigned">Unassigned</option>
           {advisors.map(advisor => <option key={advisor.id || advisor._id} value={advisor.id || advisor._id}>{advisor.fullName || advisor.name}</option>)}
         </select>

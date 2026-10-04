@@ -47,7 +47,9 @@ function SignedInLayout() {
   if (
     user.role !== 'Coordinator' &&
     user.role !== 'Administrator' &&
-    ['/coordinator/advisors', '/coordinator/student-advisors', '/coordinator/students'].includes(location.pathname)
+    (location.pathname === '/coordinator/advisors' ||
+     location.pathname === '/coordinator/student-advisors' ||
+     location.pathname === '/coordinator/students')
   ) {
     return <Navigate to="/login" replace />;
   }
@@ -108,6 +110,18 @@ function SignedInLayout() {
               </NavLink>
               <NavLink to="/coordinator/student-advisors">
                 <Users size={19} /> Student advisor management
+              </NavLink>
+            </>
+          )}
+
+          {/* Advisor Navigation */}
+          {user.role === 'Advisor' && (
+            <>
+              <NavLink to="/advisor/dashboard">
+                <CalendarDays size={19} /> Dashboard
+              </NavLink>
+              <NavLink to="/advisor/students">
+                <Users size={19} /> My Students
               </NavLink>
             </>
           )}

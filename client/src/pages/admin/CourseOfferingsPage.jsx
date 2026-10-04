@@ -75,6 +75,31 @@ export default function CourseOfferingsPage() {
     }
   };
 
+  const togglePublish = async (offeringId, currentStatus) => {
+    try {
+      await updateCourseOffering(offeringId, { isPublished: !currentStatus });
+      setNotice(`Course offering ${!currentStatus ? 'published' : 'unpublished'} successfully.`);
+      loadOfferings();
+    } catch (err) {
+      alert(err.response?.data?.message || err.message);
+    }
+  };
+
+  const handleBulkPublish = async () => {
+    if (!window.confirm(`Are you sure you want to publish all unpublished offerings for this term?`)) return;
+    setSaving(true);
+    try {
+      const unpublished = offerings.filter(o => !o.isPublished);
+      await Promise.all(unpublished.map(o => updateCourseOffering(o._id, { isPublished: true })));
+      setNotice(`Successfully published ${unpublished.length} offering(s).`);
+      loadOfferings();
+    } catch (err) {
+      alert(err.message || 'Error publishing offerings');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleEditClick = () => {
     setDraftOfferings(JSON.parse(JSON.stringify(offerings)));
     setSelectedSlots(new Set());
@@ -174,11 +199,15 @@ export default function CourseOfferingsPage() {
     const courses = new Map();
     currentOfferings.forEach(off => {
       if (off.course && !courses.has(off.course._id)) {
-        courses.set(off.course._id, { ...off.course, offeringId: off._id });
+        courses.set(off.course._id, { ...off.course, offeringId: off._id, isPublished: off.isPublished });
       }
     });
     return Array.from(courses.values());
   }, [currentOfferings]);
+
+  const hasUnpublished = useMemo(() => {
+    return offerings.some(o => !o.isPublished);
+  }, [offerings]);
 
   const grid = useMemo(() => {
     const matrix = {};
@@ -228,6 +257,16 @@ export default function CourseOfferingsPage() {
           </div>
         ) : (
           <div style={{ display: 'flex', gap: '10px' }}>
+            {!selectedCourseId && (
+              <button 
+                className="secondary" 
+                onClick={handleBulkPublish} 
+                disabled={saving || !hasUnpublished}
+                title={!hasUnpublished ? "All offerings are already published" : "Publish all drafts in this term"}
+              >
+                Publish All Drafts
+              </button>
+            )}
             <button className="secondary" onClick={handleEditClick} disabled={!selectedTerm || offerings.length === 0}>
               <Pencil size={16} /> Edit Schedule
             </button>
@@ -263,14 +302,26 @@ export default function CourseOfferingsPage() {
               </select>
             </label>
             {selectedCourseId && !isEditMode && (
-              <button 
-                className="secondary icon-button" 
-                onClick={() => navigate(`/admin/course-offerings/edit/${uniqueCourses.find(c => c._id === selectedCourseId)?.offeringId}`)}
-                title="Edit Course Offering Details"
-                style={{ padding: '10px' }}
-              >
-                <Pencil size={18} />
-              </button>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button 
+                  className="secondary icon-button" 
+                  onClick={() => navigate(`/admin/course-offerings/edit/${uniqueCourses.find(c => c._id === selectedCourseId)?.offeringId}`)}
+                  title="Edit Course Offering Details"
+                  style={{ padding: '10px' }}
+                >
+                  <Pencil size={18} />
+                </button>
+                <button 
+                  className={uniqueCourses.find(c => c._id === selectedCourseId)?.isPublished ? "danger" : "primary"}
+                  onClick={() => {
+                    const c = uniqueCourses.find(c => c._id === selectedCourseId);
+                    if(c) togglePublish(c.offeringId, c.isPublished);
+                  }}
+                  style={{ padding: '8px 16px', fontWeight: 'bold' }}
+                >
+                  {uniqueCourses.find(c => c._id === selectedCourseId)?.isPublished ? 'Unpublish' : 'Publish'}
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -344,7 +395,12 @@ export default function CourseOfferingsPage() {
                                   }}
                                 >
                                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px' }}>
-                                    <strong>{item.offering.course.code}</strong>
+                                    <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                                      <strong>{item.offering.course.code}</strong>
+                                      {!item.offering.isPublished && (
+                                        <span style={{ fontSize: '9px', padding: '1px 4px', background: '#ffe4e6', borderRadius: '4px', color: '#e11d48', fontWeight: 'bold' }}>DRAFT</span>
+                                      )}
+                                    </div>
                                     <span style={{ fontWeight: 'bold', color: '#2663dc' }}>{slotIdentifier}</span>
                                   </div>
                                   <div style={{ color: '#182844', fontWeight: '600', marginBottom: '2px' }}>{item.offering.course.name}</div>

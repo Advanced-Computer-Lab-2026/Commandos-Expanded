@@ -97,6 +97,7 @@ export default function App() {
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<AdvisorDashboard />} />
                 <Route path="students" element={<AdvisingStudentListPage />} />
+                <Route path="students/:id" element={<StudentDetailPage basePath="/advisor/students" />} />
                 <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                 <Route path="profile" element={<ProfilePage />} />
               </Route>

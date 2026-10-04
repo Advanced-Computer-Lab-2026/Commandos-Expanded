@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 
 export default function AdvisingStudentTable({ students, onStudentClick }) {
   return (
@@ -41,10 +40,18 @@ export default function AdvisingStudentTable({ students, onStudentClick }) {
               <td>{student.blockingStep || 'None'}</td>
               <td>{student.updatedAt ? new Date(student.updatedAt).toLocaleDateString() : '—'}</td>
               <td>
-                <button className="icon-button" onClick={() => onStudentClick(student._id)}>
-                  View Profile
-                </button>
-                <Link className="text-button" style={{ marginLeft: 12 }} to={`/advisor/students/${student._id}/history`}>Academic history</Link>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button className="text-button" onClick={() => onStudentClick(student._id)}>
+                    View Profile
+                  </button>
+                  <button
+                    className="text-button"
+                    onClick={() => onStudentClick('history', student._id)}
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    Academic history
+                  </button>
+                </div>
               </td>
             </tr>
           ))}

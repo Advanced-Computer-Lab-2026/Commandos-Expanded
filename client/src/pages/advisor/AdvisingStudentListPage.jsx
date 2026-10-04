@@ -43,8 +43,14 @@ export default function AdvisingStudentListPage() {
     }
   }
 
-  const handleStudentClick = (studentId) => {
-    navigate(`/coordinator/students/${studentId}`);
+  const handleStudentClick = (type, studentId) => {
+    if (type === 'history') {
+      navigate(`/advisor/students/${studentId}/history`);
+    } else {
+      // Handle cases where only studentId is passed (from the name click)
+      const id = typeof type === 'string' && type.length === 24 ? type : studentId;
+      navigate(`/advisor/students/${id}`);
+    }
   };
 
   return (

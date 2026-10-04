@@ -1,0 +1,381 @@
+import { useState, useEffect, useMemo } from 'react';
+import { Layers, Plus, Pencil, Trash2, Check } from 'lucide-react';
+import { getCourseOfferingsByTerm, deleteCourseOffering, updateCourseOffering } from '../../api/courseOfferingApi';
+import { listTerms } from '../../api/academicTermApi';
+import { useNavigate } from 'react-router-dom';
+
+const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+const SLOTS = [
+  { label: '1st (8:15-9:45)' },
+  { label: '2nd (10:00-11:30)' },
+  { label: '3rd (11:45-1:15)' },
+  { label: '4th (1:45-3:15)' },
+  { label: '5th (3:45-5:15)' }
+];
+
+function getSlotIndex(startTime) {
+  if (!startTime) return 0;
+  const [h, m] = startTime.split(':').map(Number);
+  const totalMins = h * 60 + m;
+  if (totalMins <= 9 * 60 + 45) return 0; // 1st
+  if (totalMins <= 11 * 60 + 30) return 1; // 2nd
+  if (totalMins <= 13 * 60 + 15) return 2; // 3rd
+  if (totalMins <= 15 * 60 + 15) return 3; // 4th
+  return 4; // 5th
+}
+
+export default function CourseOfferingsPage() {
+  const [terms, setTerms] = useState([]);
+  const [selectedTerm, setSelectedTerm] = useState('');
+  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [offerings, setOfferings] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [draftOfferings, setDraftOfferings] = useState([]);
+  const [selectedSlots, setSelectedSlots] = useState(new Set());
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    listTerms({ limit: 100 })
+      .then(data => {
+        setTerms(data.items);
+        if (data.items.length > 0) {
+          const current = data.items.find(t => t.isCurrent) || data.items[0];
+          setSelectedTerm(current._id);
+        }
+      })
+      .catch(err => console.error("Error loading terms", err));
+  }, []);
+
+  const loadOfferings = () => {
+    if (!selectedTerm) return;
+    setLoading(true);
+    getCourseOfferingsByTerm(selectedTerm)
+      .then(data => setOfferings(data))
+      .catch(err => setError(err.response?.data?.message || err.message))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadOfferings();
+  }, [selectedTerm]);
+
+  const handleDelete = async (offering) => {
+    if (!window.confirm(`Are you sure you want to delete the offering for ${offering.course.name}?`)) return;
+    try {
+      await deleteCourseOffering(offering._id);
+      setNotice('Course offering deleted.');
+      loadOfferings();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Error deleting offering');
+    }
+  };
+
+  const handleEditClick = () => {
+    setDraftOfferings(JSON.parse(JSON.stringify(offerings)));
+    setSelectedSlots(new Set());
+    setIsEditMode(true);
+  };
+
+  const handleDragStart = (e, offeringId, slotIdx) => {
+    e.dataTransfer.setData('text/plain', JSON.stringify({ offeringId, slotIdx }));
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDrop = (e, targetDay, targetSlotIndex) => {
+    e.preventDefault();
+    if (!isEditMode) return;
+    const dataString = e.dataTransfer.getData('text/plain');
+    if (!dataString) return;
+    
+    const { offeringId, slotIdx } = JSON.parse(dataString);
+    
+    setDraftOfferings(prev => prev.map(offering => {
+      if (offering._id === offeringId) {
+        const slots = [...(offering.slots || [])];
+        if (slots[slotIdx]) {
+          const times = [
+            { s: '08:15', e: '09:45' },
+            { s: '10:00', e: '11:30' },
+            { s: '11:45', e: '13:15' },
+            { s: '13:45', e: '15:15' },
+            { s: '15:45', e: '17:15' }
+          ];
+          slots[slotIdx] = {
+            ...slots[slotIdx],
+            day: targetDay,
+            startTime: times[targetSlotIndex].s,
+            endTime: times[targetSlotIndex].e
+          };
+        }
+        return { ...offering, slots };
+      }
+      return offering;
+    }));
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const toggleSelection = (offeringId, slotIdx) => {
+    const key = `${offeringId}-${slotIdx}`;
+    setSelectedSlots(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const handleDeleteSelected = () => {
+    if (!window.confirm(`Are you sure you want to delete all ${selectedSlots.size} selected items?`)) return;
+    
+    setDraftOfferings(prev => prev.map(offering => ({
+      ...offering,
+      slots: (offering.slots || []).filter((_, idx) => !selectedSlots.has(`${offering._id}-${idx}`))
+    })));
+    setSelectedSlots(new Set());
+  };
+
+  const handleConfirmEdit = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      const updates = draftOfferings.map(draftOff => {
+        const originalOff = offerings.find(o => o._id === draftOff._id);
+        if (JSON.stringify(draftOff.slots) !== JSON.stringify(originalOff?.slots)) {
+          return updateCourseOffering(draftOff._id, { ...draftOff, course: draftOff.course._id });
+        }
+        return null;
+      }).filter(Boolean);
+      
+      if (updates.length > 0) {
+        await Promise.all(updates);
+        setNotice(`Successfully updated ${updates.length} offering(s).`);
+      }
+      setIsEditMode(false);
+      loadOfferings();
+    } catch (err) {
+      setError(err.message || 'Error saving changes');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const currentOfferings = isEditMode ? draftOfferings : offerings;
+
+  const uniqueCourses = useMemo(() => {
+    const courses = new Map();
+    currentOfferings.forEach(off => {
+      if (off.course && !courses.has(off.course._id)) {
+        courses.set(off.course._id, { ...off.course, offeringId: off._id });
+      }
+    });
+    return Array.from(courses.values());
+  }, [currentOfferings]);
+
+  const grid = useMemo(() => {
+    const matrix = {};
+    DAYS.forEach(day => {
+      matrix[day] = [[], [], [], [], []];
+    });
+
+    currentOfferings.forEach(offering => {
+      if (selectedCourseId && offering.course._id !== selectedCourseId) return;
+
+      offering.slots?.forEach((slot, slotIdx) => {
+        const day = slot.day;
+        if (matrix[day]) {
+          const slotIndex = getSlotIndex(slot.startTime);
+          if (slotIndex >= 0 && slotIndex < 5) {
+            matrix[day][slotIndex].push({ offering, slot, slotIdx });
+          }
+        }
+      });
+    });
+
+    return matrix;
+  }, [currentOfferings, selectedCourseId]);
+
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">ACADEMIC MANAGEMENT</p>
+          <h1>Course Offerings</h1>
+          <p>Manage the weekly schedule for the academic term.</p>
+        </div>
+        
+        {isEditMode ? (
+          <div style={{ display: 'flex', gap: '10px' }}>
+            {selectedSlots.size > 0 && (
+              <button className="danger" onClick={handleDeleteSelected}>
+                <Trash2 size={16}/> Delete {selectedSlots.size} selected items
+              </button>
+            )}
+            <button className="secondary" onClick={() => { setIsEditMode(false); setSelectedSlots(new Set()); }} disabled={saving}>
+              Cancel
+            </button>
+            <button className="primary" onClick={handleConfirmEdit} disabled={saving}>
+              <Check size={16}/> {saving ? 'Saving...' : 'Confirm Edit'}
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button className="secondary" onClick={handleEditClick} disabled={!selectedTerm || offerings.length === 0}>
+              <Pencil size={16} /> Edit Schedule
+            </button>
+            <button className="primary" onClick={() => navigate('new')} disabled={!selectedTerm}>
+              <Plus size={18} /> Add Course Offering
+            </button>
+          </div>
+        )}
+      </div>
+
+      {notice && <p role="status" className="success-message">{notice}</p>}
+      {error && <p role="status" style={{ color: 'var(--danger)' }}>{error}</p>}
+
+      <section className="data-card">
+        <div className="toolbar" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+          <label style={{ minWidth: '200px' }}>
+            Academic Year / Term
+            <select value={selectedTerm} onChange={e => setSelectedTerm(e.target.value)} disabled={isEditMode}>
+              {terms.map(t => (
+                <option key={t._id} value={t._id}>{t.academicYear} - {t.season} ({t.name})</option>
+              ))}
+            </select>
+          </label>
+
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px' }}>
+            <label style={{ minWidth: '250px' }}>
+              Filter by Course
+              <select value={selectedCourseId} onChange={e => setSelectedCourseId(e.target.value)}>
+                <option value="">All Courses</option>
+                {uniqueCourses.map(c => (
+                  <option key={c._id} value={c._id}>{c.code} - {c.name}</option>
+                ))}
+              </select>
+            </label>
+            {selectedCourseId && !isEditMode && (
+              <button 
+                className="secondary icon-button" 
+                onClick={() => navigate(`/admin/course-offerings/edit/${uniqueCourses.find(c => c._id === selectedCourseId)?.offeringId}`)}
+                title="Edit Course Offering Details"
+                style={{ padding: '10px' }}
+              >
+                <Pencil size={18} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {loading && <p style={{ padding: '1.5rem', textAlign: 'center', color: '#8590a2' }}>Loading schedule...</p>}
+        
+        {!loading && (
+          <div className="table-scroll" style={{ padding: '20px' }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: '1000px', border: '1px solid #e1e7ef' }}>
+              <thead>
+                <tr>
+                  <th style={{ border: '1px solid #e1e7ef', padding: '12px', background: '#f8fafd', textAlign: 'center', width: '100px' }}>Day\Slot</th>
+                  {SLOTS.map((s, i) => (
+                    <th key={i} style={{ border: '1px solid #e1e7ef', padding: '12px', background: '#f8fafd', textAlign: 'center' }}>
+                      {s.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {DAYS.map(day => (
+                  <tr key={day}>
+                    <td style={{ border: '1px solid #e1e7ef', padding: '12px', fontWeight: 'bold', background: '#f8fafd', textAlign: 'center' }}>
+                      {day}
+                    </td>
+                    {SLOTS.map((_, slotIndex) => {
+                      const items = grid[day][slotIndex];
+                      return (
+                        <td 
+                          key={slotIndex} 
+                          onDragOver={isEditMode ? handleDragOver : undefined}
+                          onDrop={isEditMode ? (e) => handleDrop(e, day, slotIndex) : undefined}
+                          style={{ 
+                            border: '1px solid #e1e7ef', 
+                            padding: '8px', 
+                            verticalAlign: 'top', 
+                            height: '100px', 
+                            minWidth: '150px',
+                            background: isEditMode ? '#fdfdff' : 'white',
+                            transition: 'background 0.2s'
+                          }}
+                        >
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '200px', overflowY: 'auto' }}>
+                            {items.map((item) => {
+                              let slotIdentifier = '';
+                              const pad = (str) => (str ? String(str).padStart(2, '0') : '00');
+                              if (item.slot.componentType === 'lecture') {
+                                slotIdentifier = `L${pad(item.slot.groupNumber)}`;
+                              } else if (item.slot.componentType === 'lab') {
+                                slotIdentifier = `P${pad(item.slot.tutorialNumber)}`;
+                              } else {
+                                slotIdentifier = `T${pad(item.slot.tutorialNumber)}`;
+                              }
+
+                              const isSelected = selectedSlots.has(`${item.offering._id}-${item.slotIdx}`);
+
+                              return (
+                                <div 
+                                  key={`${item.offering._id}-${item.slotIdx}`} 
+                                  draggable={isEditMode}
+                                  onDragStart={(e) => handleDragStart(e, item.offering._id, item.slotIdx)}
+                                  style={{ 
+                                    padding: '8px', 
+                                    background: isSelected ? '#fff4f5' : (item.slot.componentType === 'lecture' ? '#eaf2ff' : item.slot.componentType === 'tutorial' ? '#f3edfc' : '#e9f6f0'), 
+                                    border: isSelected ? '1px solid #bd3341' : '1px solid #dce3ed', 
+                                    borderRadius: '8px', 
+                                    fontSize: '11px',
+                                    position: 'relative',
+                                    cursor: isEditMode ? 'grab' : 'default',
+                                    opacity: isEditMode ? 0.95 : 1
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px' }}>
+                                    <strong>{item.offering.course.code}</strong>
+                                    <span style={{ fontWeight: 'bold', color: '#2663dc' }}>{slotIdentifier}</span>
+                                  </div>
+                                  <div style={{ color: '#182844', fontWeight: '600', marginBottom: '2px' }}>{item.offering.course.name}</div>
+                                  <div style={{ color: '#53627a', marginBottom: '2px' }}>{item.offering.course.faculty} / {item.offering.course.major}</div>
+                                  <div style={{ color: '#53627a', marginBottom: '2px' }}>Room: <strong>{item.slot.room}</strong></div>
+
+                                  {isEditMode && (
+                                    <div style={{ position: 'absolute', bottom: '6px', right: '6px' }}>
+                                      <input 
+                                        type="checkbox" 
+                                        checked={isSelected}
+                                        onChange={() => toggleSelection(item.offering._id, item.slotIdx)}
+                                        style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: '#bd3341' }}
+                                        title="Select for deletion"
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

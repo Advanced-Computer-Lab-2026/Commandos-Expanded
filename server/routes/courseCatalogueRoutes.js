@@ -9,4 +9,8 @@ router.get('/:id', controller.getCourse);
 router.post('/', controller.createCourse);
 router.patch('/:id', controller.updateCourse);
 router.delete('/:id', controller.deleteCourse);
+import multer from 'multer';
+const upload = multer({ storage: multer.memoryStorage() });
+
+router.post('/import', upload.single('file'), controller.importCourses);
 export default router;

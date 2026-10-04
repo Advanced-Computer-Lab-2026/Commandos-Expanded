@@ -1,5 +1,7 @@
 import Course from '../models/Course.js';
 import CourseOffering from '../models/CourseOffering.js';
+import csv from 'csv-parser';
+import { Readable } from 'stream';
 import Schedule from '../models/Schedule.js';
 import ScheduleTemplate from '../models/ScheduleTemplate.js';
 import User from '../models/User.js';
@@ -123,5 +125,144 @@ export async function deleteCourse(id, body = {}) {
     revision(body, course);
     await references(course, session);
     await Course.deleteOne({ _id: course._id }, { session });
+  });
+}
+
+export async function importCourses(fileBuffer) {
+  const rows = await new Promise((resolve, reject) => {
+    const results = [];
+    Readable.from(fileBuffer)
+      .pipe(csv({
+        mapHeaders: ({ header }) => header.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
+      }))
+      .on('data', data => results.push(data))
+      .on('end', () => resolve(results))
+      .on('error', reject);
+  });
+
+  if (!rows.length) throw new ApiError(400, 'CSV file is empty.');
+  const errors = [];
+  const seenCodesInCsv = new Set();
+  const parsedCourses = [];
+  const allCodes = new Set(rows.map(r => String(r.code || r.coursecode).toUpperCase().trim()));
+
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const rowNum = i + 2;
+    try {
+      if (!r.code && !r.coursecode) throw new Error('Course code is required.');
+      const rawCode = String(r.code || r.coursecode).trim();
+      if (seenCodesInCsv.has(rawCode.toUpperCase())) throw new Error(`Duplicate course code '${rawCode}' found in the CSV file.`);
+      seenCodesInCsv.add(rawCode.toUpperCase());
+      const facultyMajorStr = r.facultymajor || r.faculty || '';
+      
+      const data = {
+        code: String(r.code || r.coursecode).trim(),
+        name: r.name,
+        creditHours: r.credithours ? Number(r.credithours) : undefined,
+        courseType: r.coursetype,
+        faculty: facultyMajorStr.includes('/') ? facultyMajorStr.split('/')[0] : (r.faculty || 'MET'),
+        major: facultyMajorStr.includes('/') ? facultyMajorStr.split('/')[1] : (r.major || 'Both'),
+        recommendedSemester: r.recommendedsemester ? Number(r.recommendedsemester) : undefined,
+        offeringSeason: r.offeringseason,
+        prerequisites: (r.prerequisites || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean)
+      };
+      
+      data.lectureHours = data.creditHours;
+      data.tutorialHours = 0;
+      data.labHours = 0;
+      data.totalHours = data.creditHours;
+
+      parsedCourses.push({ rowNum, data });
+    } catch (e) {
+      errors.push(`Row ${rowNum}: ${e.message}`);
+    }
+  }
+
+  if (errors.length) throw new ApiError(400, 'Validation failed', errors);
+
+  return Course.db.transaction(async session => {
+    const allDbCourses = await Course.find().session(session).lean();
+    const dbCodeMap = new Map(allDbCourses.map(c => [c.code, c._id]));
+    
+    const newObjectIds = new Map();
+    for (const { data } of parsedCourses) {
+      const code = data.code.toUpperCase();
+      if (!dbCodeMap.has(code) && !newObjectIds.has(code)) {
+        newObjectIds.set(code, new Course()._id);
+      }
+    }
+    
+    const getId = code => dbCodeMap.get(code) || newObjectIds.get(code);
+
+    for (const { rowNum, data } of parsedCourses) {
+      const refs = [];
+      for (const pCode of data.prerequisites) {
+        if (pCode === data.code.toUpperCase()) {
+          errors.push(`Row ${rowNum}: Course cannot be a prerequisite of itself.`);
+        } else {
+          const pId = getId(pCode);
+          if (!pId) {
+            errors.push(`Row ${rowNum}: Prerequisite ${pCode} not found.`);
+          } else {
+            refs.push(pId);
+          }
+        }
+      }
+      data.prerequisites = refs;
+    }
+
+    if (errors.length) throw new ApiError(400, 'Validation failed', errors);
+
+    const finalValues = [];
+    for (const { rowNum, data } of parsedCourses) {
+      try {
+        const validated = validateCourse(data);
+        const _id = getId(validated.code);
+        finalValues.push({ ...validated, _id, rowNum });
+      } catch (e) {
+        errors.push(`Row ${rowNum}: ${e.message}`);
+      }
+    }
+    
+    if (errors.length) throw new ApiError(400, 'Validation failed', errors);
+
+    const courseMap = new Map(allDbCourses.map(c => [String(c._id), c]));
+    for (const c of finalValues) courseMap.set(String(c._id), c);
+    
+    for (const data of finalValues) {
+      const pending = [...data.prerequisites.map(String)];
+      const seen = new Set();
+      try {
+        while (pending.length) {
+          const current = pending.pop();
+          if (current === String(data._id)) throw new Error('Circular dependency detected.');
+          if (seen.has(current)) continue;
+          seen.add(current);
+          const prereqs = courseMap.get(current)?.prerequisites || [];
+          pending.push(...prereqs.map(String));
+        }
+        data.prerequisiteCodes = data.prerequisites.map(ref => courseMap.get(String(ref)).code);
+      } catch (e) {
+        errors.push(`Row ${data.rowNum}: ${e.message}`);
+      }
+    }
+    
+    if (errors.length) throw new ApiError(400, 'Validation failed', errors);
+
+    const allPrereqs = finalValues.flatMap(c => c.prerequisites);
+    if (allPrereqs.length) {
+      await Course.updateMany({ _id: { $in: allPrereqs } }, { $inc: { __v: 1 } }, { session, timestamps: false });
+    }
+
+    for (const data of finalValues) {
+      const { rowNum, ...doc } = data;
+      if (dbCodeMap.has(doc.code)) {
+        await Course.updateOne({ _id: doc._id }, doc, { session, runValidators: true });
+      } else {
+        await Course.create([doc], { session });
+      }
+    }
+    return { success: true, count: finalValues.length };
   });
 }

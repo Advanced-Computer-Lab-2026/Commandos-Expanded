@@ -17,8 +17,8 @@ import academicHistoryRoutes from './routes/academicHistoryRoutes.js';
 import studentPortalRoutes from './routes/studentPortalRoutes.js';
 import scheduleTemplateRoutes from './routes/scheduleTemplateRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
+import courseOfferingRoutes from './routes/courseOfferingRoutes.js';
 import studentScheduleViewRoutes from './routes/studentScheduleViewRoutes.js';
-
 dotenv.config();
 
 const app = express();
@@ -42,8 +42,10 @@ app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
 app.use('/api/academic-history', academicHistoryRoutes);
 app.use('/api/profile', profileRoutes)
 app.use('/api/schedule-templates', scheduleTemplateRoutes);
+import userRoutes from './routes/userRoutes.js';
+app.use('/api/users', userRoutes);
+app.use('/api/course-offerings', courseOfferingRoutes);
 app.use('/api/student-schedule-view', studentScheduleViewRoutes);
-
 
 app.use(adminErrorHandler);
 export default app;

@@ -2,6 +2,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AdminLayout from './components/admin/AdminLayout';
 import AcademicTermsPage from './pages/admin/AcademicTermsPage';
 import CourseCataloguePage from './pages/admin/CourseCataloguePage';
+import CourseOfferingsPage from './pages/admin/CourseOfferingsPage';
+import CreateOfferingWizard from './pages/admin/CreateOfferingWizard';
+import EditOfferingWizard from './pages/admin/EditOfferingWizard';
 import LoginPage from './pages/auth/LoginPage';
 import UserAccountsPage from './pages/admin/UserAccountsPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
@@ -62,6 +65,9 @@ export default function App() {
                 <Route index element={<Navigate to="academic-terms" replace />} />
                 <Route path="academic-terms" element={<AcademicTermsPage />} />
                 <Route path="course-catalogue" element={<CourseCataloguePage />} />
+                <Route path="course-offerings" element={<CourseOfferingsPage />} />
+                <Route path="course-offerings/new" element={<CreateOfferingWizard />} />
+                <Route path="course-offerings/edit/:id" element={<EditOfferingWizard />} />
                 <Route path="users" element={<UserAccountsPage />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="students" element={<StudentDirectoryPage basePath="/admin/students" />} />

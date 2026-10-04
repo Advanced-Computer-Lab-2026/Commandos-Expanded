@@ -1,0 +1,25 @@
+import { Router } from 'express';
+import { auth } from '../middleware/auth.js';
+import Instructor from '../models/Instructors.js';
+import asyncHandler from '../utils/asyncHandler.js';
+
+const router = Router();
+
+router.get('/instructors', auth, asyncHandler(async (req, res) => {
+  const { search } = req.query;
+  const filter = {};
+  
+  if (search) {
+    const regex = new RegExp(search, 'i');
+    filter.$or = [{ fullName: regex }, { name: regex }, { email: regex }];
+  }
+
+  const instructors = await Instructor.find(filter)
+    .select('_id fullName name email role')
+    .limit(50)
+    .lean();
+    
+  res.json({ items: instructors });
+}));
+
+export default router;

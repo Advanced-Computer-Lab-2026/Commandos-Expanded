@@ -30,6 +30,7 @@ export const printProcessedSchedule = asyncHandler(async (req, res) => {
 
 export const viewSchedule = asyncHandler(async (req, res) => {
   // Pass the user ID from the auth middleware and the student ID from params
-  const result = await viewService(req.user.id, req.params.studentId, req.user.role);
+  res.set('Cache-Control', 'no-store');
+  const result = await viewService(req.user._id, req.params.studentId, req.user.role);
   res.status(200).json(result);
 });

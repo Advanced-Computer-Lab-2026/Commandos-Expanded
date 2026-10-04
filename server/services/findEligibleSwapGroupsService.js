@@ -1,72 +1,50 @@
 import mongoose from 'mongoose';
 import Schedule from '../models/Schedule.js';
+import AcademicTerm from '../models/AcademicTerm.js';
+import { ApiError } from '../utils/ApiError.js';
+import { loadMySchedule } from './studentScheduleViewService.js';
 
-// Helper to extract and sort course codes for exact matching
-function getSortedCourseCodes(schedule) {
-    if (!schedule.selectedCourses) return '';
-    return schedule.selectedCourses
-        .map(c => c.courseCode)
-        .sort()
-        .join(',');
+const studentRoles = ['Normal Student', 'Advising Student'];
+const publicFields = 'student term scheduleType status studyGroup selectedCourses assignedSlots validationIssues updatedAt';
+
+function courseSet(schedule) {
+  return schedule.selectedCourses.map(course => String(course.course?._id ?? course.course ?? course.courseCode)).sort().join(',');
+}
+
+function formatSchedule(schedule) {
+  return {
+    ...schedule,
+    assignedSlots: schedule.assignedSlots.map(slot => ({
+      ...slot, courseCode: slot.course?.code || schedule.selectedCourses.find(course =>
+        String(course.course?._id ?? course.course) === String(slot.course?._id ?? slot.course))?.courseCode || 'Unknown',
+    })),
+  };
 }
 
 export async function viewSchedule(userId, studentId, role) {
-    const queryId = typeof studentId === 'string' ? new mongoose.Types.ObjectId(studentId) : studentId;
-    const schedule = await Schedule.findOne({ student: queryId })
-      .populate({
-        path: 'assignedSlots.course',
-        select: 'code'
-      });
-
-    if (!schedule) {
-        throw new Error('SCHEDULE_NOT_FOUND');
-    }
-
-    const isProcessed = schedule.status === 'Processed';
-
-    // Normal Students only see Processed schedules
-    if (role === 'Normal Student' && !isProcessed) {
-        throw new Error('NOT_AVAILABLE');
-    }
-
-    // If the user is a student, they can only see their own schedule
-    if (['Normal Student', 'Advising Student'].includes(role)) {
-        if (userId.toString() !== studentId.toString()) {
-            throw new Error('FORBIDDEN');
-        }
-    }
-
-    // Map populated course code back to the slot for the frontend
-    const formattedSlots = schedule.assignedSlots.map(slot => ({
-      ...slot._doc,
-      courseCode: slot.course?.code || 'Unknown'
-    }));
-
-    return {
-      ...schedule._doc,
-      assignedSlots: formattedSlots
-    };
+  if (!mongoose.isValidObjectId(studentId)) throw new ApiError(400, 'Invalid student id.');
+  if (studentRoles.includes(role) && String(userId) !== String(studentId)) {
+    throw new ApiError(403, 'You can only view your own schedule.');
+  }
+  let schedule;
+  if (studentRoles.includes(role)) {
+    ({ schedule } = await loadMySchedule({ _id: userId, role }));
+  } else {
+    const term = await AcademicTerm.findOne({ isCurrent: true }).select('_id').lean();
+    if (term) schedule = await Schedule.findOne({ student: studentId, term: term._id })
+      .select(publicFields).populate('assignedSlots.course', 'code').lean();
+  }
+  if (!schedule) throw new ApiError(404, 'No schedule is available for the current term.');
+  return formatSchedule(schedule);
 }
 
 export async function findEligibleSwapGroups(userId) {
-    const queryId = typeof userId === 'string' ? new mongoose.Types.ObjectId(userId) : userId;
-    const mySchedule = await Schedule.findOne({ student: queryId });
-    
-    if (!mySchedule) {
-        throw new Error('NO_SCHEDULE_FOUND');
-    }
-
-    const myCourseSet = getSortedCourseCodes(mySchedule);
-    const allSchedules = await Schedule.find({ term: mySchedule.term });
-
-    const eligible = allSchedules.filter(otherSched => {
-        // 1. Don't include the student's own schedule
-        if (otherSched.student.toString() === userId.toString()) return false;
-
-        // 2. Check if the course set is an exact match
-        const otherCourseSet = getSortedCourseCodes(otherSched);
-        return myCourseSet === otherCourseSet;
-    });
-
-    return eligible;
+  const { schedule } = await loadMySchedule({ _id: userId, role: 'Normal Student' });
+  if (!schedule) throw new ApiError(404, 'You must have a current-term schedule to view eligible swaps.');
+  const ownCourses = courseSet(schedule);
+  // Limit the database result to current-term processed schedules and public timetable fields.
+  const candidates = await Schedule.find({ term: schedule.term, student: { $ne: userId }, status: 'Processed' })
+    .select('term studyGroup selectedCourses assignedSlots status')
+    .populate('assignedSlots.course', 'code').lean();
+  return candidates.filter(candidate => courseSet(candidate) === ownCourses).map(formatSchedule);
 }

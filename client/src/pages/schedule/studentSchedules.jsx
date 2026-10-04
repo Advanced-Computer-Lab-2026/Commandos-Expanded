@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/authSession';
 import { viewStudentSchedule } from '../../api/viewStudentScheduleApi';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
@@ -9,12 +9,14 @@ const StudentSchedulePage = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?._id) return;
 
-    viewStudentSchedule(user.id)
-      .then(data => setSchedule(data))
-      .catch(err => setError(err.response?.data?.message || "Failed to load"));
-  }, [user?.id]);
+    let cancelled = false;
+    viewStudentSchedule(user._id)
+      .then(data => { if (!cancelled) setSchedule(data); })
+      .catch(err => { if (!cancelled) setError(err.response?.data?.message || "Failed to load"); });
+    return () => { cancelled = true; };
+  }, [user?._id]);
 
   if (error) return <div className="resource-state">{error}</div>;
   if (!schedule) return <div className="resource-state">Loading your schedule…</div>;

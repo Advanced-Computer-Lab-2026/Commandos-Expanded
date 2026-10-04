@@ -1,97 +1,40 @@
-import React from 'react';
+import './TimetableGrid.css';
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-const HOURS = [
-  '08:00', '09:00', '10:00', '11:00', '12:00', '13:00',
-  '14:00', '15:00', '16:00', '17:00', '18:00'
-];
+const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const minutes = time => {
+  if (typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+  const [hours, minute] = time.split(':').map(Number);
+  return hours * 60 + minute;
+};
 
-const TimetableGrid = ({ slots = [] }) => {
-  // Helper to calculate position and height based on time
-  const calculatePosition = (timeStr) => {
-    const [hours, minutes] = timeStr.split(':').map(Number);
-    const totalMinutes = hours * 60 + minutes;
-    const startOfDay = 8 * 60; // Grid starts at 8 AM
-    const minuteHeight = 1; // 1px per minute for precise placement
-
-    return {
-      top: (totalMinutes - startOfDay),
-      height: 0 // Calculated based on duration
-    };
-  };
-
-  const getSlotDuration = (start, end) => {
-    const [sH, sM] = start.split(':').map(Number);
-    const [eH, eM] = end.split(':').map(Number);
-    return (eH * 60 + eM) - (sH * 60 + sM);
-  };
-
+export default function TimetableGrid({ slots = [] }) {
+  const validSlots = slots.filter(slot => DAYS.includes(slot.day)
+    && minutes(slot.startTime) !== null && minutes(slot.endTime) !== null
+    && minutes(slot.endTime) > minutes(slot.startTime));
+  const start = Math.floor(Math.min(480, ...validSlots.map(slot => minutes(slot.startTime))) / 60) * 60;
+  const end = Math.ceil(Math.max(1080, ...validSlots.map(slot => minutes(slot.endTime))) / 60) * 60;
+  const hours = Array.from({ length: (end - start) / 60 }, (_, index) => start + index * 60);
   return (
-    <div className="flex flex-col w-full bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-      {/* Header: Days of the week */}
-      <div className="grid grid-cols-6 bg-gray-50 border-b border-gray-200">
-        <div className="p-3 border-r border-gray-200 text-center font-semibold text-gray-500 text-sm">Time</div>
-        {DAYS.map(day => (
-          <div key={day} className="p-3 text-center font-semibold text-gray-700 text-sm">
-            {day}
-          </div>
-        ))}
-      </div>
-
-      {/* The Grid Area */}
-      <div className="relative flex" style={{ height: `${10 * 60}px` }}>
-        {/* Time Labels Column */}
-        <div className="w-20 flex-shrink-0 bg-gray-50 border-r border-gray-200">
-          {HOURS.map(hour => (
-            <div key={hour} className="text-right pr-2 text-xs text-gray-400" style={{ height: '60px', lineHeight: '60px' }}>
-              {hour}
-            </div>
-          ))}
-        </div>
-
-        {/* Slots Area */}
-        <div className="flex-1 grid grid-cols-5 relative">
-          {DAYS.map(day => (
-            <div key={day} className="border-r border-gray-100 relative h-full">
-              {/* Background Grid Lines */}
-              {HOURS.map(hour => (
-                <div key={hour} className="border-b border-gray-100" style={{ height: '60px' }} />
-              ))}
-
-              {/* Actual Schedule Slots */}
-              {slots
-                .filter(slot => slot.day === day)
-                .map((slot, idx) => {
-                  const pos = calculatePosition(slot.startTime);
-                  const duration = getSlotDuration(slot.startTime, slot.endTime);
-
-                  const colors = {
-                    lecture: 'bg-blue-100 border-blue-400 text-blue-700',
-                    tutorial: 'bg-green-100 border-green-400 text-green-700',
-                    lab: 'bg-purple-100 border-purple-400 text-purple-700',
-                  };
-
-                  return (
-                    <div
-                      key={idx}
-                      className={`absolute left-1 right-1 p-1 border-l-4 rounded shadow-sm text-xs overflow-hidden ${colors[slot.componentType] || 'bg-gray-100 border-gray-400'}`}
-                      style={{
-                        top: `${pos.top}px`,
-                        height: `${duration}px`,
-                      }}
-                    >
-                      <div className="font-bold truncate">{slot.courseCode || 'Course'}</div>
-                      <div className="opacity-80 truncate">{slot.room}</div>
-                      <div className="text-[10px] italic">{slot.startTime} - {slot.endTime}</div>
-                    </div>
-                  );
-                })}
-            </div>
-          ))}
+    <div className="timetable-scroll" aria-label="Weekly schedule">
+      {!slots.length && <p>No time slots have been assigned yet.</p>}
+      {validSlots.length !== slots.length && <p>Some slots have incomplete day or time information.</p>}
+      <div className="timetable">
+        <div className="timetable-header"><span>Time</span>{DAYS.map(day => <span key={day}>{day}</span>)}</div>
+        <div className="timetable-body" style={{ height: end - start }}>
+          <div className="timetable-times">{hours.map(hour => <div key={hour}>{String(hour / 60).padStart(2, '0')}:00</div>)}</div>
+          {DAYS.map(day => <div className="timetable-day" key={day}>
+            {hours.map(hour => <div className="timetable-hour" key={hour} />)}
+            {validSlots.filter(slot => slot.day === day).map((slot, index) => <div
+              key={slot._id || slot.slotId || index}
+              className={`timetable-slot timetable-slot-${slot.componentType}`}
+              style={{ top: minutes(slot.startTime) - start, height: minutes(slot.endTime) - minutes(slot.startTime) }}
+              title={`${slot.courseCode || 'Course'} · ${slot.room || 'Room pending'} · ${slot.startTime}–${slot.endTime}`}
+            >
+              <strong>{slot.courseCode || 'Course'}</strong><span>{slot.room}</span><span>{slot.startTime}–{slot.endTime}</span>
+            </div>)}
+          </div>)}
         </div>
       </div>
     </div>
   );
-};
-
-export default TimetableGrid;
+}

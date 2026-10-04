@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getEligibleSwaps } from '../../api/viewStudentScheduleApi';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
 
@@ -33,10 +33,12 @@ const SwapSchedulesPage = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {eligibleGroups.map((group, idx) => (
               <button
-                key={idx}
+                key={group._id}
                 onClick={() => setSelectedSchedule(group)}
-                className={`p-3 text-left rounded border transition-all ${selectedSchedule === group ? 'bg-blue-50 border-blue-500' : 'bg-white hover:bg-gray-50'}`}
-                style={{ cursor: 'pointer', fontSize: '14px', fontWeight: 500 }}
+                className="btn-secondary"
+                style={{ cursor: 'pointer', fontSize: '14px', fontWeight: 500, textAlign: 'left', padding: '12px',
+                  background: selectedSchedule === group ? '#eff6ff' : 'white',
+                  border: `1px solid ${selectedSchedule === group ? '#3b82f6' : '#ddd'}` }}
               >
                 Group {group.studyGroup || idx + 1}
               </button>

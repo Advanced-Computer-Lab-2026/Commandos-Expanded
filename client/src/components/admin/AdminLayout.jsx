@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { GraduationCap, CalendarDays, BookOpen, LogOut, User, Users } from 'lucide-react';
+import { GraduationCap, CalendarDays, BookOpen, LogOut, User, Users, Layers } from 'lucide-react';
 import { useAuth } from '../../context/authSession';
 
 export default function AdminLayout() {
@@ -32,6 +32,10 @@ export default function AdminLayout() {
           <NavLink to="/admin/course-catalogue">
             <BookOpen size={19} />
             Course catalogue
+          </NavLink>
+          <NavLink to="/admin/course-offerings">
+            <Layers size={19} />
+            Course offerings
           </NavLink>
         </nav>
 

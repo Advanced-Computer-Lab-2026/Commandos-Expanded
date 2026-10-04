@@ -12,10 +12,9 @@ export default function AdvisingStudentListPage() {
   const [error, setError] = useState(null);
   const [search, setSearch] = useState({ text: '', searchBy: 'fullName' });
   const [filters, setFilters] = useState({
-    advisorId: 'me',
+    advisorId: 'all',
     major: '',
-    academicStanding: '',
-    currentSemester: '',
+    pendingRequestType: '',
   });
   const [pagination, setPagination] = useState({ page: 1, limit: 10 });
 
@@ -49,16 +48,16 @@ export default function AdvisingStudentListPage() {
   };
 
   return (
-    <div style={{ padding: '24px' }}>
+    <div className="advisor-student-directory">
       <div className="page-heading">
         <div>
           <p className="eyebrow">ADVISOR WORKSPACE</p>
-          <h1>My Assigned Students</h1>
-          <p>Manage and monitor the academic progress of your roster.</p>
+          <h1>Advising students</h1>
+          <p>View all advising students, including students assigned to other advisors.</p>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '24px' }}>
+      <div className="advisor-roster-layout">
         <div>
           <StudentSearchBar value={search.text} onChange={setSearch} />
           <AdvisingStudentTable
@@ -84,13 +83,13 @@ export default function AdvisingStudentListPage() {
           </div>
         </div>
 
-        <div className="data-card" style={{ padding: '20px', height: 'fit-content' }}>
+        <div className="data-card advisor-roster-filters" style={{ padding: '20px', height: 'fit-content' }}>
           <h3 style={{ marginTop: 0, marginBottom: '16px' }}>Roster Filters</h3>
-          <StudentFilters filters={filters} setFilters={setFilters} />
+          <StudentFilters filters={filters} setFilters={setFilters} showSemesterFilter={false} showPendingRequestFilter />
           <button
             className="secondary"
             style={{ width: '100%', marginTop: '16px' }}
-            onClick={() => setFilters({ advisorId: 'me', major: '', academicStanding: '', currentSemester: '' })}
+            onClick={() => setFilters({ advisorId: 'all', major: '', pendingRequestType: '', workflowStatus: '', advisingReason: '' })}
           >
             Clear Filters
           </button>

@@ -73,6 +73,7 @@ export default function App() {
                 <Route index element={<Navigate to="students" replace />} />
                 <Route path="students" element={<StudentDirectoryPage />} />
                 <Route path="students/:id" element={<StudentDetailPage />} />
+                <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
                   <Route path="advisors" element={<AdvisorManagementPage />} />
                   <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
@@ -88,6 +89,7 @@ export default function App() {
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<AdvisorDashboard />} />
                 <Route path="students" element={<AdvisingStudentListPage />} />
+                <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                 <Route path="profile" element={<ProfilePage />} />
               </Route>
             </Route>
@@ -97,7 +99,9 @@ export default function App() {
               <Route path="/student" element={<CoordinatorLayout />}>
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<StudentDashboard />} />
-                <Route path="history" element={<AcademicHistoryPage />} />
+                <Route element={<ProtectedRoute roles={['Advising Student']} />}>
+                  <Route path="history" element={<AcademicHistoryPage />} />
+                </Route>
                 <Route path="registered-courses" element={<RegisteredCoursesPage />} />
                 <Route path="profile" element={<ProfilePage />} />
               </Route>

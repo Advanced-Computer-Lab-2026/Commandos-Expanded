@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import advisorManagementRoutes from '../../routes/advisorManagementRoutes.js';
 import studentDetailRoutes from '../../routes/studentDetailRoutes.js';
+import academicHistoryRoutes from '../../routes/academicHistoryRoutes.js';
 import User from '../../models/User.js';
 import Schedule from '../../models/Schedule.js';
 import AcademicTerm from '../../models/AcademicTerm.js';
@@ -20,6 +21,7 @@ export async function startTestApp() {
   const app = express();
   app.use(express.json());
   app.use('/api/student-details', studentDetailRoutes);
+  app.use('/api/academic-history', academicHistoryRoutes);
   app.use('/api/advisors', advisorManagementRoutes);
   app.use((err, req, res, next) => {
     const status = err.status || 500;

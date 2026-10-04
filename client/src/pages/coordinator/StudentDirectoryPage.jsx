@@ -4,11 +4,13 @@ import client from '../../api/axiosClient';
 import { useResource } from '../../components/admin/adminHooks';
 import ResourceState, { Pagination } from '../../components/admin/ResourceState';
 import StudentSearchBar from '../../components/common/StudentSearchBar';
-import StudentFilters from '../../components/common/StudentFilters';
+import StudentFilterPanel from '../../components/coordinator/StudentFilterPanel';
+import { listAdvisors } from '../../api/advisorManagementApi';
 import Modal from '../../components/admin/Modal';
 import { useAuth } from '../../context/authSession';
 
 const loadStudents = (params, signal) => client.get('/student-details', { params, signal }).then(response => response.data);
+const loadAdvisors = () => listAdvisors().then(items => items.filter(advisor => advisor.role === 'Advisor'));
 
 export default function StudentDirectoryPage({ basePath = '/coordinator/students' }) {
 const navigate = useNavigate();
@@ -20,14 +22,17 @@ const [query, setQuery] = useState({
   searchBy: 'fullName',
   studentType: '',
   major: '',
-  academicStanding: '',
-  currentSemester: '',
-  workflowStatus: '',
-  advisingReason: ''
+  advisor: '',
+  standing: '',
+  semester: '',
+  status: '',
+  blockingStep: '',
+  accountStatus: ''
 });
 
 const [selectedStudent, setSelectedStudent] = useState(null);
 const resource = useResource(loadStudents, query);
+const advisorResource = useResource(loadAdvisors, {});
 
 function handleSearchChange(searchObj) {
   setQuery(previous => ({
@@ -48,7 +53,7 @@ return (
       </div>
     </div>
 
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '24px', marginBottom: '24px' }}>
+    <div className="staff-directory-layout">
       <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
         <StudentSearchBar
           value={query.search}
@@ -98,6 +103,7 @@ return (
                           <Link className="text-button" to={basePath + '/' + student._id} aria-label={'View ' + student.fullName}>
                             Full Profile
                           </Link>
+                          {user.role === 'Coordinator' && student.role === 'Advising Student' && <Link className="text-button" to={`/coordinator/students/${student._id}/history`}>Academic history</Link>}
                         </div>
                       </td>
                     </tr>
@@ -115,16 +121,15 @@ return (
           )}
         </section>
       </div>
-      <div className="data-card" style={{ padding: '20px', height: 'fit-content' }}>
-        <h3 style={{ marginTop: 0, marginBottom: '16px' }}>Filters</h3>
-        <StudentFilters
+      <section className="data-card staff-directory-filter-card" aria-label="Student filters">
+        {advisorResource.error && <p className="form-error" role="alert">Unable to load advisor names. <button className="text-button" onClick={advisorResource.reload}>Retry</button></p>}
+        <StudentFilterPanel
           filters={query}
-          setFilters={(newFilters) => {
-            setQuery(prev => ({ ...prev, ...newFilters, page: 1 }));
-          }}
-          showAdvisorFilter={false}
+          advisors={advisorResource.data || []}
+          setFilters={(key, value) => setQuery(previous => ({ ...previous, [key]: value, page: 1 }))}
+          onClear={() => setQuery(previous => ({ page: 1, search: previous.search, searchBy: previous.searchBy, studentType: '', advisor: '', major: '', semester: '', standing: '', status: '', blockingStep: '', accountStatus: '' }))}
         />
-      </div>
+      </section>
     </div>
 
     {selectedStudent && (

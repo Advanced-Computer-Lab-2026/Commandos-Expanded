@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 export default function AdvisingStudentTable({ students, onStudentClick }) {
   return (
@@ -43,6 +44,7 @@ export default function AdvisingStudentTable({ students, onStudentClick }) {
                 <button className="icon-button" onClick={() => onStudentClick(student._id)}>
                   View Profile
                 </button>
+                <Link className="text-button" style={{ marginLeft: 12 }} to={`/advisor/students/${student._id}/history`}>Academic history</Link>
               </td>
             </tr>
           ))}

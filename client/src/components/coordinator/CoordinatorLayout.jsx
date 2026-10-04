@@ -112,7 +112,8 @@ return (
           </NavLink>
         )}
 
-        {/* Advisor and student profile navigation */}
+          {user.role === 'Advising Student' && <NavLink to="/student/history"><BookOpen size={19} />Academic history</NavLink>}
+          {/* Advisor and student profile navigation */}
         {['Advisor', 'Normal Student', 'Advising Student'].includes(user.role) && (
           <NavLink to={profilePath}>
             <User size={19} />

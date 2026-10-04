@@ -12,8 +12,12 @@ export async function listStudents(query) {
   if(query.studentType)filter.role=enumeration(query.studentType,STUDENT_ROLES,'studentType');
 // 1. Precise Search (Your Feature: Req 51)
     if (query.search) {
+      const text = searchText(query.search);
+      if (!query.searchBy) filter.$or = ['fullName', 'email', 'studentId'].map(field => ({ [field]: { $regex: text, $options: 'i' } }));
+      else {
       const searchField = query.searchBy === 'email' ? 'email' : query.searchBy === 'studentId' ? 'studentId' : 'fullName';
-      filter[searchField] = { $regex: query.search, $options: 'i' };
+      filter[searchField] = { $regex: text, $options: 'i' };
+      }
     }
 
     // 2. Advisor Filter (from main)
@@ -60,8 +64,7 @@ export async function listStudents(query) {
       filter.workflowStatus = enumeration(statusValue, [
         'Schedule Assigned', 'Not Started', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired',
         'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice',
-        'Deferred to Next Installment', 'Ready to Process', 'Reopened',
-        'Pending', 'In Progress', 'Completed' // Added your specific ones too
+        'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened',
       ], 'workflow status');
     }
 

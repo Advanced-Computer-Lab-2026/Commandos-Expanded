@@ -86,6 +86,16 @@ const userSchema = new mongoose.Schema(
     walletBalance: { type: Number, default: 0.0 }, // Req 89[cite: 3]
 
     // Academic History Cache[cite: 3]
+    academicResults: [{
+      course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course' },
+      courseCode: { type: String, required: true },
+      courseName: String,
+      grade: { type: String, required: true },
+      academicYear: { type: String, required: true },
+      season: { type: String, enum: ['Winter', 'Spring', 'First Makeup', 'Second Makeup', 'Summer'], required: true },
+      creditHours: { type: Number, min: 0, required: true },
+      outcome: { type: String, enum: ['Passed', 'Failed', 'Incomplete', 'Withdrawn', 'Unattended'], required: true },
+    }], // Each attended attempt retains its year, season and outcome, including makeup attempts.
     completedCourses: [
       {
         course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course' },

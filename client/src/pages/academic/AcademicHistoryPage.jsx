@@ -1,112 +1,31 @@
-import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { getStudentAcademicHistory } from '../../api/academicHistoryApi';
-import { getStudentDetail } from '../../api/studentDetailApi';
-import CourseHistoryAccordion from '../../components/academic/CourseHistoryAccordion';
+import { useResource } from '../../components/admin/adminHooks';
+import ResourceState from '../../components/admin/ResourceState';
 import TranscriptYearViewer from '../../components/academic/TranscriptYearViewer';
-
+const loadHistory = ({ studentId }, signal) => getStudentAcademicHistory(studentId, signal).then(response => response.data);
+function Courses({ title, courses, kind }) {
+  return <section className="data-card" style={{ marginTop: 24 }} aria-label={title}>
+    <h2 style={{ padding: '20px 22px', margin: 0 }}>{title}</h2>
+    {courses.length === 0 ? <p style={{ padding: '0 22px 20px' }}>No {title.toLowerCase()} recorded.</p> : <div className="table-scroll"><table>
+      <thead><tr><th>Course code</th><th>Course name</th><th>Credit hours</th>{kind === 'completed' && <><th>Grade</th><th>Academic year</th><th>Season</th></>}{kind === 'remaining' && <><th>Prerequisites</th><th>Offering season</th></>}</tr></thead>
+      <tbody>{courses.map((course, index) => <tr key={course._id || course.courseCode || index}><td>{course.courseCode || '—'}</td><td>{course.courseName || '—'}</td><td>{course.creditHours}</td>{kind === 'completed' && <><td>{course.grade || '—'}</td><td>{course.academicYear || '—'}</td><td>{course.season || '—'}</td></>}{kind === 'remaining' && <><td>{course.prerequisites.join(', ') || 'None'}</td><td>{course.offeringSeason}</td></>}</tr>)}</tbody>
+    </table></div>}
+  </section>;
+}
 export default function AcademicHistoryPage() {
-  const { studentId } = useParams();
-  const [studentData, setStudentData] = useState(null);
-  const [history, setHistory] = useState({ completed: [], failed: [], unattended: [] });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const [historyRes, detailRes] = await Promise.all([
-          getStudentAcademicHistory(studentId),
-          getStudentDetail(studentId)
-        ]);
-
-        setHistory(historyRes.data);
-
-        // Map real API data from getStudentDetail to fulfill Req 54
-        const { student } = detailRes;
-        setStudentData({
-          fullName: student.fullName,
-          advisor: student.advisorName || 'Unassigned',
-          major: student.major || 'Undeclared',
-          gpa: student.gpa ?? '—',
-          completedHours: student.completedCoursesCount || 0,
-          currentSemester: student.currentSemester ?? '—'
-        });
-      } catch (err) {
-        setError('Failed to load academic records');
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadData();
-  }, [studentId]);
-
-  if (loading) return <div className="resource-state"><p>Loading academic records...</p></div>;
-  if (error) return <div className="resource-state" role="alert"><p>{error}</p></div>;
-
-  return (
-    <div style={{ padding: '24px' }}>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">STUDENT RECORDS</p>
-          <h1>Academic History & Performance</h1>
-          <p>Detailed overview of completed, failed, and unattended courses.</p>
-        </div>
-      </div>
-
-      {/* Req 54: Summary Header */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-        <div className="data-card" style={{ padding: '16px' }}>
-          <small style={{ color: '#64748b', display: 'block', fontSize: '11px', fontWeight: 600 }}>ADVISOR</small>
-          <div style={{ fontSize: '16px', fontWeight: 600 }}>{studentData?.advisor}</div>
-        </div>
-        <div className="data-card" style={{ padding: '16px' }}>
-          <small style={{ color: '#64748b', display: 'block', fontSize: '11px', fontWeight: 600 }}>MAJOR</small>
-          <div style={{ fontSize: '16px', fontWeight: 600 }}>{studentData?.major}</div>
-        </div>
-        <div className="data-card" style={{ padding: '16px' }}>
-          <small style={{ color: '#64748b', display: 'block', fontSize: '11px', fontWeight: 600 }}>GPA</small>
-          <div style={{ fontSize: '16px', fontWeight: 600 }}>{studentData?.gpa}</div>
-        </div>
-        <div className="data-card" style={{ padding: '16px' }}>
-          <small style={{ color: '#64748b', display: 'block', fontSize: '11px', fontWeight: 600 }}>COMPLETED HOURS</small>
-          <div style={{ fontSize: '16px', fontWeight: 600 }}>{studentData?.completedHours} / 144</div>
-        </div>
-        <div className="data-card" style={{ padding: '16px' }}>
-          <small style={{ color: '#64748b', display: 'block', fontSize: '11px', fontWeight: 600 }}>CURRENT SEMESTER</small>
-          <div style={{ fontSize: '16px', fontWeight: 600 }}>{studentData?.currentSemester}</div>
-        </div>
-      </div>
-
-      <TranscriptYearViewer
-        studentId={studentId}
-        academicHistory={history}
-        onYearSelect={(year) => console.log('Year selected:', year)}
-      />
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginTop: '24px' }}>
-        <div>
-          <h3 style={{ marginBottom: '16px' }}>Completed Courses</h3>
-          <CourseHistoryAccordion
-            title="Academic Achievement"
-            color="#f0fdf4"
-            courses={history.completed}
-          />
-        </div>
-        <div>
-          <h3 style={{ marginBottom: '16px' }}>Outstanding Requirements</h3>
-          <CourseHistoryAccordion
-            title="Failed Courses"
-            color="#fef2f2"
-            courses={history.failed.map(id => ({ courseCode: id, grade: 'F', creditHours: '—', prerequisites: 'N/A' }))}
-          />
-          <CourseHistoryAccordion
-            title="Unattended Courses"
-            color="#fffbeb"
-            courses={history.unattended.map(id => ({ courseCode: id, grade: 'U', creditHours: '—', prerequisites: 'N/A' }))}
-          />
-        </div>
-      </div>
-    </div>
-  );
+  const { studentId = 'me' } = useParams();
+  const resource = useResource(loadHistory, { studentId });
+  if (resource.loading || resource.error) return <ResourceState loading={resource.loading} error={resource.error} retry={resource.reload} />;
+  const history = resource.data;
+  const student = history.student;
+  const fields = [['Advisor', student.advisor?.fullName || 'Unassigned'], ['Major', student.major || 'Undeclared'], ['GPA', student.gpa ?? '—'], ['Completed hours', student.completedHours], ['Current semester', student.currentSemester ?? '—']];
+  return <div><div className="page-heading"><div><p className="eyebrow">STUDENT RECORDS</p><h1>Academic history</h1><p>{student.fullName} · {student.studentId || 'No student ID'}</p></div></div>
+    <section className="student-facts" aria-label="Academic summary" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 16, marginBottom: 24 }}>{fields.map(([label, value]) => <div className="data-card student-fact" style={{ padding: 20 }} key={label}><small>{label}</small><div>{value}</div></div>)}</section>
+    <Courses title="Completed courses" courses={history.completed} kind="completed" />
+    <Courses title="Current courses" courses={history.current} kind="current" />
+    <p>{history.currentTerm ? `Current term: ${history.currentTerm}` : 'No current academic term is configured.'}</p>
+    <Courses title="Remaining courses" courses={history.remaining} kind="remaining" />
+    <div style={{ marginTop: 24 }}><TranscriptYearViewer studentId={student.studentId || student.id} academicHistory={history} onYearSelect={() => {}} /></div>
+  </div>;
 }

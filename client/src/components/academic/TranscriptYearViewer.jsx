@@ -1,80 +1,21 @@
-import React, { useState } from 'react';
-
+import { useState } from 'react';
+const seasons = ['Winter', 'Spring', 'First Makeup', 'Second Makeup', 'Summer'];
+function ResultsTable({ courses }) {
+  return <div className="table-scroll"><table><thead><tr><th>Course code</th><th>Course name</th><th>Grade</th><th>Credits</th><th>Result</th></tr></thead><tbody>{courses.map((course, index) => <tr key={course._id || index}><td>{course.courseCode}</td><td>{course.courseName || '—'}</td><td>{course.grade || '—'}</td><td>{course.creditHours ?? '—'}</td><td>{course.outcome || 'Passed'}</td></tr>)}</tbody></table></div>;
+}
 export default function TranscriptYearViewer({ studentId, academicHistory, onYearSelect }) {
-  const years = [...new Set(academicHistory.completed.map(c => c.academicYear))].sort().reverse();
-  const [selectedYear, setSelectedYear] = useState(years[0] || '');
-
-  const TERMS = ['Winter', 'Spring', 'Summer', 'First-makeup', 'Second-makeup'];
-
-  return (
-    <div className="data-card" style={{ padding: '24px', marginBottom: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h3 style={{ margin: 0 }}>Annual Academic Transcript</h3>
-        <select
-          value={selectedYear}
-          onChange={(e) => {
-            setSelectedYear(e.target.value);
-            onYearSelect(e.target.value);
-          }}
-          style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
-        >
-          {years.map(year => <option key={year} value={year}>{year}</option>)}
-          {years.length === 0 && <option value="">No records available</option>}
-        </select>
-      </div>
-
-      <div style={{ backgroundColor: '#fff', padding: '16px', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', fontSize: '13px', color: '#64748b' }}>
-          <div><strong style={{ marginRight: '4px' }}>Student ID:</strong> {studentId}</div>
-          <div><strong style={{ marginRight: '4px' }}>Academic Year:</strong> {selectedYear}</div>
-        </div>
-
-        {TERMS.map(term => {
-          const termCourses = academicHistory.completed.filter(
-            c => c.academicYear === selectedYear && c.season === term
-          );
-
-          if (termCourses.length === 0) return null;
-
-          return (
-            <div key={term} style={{ marginBottom: '24px' }}>
-              <h4 style={{
-                fontSize: '14px',
-                color: '#475569',
-                borderBottom: '1px solid #e2e8f0',
-                paddingBottom: '4px',
-                marginBottom: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}>
-                {term}
-              </h4>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead style={{ backgroundColor: '#f8fafc' }}>
-                  <tr style={{ textAlign: 'left', fontSize: '12px', color: '#64748b', borderBottom: '2px solid #e2e8f0' }}>
-                    <th style={{ padding: '12px 8px' }}>Course Code</th>
-                    <th style={{ padding: '12px 8px' }}>Grade</th>
-                    <th style={{ padding: '12px 8px' }}>Credits</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {termCourses.map((c, i) => (
-                    <tr key={i} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '12px 8px', fontSize: '14px' }}>{c.courseCode}</td>
-                      <td style={{ padding: '12px 8px', fontSize: '14px', fontWeight: 600 }}>{c.grade}</td>
-                      <td style={{ padding: '12px 8px', fontSize: '14px' }}>{c.creditHours}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          );
-        })}
-        {years.length > 0 && academicHistory.completed.filter(c => c.academicYear === selectedYear).length === 0 && (
-          <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px' }}>No courses recorded for this year.</p>
-        )}
-      </div>
-    </div>
-  );
+  const results = academicHistory.transcript || academicHistory.completed || [];
+  const years = [...new Set(results.map(result => result.academicYear).filter(Boolean))].sort().reverse();
+  const [selection, setSelection] = useState('');
+  const selectedYear = years.includes(selection) ? selection : '';
+  const undated = [...(academicHistory.undatedResults || []), ...results.filter(result => !result.academicYear || !seasons.includes(result.season))];
+  return <section className="data-card" style={{ padding: 24 }} aria-label="Annual academic transcript">
+    <div className="page-heading"><h2>Annual academic transcript</h2><label>Academic year<select aria-label="Academic year" value={selectedYear} disabled={!years.length} onChange={event => { setSelection(event.target.value); onYearSelect?.(event.target.value); }}><option value="">{years.length ? 'Select an academic year' : 'No dated records available'}</option>{years.map(year => <option key={year} value={year}>{year}</option>)}</select></label></div>
+    <p>Student ID: {studentId}</p>
+    {selectedYear && seasons.map(season => {
+      const courses = results.filter(result => result.academicYear === selectedYear && result.season === season);
+      return <section key={season} aria-label={season} style={{ marginTop: 24 }}><h3>{season}</h3>{courses.length ? <ResultsTable courses={courses} /> : <p>No results recorded{selectedYear ? ` for ${selectedYear}` : ''}.</p>}</section>;
+    })}
+    {undated.length > 0 && <section style={{ marginTop: 24 }}><h3>Results without an academic year or season</h3><p>These records cannot be assigned to a yearly transcript until their academic year and season are recorded.</p><ResultsTable courses={undated} /></section>}
+  </section>;
 }

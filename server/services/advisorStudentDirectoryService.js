@@ -1,8 +1,10 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import { pagination, searchText, enumeration } from '../utils/adminValidation.js';
+import { ApiError } from '../utils/ApiError.js';
+import { studentsWithPendingRequest } from './pendingRequestFilterService.js';
 
-const STUDENT_ROLES = ['Normal Student', 'Advising Student'];
+const STUDENT_ROLES = ['Advising Student'];
 
 export async function listStudents(advisorId, query) {
   console.log('--- Advisor Directory Fetch ---');
@@ -19,18 +21,17 @@ export async function listStudents(advisorId, query) {
   if (query.advisorId) {
     if (query.advisorId !== 'all') {
       const rawId = query.advisorId === 'me' ? advisorId : query.advisorId;
+      if (!mongoose.isValidObjectId(rawId)) throw new ApiError(400, 'Invalid advisor.');
       // Explicitly cast to ObjectId to ensure type match in MongoDB
       filter.assignedAdvisor = new mongoose.Types.ObjectId(rawId);
     }
-  } else if (advisorId) {
-    // Default: show only logged-in advisor's students if no filter specified
-    filter.assignedAdvisor = new mongoose.Types.ObjectId(advisorId);
   }
 
   // Multi-filters
+  if (query.pendingRequestType) filter._id = { $in: await studentsWithPendingRequest(query.pendingRequestType) };
   if (query.major) filter.major = enumeration(query.major, ['CS', 'DMET'], 'major');
   if (query.academicStanding) filter.academicStanding = enumeration(query.academicStanding, ['Good Academic Standing', 'Probation'], 'academicStanding');
-  if (query.workflowStatus) filter.workflowStatus = query.workflowStatus;
+  if (query.workflowStatus) filter.workflowStatus = enumeration(query.workflowStatus, ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'], 'workflow status');
   if (query.currentSemester) filter.currentSemester = parseInt(query.currentSemester, 10);
   if (query.advisingReason) filter.advisingReasons = query.advisingReason;
 

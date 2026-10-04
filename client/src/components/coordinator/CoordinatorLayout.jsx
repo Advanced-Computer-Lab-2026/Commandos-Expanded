@@ -1,5 +1,12 @@
-import { NavLink, Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import {
+  NavLink,
+  Outlet,
+  useLocation,
+  Navigate,
+} from 'react-router-dom';
+
 import { useAuth } from '../../context/authSession';
+
 import {
   GraduationCap,
   Users,
@@ -7,198 +14,291 @@ import {
   CalendarDays,
   BookOpen,
   LogOut,
-  User
+  User,
 } from 'lucide-react';
 
 export default function CoordinatorLayout() {
-const { user, logout } = useAuth();
-const navigate = useNavigate();
-const location = useLocation();
+  const { user, logout } = useAuth();
+  const location = useLocation();
 
-// Protect coordinator-specific routes from students and advisors
-// We only do this if the user is actually logged in
-if (user) {
-  if (
-    user.role !== 'Coordinator' &&
-    user.role !== 'Administrator' &&
-    (location.pathname === '/coordinator/advisors' ||
-     location.pathname === '/coordinator/student-advisors' ||
-     location.pathname === '/coordinator/students')
-  ) {
-    return <Navigate to="/login" replace />;
+  // Protect coordinator-specific routes from students and advisors.
+  // We only do this if the user is actually logged in.
+  if (user) {
+    if (
+      user.role !== 'Coordinator' &&
+      user.role !== 'Administrator' &&
+      (
+        location.pathname === '/coordinator/advisors' ||
+        location.pathname === '/coordinator/student-advisors' ||
+        location.pathname === '/coordinator/students'
+      )
+    ) {
+      return <Navigate to="/login" replace />;
+    }
   }
-}
 
-const getNavLabel = (role) => {
-  if (role === 'Administrator') return 'ADMINISTRATION';
-  if (role === 'Coordinator') return 'COORDINATION';
-  if (role === 'Advisor') return 'ADVISING';
-  return 'STUDENT WORKSPACE';
-};
+  const getNavLabel = (role) => {
+    if (role === 'Administrator') return 'ADMINISTRATION';
+    if (role === 'Coordinator') return 'COORDINATION';
+    if (role === 'Advisor') return 'ADVISING';
 
-const profilePath =
-  user?.role === 'Administrator' ? '/admin/profile' :
-  user?.role === 'Coordinator' ? '/coordinator/profile' :
-  user?.role === 'Advisor' ? '/advisor/profile' :
-  '/student/profile';
+    return 'STUDENT WORKSPACE';
+  };
 
-if (!user) return null; // Or a loading spinner
+  const profilePath =
+    user?.role === 'Administrator'
+      ? '/admin/profile'
+      : user?.role === 'Coordinator'
+        ? '/coordinator/profile'
+        : user?.role === 'Advisor'
+          ? '/advisor/profile'
+          : '/student/profile';
 
-return (
-  <div className="admin-shell coordinator-shell">
-    <aside className="admin-sidebar">
-      <NavLink to="/" className="brand">
-        <span className="brand-icon">
-          <GraduationCap size={24} />
-        </span>
-        <span>
-          Commandos
-          <span className="brand-subtitle">UNIVERSITY SCHEDULING</span>
-        </span>
-      </NavLink>
+  if (!user) return null;
 
-      <p className="nav-label">{getNavLabel(user.role)}</p>
-
-      {/* Sidebar Navigation */}
-      <nav aria-label="Role navigation">
-        {/* Administrator Navigation */}
-        {user.role === 'Administrator' && (
-          <>
-            <NavLink to="/admin/academic-terms">
-              <CalendarDays size={19} /> Academic terms
-            </NavLink>
-            <NavLink to="/admin/course-catalogue">
-              <BookOpen size={19} /> Course catalogue
-            </NavLink>
-            <NavLink to="/coordinator/students">
-              <Users size={19} /> Students
-            </NavLink>
-          </>
-        )}
-
-        {/* Coordinator Navigation */}
-        {user.role === 'Coordinator' && (
-          <>
-            <NavLink to="/coordinator/students">
-              <Users size={19} /> Students
-            </NavLink>
-            <NavLink to="/coordinator/advisors">
-              <UserRoundCheck size={19} /> Advisor management
-            </NavLink>
-            <NavLink to="/coordinator/student-advisors">
-              <Users size={19} /> Student advisor management
-            </NavLink>
-            <NavLink to="/coordinator/schedule-templates">
-              <CalendarDays size={19} /> Schedule templates
-            </NavLink>
-          </>
-        )}
-
-        {/* Advisor Navigation */}
-        {user.role === 'Advisor' && (
-          <>
-            <NavLink to="/advisor/dashboard">
-              <CalendarDays size={19} /> Dashboard
-            </NavLink>
-            <NavLink to="/advisor/students">
-              <Users size={19} /> My Students
-            </NavLink>
-          </>
-        )}
-
-        {['Normal Student', 'Advising Student'].includes(user.role) && (
-          <NavLink to="/student/registered-courses">
-            <CalendarDays size={19} /> Registered courses &amp; schedule
-          </NavLink>
-        )}
-
-          {user.role === 'Advising Student' && <NavLink to="/student/history"><BookOpen size={19} />Academic history</NavLink>}
-          {/* Advisor and student profile navigation */}
-        {['Advisor', 'Normal Student', 'Advising Student'].includes(user.role) && (
-          <NavLink to={profilePath}>
-            <User size={19} />
-            View profile
-          </NavLink>
-        )}
-      </nav>
-
-      {/* Bottom-Left Pinned Profile & Logout Bar */}
-      <div className="sidebar-bottom">
-        <NavLink
-          to={profilePath}
-          title="View my profile"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.625rem',
-            textDecoration: 'none',
-            color: 'inherit',
-            flex: 1,
-            minWidth: 0,
-          }}
-        >
-          <span className="avatar">
-            {user.fullName?.slice(0, 1) || 'U'}
+  return (
+    <div className="admin-shell coordinator-shell">
+      <aside className="admin-sidebar">
+        <NavLink to="/" className="brand">
+          <span className="brand-icon">
+            <GraduationCap size={24} />
           </span>
-          <div style={{ minWidth: 0, overflow: 'hidden' }}>
-            <strong
-              style={{
-                display: 'block',
-                textOverflow: 'ellipsis',
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {user.fullName}
-            </strong>
-            <small
-              style={{
-                display: 'block',
-                textOverflow: 'ellipsis',
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {user.role}
-            </small>
-          </div>
+
+          <span>
+            Commandos
+            <span className="brand-subtitle">
+              UNIVERSITY SCHEDULING
+            </span>
+          </span>
         </NavLink>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <p className="nav-label">
+          {getNavLabel(user.role)}
+        </p>
+
+        {/* Sidebar Navigation */}
+        <nav aria-label="Role navigation">
+
+          {/* Administrator Navigation */}
+          {user.role === 'Administrator' && (
+            <>
+              <NavLink to="/admin/academic-terms">
+                <CalendarDays size={19} />
+                Academic terms
+              </NavLink>
+
+              <NavLink to="/admin/course-catalogue">
+                <BookOpen size={19} />
+                Course catalogue
+              </NavLink>
+
+              <NavLink to="/coordinator/students">
+                <Users size={19} />
+                Students
+              </NavLink>
+            </>
+          )}
+
+          {/* Coordinator Navigation */}
+          {user.role === 'Coordinator' && (
+            <>
+              <NavLink to="/coordinator/students">
+                <Users size={19} />
+                Students
+              </NavLink>
+
+              <NavLink to="/coordinator/advisors">
+                <UserRoundCheck size={19} />
+                Advisor management
+              </NavLink>
+
+              <NavLink to="/coordinator/student-advisors">
+                <Users size={19} />
+                Student advisor management
+              </NavLink>
+
+              <NavLink to="/coordinator/schedule-templates">
+                <CalendarDays size={19} />
+                Schedule templates
+              </NavLink>
+
+              {/* Yassin Sprint 1 - Req 53 / 58 / 61 */}
+              <NavLink to="/coordinator/advising-students">
+                <Users size={19} />
+                Advising students
+              </NavLink>
+            </>
+          )}
+
+          {/* Advisor Navigation */}
+          {user.role === 'Advisor' && (
+            <>
+              <NavLink to="/advisor/dashboard">
+                <CalendarDays size={19} />
+                Dashboard
+              </NavLink>
+
+              {/* New main student-directory flow */}
+              <NavLink to="/advisor/students">
+                <Users size={19} />
+                My Students
+              </NavLink>
+
+              {/* Yassin Sprint 1 - Req 53 / 58 / 61 */}
+              <NavLink to="/advisor/advising-students">
+                <Users size={19} />
+                Advising students
+              </NavLink>
+            </>
+          )}
+
+          {/* Student Navigation */}
+          {['Normal Student', 'Advising Student'].includes(
+            user.role
+          ) && (
+            <NavLink to="/student/registered-courses">
+              <CalendarDays size={19} />
+              Registered courses &amp; schedule
+            </NavLink>
+          )}
+
+          {/* Advising Student Navigation */}
+          {user.role === 'Advising Student' && (
+            <>
+              {/* Main branch academic-history feature */}
+              <NavLink to="/student/history">
+                <BookOpen size={19} />
+                Academic history
+              </NavLink>
+
+              {/* Yassin Sprint 1 - Req 57 */}
+              <NavLink to="/student/preferences">
+                <CalendarDays size={19} />
+                Scheduling preferences
+              </NavLink>
+
+              {/* Yassin Sprint 1 - Req 56 */}
+              <NavLink to="/student/transcript">
+                <BookOpen size={19} />
+                Transcript
+              </NavLink>
+
+              {/* Yassin Sprint 1 - Req 89 */}
+              <NavLink to="/student/wallet">
+                <BookOpen size={19} />
+                Wallet
+              </NavLink>
+            </>
+          )}
+
+          {/* Advisor and Student Profile Navigation */}
+          {[
+            'Advisor',
+            'Normal Student',
+            'Advising Student',
+          ].includes(user.role) && (
+            <NavLink to={profilePath}>
+              <User size={19} />
+              View profile
+            </NavLink>
+          )}
+        </nav>
+
+        {/* Bottom-Left Pinned Profile & Logout Bar */}
+        <div className="sidebar-bottom">
           <NavLink
             to={profilePath}
-            className="icon-button"
-            aria-label="View profile"
-            title="View profile"
+            title="View my profile"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.625rem',
+              textDecoration: 'none',
+              color: 'inherit',
+              flex: 1,
+              minWidth: 0,
+            }}
           >
-            <User size={18} />
+            <span className="avatar">
+              {user.fullName?.slice(0, 1) || 'U'}
+            </span>
+
+            <div
+              style={{
+                minWidth: 0,
+                overflow: 'hidden',
+              }}
+            >
+              <strong
+                style={{
+                  display: 'block',
+                  textOverflow: 'ellipsis',
+                  overflow: 'hidden',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {user.fullName}
+              </strong>
+
+              <small
+                style={{
+                  display: 'block',
+                  textOverflow: 'ellipsis',
+                  overflow: 'hidden',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {user.role}
+              </small>
+            </div>
           </NavLink>
 
-          <button
-            className="icon-button"
-            aria-label="Sign out"
-            title="Sign out"
-            onClick={() => logout()}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+            }}
           >
-            <LogOut size={18} />
-          </button>
+            <NavLink
+              to={profilePath}
+              className="icon-button"
+              aria-label="View profile"
+              title="View profile"
+            >
+              <User size={18} />
+            </NavLink>
+
+            <button
+              className="icon-button"
+              aria-label="Sign out"
+              title="Sign out"
+              onClick={() => logout()}
+            >
+              <LogOut size={18} />
+            </button>
+          </div>
         </div>
+      </aside>
+
+      <div className="admin-workspace">
+        <header className="admin-topbar">
+          <span>
+            University scheduling
+            <span className="breadcrumb">
+              / {user.role} workspace
+            </span>
+          </span>
+
+          <span className="workspace-label">
+            {user.role}
+          </span>
+        </header>
+
+        <main className="admin-main">
+          <Outlet context={{ user }} />
+        </main>
       </div>
-    </aside>
-
-    <div className="admin-workspace">
-      <header className="admin-topbar">
-        <span>
-          University scheduling
-          <span className="breadcrumb">/ {user.role} workspace</span>
-        </span>
-        <span className="workspace-label">{user.role}</span>
-      </header>
-
-      <main className="admin-main">
-        <Outlet context={{ user }} />
-      </main>
     </div>
-  </div>
-);
+  );
 }

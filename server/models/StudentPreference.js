@@ -21,6 +21,9 @@ const studentPreferenceSchema = new mongoose.Schema(
     preferredGroups: [{ type: String }],
     desiredDaysOff: [{ type: String }],
     priorityRank: { type: Number, default: 1 },
+    // Category ranking belongs to the same atomic submission as its values.
+    // Undefined preserves the distinction between legacy unranked and empty submissions.
+    priorityOrder: { type: [String], default: undefined },
     optionalNote: { type: String, default: '' },
   },
   { timestamps: true }

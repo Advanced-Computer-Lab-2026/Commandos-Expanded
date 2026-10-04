@@ -31,6 +31,11 @@ import { useAuth, homeForRole, profileForRole } from './context/authSession';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import SessionStatus from './components/auth/SessionStatus';
 import './components/auth/auth.css';
+import AdvisingStudentsPage from './pages/advisor/AdvisingStudentsPage';
+import AdvisingStudentDetailPage from './pages/advisor/AdvisingStudentDetailPage';
+import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage';
+import TranscriptPage from './pages/student/TranscriptPage';
+import WalletPage from './pages/student/WalletPage';
 
 function HomeRedirect() {
   const { status, user } = useAuth();
@@ -86,6 +91,8 @@ export default function App() {
                   <Route path="advisors" element={<AdvisorManagementPage />} />
                   <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
                   <Route path="schedule-templates" element={<ScheduleTemplatesPage />} />
+                  <Route path="advising-students" element={<AdvisingStudentsPage />} />
+                  <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
                 </Route>
                 <Route path="profile" element={<ProfilePage />} />
               </Route>
@@ -96,9 +103,17 @@ export default function App() {
               <Route path="/advisor" element={<CoordinatorLayout />}>
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<AdvisorDashboard />} />
+<Route path="advising-students" element={<AdvisingStudentsPage />} />
+                <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
                 <Route path="students" element={<AdvisingStudentListPage />} />
-                <Route path="students/:id" element={<StudentDetailPage basePath="/advisor/students" />} />
-                <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
+                <Route
+                  path="students/:id"
+                  element={<StudentDetailPage basePath="/advisor/students" />}
+                />
+                <Route
+                  path="students/:studentId/history"
+                  element={<AcademicHistoryPage />}
+                />
                 <Route path="profile" element={<ProfilePage />} />
               </Route>
             </Route>
@@ -112,6 +127,11 @@ export default function App() {
                   <Route path="history" element={<AcademicHistoryPage />} />
                 </Route>
                 <Route path="registered-courses" element={<RegisteredCoursesPage />} />
+                <Route element={<ProtectedRoute roles={['Advising Student']} />}>
+                  <Route path="preferences" element={<SchedulingPreferencesPage />} />
+                  <Route path="transcript" element={<TranscriptPage />} />
+                  <Route path="wallet" element={<WalletPage />} />
+                </Route>
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="schedule" element={<StudentSchedulePage />} />
                 <Route path="swap" element={<SwapSchedulesPage />} />

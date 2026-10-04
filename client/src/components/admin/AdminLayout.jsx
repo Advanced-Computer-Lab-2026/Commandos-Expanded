@@ -21,6 +21,10 @@ export default function AdminLayout() {
         <p className="nav-label">ADMINISTRATION</p>
 
         <nav aria-label="Administration">
+          <NavLink to="/admin/users">
+            <Users size={19} />
+            User accounts
+          </NavLink>
           <NavLink to="/admin/students">
             <Users size={19} />
             Students

@@ -10,7 +10,8 @@
     "seed": "node scripts/seed.js",
     "seed:verify": "node scripts/seed.js --verify",
     "test:seed": "node --test tests/seed.test.js",
-    "test": "node --test tests/auth.test.js tests/passwordReset.test.js tests/admin.test.js tests/admin.businessRules.test.js tests/seed.test.js tests/advisorManagement.test.js tests/studentDetail.test.js tests/scheduleTemplate.test.js",
+    "test": "node --test tests/auth.test.js tests/passwordReset.test.js tests/userAccounts.test.js tests/admin.test.js tests/admin.businessRules.test.js tests/seed.test.js tests/advisorManagement.test.js tests/studentDetail.test.js tests/scheduleTemplate.test.js",
+    "test:accounts": "node --test tests/userAccounts.test.js",
     "test:reset": "node --test tests/passwordReset.test.js",
     "test:auth": "node --test tests/auth.test.js",
     "test:integration": "node --test tests/admin.integration.test.js"

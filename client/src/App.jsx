@@ -3,6 +3,7 @@ import AdminLayout from './components/admin/AdminLayout';
 import AcademicTermsPage from './pages/admin/AcademicTermsPage';
 import CourseCataloguePage from './pages/admin/CourseCataloguePage';
 import LoginPage from './pages/auth/LoginPage';
+import UserAccountsPage from './pages/admin/UserAccountsPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import './components/admin/admin.css';
 
@@ -54,6 +55,7 @@ export default function App() {
                 <Route index element={<Navigate to="academic-terms" replace />} />
                 <Route path="academic-terms" element={<AcademicTermsPage />} />
                 <Route path="course-catalogue" element={<CourseCataloguePage />} />
+                <Route path="users" element={<UserAccountsPage />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="students" element={<StudentDirectoryPage basePath="/admin/students" />} />
                 <Route path="students/:id" element={<StudentDetailPage basePath="/admin/students" />} />

@@ -163,3 +163,8 @@
   }
 }
 @media(max-width:700px) { .admin-shell { flex-direction:column; } .admin-sidebar { width:100%; padding:16px; border-right:0; border-bottom:1px solid #e4e9f1; } .brand { font-size:17px; } .admin-sidebar .nav-label,.workspace-label { display:none; } .sidebar-bottom { margin-top:12px; padding-top:10px; border-top:1px solid #edf0f5; } .sidebar-bottom .icon-button { margin-left:auto; } .admin-sidebar nav { display:flex; margin-top:16px; gap:8px; } .admin-sidebar nav a { flex:1; padding:10px; font-size:12px; gap:8px; } .admin-topbar { height:48px; padding:0 20px; } .admin-main { padding:24px 16px; } .page-heading { align-items:flex-start; flex-direction:column; gap:16px; } .admin-shell h1 { font-size:26px; } .info-strip { padding:15px; } .toolbar { padding:16px; gap:10px; } .toolbar > label:not(.search-label) { flex:1; } .form-grid { padding:20px; gap:15px; } .modal-heading,.modal-actions,.modal-body { padding:20px; } .form-grid { grid-template-columns:1fr; } .span-two { grid-column:auto; } .pagination { gap:12px; padding:15px; } .breadcrumb { margin-left:5px; } }
+.account-badge { display: inline-block; padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+.account-badge.active { color: #166534; background: #dcfce7; }
+.account-badge.inactive { color: #991b1b; background: #fee2e2; }
+.account-student-id { display: block; margin-top: 4px; }
+.account-access { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 20px; margin-top: 16px; }

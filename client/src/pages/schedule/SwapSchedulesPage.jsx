@@ -25,7 +25,7 @@ const SwapSchedulesPage = () => {
 
   return (
     <div className="page-container" style={{ padding: '24px', display: 'flex', gap: '24px' }}>
-      <div style={{ width: '300px', borderRight: '1px solid #ddd', paddingRight: '20px' }}>
+      <div style={{ width: '220px', flexShrink: 0, borderRight: '1px solid #ddd', paddingRight: '20px' }}>
         <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px' }}>Eligible Groups</h2>
         {eligibleGroups.length === 0 ? (
           <p>No groups found with matching subjects.</p>
@@ -47,7 +47,7 @@ const SwapSchedulesPage = () => {
         )}
       </div>
 
-      <div style={{ flex: 1 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
         {selectedSchedule ? (
           <div>
             <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px' }}>

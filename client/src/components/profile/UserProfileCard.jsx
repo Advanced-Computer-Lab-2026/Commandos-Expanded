@@ -29,7 +29,7 @@ export default function UserProfileCard({ profile }) {
               style={{
                 ...styles.statusBadge,
                 backgroundColor: profile.isActive ? '#ecfdf5' : '#fef2f2',
-                color: profile.isActive ? '#065f46' : '#991b1b',
+                color: '#000000',
               }}
             >
               {profile.isActive ? 'Active Account' : 'Inactive Account'}
@@ -88,7 +88,7 @@ export default function UserProfileCard({ profile }) {
                 style={{
                   ...styles.standingBadge,
                   backgroundColor: isProbation ? '#fef2f2' : '#ecfdf5',
-                  color: isProbation ? '#991b1b' : '#065f46',
+                  color: '#000000',
                   borderColor: isProbation ? '#f87171' : '#6ee7b7',
                 }}
               >
@@ -116,7 +116,7 @@ export default function UserProfileCard({ profile }) {
                     )
                   </>
                 ) : (
-                  <span style={{ color: '#6b7280', fontStyle: 'italic' }}>
+                  <span style={{ color: '#000000', fontStyle: 'italic' }}>
                     No Advisor Assigned
                   </span>
                 )}
@@ -139,6 +139,7 @@ const styles = {
     maxWidth: '800px',
     margin: '0 auto',
     fontFamily: 'system-ui, -apple-system, sans-serif',
+    color: '#000000',
   },
   header: {
     display: 'flex',
@@ -149,8 +150,8 @@ const styles = {
     width: '72px',
     height: '72px',
     borderRadius: '50%',
-    backgroundColor: '#1e3a8a',
-    color: '#ffffff',
+    backgroundColor: '#e0e7ff',
+    color: '#000000',
     fontSize: '26px',
     fontWeight: 'bold',
     display: 'flex',
@@ -164,12 +165,12 @@ const styles = {
   fullName: {
     fontSize: '24px',
     fontWeight: '700',
-    color: '#111827',
+    color: '#000000',
     margin: '0 0 4px 0',
   },
   email: {
     fontSize: '14px',
-    color: '#4b5539',
+    color: '#000000',
     margin: '0 0 12px 0',
   },
   badgeRow: {
@@ -181,7 +182,7 @@ const styles = {
     display: 'inline-block',
     padding: '4px 12px',
     backgroundColor: '#e0e7ff',
-    color: '#3730a3',
+    color: '#000000',
     borderRadius: '9999px',
     fontSize: '12px',
     fontWeight: '600',
@@ -212,12 +213,12 @@ const styles = {
     fontSize: '12px',
     fontWeight: '600',
     textTransform: 'uppercase',
-    color: '#6b7280',
+    color: '#000000',
     letterSpacing: '0.05em',
   },
   fieldValue: {
     fontSize: '15px',
-    color: '#1f2937',
+    color: '#000000',
     fontWeight: '500',
   },
   standingBadge: {
@@ -233,14 +234,14 @@ const styles = {
     display: 'inline-block',
     padding: '4px 10px',
     backgroundColor: '#f3f4f6',
-    color: '#374151',
+    color: '#000000',
     borderRadius: '6px',
     fontSize: '13px',
     fontWeight: '600',
     width: 'fit-content',
   },
   advisorLink: {
-    color: '#2563eb',
+    color: '#000000',
     textDecoration: 'none',
   },
 };

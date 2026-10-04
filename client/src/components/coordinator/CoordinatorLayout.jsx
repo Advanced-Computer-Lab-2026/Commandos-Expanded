@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
+import NotificationBell from '../common/NotificationBell';
 import {
   GraduationCap,
   Users,
@@ -191,7 +192,10 @@ return (
           University scheduling
           <span className="breadcrumb">/ {user.role} workspace</span>
         </span>
-        <span className="workspace-label">{user.role}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <NotificationBell />
+          <span className="workspace-label">{user.role}</span>
+        </div>
       </header>
 
       <main className="admin-main">

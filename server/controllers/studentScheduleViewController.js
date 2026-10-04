@@ -26,3 +26,9 @@ export const printProcessedSchedule = asyncHandler(async (req, res) => {
   res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'");
   res.type('html').send(createSchedulePrintHtml(data));
 });
+
+export const viewSchedule = asyncHandler(async (req, res) => {
+  const { viewSchedule: viewService } = await import('../services/findEligibleSwapGroupsService.js');
+  const result = await viewService(req.user.id, req.params.studentId, req.user.role);
+  res.status(200).json(result);
+});

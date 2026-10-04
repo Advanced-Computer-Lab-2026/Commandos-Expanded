@@ -1,46 +1,71 @@
-// --- SHARED HELPER ---
+import mongoose from 'mongoose';
+import Schedule from '../models/Schedule';
+
+// Helper to extract and sort course codes for exact matching
 function getSortedCourseCodes(schedule) {
+    if (!schedule.selectedCourses) return '';
     return schedule.selectedCourses
         .map(c => c.courseCode)
         .sort()
-        .join(','); // Convert to string for easy comparison
+        .join(',');
 }
 
-// --- REQUIREMENT 31 (View) ---
 export async function viewSchedule(userId, studentId, role) {
-    const schedule = await Schedule.findOne({ student: studentId });
-    const isProcessed = schedule.status === 'Processed';
-    
-    // Normal Students only see Processed
-    if (role === 'Normal Student' && !isProcessed) {
-      throw new Error('NOT_AVAILABLE');
-    }else{
-         return schedule;
-}
+    const queryId = typeof studentId === 'string' ? new mongoose.Types.ObjectId(studentId) : studentId;
+    const schedule = await Schedule.findOne({ student: queryId })
+      .populate({
+        path: 'assignedSlots.course',
+        select: 'code'
+      });
 
+    if (!schedule) {
+        throw new Error('SCHEDULE_NOT_FOUND');
     }
 
-   
+    const isProcessed = schedule.status === 'Processed';
 
-// --- REQUIREMENT 34 (Swap) ---
+    // Normal Students only see Processed schedules
+    if (role === 'Normal Student' && !isProcessed) {
+        throw new Error('NOT_AVAILABLE');
+    }
+
+    // If the user is a student, they can only see their own schedule
+    if (['Normal Student', 'Advising Student'].includes(role)) {
+        if (userId.toString() !== studentId.toString()) {
+            throw new Error('FORBIDDEN');
+        }
+    }
+
+    // Map populated course code back to the slot for the frontend
+    const formattedSlots = schedule.assignedSlots.map(slot => ({
+      ...slot._doc,
+      courseCode: slot.course?.code || 'Unknown'
+    }));
+
+    return {
+      ...schedule._doc,
+      assignedSlots: formattedSlots
+    };
+}
+
 export async function findEligibleSwapGroups(userId) {
-    // 1. Use your "View" logic or a similar query to get the current student's schedule
-    const mySchedule = await Schedule.findOne({ student: userId });
-    if (!mySchedule) throw new Error('NO_SCHEDULE_FOUND');
+    const queryId = typeof userId === 'string' ? new mongoose.Types.ObjectId(userId) : userId;
+    const mySchedule = await Schedule.findOne({ student: queryId });
+    
+    if (!mySchedule) {
+        throw new Error('NO_SCHEDULE_FOUND');
+    }
 
-    // 2. Get the "Key" (the sorted list of courses)
     const myCourseSet = getSortedCourseCodes(mySchedule);
-
-    // 3. Find all other schedules in the same term
     const allSchedules = await Schedule.find({ term: mySchedule.term });
 
-    // 4. Filter for the "Exact Match"
     const eligible = allSchedules.filter(otherSched => {
-        // Don't include yourself in the swap list!
+        // 1. Don't include the student's own schedule
         if (otherSched.student.toString() === userId.toString()) return false;
 
+        // 2. Check if the course set is an exact match
         const otherCourseSet = getSortedCourseCodes(otherSched);
-        return myCourseSet === otherCourseSet; // EXACT MATCH check
+        return myCourseSet === otherCourseSet;
     });
 
     return eligible;

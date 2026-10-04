@@ -24,6 +24,15 @@ const StudentSchedulePage = () => {
       <div className="page-heading">
         <h1>My Academic Schedule</h1>
         <p>Your registered courses and time slots for the current term.</p>
+        {user?.role === 'Normal Student' && (
+          <button
+            className="btn-primary"
+            onClick={() => window.location.href = '/student/swap'}
+            style={{ marginTop: '12px' }}
+          >
+            View Eligible Groups for Swap
+          </button>
+        )}
       </div>
       <div style={{ marginTop: '24px' }}>
         <TimetableGrid slots={schedule.assignedSlots} />

@@ -18,6 +18,8 @@ import studentPortalRoutes from './routes/studentPortalRoutes.js';
 import scheduleTemplateRoutes from './routes/scheduleTemplateRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
 import studentScheduleViewRoutes from './routes/studentScheduleViewRoutes.js';
+import notificationRoutes from './routes/notification.routes.js';
+import eligibleSwapRoutes from './routes/eligibleSwapRoutes.js';
 
 dotenv.config();
 
@@ -43,6 +45,8 @@ app.use('/api/academic-history', academicHistoryRoutes);
 app.use('/api/profile', profileRoutes)
 app.use('/api/schedule-templates', scheduleTemplateRoutes);
 app.use('/api/student-schedule-view', studentScheduleViewRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/eligible-swaps', eligibleSwapRoutes);
 
 
 app.use(adminErrorHandler);

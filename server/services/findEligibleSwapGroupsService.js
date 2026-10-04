@@ -12,7 +12,8 @@ function formatSchedule(schedule) {
     ...schedule,
     assignedSlots: schedule.assignedSlots.map(slot => ({
       ...slot, courseCode: slot.course?.code || schedule.selectedCourses.find(course =>
-        String(course.course?._id ?? course.course) === String(slot.course?._id ?? slot.course))?.courseCode || 'Unknown',
+        String(course.course?._id ?? course.course) === String(slot.course?._id ?? slot.course))?.courseCode || schedule.selectedCourses.find(course =>
+        String(course.course?._id ?? course.course) === String(slot.course?._id ?? slot.course))?.course?.code || 'Unknown',
     })),
   };
 }

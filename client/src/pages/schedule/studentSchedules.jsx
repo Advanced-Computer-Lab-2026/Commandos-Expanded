@@ -1,31 +1,36 @@
 import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import { viewStudentSchedule } from '../../api/viewStudentScheduleApi';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
 
 const StudentSchedulePage = () => {
   const { user } = useAuth();
+  const { id } = useParams();
+  const studentId = id || user?._id;
   const [schedule, setSchedule] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!user?._id) return;
+    if (!studentId) return;
 
     let cancelled = false;
-    viewStudentSchedule(user._id)
+    viewStudentSchedule(studentId)
       .then(data => { if (!cancelled) setSchedule(data); })
       .catch(err => { if (!cancelled) setError(err.response?.data?.message || "Failed to load"); });
     return () => { cancelled = true; };
-  }, [user?._id]);
+  }, [studentId]);
 
+  const base = user?.role === 'Administrator' ? '/admin' : user?.role === 'Advisor' ? '/advisor' : '/coordinator';
   if (error) return <div className="resource-state">{error}</div>;
   if (!schedule) return <div className="resource-state">Loading your schedule…</div>;
 
   return (
     <div className="page-container" style={{ padding: '24px' }}>
       <div className="page-heading">
-        <h1>My Academic Schedule</h1>
-        <p>Your registered courses and time slots for the current term.</p>
+        {id && <Link to={`${base}/students/${id}`} className="secondary">Back to student details</Link>}
+        <h1>{id ? 'Student Academic Schedule' : 'My Academic Schedule'}</h1>
+        <p>Registered courses and time slots for the current term.</p>
         {user?.role === 'Normal Student' && (
           <button
             className="btn-primary"

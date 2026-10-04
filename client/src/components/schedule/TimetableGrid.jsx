@@ -1,5 +1,6 @@
 import './TimetableGrid.css';
 
+const COMPONENT_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 const minutes = time => {
   if (typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
@@ -28,9 +29,9 @@ export default function TimetableGrid({ slots = [] }) {
               key={slot._id || slot.slotId || index}
               className={`timetable-slot timetable-slot-${slot.componentType}`}
               style={{ top: minutes(slot.startTime) - start, height: minutes(slot.endTime) - minutes(slot.startTime) }}
-              title={`${slot.courseCode || 'Course'} · ${slot.room || 'Room pending'} · ${slot.startTime}–${slot.endTime}`}
+              title={`${slot.courseCode || slot.course?.code || 'Course'} · ${COMPONENT_LABELS[slot.componentType] || 'Session'} · ${slot.room || 'Room pending'} · ${slot.startTime}–${slot.endTime}`}
             >
-              <strong>{slot.courseCode || 'Course'}</strong><span>{slot.room}</span><span>{slot.startTime}–{slot.endTime}</span>
+              <strong>{slot.courseCode || slot.course?.code || 'Course'}</strong><span>{COMPONENT_LABELS[slot.componentType] || 'Session'}</span><span>{slot.room}</span><span>{slot.startTime}–{slot.endTime}</span>
             </div>)}
           </div>)}
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -78,6 +78,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         </button>
 
 
+      <Link to={`${basePath}/${id}/schedule`} className="secondary">View student schedule</Link>
       <StudentDetailHeader
         student={student}
         canAssignAdvisor={permissions.canAssignAdvisor}

@@ -21,7 +21,6 @@ import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
 import AdvisingStudentListPage from './pages/advisor/AdvisingStudentListPage';
 import AcademicHistoryPage from './pages/academic/AcademicHistoryPage';
 import StudentDashboard from './pages/student/StudentDashboard';
-import AccountPage from './pages/auth/AccountPage';
 import RegisteredCoursesPage from './pages/student/RegisteredCoursesPage';
 import ProfilePage from './pages/profile/ProfilePage';
 import StudentSchedulePage from './pages/schedule/studentSchedules';
@@ -77,6 +76,7 @@ export default function App() {
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="students" element={<StudentDirectoryPage basePath="/admin/students" />} />
                 <Route path="students/:id" element={<StudentDetailPage basePath="/admin/students" />} />
+                <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
               </Route>
             </Route>
 
@@ -86,6 +86,7 @@ export default function App() {
                 <Route index element={<Navigate to="students" replace />} />
                 <Route path="students" element={<StudentDirectoryPage />} />
                 <Route path="students/:id" element={<StudentDetailPage />} />
+                <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
                 <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
                   <Route path="advisors" element={<AdvisorManagementPage />} />
@@ -106,6 +107,7 @@ export default function App() {
 <Route path="advising-students" element={<AdvisingStudentsPage />} />
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
                 <Route path="students" element={<AdvisingStudentListPage />} />
+                <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
                 <Route
                   path="students/:id"
                   element={<StudentDetailPage basePath="/advisor/students" />}

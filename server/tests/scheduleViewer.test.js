@@ -67,3 +67,17 @@ test('swaps match courses and group before pagination in MongoDB', async () => {
 test('swap pagination validates inputs before database access', async () => {
   await assert.rejects(findEligibleSwapGroups(student, {limit:101}), {status:400});
 });
+
+test('staff roles receive course codes and component types for student timetables', async () => {
+  setup(fixture({ assignedSlots: [{ course: { _id: course, code: 'CS101' }, componentType: 'tutorial' }] }));
+  for (const role of ['Advisor', 'Coordinator', 'Administrator']) {
+    const result = await viewSchedule(other, String(student), role);
+    assert.equal(result.assignedSlots[0].courseCode, 'CS101');
+    assert.equal(result.assignedSlots[0].componentType, 'tutorial');
+  }
+});
+test('student timetable falls back to the populated catalogue code when the saved code is absent', async () => {
+  setup(fixture({ selectedCourses: [{course:{_id:course,code:'CS101'}}] }));
+  const result = await viewSchedule(student, String(student), 'Normal Student');
+  assert.equal(result.assignedSlots[0].courseCode, 'CS101');
+});

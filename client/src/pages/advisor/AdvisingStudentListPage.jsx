@@ -2,16 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAdvisorStudents } from '../../api/advisorStudentDirectoryApi';
 import AdvisingStudentTable from '../../components/advisor/AdvisingStudentTable';
-import AdvisorStudentSearchBar from '../../components/advisor/AdvisorStudentSearchBar';
-import AdvisorStudentFilters from '../../components/advisor/AdvisorStudentFilters';
+import StudentSearchBar from '../../components/common/StudentSearchBar';
+import StudentFilters from '../../components/common/StudentFilters';
 
 export default function AdvisingStudentListPage() {
   const navigate = useNavigate();
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState({ text: '', searchBy: 'fullName' });
   const [filters, setFilters] = useState({
+    advisorId: 'me',
     major: '',
     academicStanding: '',
     currentSemester: '',
@@ -26,7 +27,8 @@ export default function AdvisingStudentListPage() {
     setLoading(true);
     try {
       const params = {
-        search,
+        search: search.text,
+        searchBy: search.searchBy,
         ...filters,
         page: pagination.page,
         limit: pagination.limit,
@@ -43,7 +45,7 @@ export default function AdvisingStudentListPage() {
   }
 
   const handleStudentClick = (studentId) => {
-    navigate(`/student-details/${studentId}`);
+    navigate(`/coordinator/students/${studentId}`);
   };
 
   return (
@@ -58,7 +60,7 @@ export default function AdvisingStudentListPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '24px' }}>
         <div>
-          <AdvisorStudentSearchBar value={search} onChange={setSearch} />
+          <StudentSearchBar value={search.text} onChange={setSearch} />
           <AdvisingStudentTable
             students={students}
             onStudentClick={handleStudentClick}
@@ -84,11 +86,11 @@ export default function AdvisingStudentListPage() {
 
         <div className="data-card" style={{ padding: '20px', height: 'fit-content' }}>
           <h3 style={{ marginTop: 0, marginBottom: '16px' }}>Roster Filters</h3>
-          <AdvisorStudentFilters filters={filters} setFilters={setFilters} />
+          <StudentFilters filters={filters} setFilters={setFilters} />
           <button
             className="secondary"
             style={{ width: '100%', marginTop: '16px' }}
-            onClick={() => setFilters({ major: '', academicStanding: '', currentSemester: '' })}
+            onClick={() => setFilters({ advisorId: 'me', major: '', academicStanding: '', currentSemester: '' })}
           >
             Clear Filters
           </button>

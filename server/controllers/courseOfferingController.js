@@ -1,6 +1,7 @@
 import CourseOffering from '../models/CourseOffering.js';
 import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
+import Schedule from '../models/Schedule.js';
 
 // Req 22: create a course offering and its lecture, tutorial and lab slots
 export const createCourseOffering = async (req, res) => {
@@ -183,7 +184,20 @@ export const updateCourseOffering = async (req, res) => {
 
     if (assignedInstructors) offering.assignedInstructors = assignedInstructors;
     if (eligibleMajorGroups) offering.eligibleMajorGroups = eligibleMajorGroups;
-    if (isPublished !== undefined) offering.isPublished = isPublished;
+    
+    // Req 27: Unpublishing is blocked when it would invalidate an active or processed schedule
+    if (isPublished !== undefined) {
+      if (isPublished === false && offering.isPublished === true) {
+        const activeSchedule = await Schedule.findOne({
+          'assignedSlots.courseOffering': id,
+          status: { $in: ['Draft', 'Ready for Student Review', 'Processed'] }
+        });
+        if (activeSchedule) {
+          return res.status(400).json({ message: 'Cannot unpublish: This offering is currently part of an active or processed student schedule.' });
+        }
+      }
+      offering.isPublished = isPublished;
+    }
 
     await offering.save();
     res.status(200).json(offering);

@@ -33,6 +33,20 @@ describe('student directory navigation data', () => {
     assert.equal((await app.call('GET','/student-details?search=Sara&studentType=Normal%20Student',f.coord)).body.total,0);
     assert.equal((await app.call('GET','/student-details?studentType=Advisor',f.coord)).status,400);
   });
+  it('filters the saved advisingReasons array and treats All Reasons as no restriction', async () => {
+    await User.updateOne({ _id: f.sara._id }, { $set: { advisingReasons: ['Probation'] } });
+    const match = await app.call('GET', '/student-details?advisingReason=Probation', f.coord);
+    assert.equal(match.body.total, 1);
+    assert.equal(match.body.items[0]._id, String(f.sara._id));
+    const all = await app.call('GET', '/student-details?advisingReason=All%20Reasons', f.coord);
+    assert.equal(all.body.total, 2);
+  });
+  it('instructor search accepts literal regex characters and rejects oversized input', async () => {
+    const literal = await app.call('GET', '/users/instructors?search=%5B', f.admin);
+    assert.equal(literal.status, 200);
+    const oversized = await app.call('GET', '/users/instructors?search=' + 'a'.repeat(201), f.admin);
+    assert.equal(oversized.status, 400);
+  });
   it('filters the directory by all saved student workflow and account fields', async () => {
     await User.updateOne({ _id: f.sara._id }, {
       assignedAdvisor: f.alice._id, major: 'CS', currentSemester: 7,

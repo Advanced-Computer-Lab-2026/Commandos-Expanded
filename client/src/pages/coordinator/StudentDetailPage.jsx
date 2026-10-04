@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -13,13 +13,8 @@ const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');
 export default function StudentDetailPage({ basePath = '/coordinator/students' }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
 
-  const handleBack = () => {
-    // If we are an advisor and we are in the coordinator space,
-    // navigate(-1) is safer to avoid hitting restricted coordinator lists.
-    navigate(-1);
-  };
+  const handleBack = () => navigate(basePath);
 
   const [data, setData] = useState(null);
   const [error, setError] = useState('');

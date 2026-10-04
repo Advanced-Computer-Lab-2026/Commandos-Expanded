@@ -83,8 +83,8 @@ export async function listStudents(query) {
     }
   
     // 9. Advising Reason (Your Feature: Req 52)
-    if (query.advisingReason) {
-      filter.advisingReason = { $in: query.advisingReason === 'All Reasons' ? [] : [query.advisingReason] };
+    if (query.advisingReason && query.advisingReason !== 'All Reasons') {
+      filter.advisingReasons = query.advisingReason;
     }
 
 

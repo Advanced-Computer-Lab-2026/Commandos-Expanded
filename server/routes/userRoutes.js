@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { auth } from '../middleware/auth.js';
 import Instructor from '../models/Instructors.js';
 import asyncHandler from '../utils/asyncHandler.js';
+import { searchText } from '../utils/adminValidation.js';
 
 const router = Router();
 
@@ -10,7 +11,7 @@ router.get('/instructors', auth, asyncHandler(async (req, res) => {
   const filter = {};
   
   if (search) {
-    const regex = new RegExp(search, 'i');
+    const regex = new RegExp(searchText(search), 'i');
     filter.$or = [{ fullName: regex }, { name: regex }, { email: regex }];
   }
 

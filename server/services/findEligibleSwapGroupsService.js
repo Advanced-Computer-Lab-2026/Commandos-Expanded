@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import Schedule from '../models/Schedule';
+import Schedule from '../models/Schedule.js';
 
 // Helper to extract and sort course codes for exact matching
 function getSortedCourseCodes(schedule) {

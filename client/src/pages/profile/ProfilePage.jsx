@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { getMyProfile } from '../../api/profileApi.js';
@@ -33,7 +33,7 @@ export default function ProfilePage() {
             setDbError(true);
           }
         }
-      } catch (err) {
+      } catch {
         if (isMounted) {
           setDbError(true);
         }

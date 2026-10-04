@@ -1,21 +1,9 @@
-import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { GraduationCap, CalendarDays, BookOpen, LogOut, User, Users } from 'lucide-react';
-import { currentUser } from '../../api/authApi';
-import { useResource } from './adminHooks';
-import ResourceState from './ResourceState';
-
-const loadUser = (_, signal) => currentUser(signal);
+import { useAuth } from '../../context/authSession';
 
 export default function AdminLayout() {
-  const session = useResource(loadUser, {});
-  const navigate = useNavigate();
-
-  if (!localStorage.getItem('token')) return <Navigate to="/login" replace />;
-
-  function logout() {
-    localStorage.removeItem('token');
-    navigate('/login');
-  }
+  const { user, logout } = useAuth();
 
   return (
     <div className="admin-shell">
@@ -33,6 +21,10 @@ export default function AdminLayout() {
         <p className="nav-label">ADMINISTRATION</p>
 
         <nav aria-label="Administration">
+          <NavLink to="/admin/users">
+            <Users size={19} />
+            User accounts
+          </NavLink>
           <NavLink to="/admin/students">
             <Users size={19} />
             Students
@@ -62,7 +54,7 @@ export default function AdminLayout() {
             }}
           >
             <span className="avatar">
-              {session.data?.fullName?.slice(0, 1) || 'A'}
+              {user?.fullName?.slice(0, 1) || 'A'}
             </span>
             <div style={{ minWidth: 0, overflow: 'hidden' }}>
               <strong
@@ -73,7 +65,7 @@ export default function AdminLayout() {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {session.data?.fullName || 'Account'}
+                {user?.fullName || 'Account'}
               </strong>
               <small
                 style={{
@@ -83,7 +75,7 @@ export default function AdminLayout() {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {session.data?.role || 'Administration'}
+                {user?.role || 'Administration'}
               </small>
             </div>
           </NavLink>
@@ -102,7 +94,7 @@ export default function AdminLayout() {
               className="icon-button"
               aria-label="Sign out"
               title="Sign out"
-              onClick={logout}
+              onClick={() => logout()}
             >
               <LogOut size={18} />
             </button>
@@ -119,26 +111,7 @@ export default function AdminLayout() {
         </header>
 
         <main className="admin-main">
-          {session.loading || session.error ? (
-            <>
-              <ResourceState
-                loading={session.loading}
-                error={session.error}
-                retry={session.reload}
-              />
-              {session.error && (
-                <button className="secondary" onClick={logout}>
-                  Return to sign in
-                </button>
-              )}
-            </>
-          ) : session.data.role !== 'Administrator' ? (
-            <div className="resource-state" role="alert">
-              Administrator access is required for these pages.
-            </div>
-          ) : (
-            <Outlet />
-          )}
+          <Outlet context={{ user }} />
         </main>
       </div>
     </div>

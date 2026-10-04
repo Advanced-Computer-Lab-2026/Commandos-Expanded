@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function UserProfileCard({ profile }) {
   if (!profile) return null;

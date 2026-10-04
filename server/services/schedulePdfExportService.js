@@ -1,0 +1,83 @@
+import PDFDocument from 'pdfkit';
+import { ApiError } from '../utils/ApiError.js';
+
+const components = ['lecture', 'tutorial', 'lab'];
+const label = value => value ? value[0].toUpperCase() + value.slice(1) : 'Not set';
+const escapeHtml = value => String(value ?? 'Not set').replace(/[&<>"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[character]));
+
+function requireProcessed(data) {
+  if (data?.schedule?.status !== 'Processed') throw new ApiError(409, 'Only processed schedules can be exported.');
+}
+
+export function scheduleExportFilename(data) {
+  const identifier = `${data.student.studentId || 'student'}-${data.term.name}`
+    .replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 100);
+  return `processed-schedule-${identifier}.pdf`;
+}
+
+export function createSchedulePdf(data) {
+  requireProcessed(data);
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', margin: 40, info: { Title: 'Processed student schedule', Author: 'Commandos' } });
+    const chunks = [];
+    doc.on('data', chunk => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+    try {
+      doc.font('Helvetica-Bold').fontSize(21).fillColor('#182844').text('Processed schedule');
+      doc.moveDown(0.5).font('Helvetica').fontSize(11).fillColor('#24334c');
+      doc.text(`${data.student.fullName} | Student ID: ${data.student.studentId || 'Not set'}`);
+      doc.text(`Term: ${data.term.name} (${data.term.academicYear})`);
+      doc.text(`Study group: ${data.schedule.studyGroup || 'Not set'} | Version: ${data.schedule.version}`);
+      doc.text(`Registered courses: ${data.courses.length} | Total registered credit hours: ${data.totalRegisteredHours}`);
+      doc.moveDown();
+      if (!data.courses.length) doc.text('No courses are registered in this processed schedule.');
+      for (const course of data.courses) {
+        if (doc.y > doc.page.height - doc.page.margins.bottom - 100) doc.addPage();
+        doc.font('Helvetica-Bold').fontSize(13).text(`${course.courseCode} - ${course.courseName}`);
+        doc.font('Helvetica').fontSize(11).text(`Credit hours: ${course.creditHours}`).moveDown(0.4);
+        for (const component of components) {
+          const slots = data.slots.filter(slot => slot.courseId === course.id && slot.componentType === component);
+          const lines = slots.length ? slots.map(slot => `${label(component)}: ${slot.day || 'Day not set'}, ${slot.startTime || '?'} - ${slot.endTime || '?'}\nGroup: ${slot.groupNumber || 'Not set'} | Room: ${slot.room || 'Not set'} | Instructor: ${slot.instructor || 'Not set'}`)
+            : [`${label(component)}: No assigned slot`];
+          for (const line of lines) {
+            const height = doc.heightOfString(line, { width: doc.page.width - 80 });
+            if (doc.y + height > doc.page.height - doc.page.margins.bottom) doc.addPage();
+            doc.text(line).moveDown(0.4);
+          }
+        }
+        doc.moveDown(0.6);
+      }
+      doc.end();
+    } catch (error) {
+      doc.destroy();
+      reject(error);
+    }
+  });
+}
+
+export function createSchedulePrintHtml(data) {
+  requireProcessed(data);
+  const coursesHtml = data.courses.map(course => {
+    const rows = components.flatMap(component => {
+      const slots = data.slots.filter(slot => slot.courseId === course.id && slot.componentType === component);
+      if (!slots.length) return [`<tr><td>${label(component)}</td><td colspan="5">No assigned slot</td></tr>`];
+      return slots.map(slot => `<tr><td>${label(component)}</td><td>${escapeHtml(slot.groupNumber)}</td><td>${escapeHtml(slot.day)}</td><td>${escapeHtml(slot.startTime)} - ${escapeHtml(slot.endTime)}</td><td>${escapeHtml(slot.room)}</td><td>${escapeHtml(slot.instructor)}</td></tr>`);
+    }).join('');
+    return `<section><h2>${escapeHtml(course.courseCode)} - ${escapeHtml(course.courseName)}</h2><p>Credit hours: ${course.creditHours}</p><table><thead><tr><th>Component</th><th>Group</th><th>Day</th><th>Time</th><th>Room</th><th>Instructor</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+  }).join('');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Processed schedule</title><style>
+    @page { size: A4; margin: 15mm; } body { font: 12px/1.5 Arial, sans-serif; color: #182844; margin: 20px; }
+    h1 { font-size: 24px; } h2 { font-size: 16px; margin-bottom: 6px; break-after: avoid; }
+    p { margin: 5px 0; } section { margin-top: 22px; } table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { padding: 7px; border: 1px solid #ccc; text-align: left; overflow-wrap: anywhere; } th { background: #f0f3f8; }
+    thead { display: table-header-group; } tr { break-inside: avoid; } @media print { body { margin: 0; } }
+    </style></head><body><h1>Processed schedule</h1>
+    <p>${escapeHtml(data.student.fullName)} | Student ID: ${escapeHtml(data.student.studentId)}</p>
+    <p>Term: ${escapeHtml(data.term.name)} (${escapeHtml(data.term.academicYear)})</p>
+    <p>Study group: ${escapeHtml(data.schedule.studyGroup)} | Version: ${data.schedule.version}</p>
+    <p><strong>Registered courses: ${data.courses.length} | Total registered credit hours: ${data.totalRegisteredHours}</strong></p>
+    ${coursesHtml || '<p>No courses are registered in this processed schedule.</p>'}</body></html>`;
+}

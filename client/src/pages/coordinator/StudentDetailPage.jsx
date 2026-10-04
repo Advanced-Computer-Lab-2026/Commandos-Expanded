@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
+import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
+import { useAuth } from '../../context/authSession';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');
 
@@ -21,6 +24,9 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [assigning, setAssigning] = useState(false);
+  const [changingStatus, setChangingStatus] = useState(false);
+  const [notice, setNotice] = useState('');
+  const { user } = useAuth();
 
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -42,8 +48,13 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
   if (error) {
     return (
-      <div>
-        <button type="button" className="secondary" onClick={handleBack}>← Back</button>
+     <div className="resource-state">
+          <button type="button" className="secondary" onClick={handleBack}>
+            <ArrowLeft size={16} aria-hidden="true" />
+            Back
+          </button>
+      </div>
+
         <p role="alert" className="form-error">{error}</p>
       </div>
     );
@@ -68,13 +79,22 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
   return (
     <div className="student-details">
-      <button type="button" className="secondary" onClick={handleBack}>← Back to results</button>
+      <button type="button" className="secondary" onClick={handleBack} style={{ marginBottom: 16 }}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to results
+        </button>
+
 
       <StudentDetailHeader
         student={student}
         canAssignAdvisor={permissions.canAssignAdvisor}
         onAssignAdvisor={() => setAssigning(true)}
       />
+      {notice && <p className="success-message" role="status">{notice}</p>}
+      {user.role === 'Administrator' && <section className="data-card account-access" aria-label="Account access">
+        <div><h2>Account access</h2><p>Current status: {student.accountStatus}. Records and advisor assignments are preserved.</p></div>
+        <button type="button" className={student.accountStatus === 'Active' ? 'danger' : 'primary'} onClick={() => setChangingStatus(true)}>{student.accountStatus === 'Active' ? 'Deactivate account' : 'Activate account'}</button>
+      </section>}
 
       <section className="student-facts" aria-label="Academic information">
         {fields.map(([label, value]) => (
@@ -109,6 +129,17 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
           }}
         />
       )}
+      {changingStatus && <AccountStatusDialog
+        account={{ _id: student.id, fullName: student.fullName, email: student.email, isActive: student.accountStatus === 'Active', updatedAt: student.lastUpdate }}
+        onClose={() => setChangingStatus(false)}
+        onReload={() => { setChangingStatus(false); setReloadKey(value => value + 1); }}
+        onSuccess={account => {
+          setChangingStatus(false);
+          setData(previous => ({ ...previous, student: { ...previous.student, accountStatus: account.isActive ? 'Active' : 'Inactive', lastUpdate: account.updatedAt } }));
+          setNotice(`Account ${account.isActive ? 'activated' : 'deactivated'} successfully.`);
+          setReloadKey(value => value + 1);
+        }}
+      />}
     </div>
   );
 }

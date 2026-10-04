@@ -4,8 +4,8 @@ const scheduleTemplateSchema = new mongoose.Schema(
   {
     term: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', required: true },
     major: { type: String, enum: ['CS', 'DMET'], required: true },
-    semester: { type: Number, required: true },
-    studyGroup: { type: String, required: true }, // e.g., "G14"
+    semester: { type: Number, required: true, min: 1, max: 10, validate: Number.isInteger },
+    studyGroup: { type: String, required: true, trim: true, uppercase: true, maxlength: 50 }, // e.g., "G14"
     courseIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Course' }],
     courseCodes: [{ type: String }], // Cached code set for swap validation (Req 34, 37)[cite: 3]
     slots: [
@@ -23,7 +23,9 @@ const scheduleTemplateSchema = new mongoose.Schema(
     ],
     isPublished: { type: Boolean, default: false },
   },
-  { timestamps: true }
+  { timestamps: true, optimisticConcurrency: true }
 );
+
+scheduleTemplateSchema.index({ term: 1, major: 1, semester: 1, studyGroup: 1 }, { unique: true });
 
 export default mongoose.model('ScheduleTemplate', scheduleTemplateSchema);

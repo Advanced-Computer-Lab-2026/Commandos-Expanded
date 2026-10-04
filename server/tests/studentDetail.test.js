@@ -33,6 +33,21 @@ describe('student directory navigation data', () => {
     assert.equal((await app.call('GET','/student-details?search=Sara&studentType=Normal%20Student',f.coord)).body.total,0);
     assert.equal((await app.call('GET','/student-details?studentType=Advisor',f.coord)).status,400);
   });
+  it('filters the directory by all saved student workflow and account fields', async () => {
+    await User.updateOne({ _id: f.sara._id }, {
+      assignedAdvisor: f.alice._id, major: 'CS', currentSemester: 7,
+      academicStanding: 'Probation', workflowStatus: 'Draft', blockingStep: 'Swap Approval', isActive: false,
+    });
+    const match = await app.call('GET', '/student-details?studentType=Advising%20Student&advisor=' + f.alice._id + '&major=CS&semester=7&standing=Probation&status=Draft&blockingStep=Swap%20Approval&accountStatus=Inactive', f.admin);
+    assert.equal(match.status, 200);
+    assert.equal(match.body.total, 1);
+    assert.equal(match.body.items[0]._id, String(f.sara._id));
+    assert.equal(match.body.items[0].workflowStatus, 'Draft');
+    assert.equal(match.body.items[0].blockingStep, 'Swap Approval');
+    const searchAndNoBlock = await app.call('GET', '/student-details?search=64-12345&blockingStep=None', f.coord);
+    assert.equal(searchAndNoBlock.body.total, 0);
+    assert.equal((await app.call('GET', '/student-details?advisor=bad-id', f.coord)).status, 400);
+  });
   it('allows staff only',async()=>{
     assert.equal((await app.call('GET','/student-details',f.admin)).status,200);
     assert.equal((await app.call('GET','/student-details',f.alice)).status,403);

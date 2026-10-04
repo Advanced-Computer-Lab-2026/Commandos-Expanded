@@ -2,7 +2,7 @@
 
 A MERN web application for the German University in Cairo that brings student scheduling, academic advising, advisor coordination, and academic administration into one platform.
 
-Developed for **CSEN 704 / DMET 706 — Advanced Computer Lab, Winter 2026**. This README describes the code currently available on `main`, not the completed project.
+Developed for **CSEN 704 / DMET 706 — Advanced Computer Lab, Winter 2026**. This README describes the current implementation, not the completed project.
 
 ## Motivation
 
@@ -12,28 +12,29 @@ The supported roles are Normal Student, Advising Student, Advisor, Coordinator, 
 
 ## Build Status
 
-**In development — Sprint 1. Last reviewed: 3 October 2026, including login PR #6 and schedule-template PR #7 (`2ede2ca`).**
+**In development — Sprint 1. Last reviewed: 4 October 2026, including OTP reset and Requirement 10 on the `account-status` branch.**
 
 | Check | Latest verified result |
 | --- | --- |
-| Server automated suite | 85 tests passed on the combined main branch; isolated database tests used MongoDB 7.0.35 |
-| Client lint | Passed: `npm run lint --prefix client` |
+| Server automated suite | 107 tests passed, including 13 password-reset and 7 account-status tests; suites ran sequentially against isolated MongoDB 7.0.35 |
+| Client lint | Files changed for OTP/account status pass; full lint has three existing errors and one warning in unchanged `adminHooks.js` / `StudentDirectoryPage.jsx` |
 | Client production build | Passed: `npm run build --prefix client` |
-| Browser verification | All five login roles, profiles, refresh, logout, access guards, staff directory, and administrator student details checked |
+| Browser verification | Login/profile checks plus isolated account activation/deactivation, filters, confirmations, stale-conflict reload, both admin entry points, coordinator restrictions and logout |
 | Deployment / CI | Local development verified; no hosted deployment or automated CI workflow is configured in this repository |
 
 These results describe the implemented subset. Passing tests does not mean all sprint requirements have been completed.
 
 ### Known issues, limitations, and unfinished work
 
-- **Requirement 2:** OTP password reset is not implemented. The reset page and existing reset fields are scaffolding.
-- **Requirement 10:** administrators cannot yet activate/deactivate accounts through an implemented UI/API. Authentication already rejects inactive users and their subsequent protected requests.
+- **Requirement 2:** OTP password reset is implemented; actual email delivery still needs SMTP credentials and an authorized sender. There is no console-code fallback.
+- **Requirement 10:** administrators can activate/deactivate all five account roles through User accounts and student details. Self-deactivation is blocked; status changes preserve records and assignments. No new account-change audit collection or notifications are included.
 - **Requirements 6–8:** student search and a student-type filter work. The directory does not yet expose every required field/filter, and the complete workflow-driven status calculation depends on unfinished scheduling actions.
 - In-app notifications/read status, complete advising schedule creation/review/approval/processing, swaps, financial/payment workflows, graduation planning, and external integrations remain unfinished. Model files for a feature are not evidence that its UI and API work.
 - Advisor/student dashboards currently provide profile and account overviews, not the complete scheduling workspaces.
 - Actual advisor email delivery requires SMTP configuration. Without it, the existing mailer logs a JSON message rather than delivering email. A roster change can succeed while returning `emailSent: false` if delivery fails.
-- Logout removes the local browser token; it does not revoke an issued JWT. Tokens expire after eight hours. Tokens are stored in `localStorage`; a production session-storage/security review remains necessary.
-- Bcrypt checking is present, but password creation must explicitly hash passwords: the User model has no automatic hashing hook. Bcrypt's 72-byte password limit must be addressed when password reset is implemented; login's current input cap is not a bcrypt-length policy.
+- Logout removes the local browser token; it does not revoke an issued JWT. Password reset and account deactivation revoke previously issued sessions using `sessionVersion`. Reactivation requires fresh login. Tokens expire after eight hours and are stored in `localStorage`; a production session-storage/security review remains necessary.
+- The reset service hashes new passwords with bcrypt cost 12 (including a generated salt) and enforces 12 characters minimum / 72 UTF-8 bytes maximum. Other password-creation paths must explicitly hash passwords: the User model has no automatic hashing hook. Login's input cap is not a bcrypt-length policy.
+- Reset IP/email abuse counters are bounded and process-local. A multi-instance deployment needs a shared limiter store; the account resend cooldown and challenge consumption already use atomic MongoDB writes.
 - Multi-document operations require MongoDB Atlas or a replica set. A standalone MongoDB server is insufficient for transaction-dependent writes.
 - The seed supplies demonstration users, not a complete curriculum or scheduling dataset. Existing users are reused without resetting their data or passwords; screenshots may differ from a fresh database.
 - Deadline hooks protect supported Mongoose write paths, but raw MongoDB collection writes bypass them. Future scheduling handlers must enforce deadlines and reference validation too.
@@ -113,7 +114,7 @@ Actual running application screenshots captured on 3 October 2026 using fictiona
 | Vite 8 | Client development server and production bundle |
 | Axios | Shared HTTP client with bearer-token attachment |
 | bcryptjs + jsonwebtoken | Salted password-hash verification and signed eight-hour JWT sessions |
-| Nodemailer | Advisor roster-change emails through SMTP or development JSON transport |
+| Nodemailer | SMTP password-reset emails; advisor roster-change emails through SMTP or development JSON transport |
 | Lucide React + CSS | Icons and the current application interface |
 | Node's built-in test runner + mongodb-memory-server | Unit/HTTP checks and isolated database tests |
 | ESLint | Frontend static checks |
@@ -128,12 +129,14 @@ Requirement numbers refer to the supplied **University Scheduling System Require
 | Requirement | Current functionality | Status |
 | --- | --- | --- |
 | 1 | Existing-account login for all five roles; GUC role/domain checks; bcrypt verification; session restoration; inactive-account rejection; role-based navigation | Available |
+| 2 | GUC email OTP password reset, expiry, attempt/resend limits, salted bcrypt password replacement and session revocation | Implemented; real delivery requires SMTP configuration |
 | 3 | Sign out from role workspaces; shared session is cleared | Available; local logout limitation documented above |
 | 4 | View only the signed-in user's profile; students see academic fields and assigned advisor when applicable | Available |
 | 6 | Staff directory with student identity, type, major, activity status, and detail navigation | Partial: remaining fields and full derived workflow behavior pending |
 | 7 | Search students by full name, email, or student ID | Available |
 | 8 | Filter directory by student type | Partial: other required filters pending |
 | 9 | Coordinator/Administrator opens student details, academic information, advisor information, and recent activity | Available |
+| 10 | Administrator activates/deactivates user accounts; academic/scheduling/history data preserved; deactivation revokes sessions and pending reset codes | Available |
 | 11–12 | Coordinator looks up advisors by GUC email and adds/removes them from the advising roster; history is preserved | Available |
 | 13 | Advisor receives add/remove email through configured SMTP; failures are reported | Implemented; real delivery depends on environment |
 | 14 | Coordinator assigns/reassigns an advisor to an advising student; concurrent changes are detected and history is preserved | Available |
@@ -141,7 +144,7 @@ Requirement numbers refer to the supplied **University Scheduling System Require
 | 16–17 | Administrator creates/edits terms, teaching dates, advising/swap deadlines; ended-term edits are blocked | Available term management; future dependent actions still need integration |
 | 18–21 | Administrator creates, lists, views, edits, and safely deletes catalogue courses, including electives/prerequisites | Available |
 | 28–30 | Coordinator creates/edits standard schedule templates and assigns/reassigns matching normal students; publication, capacity, and history rules are enforced | Available; published offerings and replica-set transactions required |
-| 2, 5, 10 and remaining workbook requirements | OTP reset, notifications, account controls, and the remaining university scheduling workflows | Not complete; see Build Status |
+| 5 and remaining workbook requirements | Notifications and the remaining university scheduling workflows | Not complete; see Build Status |
 
 ### Business rules and data architecture
 
@@ -356,17 +359,22 @@ CLIENT_URL=http://localhost:5173
 
 The example URI assumes that a local replica set named `rs0` has already been initialized. Alternatively, use your authorized Atlas connection string with an explicit database name. Ensure Atlas network access permits your development machine. Run backend commands from `server`, or use the npm scripts below, so its environment is loaded correctly.
 
-For actual email delivery, add the following optional settings using your provider's values:
+For password reset, add these required email settings using your provider's values:
 
 ```dotenv
 SMTP_HOST=your-smtp-host
-SMTP_PORT=2525
+SMTP_PORT=587
 SMTP_USER=your-smtp-user
 SMTP_PASS=your-smtp-password
 MAIL_FROM=GUC Advising System <your-authorized-sender@example.com>
+RESET_OTP_SECRET=replace-with-a-separate-random-secret-of-at-least-32-bytes
 ```
 
-The current transporter defaults to port 2525. Its TLS/transport settings may need adaptation for a provider that requires a different connection mode. Without `SMTP_USER`, mail is logged locally, not delivered.
+Password reset defaults to **587 with required STARTTLS**. Use **465 for TLS from connection start** if your provider requires it. Port **25 is rejected**. Certificate verification stays enabled. `MAIL_FROM` must be a sender authorized by your provider; use a separate `RESET_OTP_SECRET`, not the JWT secret. Restart the server after changing configuration. Missing/invalid configuration returns `503` before looking up an account. No OTP, password, SMTP credentials, or provider error details are logged.
+
+The older advisor-mail transporter remains separate: it defaults to port 2525 when no port is supplied and uses JSON logging without `SMTP_USER`. Its connection settings may need adaptation for the chosen provider, especially port 465. Configuring reset SMTP does not change that older implementation.
+
+Reset codes have six digits, expire in 10 minutes, and allow five incorrect attempts. Resend has a 60-second account cooldown and replaces the previous code. Request limits are three per normalized email and 20 per IP per 15 minutes; confirmation allows 20 per IP per 15 minutes. Email-limit suppression, nonexistent accounts, inactive accounts and delivery failures all return the same generic `202` request response; IP limits return `429` with `Retry-After`. Password reset consumes the challenge atomically, increments `sessionVersion`, and requires a fresh login. Existing documents/tokens without a session version count as version zero, so no backfill is required.
 
 ### 3. Configure the client
 
@@ -409,7 +417,11 @@ Protected endpoints require `Authorization: Bearer <token>`. IDs in routes are M
 | --- | --- | --- | --- |
 | GET | `/health` | Public | API health status |
 | POST | `/auth/login` | Public | `{ email, password }`; returns `{ token, user }` |
+| POST | `/auth/password-reset/request` | Public | `{ email }`; generic `202`, `resendAfterSeconds: 60`; configuration errors `503` |
+| POST | `/auth/password-reset/confirm` | Public | `{ email, otp, newPassword, confirmPassword }`; `200` on success, `400` invalid/expired/exhausted code or invalid password |
 | GET | `/auth/me` | Any active authenticated role | Safe current session user |
+| GET | `/users` | Administrator | Search by name/email/student ID; `role`, `accountStatus` (`Active`/`Inactive`), `page`, `limit`; `{ items, total, page, limit }` |
+| PATCH | `/users/:id/status` | Administrator | `{ isActive: boolean, updatedAt: ISO timestamp }`; returns `{ user }`; stale revision `409`, missing account `404`, invalid input/self-deactivation `400` |
 | GET | `/profile/me` | Any active authenticated role | Own role-specific profile; `{ success, data }` |
 | GET | `/profile` | Any active authenticated role | Alias for own profile |
 | GET | `/student-details` | Coordinator, Administrator | `search`, `studentType`, `page`, `limit` |
@@ -437,7 +449,9 @@ Protected endpoints require `Authorization: Bearer <token>`. IDs in routes are M
 | PATCH | `/course-catalogue/:id` | Administrator | Edit a course; include original `updatedAt` |
 | DELETE | `/course-catalogue/:id` | Administrator | Delete an unused course; original `updatedAt` supported |
 
-Term, catalogue, and directory list responses use `{ items, total, page, limit }`; the maximum `limit` is 100. Advisor operations report mail delivery where applicable. Errors normally return `{ message }`: `400` invalid input, `401` missing/invalid session, `403` insufficient role, `404` missing resource, `409` business-rule/stale-record conflict, or `503` missing authentication configuration.
+Term, catalogue, directory and account list responses use `{ items, total, page, limit }`; the maximum `limit` is 100. Account responses explicitly include only ID, name, email, optional student ID, role, activity status and `updatedAt`. Advisor operations report mail delivery where applicable. Errors normally return `{ message }`: `400` invalid input, `401` missing/invalid session, `403` insufficient role, `404` missing resource, `409` business-rule/stale-record conflict, or `503` missing authentication configuration.
+
+Account status changes require the exact `updatedAt` returned by the list (or `lastUpdate` on student details). Matching status is a no-op after the revision check. Deactivation atomically sets `isActive: false`, increments `sessionVersion` and clears pending reset challenge fields while retaining the resend cooldown. Reactivation restores login eligibility but does not restore old tokens. No user, schedule, history or advisor assignment is deleted or changed by this operation; advisor roster membership remains separate. Protected requests after deactivation fail, while requests already running are not cancelled. No schema migration or new environment variables are needed.
 
 Example development login:
 
@@ -458,13 +472,19 @@ For complete request validation, see the [term service](server/services/academic
 
 ## Tests
 
-The server uses **Node's built-in test runner**, not Jest. Tests exercise validation, real bcrypt/JWT behavior, HTTP responses, access permissions, and database-backed business rules. Mail is mocked in advisor tests so tests do not email real accounts.
+The server uses **Node's built-in test runner**, not Jest. Tests exercise validation, real bcrypt/JWT behavior, HTTP responses, access permissions, and database-backed business rules. Mail is captured/mocked in reset and advisor tests so tests do not email real accounts. Reset tests use temporary MongoDB and check expiry, concurrent consumption, session revocation, resend replacement, incorrect-attempt limits, SMTP settings and safe failure responses.
 
 ### Run checks
 
 ```sh
 # HTTP authentication/profile tests with mocked database lookups
 npm run test:auth --prefix server
+
+# OTP flow using temporary MongoDB and captured test emails
+npm run test:reset --prefix server
+
+# Administrator account controls using temporary MongoDB and captured mail
+npm run test:accounts --prefix server
 
 # Offline fixture validation
 npm run test:seed --prefix server

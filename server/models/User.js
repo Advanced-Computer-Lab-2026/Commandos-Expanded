@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: ['Normal Student', 'Advising Student', 'Advisor', 'Coordinator', 'Administrator'],
-      required: true,
+      required: false,
     },
     isActive: { type: Boolean, default: true }, // Deactivation blocks login without deleting history
     isAdvisingActive: { type: Boolean, default: function () { return this.role === 'Advisor'; } }, // Advisor accounts join the roster by default; removal explicitly sets false.
@@ -100,8 +100,13 @@ const userSchema = new mongoose.Schema(
     unattendedCourses: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Course' }], // Req 61[cite: 3]
 
     // Authentication & Integration[cite: 3]
-    resetPasswordOTP: { type: String },
-    resetPasswordExpires: { type: Date },
+    // Reset metadata is private and must be explicitly selected by the reset service.
+    resetPasswordOTP: { type: String, select: false },
+    resetPasswordExpires: { type: Date, select: false },
+    resetPasswordChallenge: { type: String, select: false },
+    resetPasswordAttempts: { type: Number, default: 0, select: false },
+    resetPasswordLastSentAt: { type: Date, select: false },
+    sessionVersion: { type: Number, default: 0, select: false },
     calendarSync: {
       provider: { type: String, enum: ['Google', 'Outlook', null], default: null },
       accessToken: String,

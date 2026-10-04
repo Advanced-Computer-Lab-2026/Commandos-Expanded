@@ -6,6 +6,8 @@ import CourseOfferingsPage from './pages/admin/CourseOfferingsPage';
 import CreateOfferingWizard from './pages/admin/CreateOfferingWizard';
 import EditOfferingWizard from './pages/admin/EditOfferingWizard';
 import LoginPage from './pages/auth/LoginPage';
+import UserAccountsPage from './pages/admin/UserAccountsPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import './components/admin/admin.css';
 
 import CoordinatorLayout from './components/coordinator/CoordinatorLayout';
@@ -16,8 +18,14 @@ import StudentAdvisorManagementPage from './pages/coordinator/StudentAdvisorMana
 import ScheduleTemplatesPage from './pages/coordinator/ScheduleTemplatesPage';
 
 import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
+import AdvisingStudentListPage from './pages/advisor/AdvisingStudentListPage';
+import AcademicHistoryPage from './pages/academic/AcademicHistoryPage';
 import StudentDashboard from './pages/student/StudentDashboard';
+import AccountPage from './pages/auth/AccountPage';
+import RegisteredCoursesPage from './pages/student/RegisteredCoursesPage';
 import ProfilePage from './pages/profile/ProfilePage';
+import StudentSchedulePage from './pages/schedule/studentSchedules';
+import SwapSchedulesPage from './pages/schedule/SwapSchedulesPage';
 import AuthProvider from './context/AuthContext';
 import { useAuth, homeForRole, profileForRole } from './context/authSession';
 import ProtectedRoute from './components/auth/ProtectedRoute';
@@ -35,6 +43,7 @@ function ProfileRedirect() {
   return <Navigate to={profileForRole(user.role)} replace />;
 }
 
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -43,6 +52,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomeRedirect />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
 
             {/* Dynamic Profile Redirect */}
             <Route element={<ProtectedRoute />}>
@@ -58,6 +68,7 @@ export default function App() {
                 <Route path="course-offerings" element={<CourseOfferingsPage />} />
                 <Route path="course-offerings/new" element={<CreateOfferingWizard />} />
                 <Route path="course-offerings/edit/:id" element={<EditOfferingWizard />} />
+                <Route path="users" element={<UserAccountsPage />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="students" element={<StudentDirectoryPage basePath="/admin/students" />} />
                 <Route path="students/:id" element={<StudentDetailPage basePath="/admin/students" />} />
@@ -79,23 +90,29 @@ export default function App() {
               </Route>
             </Route>
 
-            {/* Advisor Workspace */}
+          {/* Advisor Workspace */}
             <Route element={<ProtectedRoute roles={['Advisor']} />}>
               <Route path="/advisor" element={<CoordinatorLayout />}>
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<AdvisorDashboard />} />
+                <Route path="students" element={<AdvisingStudentListPage />} />
                 <Route path="profile" element={<ProfilePage />} />
               </Route>
             </Route>
 
-            {/* Student Workspace */}
+            {/* Student Workspace */}                                                                                                                                      
             <Route element={<ProtectedRoute roles={['Normal Student', 'Advising Student']} />}>
               <Route path="/student" element={<CoordinatorLayout />}>
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<StudentDashboard />} />
+                <Route path="history" element={<AcademicHistoryPage />} />
+                <Route path="registered-courses" element={<RegisteredCoursesPage />} />
                 <Route path="profile" element={<ProfilePage />} />
+                <Route path="schedule" element={<StudentSchedulePage />} />
+                <Route path="swap" element={<SwapSchedulesPage />} />
               </Route>
             </Route>
+
 
             <Route path="/account" element={<Navigate to="/profile" replace />} />
             <Route path="*" element={<HomeRedirect />} />

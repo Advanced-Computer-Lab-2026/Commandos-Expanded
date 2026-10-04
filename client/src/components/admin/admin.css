@@ -7,6 +7,28 @@
 .student-fact small { color:#8390a4; font-size:11px; }
 .student-fact div { color:#24334c; margin-top:6px; overflow-wrap:anywhere; }
 .student-details .activity-card { padding:24px; }
+.student-details .student-summary { border-color:#d8dee8; box-shadow:0 14px 34px #10182712; }
+.student-details .student-summary h1 { color:#111827; font-size:30px; letter-spacing:-.7px; }
+.student-details .student-summary p { color:#384457; }
+.student-details .student-fact { background:#fff; border-color:#dce2ea; box-shadow:0 5px 18px #10182708; }
+.student-details .student-fact small { color:#596579; font-weight:650; letter-spacing:.04em; text-transform:uppercase; }
+.student-details .student-fact div { color:#101827; font-weight:600; }
+.student-details .activity-card { border-color:#d8dee8; color:#202a3a; }
+.student-details .activity-card h2 { color:#111827; }
+.student-directory-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px; align-items:end; padding:20px 22px; background:#fafbfc; border-bottom:1px solid #e5eaf2; }
+.student-directory-filters select { color:#111827; }
+.student-filter-heading { grid-column:1/-1; display:flex; align-items:center; gap:9px; color:#182844; }
+.student-filter-heading h3 { margin:0; }
+.student-filter-clear { grid-column:1/-1; justify-self:end; }
+.badge.green { background:#e8f5ed; color:#28764b; }
+.badge.yellow,.badge.orange { background:#fff4dc; color:#946316; }
+.badge.red { background:#fff0f1; color:#a93042; }
+.badge.purple { background:#f2edfc; color:#7654a4; }
+.badge.gray { background:#eef1f5; color:#68768a; }
+.admin-shell .table-scroll table { color:#111827; }
+.admin-shell .table-scroll td { color:#202a3a; }
+.admin-shell .table-scroll td strong { color:#111827; }
+.student-details > .secondary { color:#111827; }
 .activity-card h2 { margin-bottom:16px; }
 .activity-card li { padding:12px 0; color:#6b7890; }
 .advisor-directory .empty-row { padding:42px 20px; text-align:center; color:#8390a4; }
@@ -87,6 +109,9 @@
 .admin-shell table { width:100%; border-collapse:collapse; font-size:12px; text-align:left; white-space:nowrap; }
 .admin-shell th { background:#f8fafd; color:#8090a6; font-size:10px; font-weight:650; text-transform:uppercase; letter-spacing:.7px; padding:14px 20px; border-bottom:1px solid #e5eaf2; }
 .admin-shell td { padding:18px 20px; border-bottom:1px solid #eef1f6; }
+.admin-shell .student-directory-table td { padding:24px 14px; line-height:1.65; vertical-align:middle; white-space:normal; overflow-wrap:anywhere; }
+.admin-shell .student-directory-table th { padding-left:14px; padding-right:14px; }
+.student-directory-table .badge { white-space:normal; line-height:1.5; }
 .admin-shell tbody tr:last-child td { border:0; }
 .admin-shell tbody tr:hover { background:#fbfcff; }
 .cell-subtitle { display:block; color:#8390a4; font-size:11px; margin-top:4px; white-space:normal; min-width:105px; max-width:290px; }
@@ -141,3 +166,8 @@
   }
 }
 @media(max-width:700px) { .admin-shell { flex-direction:column; } .admin-sidebar { width:100%; padding:16px; border-right:0; border-bottom:1px solid #e4e9f1; } .brand { font-size:17px; } .admin-sidebar .nav-label,.workspace-label { display:none; } .sidebar-bottom { margin-top:12px; padding-top:10px; border-top:1px solid #edf0f5; } .sidebar-bottom .icon-button { margin-left:auto; } .admin-sidebar nav { display:flex; margin-top:16px; gap:8px; } .admin-sidebar nav a { flex:1; padding:10px; font-size:12px; gap:8px; } .admin-topbar { height:48px; padding:0 20px; } .admin-main { padding:24px 16px; } .page-heading { align-items:flex-start; flex-direction:column; gap:16px; } .admin-shell h1 { font-size:26px; } .info-strip { padding:15px; } .toolbar { padding:16px; gap:10px; } .toolbar > label:not(.search-label) { flex:1; } .form-grid { padding:20px; gap:15px; } .modal-heading,.modal-actions,.modal-body { padding:20px; } .form-grid { grid-template-columns:1fr; } .span-two { grid-column:auto; } .pagination { gap:12px; padding:15px; } .breadcrumb { margin-left:5px; } }
+.account-badge { display: inline-block; padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+.account-badge.active { color: #166534; background: #dcfce7; }
+.account-badge.inactive { color: #991b1b; background: #fee2e2; }
+.account-student-id { display: block; margin-top: 4px; }
+.account-access { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 20px; margin-top: 16px; }

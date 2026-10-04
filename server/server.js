@@ -1,17 +1,24 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import connectDB from "./config/db.js";
 import authRoutes from './routes/authRoutes.js';
+import userAccountRoutes from './routes/userAccountRoutes.js';
 import academicTermRoutes from './routes/academicTermRoutes.js';
 import courseCatalogueRoutes from './routes/courseCatalogueRoutes.js';
+import studentRoutes from './routes/studentRoutes.js';
 import { adminErrorHandler } from './middleware/adminErrorHandler.js';
 import { pathToFileURL } from 'node:url';
 import studentDetailRoutes from './routes/studentDetailRoutes.js';
 import advisorManagementRoutes from './routes/advisorManagementRoutes.js';
+import advisorStudentDirectoryRoutes from './routes/advisorStudentDirectoryRoutes.js';
+import academicHistoryRoutes from './routes/academicHistoryRoutes.js';
+import studentPortalRoutes from './routes/studentPortalRoutes.js';
 import scheduleTemplateRoutes from './routes/scheduleTemplateRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
 import courseOfferingRoutes from './routes/courseOfferingRoutes.js';
+import studentScheduleViewRoutes from './routes/studentScheduleViewRoutes.js';
 dotenv.config();
 
 const app = express();
@@ -24,15 +31,21 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/users', userAccountRoutes);
 app.use('/api/academic-terms', academicTermRoutes);
 app.use('/api/course-catalogue', courseCatalogueRoutes);
+app.use('/api/students', studentRoutes);
+app.use('/api/student-portal', studentPortalRoutes);
 app.use('/api/student-details', studentDetailRoutes);
 app.use('/api/advisors', advisorManagementRoutes);
+app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
+app.use('/api/academic-history', academicHistoryRoutes);
+app.use('/api/profile', profileRoutes)
 app.use('/api/schedule-templates', scheduleTemplateRoutes);
-app.use('/api/profile', profileRoutes);
 import userRoutes from './routes/userRoutes.js';
 app.use('/api/users', userRoutes);
 app.use('/api/course-offerings', courseOfferingRoutes);
+app.use('/api/student-schedule-view', studentScheduleViewRoutes);
 
 app.use(adminErrorHandler);
 export default app;

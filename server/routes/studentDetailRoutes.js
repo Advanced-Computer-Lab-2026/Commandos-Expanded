@@ -5,8 +5,8 @@ import { getStudentDetail, listStudents } from '../controllers/studentDetailCont
 
 const router = Router();
 
-/* Req 9 — Coordinator / Administrator */
+/* Req 9 — Coordinator / Administrator / Advisor */
 router.get('/', auth, role('Coordinator', 'Administrator'), listStudents);
-router.get('/:id', auth, role('Coordinator', 'Administrator'), getStudentDetail);
+router.get('/:id', auth, role('Coordinator', 'Administrator', 'Advisor'), getStudentDetail);
 
 export default router;

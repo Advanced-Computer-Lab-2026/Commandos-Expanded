@@ -1,35 +1,79 @@
-import { useEffect, useRef, useState } from 'react';
-export function errorMessage(error) {
-  return error.response?.data?.message || (error.code === 'ECONNABORTED' ? 'The request timed out. Please retry.' : 'Unable to reach the server. Please try again.');
-}
-export function useResource(loader, params) {
-  const [state, setState] = useState({ loading: true, data: null, error: '' });
-  const [version, setVersion] = useState(0);
-  const serialized = JSON.stringify(params);
-  const signature = serialized + ':' + version;
+import { useState, useEffect, useCallback } from 'react';
+
+/**
+ * A hook to manage the state of an async resource fetch.
+ * @param {Function} resourceFn - The API function to call.
+ * @param {Object} query - The parameters for the API call.
+ */
+export function useResource(resourceFn, query = {}) {
+  const [state, setState] = useState({
+    data: null,
+    loading: true,
+    error: null,
+  });
+
+  const reload = useCallback(async (signal) => {
+    setState(s => ({ ...s, loading: true, error: null }));
+    try {
+      const data = await resourceFn(query, signal);
+      setState({ data, loading: false, error: null });
+    } catch (err) {
+      setState({ data: null, loading: false, error: err.response?.data?.message ?? err.message ?? 'Request failed.' });
+    }
+  }, [resourceFn]);
+
   useEffect(() => {
     const controller = new AbortController();
-    loader(JSON.parse(serialized), controller.signal).then(data => {
-      if (!controller.signal.aborted) setState({ loading: false, data, error: '', signature });
-    }).catch(error => {
-      if (!controller.signal.aborted) setState({ loading: false, data: null, error: errorMessage(error), signature });
-    });
+    reload(controller.signal);
     return () => controller.abort();
-  }, [loader, serialized, signature]);
-  function reload() { setState({ loading: true, data: null, error: '' }); setVersion(v => v + 1); }
-  return { ...(state.signature === signature ? state : { loading: true, data: null, error: '' }), reload };
+  }, [reload]);
+
+  return { ...state, reload };
 }
+
 export function useSubmission(onSuccess) {
-  const lock = useRef(false);
-  const [busy, setBusy] = useState(false), [error, setError] = useState('');
-  async function submit(action) {
-    if (lock.current) return;
-    lock.current = true; setBusy(true); setError('');
-    try { const result = await action(); onSuccess(result); }
-    catch (failure) { setError(errorMessage(failure)); }
-    finally { lock.current = false; setBusy(false); }
-  }
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const submit = async (operation) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await operation();
+      await onSuccess?.(result);
+    } catch (err) {
+      setError(err.response?.data?.message ?? err.message ?? 'Request failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return { busy, error, submit };
 }
-export const displayDate = value => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
-export const displayDeadline = value => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+
+/**
+ * Formats a date for display in the admin UI.
+ */
+export function displayDate(date) {
+  if (!date) return '—';
+  return new Date(date).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function displayDeadline(date) {
+  if (!date) return '—';
+  return new Date(date).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function errorMessage(error) {
+  return error?.response?.data?.message ?? error?.message ?? 'An unexpected error occurred.';
+}

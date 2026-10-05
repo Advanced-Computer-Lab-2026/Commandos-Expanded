@@ -9,3 +9,8 @@ export async function importCourses(req, res) {
   if (!req.file) throw new ApiError(400, 'CSV file is required.');
   res.status(200).json(await service.importCourses(req.file.buffer)); 
 }
+
+export async function previewCourses(req, res) {
+  if (!req.file) throw new ApiError(400, 'CSV file is required.');
+  res.json(await service.importCourses(req.file.buffer, { preview: true }));
+}

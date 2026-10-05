@@ -591,3 +591,9 @@ The notification bell refreshes on opening, on explicit refresh, and every 60 se
 `GET /api/notifications?page=1&limit=20` returns `{ items, total, unreadCount, page, limit }`. Both mark-read endpoints use the authenticated recipient; malformed IDs return 400 and missing or foreign notifications return 404. Standard group assignment creates a Schedule Processed notification in the same MongoDB transaction as the schedule and activity history. Other event categories require integration when their workflows are implemented.
 
 `GET /api/eligible-swaps/eligible-swaps?page=1&limit=20` returns `{ items, total, page, limit }`. MongoDB matches the current-term processed Standard schedules by their exact course set, excludes the student's current group, and returns one representative timetable per named group before pagination. This endpoint previews candidate groups; it does not execute a swap.
+
+### Offering capacity and catalogue CSV imports
+
+Offering slots display maximum, assigned and remaining capacity. Assignment counts are maintained by scheduling; administrators cannot overwrite them or reduce maximum capacity below current assignments. Stale offering edits require reloading. The same course may be offered once per academic term.
+
+In the administrator course catalogue, select a CSV and choose **Preview import** to validate rows without saving. Review the course codes, credits, semester, season and prerequisites, then choose **Confirm import**. Confirmation revalidates and inserts the complete file transactionally. Duplicate codes in the file or existing catalogue are rejected rather than overwritten.

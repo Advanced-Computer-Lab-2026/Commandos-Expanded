@@ -64,7 +64,7 @@ export default function CreateOfferingWizard() {
   const [step, setStep] = useState(1);
   const [courses, setCourses] = useState([]);
   const [terms, setTerms] = useState([]);
-  const [offeredCourseIds, setOfferedCourseIds] = useState(new Set());
+  const [offeredCourses, setOfferedCourses] = useState([]);
   
   const [formData, setFormData] = useState({
     course: '',
@@ -141,11 +141,11 @@ export default function CreateOfferingWizard() {
     listTerms({ limit: 100 }).then(data => setTerms(data.items));
     client.get('/course-offerings').then(res => {
       const offered = Array.isArray(res.data) ? res.data : (res.data.items || []);
-      const offeredIds = new Set(offered.map(o => o.course?._id || o.course));
-      setOfferedCourseIds(offeredIds);
+      setOfferedCourses(offered);
     }).catch(err => console.error("Error fetching all offerings:", err));
   }, []);
 
+  const offeredCourseIds = new Set(offeredCourses.filter(o => String(o.term?._id || o.term) === formData.term).map(o => o.course?._id || o.course));
   const selectedCourse = courses.find(c => c._id === formData.course);
   const selectedTerm = terms.find(t => t._id === formData.term);
 
@@ -585,7 +585,7 @@ function RightPanelTabs({
                         <div style={{ color: '#53627a' }}>{s.day}, {s.startTime}-{s.endTime}</div>
                         <div style={{ color: '#53627a' }}>Room: {s.room}</div>
                         <div style={{ color: '#53627a' }}>Instr: {s.instructor || 'None'}</div>
-                        <div style={{ color: '#53627a' }}>Cap: {s.maxCapacity || (s.componentType === 'lecture' ? 50 : 25)}</div>
+                        <div style={{ color: '#53627a' }}>Max: {s.maxCapacity} · Assigned: {s.assignedStudentCount || 0} · Remaining: {s.maxCapacity - (s.assignedStudentCount || 0)}</div>
                       </>
                     )}
                   </div>

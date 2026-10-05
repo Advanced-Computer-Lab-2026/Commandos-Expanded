@@ -16,19 +16,34 @@ async function validateOfferingSemester(termId, courseId, groups = [], requested
 }
 
 
+
+// Assignment counts belong to scheduling, never to an administrator's submitted form.
+export function capacitySlots(slots, existing = []) {
+  const fail = message => { const error = new Error(message); error.status = 400; throw error; };
+  if (!Array.isArray(slots)) fail('Slots must be an array.');
+  const seen = new Set();
+  const result = slots.map(slot => {
+    if (!Number.isInteger(slot.maxCapacity) || slot.maxCapacity < 1) fail('Maximum capacity must be a positive integer.');
+    const old = slot._id ? existing.find(item => String(item._id) === String(slot._id)) : null;
+    if (slot._id && !old) fail('Unknown slot ID.');
+    if (old && seen.has(String(old._id))) fail('Duplicate slot ID.');
+    if (old) seen.add(String(old._id));
+    const count = old?.assignedStudentCount ?? 0;
+    if (slot.maxCapacity < count) fail('Maximum capacity cannot be below assigned students.');
+    return { ...slot, assignedStudentCount: count, remainingCapacity: slot.maxCapacity - count };
+  });
+  if (existing.some(slot => slot.assignedStudentCount > 0 && !seen.has(String(slot._id)))) fail('Cannot remove a slot with assigned students.');
+  return result;
+}
+
 // Req 22: create a course offering and its lecture, tutorial and lab slots
 export const createCourseOffering = async (req, res) => {
   try {
     const { course, term, academicYear, season, assignedInstructors, eligibleMajorGroups, isPublished, slots } = req.body;
     
     await validateOfferingSemester(term, course, eligibleMajorGroups, season);
-    // Check if it already exists globally for any term
-    const existingGlobal = await CourseOffering.findOne({ course });
-    if (existingGlobal) {
-      if (existingGlobal.term.toString() !== term) {
-        return res.status(400).json({ message: 'This course is already assigned to a different academic term and cannot be offered again.' });
-      }
-      return res.status(400).json({ message: 'Course offering already exists for this term.' });
+    if (await CourseOffering.exists({ course, term })) {
+      return res.status(409).json({ message: 'Course offering already exists for this term.' });
     }
 
     // Validate Slot Collisions
@@ -47,21 +62,13 @@ export const createCourseOffering = async (req, res) => {
       assignedInstructors,
       eligibleMajorGroups,
       isPublished,
-      slots: (slots || []).map(slot => {
-        // Fallback assignedStudentCount if not provided by frontend (e.g., from CreateOfferingWizard)
-        const count = slot.assignedStudentCount || 0;
-        return {
-          ...slot,
-          assignedStudentCount: count,
-          remainingCapacity: Math.max(0, slot.maxCapacity - count),
-        };
-      })
+      slots: capacitySlots(slots || [])
     });
 
     await newOffering.save();
     res.status(201).json(newOffering);
   } catch (error) {
-    res.status(error.status || 500).json({ message: error.status ? error.message : 'Error creating course offering' });
+    res.status(error.code === 11000 ? 409 : error.name === 'ValidationError' || error.name === 'CastError' ? 400 : error.status || 500).json({ message: error.status ? error.message : 'Error creating course offering' });
   }
 };
 
@@ -81,7 +88,7 @@ export const getCourseOfferingsByTerm = async (req, res) => {
 
 export const getAllCourseOfferings = async (req, res) => {
   try {
-    const offerings = await CourseOffering.find().select('course');
+    const offerings = await CourseOffering.find().select('course term');
     res.status(200).json(offerings);
   } catch (error) {
     res.status(500).json({ message: 'Error fetching all course offerings', error: error.message });
@@ -169,7 +176,9 @@ export const updateCourseOffering = async (req, res) => {
     
     const offering = await CourseOffering.findById(id);
     if (!offering) return res.status(404).json({ message: 'Offering not found' });
+    const originalSlots = offering.slots.toObject();
 
+    if (req.body.updatedAt && new Date(req.body.updatedAt).getTime() !== offering.updatedAt.getTime()) return res.status(409).json({ message: 'Offering changed. Reload before editing.' });
     await validateOfferingSemester(offering.term, offering.course, eligibleMajorGroups ?? offering.eligibleMajorGroups);
     // Validate slots
     if (slots) {
@@ -178,23 +187,7 @@ export const updateCourseOffering = async (req, res) => {
         return res.status(400).json({ message: conflict });
       }
 
-      for (const updatedSlot of slots) {
-        if (updatedSlot._id) {
-          const existingSlot = offering.slots.id(updatedSlot._id);
-          if (existingSlot) {
-            // Cannot reduce max capacity below assigned student count
-            const currentCount = updatedSlot.assignedStudentCount ?? existingSlot.assignedStudentCount;
-            if (updatedSlot.maxCapacity < currentCount) {
-              return res.status(400).json({ message: `Cannot reduce max capacity of slot ${existingSlot.groupNumber} below its assigned student count.` });
-            }
-            updatedSlot.remainingCapacity = updatedSlot.maxCapacity - currentCount;
-          }
-        } else {
-           const count = updatedSlot.assignedStudentCount || 0;
-           updatedSlot.remainingCapacity = updatedSlot.maxCapacity - count;
-        }
-      }
-      offering.slots = slots;
+      offering.slots = capacitySlots(slots, offering.slots);
     }
 
     if (assignedInstructors) offering.assignedInstructors = assignedInstructors;
@@ -214,10 +207,18 @@ export const updateCourseOffering = async (req, res) => {
       offering.isPublished = isPublished;
     }
 
-    await offering.save();
-    res.status(200).json(offering);
+    // Assignment writes update timestamps too: reject any change since this read.
+    await offering.validate();
+    const updated = await CourseOffering.findOneAndUpdate(
+      { _id: id, updatedAt: offering.updatedAt, slots: originalSlots },
+      { $set: { slots: offering.slots.toObject(), assignedInstructors: offering.assignedInstructors,
+        eligibleMajorGroups: offering.eligibleMajorGroups, isPublished: offering.isPublished } },
+      { returnDocument: 'after', runValidators: true }
+    );
+    if (!updated) return res.status(409).json({ message: 'Offering changed during editing. Reload and try again.' });
+    res.status(200).json(updated);
   } catch (error) {
-    res.status(error.status || 500).json({ message: error.status ? error.message : 'Error updating course offering' });
+    res.status(error.code === 11000 ? 409 : error.name === 'ValidationError' || error.name === 'CastError' ? 400 : error.status || 500).json({ message: error.status ? error.message : 'Error updating course offering' });
   }
 };
 

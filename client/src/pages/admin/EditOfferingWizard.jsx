@@ -101,6 +101,7 @@ export default function EditOfferingWizard() {
       
       const offering = offeringRes;
       setFormData({
+        updatedAt: offering.updatedAt,
         course: offering.course?._id || offering.course,
         term: offering.term?._id || offering.term,
         assignedInstructors: offering.assignedInstructors || [],
@@ -170,6 +171,7 @@ export default function EditOfferingWizard() {
     setError('');
     try {
       const payload = {
+        updatedAt: formData.updatedAt,
         course: formData.course,
         term: formData.term,
         academicYear: selectedTerm?.academicYear,
@@ -551,7 +553,7 @@ function RightPanelTabs({
                         <div style={{ color: '#53627a' }}>{s.day}, {s.startTime}-{s.endTime}</div>
                         <div style={{ color: '#53627a' }}>Room: {s.room}</div>
                         <div style={{ color: '#53627a' }}>Instr: {s.instructor || 'None'}</div>
-                        <div style={{ color: '#53627a' }}>Cap: {s.maxCapacity || (s.componentType === 'lecture' ? 50 : 25)}</div>
+                        <div style={{ color: '#53627a' }}>Max: {s.maxCapacity} · Assigned: {s.assignedStudentCount || 0} · Remaining: {s.maxCapacity - (s.assignedStudentCount || 0)}</div>
                       </>
                     )}
                   </div>

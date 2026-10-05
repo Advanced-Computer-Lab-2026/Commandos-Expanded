@@ -128,23 +128,23 @@ export async function deleteCourse(id, body = {}) {
   });
 }
 
-export async function importCourses(fileBuffer) {
+export async function importCourses(fileBuffer, { preview = false } = {}) {
   const rows = await new Promise((resolve, reject) => {
     const results = [];
     Readable.from(fileBuffer)
       .pipe(csv({
+        strict: true,
         mapHeaders: ({ header }) => header.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
       }))
       .on('data', data => results.push(data))
       .on('end', () => resolve(results))
-      .on('error', reject);
+      .on('error', error => reject(new ApiError(400, 'Invalid CSV: ' + error.message)));
   });
 
   if (!rows.length) throw new ApiError(400, 'CSV file is empty.');
   const errors = [];
   const seenCodesInCsv = new Set();
   const parsedCourses = [];
-  const allCodes = new Set(rows.map(r => String(r.code || r.coursecode).toUpperCase().trim()));
 
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
@@ -182,11 +182,18 @@ export async function importCourses(fileBuffer) {
   if (errors.length) throw new ApiError(400, 'Validation failed', errors);
 
   return Course.db.transaction(async session => {
+    // Transaction retries must start from the original parsed prerequisite codes.
+    const attemptCourses = structuredClone(parsedCourses);
+    const attemptErrors = [];
     const allDbCourses = await Course.find().session(session).lean();
     const dbCodeMap = new Map(allDbCourses.map(c => [c.code, c._id]));
     
+    for (const { rowNum, data } of attemptCourses) {
+      if (dbCodeMap.has(data.code.toUpperCase())) attemptErrors.push(`Row ${rowNum}: Course ${data.code} already exists in the catalogue.`);
+    }
+    if (attemptErrors.length) throw new ApiError(400, 'Validation failed', attemptErrors);
     const newObjectIds = new Map();
-    for (const { data } of parsedCourses) {
+    for (const { data } of attemptCourses) {
       const code = data.code.toUpperCase();
       if (!dbCodeMap.has(code) && !newObjectIds.has(code)) {
         newObjectIds.set(code, new Course()._id);
@@ -195,15 +202,15 @@ export async function importCourses(fileBuffer) {
     
     const getId = code => dbCodeMap.get(code) || newObjectIds.get(code);
 
-    for (const { rowNum, data } of parsedCourses) {
+    for (const { rowNum, data } of attemptCourses) {
       const refs = [];
       for (const pCode of data.prerequisites) {
         if (pCode === data.code.toUpperCase()) {
-          errors.push(`Row ${rowNum}: Course cannot be a prerequisite of itself.`);
+          attemptErrors.push(`Row ${rowNum}: Course cannot be a prerequisite of itself.`);
         } else {
           const pId = getId(pCode);
           if (!pId) {
-            errors.push(`Row ${rowNum}: Prerequisite ${pCode} not found.`);
+            attemptErrors.push(`Row ${rowNum}: Prerequisite ${pCode} not found.`);
           } else {
             refs.push(pId);
           }
@@ -212,20 +219,20 @@ export async function importCourses(fileBuffer) {
       data.prerequisites = refs;
     }
 
-    if (errors.length) throw new ApiError(400, 'Validation failed', errors);
+    if (attemptErrors.length) throw new ApiError(400, 'Validation failed', attemptErrors);
 
     const finalValues = [];
-    for (const { rowNum, data } of parsedCourses) {
+    for (const { rowNum, data } of attemptCourses) {
       try {
         const validated = validateCourse(data);
         const _id = getId(validated.code);
         finalValues.push({ ...validated, _id, rowNum });
       } catch (e) {
-        errors.push(`Row ${rowNum}: ${e.message}`);
+        attemptErrors.push(`Row ${rowNum}: ${e.message}`);
       }
     }
     
-    if (errors.length) throw new ApiError(400, 'Validation failed', errors);
+    if (attemptErrors.length) throw new ApiError(400, 'Validation failed', attemptErrors);
 
     const courseMap = new Map(allDbCourses.map(c => [String(c._id), c]));
     for (const c of finalValues) courseMap.set(String(c._id), c);
@@ -244,12 +251,13 @@ export async function importCourses(fileBuffer) {
         }
         data.prerequisiteCodes = data.prerequisites.map(ref => courseMap.get(String(ref)).code);
       } catch (e) {
-        errors.push(`Row ${data.rowNum}: ${e.message}`);
+        attemptErrors.push(`Row ${data.rowNum}: ${e.message}`);
       }
     }
     
-    if (errors.length) throw new ApiError(400, 'Validation failed', errors);
+    if (attemptErrors.length) throw new ApiError(400, 'Validation failed', attemptErrors);
 
+    if (preview) return { count: finalValues.length, items: finalValues.map(({ _id, prerequisites, ...course }) => course) };
     const allPrereqs = finalValues.flatMap(c => c.prerequisites);
     if (allPrereqs.length) {
       await Course.updateMany({ _id: { $in: allPrereqs } }, { $inc: { __v: 1 } }, { session, timestamps: false });
@@ -257,11 +265,7 @@ export async function importCourses(fileBuffer) {
 
     for (const data of finalValues) {
       const { rowNum, ...doc } = data;
-      if (dbCodeMap.has(doc.code)) {
-        await Course.updateOne({ _id: doc._id }, doc, { session, runValidators: true });
-      } else {
-        await Course.create([doc], { session });
-      }
+      await Course.create([doc], { session });
     }
     return { success: true, count: finalValues.length };
   });

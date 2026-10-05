@@ -2,12 +2,26 @@ import CourseOffering from '../models/CourseOffering.js';
 import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Schedule from '../models/Schedule.js';
+import { validateSemesterSeason } from '../utils/semesterSeason.js';
+
+async function validateOfferingSemester(termId, courseId, groups = [], requestedSeason) {
+  const term = await AcademicTerm.findById(termId);
+  if (!term) { const error = new Error('Academic term not found.'); error.status = 404; throw error; }
+  if (requestedSeason && requestedSeason !== term.season) { const error = new Error('Offering season must match the selected term.'); error.status = 400; throw error; }
+  for (const group of groups) validateSemesterSeason(Number(group.semester), term.season);
+  if (!groups.length) {
+    const course = await Course.findById(courseId);
+    if (course && ['Winter', 'Spring'].includes(course.offeringSeason)) validateSemesterSeason(course.recommendedSemester, term.season);
+  }
+}
+
 
 // Req 22: create a course offering and its lecture, tutorial and lab slots
 export const createCourseOffering = async (req, res) => {
   try {
     const { course, term, academicYear, season, assignedInstructors, eligibleMajorGroups, isPublished, slots } = req.body;
     
+    await validateOfferingSemester(term, course, eligibleMajorGroups, season);
     // Check if it already exists globally for any term
     const existingGlobal = await CourseOffering.findOne({ course });
     if (existingGlobal) {
@@ -47,7 +61,7 @@ export const createCourseOffering = async (req, res) => {
     await newOffering.save();
     res.status(201).json(newOffering);
   } catch (error) {
-    res.status(500).json({ message: 'Error creating course offering', error: error.message });
+    res.status(error.status || 500).json({ message: error.status ? error.message : 'Error creating course offering' });
   }
 };
 
@@ -156,6 +170,7 @@ export const updateCourseOffering = async (req, res) => {
     const offering = await CourseOffering.findById(id);
     if (!offering) return res.status(404).json({ message: 'Offering not found' });
 
+    await validateOfferingSemester(offering.term, offering.course, eligibleMajorGroups ?? offering.eligibleMajorGroups);
     // Validate slots
     if (slots) {
       const conflict = await validateSlots(offering.term, slots, id);
@@ -202,7 +217,7 @@ export const updateCourseOffering = async (req, res) => {
     await offering.save();
     res.status(200).json(offering);
   } catch (error) {
-    res.status(500).json({ message: 'Error updating course offering', error: error.message });
+    res.status(error.status || 500).json({ message: error.status ? error.message : 'Error updating course offering' });
   }
 };
 

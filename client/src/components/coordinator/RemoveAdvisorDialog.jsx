@@ -31,7 +31,7 @@ export default function RemoveAdvisorDialog({ advisor, onClose, onRemoved }) {
           {advisor.studentCount > 0
             ? `${advisor.studentCount} assigned student(s) will be left without an advisor. `
             : ''}
-          The advisor's previous actions stay in the schedule activity history, and they will be notified by email.
+          All assigned students will be unassigned. The advisor's previous actions stay in the schedule activity history, and they will be notified by email.
         </p>
         {error && <p style={s.errorText}>{error}</p>}
         <div style={s.actions}>

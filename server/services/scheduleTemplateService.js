@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { validateSemesterSeason } from '../utils/semesterSeason.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Course from '../models/Course.js';
 import CourseOffering from '../models/CourseOffering.js';
@@ -115,7 +116,8 @@ export async function getTemplate(templateId) {
 }
 
 async function buildTemplate(values, session) {
-  await findTerm(values.term, session);
+  const term = await findTerm(values.term, session);
+  validateSemesterSeason(values.semester, term.season);
   const courses = await Course.find({ _id: { $in: values.courseIds } }).select(courseFields).session(session).lean();
   const courseById = new Map(courses.map(course => [String(course._id), course]));
   if (courses.length !== values.courseIds.length) throw new ApiError(400, 'A selected course no longer exists.');

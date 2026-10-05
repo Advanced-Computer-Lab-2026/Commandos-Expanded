@@ -402,3 +402,14 @@ describe('Req 30 — normal student cohort-group mapping', () => {
     assert.equal((await request('/students' + cohortQuery(f.otherTerm))).body.items[0].studyGroup, 'G20');
   });
 });
+
+it('rejects Winter even and Spring odd templates before writing schedules or templates', async () => {
+  const winter = await request('', 'POST', templateInput({ semester: 4 }));
+  assert.equal(winter.status, 400);
+  assert.match(winter.body.message, /odd semesters/);
+  await AcademicTerm.updateOne({ _id: f.term._id }, { $set: { season: 'Spring' } });
+  const spring = await request('', 'POST', templateInput({ semester: 3 }));
+  assert.equal(spring.status, 400);
+  assert.match(spring.body.message, /even semesters/);
+  assert.equal(await ScheduleTemplate.countDocuments(), 0);
+});

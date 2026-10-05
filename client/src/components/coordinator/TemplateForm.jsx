@@ -1,3 +1,4 @@
+import { semesterSeasonError } from '../../api/semesterSeason';
 import { useState } from 'react';
 import Modal from '../admin/Modal';
 import ResourceState from '../admin/ResourceState';
@@ -50,6 +51,8 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
   function handleSubmit(event) {
     event.preventDefault();
     if (!values.courseIds.length) { setFormError('Select at least one course.'); return; }
+    const parityError = semesterSeasonError(values.semester, terms.find(term => term._id === values.term)?.season);
+    if (parityError) { setFormError(parityError); return; }
     submit(() => save({ ...values, semester: Number(values.semester), studyGroup: values.studyGroup.trim(),
       slots: Object.entries(selections).filter(([key]) => values.courseIds.some(courseId => key.startsWith(courseId + ':'))).map(([, reference]) => reference),
       ...(template ? { updatedAt: template.updatedAt } : {}),
@@ -65,7 +68,7 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
           {terms.map(term => <option key={term._id} value={term._id}>{term.name} / {term.academicYear}{term.isCurrent ? ' (current)' : ''}</option>)}
         </select></label>
         <label>Major<select value={values.major} onChange={event => change('major', event.target.value)}><option>CS</option><option>DMET</option></select></label>
-        <label>Semester<select value={values.semester} onChange={event => change('semester', Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label>
+        <label>Semester<select value={values.semester} onChange={event => change('semester', Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1} disabled={Boolean(semesterSeasonError(index + 1, terms.find(term => term._id === values.term)?.season))}>{index + 1}</option>)}</select></label>
         <label className="span-two">Study group<input value={values.studyGroup} onChange={event => change('studyGroup', event.target.value)} required maxLength={50} placeholder="G14" /></label>
       </fieldset>
       <ResourceState loading={options.loading} error={options.error} retry={options.reload} />

@@ -1,3 +1,4 @@
+import { semesterSeasonError } from '../../api/semesterSeason';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Layers, ChevronRight, ChevronLeft, Plus, Check, Trash2, Eye, EyeOff, Edit2 } from 'lucide-react';
@@ -152,6 +153,9 @@ export default function CreateOfferingWizard() {
   const handleBack = () => setStep(s => s - 1);
 
   const handleConfirm = async () => {
+    const parityError = ['Winter', 'Spring'].includes(selectedCourse?.offeringSeason)
+      ? semesterSeasonError(selectedCourse.recommendedSemester, selectedTerm?.season) : '';
+    if (parityError) { setError(parityError); return; }
     setSaving(true);
     setError('');
     try {

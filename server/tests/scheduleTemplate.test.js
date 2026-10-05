@@ -194,6 +194,21 @@ describe('Req 28 — standard schedule template setup', () => {
 });
 
 describe('Req 29 — standard schedule template editing', () => {
+  it('selects existing offering slots when creating and editing without changing their timings or capacities', async () => {
+    const beforeSlots = (await CourseOffering.findById(f.offering._id).lean()).slots;
+    const beforeCount = await CourseOffering.countDocuments();
+    const template = await createTemplate({ studyGroup: '1' });
+    assert.equal(template.major, 'CS');
+    assert.equal(template.slots.find(s => s.componentType === 'tutorial').day, 'Tuesday');
+    const edited = await request('/' + template._id, 'PATCH', { slots: refs(f.offering, 2, 4), updatedAt: template.updatedAt });
+    assert.equal(edited.status, 200, JSON.stringify(edited.body));
+    const tutorial = edited.body.slots.find(s => s.componentType === 'tutorial');
+    assert.equal(tutorial.slotId, String(f.offering.slots[2]._id));
+    assert.equal(tutorial.day, 'Wednesday');
+    assert.equal(tutorial.startTime, f.offering.slots[2].startTime);
+    assert.deepEqual((await CourseOffering.findById(f.offering._id).lean()).slots, beforeSlots);
+    assert.equal(await CourseOffering.countDocuments(), beforeCount);
+  });
   it('edits groups and component selections while rejecting stale edits and duplicate identities', async () => {
     const template = await createTemplate();
     await createTemplate({ studyGroup: 'G15' });

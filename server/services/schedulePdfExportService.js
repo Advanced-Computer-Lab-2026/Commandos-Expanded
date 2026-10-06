@@ -35,20 +35,36 @@ export function createSchedulePdf(data) {
       doc.moveDown();
       if (!data.courses.length) doc.text('No courses are registered in this processed schedule.');
       for (const course of data.courses) {
-        if (doc.y > doc.page.height - doc.page.margins.bottom - 100) doc.addPage();
-        doc.font('Helvetica-Bold').fontSize(13).text(`${course.courseCode} - ${course.courseName}`);
-        doc.font('Helvetica').fontSize(11).text(`Credit hours: ${course.creditHours}`).moveDown(0.4);
-        for (const component of components) {
+        const tableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+        const widths = [56, 48, 57, 74, 66, tableWidth - 301];
+        const headers = ['Component', 'Group', 'Day', 'Time', 'Room', 'Instructor'];
+        const rows = components.flatMap(component => {
           const slots = data.slots.filter(slot => slot.courseId === course.id && slot.componentType === component);
-          const lines = slots.length ? slots.map(slot => `${label(component)}: ${slot.day || 'Day not set'}, ${slot.startTime || '?'} - ${slot.endTime || '?'}\nGroup: ${slot.groupNumber || 'Not set'} | Room: ${slot.room || 'Not set'} | Instructor: ${slot.instructor || 'Not set'}`)
-            : [`${label(component)}: No assigned slot`];
-          for (const line of lines) {
-            const height = doc.heightOfString(line, { width: doc.page.width - 80 });
-            if (doc.y + height > doc.page.height - doc.page.margins.bottom) doc.addPage();
-            doc.text(line).moveDown(0.4);
-          }
-        }
-        doc.moveDown(0.6);
+          return slots.length ? slots.map(slot => [label(component), slot.groupNumber, slot.day, `${slot.startTime || '?'} - ${slot.endTime || '?'}`, slot.room, slot.instructor])
+            : [[label(component), '', '', 'No assigned slot', '', '']];
+        });
+        const drawRow = (values, bold = false, shaded = false) => {
+          doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(8);
+          const cells = values.map((value, index) => String(value ?? 'Not set'));
+          const heights = cells.map((value, index) => doc.heightOfString(value, { width: widths[index] - 8 }));
+          const rowHeight = Math.max(22, ...heights.map(height => height + 10));
+          if (doc.y + rowHeight > doc.page.height - doc.page.margins.bottom) doc.addPage();
+          const top = doc.y;
+          if (shaded) doc.save().fillColor('#f0f3f8').rect(doc.page.margins.left, top, tableWidth, rowHeight).fill().restore();
+          let x = doc.page.margins.left;
+          cells.forEach((value, index) => {
+            doc.rect(x, top, widths[index], rowHeight).strokeColor('#cccccc').lineWidth(0.5).stroke();
+            doc.fillColor('#182844').text(value, x + 4, top + 5, { width: widths[index] - 8, height: rowHeight - 8 });
+            x += widths[index];
+          });
+          doc.y = top + rowHeight;
+        };
+        if (doc.y > doc.page.height - doc.page.margins.bottom - 130) doc.addPage();
+        doc.font('Helvetica-Bold').fontSize(13).fillColor('#182844').text(`${course.courseCode} - ${course.courseName}`);
+        doc.font('Helvetica').fontSize(10).text(`Credit hours: ${course.creditHours}`).moveDown(0.35);
+        drawRow(headers, true, true);
+        rows.forEach(row => drawRow(row));
+        doc.moveDown(0.8);
       }
       doc.end();
     } catch (error) {

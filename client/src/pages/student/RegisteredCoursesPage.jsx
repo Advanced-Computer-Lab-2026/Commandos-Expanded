@@ -39,13 +39,11 @@ export default function RegisteredCoursesPage() {
   return <div>
     <div className="page-heading">
       <div><p className="eyebrow">STUDENT WORKSPACE</p><h1>My registered courses</h1><p>Review your credit hours and assigned lecture, tutorial and lab details.</p></div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><Link className="secondary" to="/student/dashboard" style={{ textDecoration: 'none' }}>Dashboard</Link><button type="button" className="secondary" disabled={result.loading} onClick={reload}>Refresh</button></div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><Link className="secondary" to="/student/dashboard" style={{ textDecoration: 'none' }}>Dashboard</Link><button type="button" className="secondary" disabled={result.loading} onClick={reload}>Refresh</button></div>
+        <PrintScheduleButton canExport={!result.loading && !result.error && data?.canExport === true} unavailableReason={exportUnavailableReason} />
+      </div>
     </div>
-    <section id="schedule-export" aria-labelledby="schedule-export-heading" className="data-card" style={{ padding: 20, marginBottom: 24 }}>
-      <h2 id="schedule-export-heading">Download or print schedule</h2>
-      <p style={{ marginBottom: 16 }}>Export your processed schedule with registered courses, credit hours and assigned lecture, tutorial and lab details.</p>
-      <PrintScheduleButton canExport={!result.loading && !result.error && data?.canExport === true} unavailableReason={exportUnavailableReason} />
-    </section>
     {result.loading && <div className="resource-state" role="status"><p>Loading your registered courses...</p></div>}
     {result.error && <div className="resource-state" role="alert"><p className="form-error">{result.error}</p><button type="button" className="secondary" onClick={reload}>Retry</button></div>}
     {data && <>

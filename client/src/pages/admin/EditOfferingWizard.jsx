@@ -472,13 +472,13 @@ function RightPanelTabs({
           <div>
             <label style={{ display: 'block', marginBottom: '15px' }}>
               <strong style={{ display: 'block', marginBottom: '5px' }}>Academic Term</strong>
-              <select value={formData.term} onChange={e => setFormData({...formData, term: e.target.value})} style={{ width: '100%' }}>
+              <select value={formData.term} disabled style={{ width: '100%' }}>
                 {terms?.map(t => (
                   <option key={t._id} value={t._id}>{t.academicYear} - {t.season} ({t.name})</option>
                 ))}
               </select>
             </label>
-            <p style={{ fontSize: '12px', color: '#8590a2' }}>Changing the term will move all scheduled slots to the new term. Ensure there are no conflicts.</p>
+            <p style={{ fontSize: '12px', color: '#8590a2' }}>The academic term is fixed. Create or duplicate an offering for another term.</p>
           </div>
         )}
         {tab === 'slots' && !isAdding && (

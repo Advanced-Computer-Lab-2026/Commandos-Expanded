@@ -53,6 +53,7 @@ test('isolated offering updates and CSV preview/import preserve data', { timeout
     assert.equal((await run(createCourseOffering, body)).statusCode, 409);
     assert.equal((await run(createCourseOffering, { ...body, term: term2.id })).statusCode, 201);
     await CourseOffering.updateOne({ _id: first.data._id }, { $set: { 'slots.0.assignedStudentCount': 3, 'slots.0.remainingCapacity': 7 } });
+    assert.equal((await run(updateCourseOffering, { term: term2.id }, first.data.id)).statusCode, 400);
     const current = await CourseOffering.findById(first.data._id);
     const edited = { ...current.slots[0].toObject(), maxCapacity: 8, assignedStudentCount: 0 };
     const update = await run(updateCourseOffering, { slots: [edited], updatedAt: current.updatedAt }, current.id);

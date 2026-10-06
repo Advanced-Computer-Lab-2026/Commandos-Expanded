@@ -4,9 +4,11 @@ import Course from '../models/Course.js';
 import StudentPreference from '../models/StudentPreference.js';
 import Schedule from '../models/Schedule.js';
 import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
+import { getAcademicRecord } from './academicRecordService.js';
+import { academicResults, validAcademicYear, groupTranscript, mandatoryCourseState } from '../utils/academicRecords.js';
 import { listStudents, getStudentDetail } from './studentDetailService.js';
 import { ApiError } from '../utils/ApiError.js';
-import { requireActor, validateId, referenceId, transcriptTarget, validatePreferences,
+import { requireActor, validateId, referenceId, validatePreferences,
   assertPreferenceDeadline, preferenceRuleNotice, mandatoryCandidates } from '../utils/advisingRules.js';
 
 const staff = ['Advisor', 'Coordinator'];
@@ -101,54 +103,41 @@ export async function getDraftContext(actor, id, termId) {
 
 export async function getMandatoryCandidates(actor, id, termId) {
   requireActor(actor, staff);
-  const target = await student(id, 'failedCourses unattendedCourses');
+  const target = await student(id, 'failedCourses unattendedCourses academicResults completedCourses');
   const academicTerm = await term(termId);
-  const ids = [...new Set([...(target.failedCourses ?? []), ...(target.unattendedCourses ?? [])].map(referenceId))];
+  const results = academicResults(target);
+  const ids = [...new Set([...(target.failedCourses ?? []), ...(target.unattendedCourses ?? []), ...results.map(row => row.courseId)].filter(Boolean).map(referenceId))];
+  const codes = results.map(row => row.courseCode).filter(Boolean);
   const [courses, removals] = await Promise.all([
-    Course.find({ _id: { $in: ids } }).select('code name creditHours').lean(),
+    Course.find({ $or: [{ _id: { $in: ids.filter(value => /^[a-f\d]{24}$/i.test(value)) } }, { code: { $in: codes } }] }).select('code name creditHours').lean(),
     MandatoryRemovalRequest.find({ student: id, term: academicTerm._id, status: 'Approved' })
       .select('course status reviewedAt coordinatorResponseNote').lean(),
   ]);
-  return { term: academicTerm, candidates: mandatoryCandidates(target, courses, removals) };
+  const state = mandatoryCourseState(target, courses);
+  return { term: academicTerm, candidates: mandatoryCandidates(state, courses, removals), issues: state.issues };
 }
 
-function validYear(value) {
-  return typeof value === 'string' && /^\d{4}\/\d{4}$/.test(value)
-    && Number(value.slice(5)) === Number(value.slice(0, 4)) + 1;
-}
-
-async function academicRecord(actor, id) {
-  const target = transcriptTarget(actor, id);
-  const record = await User.findOne({ _id: target, role: 'Advising Student' })
-    .select('fullName studentId major faculty currentSemester gpa completedCourses')
-    .populate('completedCourses.course', 'code name creditHours').lean();
-  if (!record) throw new ApiError(404, 'Advising student not found.');
-  return record;
-}
-
-function yearsFor(record) {
-  return [...new Set(record.completedCourses.map(row => row.academicYear).filter(validYear))].sort().reverse();
+function yearsFor(results) {
+  return [...new Set(results.map(row => row.academicYear).filter(validAcademicYear))].sort().reverse();
 }
 
 export async function getTranscriptYears(actor, id) {
-  const record = await academicRecord(actor, id);
-  return { years: yearsFor(record), unclassifiedRows: record.completedCourses.filter(row => !validYear(row.academicYear)).length };
+  const { results } = await getAcademicRecord(actor, id);
+  return { years: yearsFor(results), unclassifiedRows: results.filter(row => !validAcademicYear(row.academicYear)).length };
 }
 
 // Req 56: the only annual transcript data method. JSON display and PDF call this exact method.
 export async function getAnnualTranscript(requester, studentId, academicYear) {
-  if (!validYear(academicYear)) throw new ApiError(400, 'Select an academic year in YYYY/YYYY format with consecutive years.');
-  const record = await academicRecord(requester, studentId);
-  const years = yearsFor(record);
+  if (!validAcademicYear(academicYear)) throw new ApiError(400, 'Select an academic year in YYYY/YYYY format with consecutive years.');
+  const { student: record, results } = await getAcademicRecord(requester, studentId);
+  const years = yearsFor(results);
   if (!years.includes(academicYear)) throw new ApiError(404, 'No stored transcript exists for that academic year.');
+  const courses = results.filter(row => row.academicYear === academicYear);
   return {
     student: { id: referenceId(record), fullName: record.fullName, studentId: record.studentId ?? null,
       major: record.major ?? null, faculty: record.faculty ?? null, currentSemester: record.currentSemester ?? null, gpa: record.gpa ?? null },
     academicYear,
-    courses: record.completedCourses.filter(row => row.academicYear === academicYear).map(row => ({
-      courseCode: row.courseCode || row.course?.code || null, courseName: row.course?.name ?? null,
-      season: row.season ?? null, grade: row.grade ?? null,
-      creditHours: row.creditHours ?? row.course?.creditHours ?? null,
-    })),
+    courses,
+    groups: groupTranscript(courses),
   };
 }

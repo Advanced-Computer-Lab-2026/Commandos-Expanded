@@ -14,6 +14,7 @@ import StudentPreference from '../models/StudentPreference.js';
 import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import FinancialRecord from '../models/FinancialRecord.js';
 import { getAnnualTranscript, saveMyPreferences } from '../services/advisingService.js';
+import { deleteCourse } from '../services/courseCatalogueService.js';
 
 // All synthetic fixtures live only in this isolated MongoDB; never use a production URI.
 let mongod, server, base, f;
@@ -177,6 +178,84 @@ test('Req 56 missing course or year data is represented honestly without invente
   const years = await call('/advising/me/transcript-years', f.student); assert.equal(years.data.unclassifiedRows, 1);
   const result = await call('/advising/me/transcript?year=2025%2F2026', f.student);
   assert.equal(result.data.courses[0].courseName, null); assert.equal(result.data.courses[0].grade, null); assert.equal(result.data.courses.length, 1);
+});
+
+test('Req 54–56 academicResults-only years, all outcomes, retakes and legacy duplicates agree across history, transcript and PDF', async () => {
+  const attempt = (season, grade, outcome) => ({ course: f.course._id, courseCode: f.course.code,
+    academicYear: '2025/2026', season, grade, outcome, creditHours: 6 });
+  const rows = [attempt('Winter', 'F', 'Failed'), attempt('Spring', 'U', 'Unattended'),
+    attempt('Summer', 'W', 'Withdrawn'), attempt('First Makeup', 'I', 'Incomplete'), attempt('Second Makeup', 'C', 'Passed')];
+  await User.updateOne({ _id: f.student._id }, { academicResults: rows, completedCourses: [rows[4]],
+    failedCourses: [f.course._id], unattendedCourses: [f.course._id] });
+  for (const actor of [f.student, f.advisor, f.coordinator]) {
+    const path = actor === f.student ? '/advising/me' : `/advising/students/${f.student._id}`;
+    assert.deepEqual((await call(`${path}/transcript-years`, actor)).data.years, ['2025/2026']);
+    const transcript = (await call(`${path}/transcript?year=2025%2F2026`, actor)).data;
+    assert.equal(transcript.courses.length, 5);
+    assert.deepEqual(transcript.groups.map(group => group.season), ['Winter', 'Spring', 'Summer', 'First Makeup', 'Second Makeup']);
+    assert.ok(transcript.groups.every(group => group.courses.length === 1));
+    const history = await call(`/academic-history/${f.student._id}`, actor);
+    assert.equal(history.status, 200); assert.equal(history.data.completed.length, 1);
+    assert.equal(history.data.student.completedHours, 6); assert.deepEqual(history.data.transcript, transcript.courses);
+    const pdf = pdfText((await call(`${path}/transcript.pdf?year=2025%2F2026`, actor)).data);
+    for (const row of rows) assert.ok(pdf.includes(`Result: ${row.outcome}`));
+    privateExcluded(transcript);
+  }
+  const mandatory = await call(selected('/mandatory-candidates'), f.coordinator);
+  assert.deepEqual(mandatory.data.candidates, [], 'a recorded pass clears stale failed/unattended IDs');
+  const details = await call(selected(''), f.advisor);
+  assert.equal(details.data.student.completedCoursesCount, 1); assert.equal(details.data.student.failedCoursesCount, 0);
+});
+
+test('Req 61 result-only failures and unattended outcomes resolve codes; missing courses are reported and approved removals stay term-scoped', async () => {
+  const extra = await Course.create({ code: 'CSEN 202', name: 'Unattended', creditHours: 4, totalHours: 4, courseType: 'core', offeringSeason: 'Spring' });
+  await User.updateOne({ _id: f.student._id }, { academicResults: [
+    { courseCode: f.course.code, grade: 'F', creditHours: 6, academicYear: '2025/2026', season: 'Winter', outcome: 'Failed' },
+    { course: extra._id, courseCode: extra.code, grade: 'U', creditHours: 4, academicYear: '2025/2026', season: 'Spring', outcome: 'Unattended' },
+    { courseCode: 'MISSING', grade: 'F', creditHours: 3, academicYear: '2025/2026', season: 'Summer', outcome: 'Failed' },
+  ] });
+  await MandatoryRemovalRequest.create({ student: f.student._id, advisor: f.advisor._id, course: f.course._id,
+    term: f.term._id, status: 'Approved', reasonCategory: 'Other', reasonDetails: 'Fixture' });
+  const result = (await call(selected('/mandatory-candidates'), f.coordinator)).data;
+  assert.equal(result.candidates.length, 2); assert.equal(result.issues.length, 1);
+  assert.equal(result.candidates.find(row => row.code === f.course.code).mandatory, false);
+  assert.equal(result.candidates.find(row => row.code === extra.code).mandatory, true);
+  assert.equal((await call(selected(''), f.coordinator)).data.student.failedCoursesCount, 1, 'code-only recorded failure is included in the summary');
+});
+
+test('Req 54–56 unknown legacy grade/season does not grant credits and still appears in the year transcript and PDF', async () => {
+  await User.updateOne({ _id: f.student._id }, { completedCourses: [
+    { course: f.course._id, courseCode: f.course.code, academicYear: '2025/2026', creditHours: 6 },
+    { courseCode: 'UNDATED', grade: 'B' },
+  ] });
+  const transcript = (await call('/advising/me/transcript?year=2025%2F2026', f.student)).data;
+  assert.equal(transcript.groups.at(-1).season, 'Season not recorded');
+  assert.equal(transcript.courses[0].outcome, null);
+  const history = (await call('/academic-history/me', f.student)).data;
+  assert.equal(history.student.completedHours, 0, 'undated known pass has unknown credits; missing grade earns none');
+  assert.equal(history.completed.length, 1);
+  const text = pdfText((await call('/advising/me/transcript.pdf?year=2025%2F2026', f.student)).data);
+  assert.ok(text.includes('Season not recorded')); assert.ok(text.includes('Result: Not recorded'));
+  for (const year of ['', '2025/2027']) assert.equal((await call(`/academic-history/me/transcript?year=${year}`, f.student)).status, 400);
+});
+
+test('academicResults references protect courses from deletion by ID or cached code', async () => {
+  for (const reference of [{ course: f.course._id }, {}]) {
+    await User.updateOne({ _id: f.student._id }, { academicResults: [{ ...reference, courseCode: f.course.code,
+      grade: 'F', academicYear: '2025/2026', season: 'Winter', creditHours: 6, outcome: 'Failed' }] });
+    const course = await Course.findById(f.course._id);
+    await assert.rejects(deleteCourse(String(course._id), { updatedAt: course.updatedAt.toISOString() }), { status: 409 });
+    assert.ok(await Course.exists({ _id: course._id }));
+  }
+});
+
+test('Req 61 invalid legacy course IDs remain visible as unavailable candidates without crashing history or advising', async () => {
+  await User.collection.updateOne({ _id: f.student._id }, { $set: { failedCourses: ['invalid-reference'] } });
+  const candidates = await call(selected('/mandatory-candidates'), f.coordinator);
+  assert.equal(candidates.status, 200); assert.equal(candidates.data.candidates.length, 1);
+  assert.equal(candidates.data.candidates[0].courseMissing, true);
+  assert.equal(candidates.data.candidates[0].mandatory, true);
+  assert.equal((await call('/academic-history/me', f.student)).status, 200);
 });
 
 test('Req 57 create/update persist all fields and category order atomically; refresh loads latest; Req 58 sees same data', async () => {

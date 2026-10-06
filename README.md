@@ -26,6 +26,7 @@ These results describe the implemented subset. Passing tests does not mean all s
 
 ### Known issues, limitations, and unfinished work
 
+- **Requirements 54–56 and 61:** Advisors and Coordinators can open academic history from student details. The student history page contains completed/current/remaining courses; the dedicated transcript groups each attended year into Winter, Spring, Summer and both makeup seasons and exports the same results to PDF. Recorded attempts and legacy results share one reader; passed courses clear stale mandatory candidates. See `server/scripts/ACADEMIC_HISTORY_REPAIR.md` for the preview/apply repair of development academic records.
 - **Requirement 2:** OTP password reset is implemented; actual email delivery still needs SMTP credentials and an authorized sender. There is no console-code fallback.
 - **Requirement 10:** administrators can activate/deactivate all five account roles through User accounts and student details. Self-deactivation is blocked; status changes preserve records and assignments. No new account-change audit collection or notifications are included.
 - **Requirements 6–8:** student search and a student-type filter work. The directory does not yet expose every required field/filter, and the complete workflow-driven status calculation depends on unfinished scheduling actions.

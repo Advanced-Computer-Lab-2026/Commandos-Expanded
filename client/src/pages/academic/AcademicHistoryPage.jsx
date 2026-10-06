@@ -2,7 +2,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { getStudentAcademicHistory } from '../../api/academicHistoryApi';
 import { useResource } from '../../components/admin/adminHooks';
 import ResourceState from '../../components/admin/ResourceState';
-import TranscriptYearViewer from '../../components/academic/TranscriptYearViewer';
 import { ArrowLeft } from 'lucide-react';
 
 const loadHistory = ({ studentId }, signal) => getStudentAcademicHistory(studentId, signal).then(response => response.data);
@@ -10,8 +9,8 @@ function Courses({ title, courses, kind }) {
   return <section className="data-card" style={{ marginTop: 24 }} aria-label={title}>
     <h2 style={{ padding: '20px 22px', margin: 0 }}>{title}</h2>
     {courses.length === 0 ? <p style={{ padding: '0 22px 20px' }}>No {title.toLowerCase()} recorded.</p> : <div className="table-scroll"><table>
-      <thead><tr><th>Course code</th><th>Course name</th><th>Credit hours</th>{kind === 'completed' && <><th>Grade</th><th>Academic year</th><th>Season</th></>}{kind === 'remaining' && <><th>Prerequisites</th><th>Offering season</th></>}</tr></thead>
-      <tbody>{courses.map((course, index) => <tr key={course._id || course.courseCode || index}><td>{course.courseCode || '—'}</td><td>{course.courseName || '—'}</td><td>{course.creditHours}</td>{kind === 'completed' && <><td>{course.grade || '—'}</td><td>{course.academicYear || '—'}</td><td>{course.season || '—'}</td></>}{kind === 'remaining' && <><td>{course.prerequisites.join(', ') || 'None'}</td><td>{course.offeringSeason}</td></>}</tr>)}</tbody>
+      <thead><tr><th>Course code</th><th>Course name</th><th>Credit hours</th>{kind === 'completed' && <><th>Grade</th><th>Season</th></>}{kind === 'remaining' && <><th>Prerequisites</th><th>Offering season</th></>}</tr></thead>
+      <tbody>{courses.map((course, index) => <tr key={course._id || course.courseCode || index}><td>{course.courseCode || '—'}</td><td>{course.courseName || '—'}</td><td>{course.creditHours ?? '—'}</td>{kind === 'completed' && <><td>{course.grade || '—'}</td><td>{course.season || '—'}</td></>}{kind === 'remaining' && <><td>{course.prerequisites.join(', ') || 'None'}</td><td>{course.offeringSeason}</td></>}</tr>)}</tbody>
     </table></div>}
   </section>;
 }
@@ -47,6 +46,5 @@ export default function AcademicHistoryPage() {
     <Courses title="Current courses" courses={history.current} kind="current" />
     <p>{history.currentTerm ? `Current term: ${history.currentTerm}` : 'No current academic term is configured.'}</p>
     <Courses title="Remaining courses" courses={history.remaining} kind="remaining" />
-    <div style={{ marginTop: 24 }}><TranscriptYearViewer studentId={student.studentId || student.id} academicHistory={history} onYearSelect={() => {}} /></div>
   </div>;
 }

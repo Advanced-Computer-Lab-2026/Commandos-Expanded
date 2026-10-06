@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { groupTranscript } from './academicRecords.js';
 
 export function transcriptFilename(data) {
   const id = String(data.student.studentId || data.student.id).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80);
@@ -25,10 +26,17 @@ export function generateTranscriptPdf(data) {
       paragraph(`${display(data.student.fullName)} | ID: ${display(data.student.studentId)}`);
       paragraph(`Faculty: ${display(data.student.faculty)} | Major: ${display(data.student.major)}`);
       doc.moveDown(0.6);
-      for (const course of data.courses) {
-        if (doc.y > doc.page.height - 110) doc.addPage();
-        paragraph(`${display(course.courseCode)} - ${display(course.courseName)}`, true);
-        paragraph(`Season: ${display(course.season)} | Grade: ${display(course.grade)} | Credit hours: ${display(course.creditHours)}`);
+      for (const group of groupTranscript(data.courses)) {
+        if (doc.y > doc.page.height - 150) doc.addPage();
+        doc.moveDown(0.6);
+        paragraph(group.season, true);
+        if (!group.courses.length) paragraph('No results recorded for this season.');
+        for (const course of group.courses) {
+          if (doc.y > doc.page.height - 110) { doc.addPage(); paragraph(`${group.season} (continued)`, true); }
+          paragraph(`${display(course.courseCode)} - ${display(course.courseName)}`, true);
+          paragraph(`Season: ${display(course.season)} | Grade: ${display(course.grade)} | Credit hours: ${display(course.creditHours)}`);
+          paragraph(`Result: ${display(course.outcome)}`);
+        }
       }
       if (!data.courses.length) paragraph('No stored results for this year.');
       doc.end();

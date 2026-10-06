@@ -1,8 +1,10 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
+import Course from '../models/Course.js';
 import ActivityLog from '../models/ActivityLog.js';
 import { ApiError } from '../utils/ApiError.js';
 import { pagination, searchText, enumeration } from '../utils/adminValidation.js';
+import { academicResults, completedResults, mandatoryCourseState } from '../utils/academicRecords.js';
 
 const STUDENT_ROLES = ['Normal Student', 'Advising Student'];
 
@@ -111,6 +113,9 @@ export async function getStudentDetail(studentId) {
       .lean(),
   ]);
   if (!student) throw new ApiError(404, 'Student not found');
+  const codes = [...new Set([...(student.academicResults ?? []), ...(student.completedCourses ?? [])]
+    .filter(row => !row.course).map(row => row.courseCode).filter(Boolean))];
+  const academicCourses = codes.length ? await Course.find({ code: { $in: codes } }).select('code name creditHours').lean() : [];
 
   return {
     id: student._id,
@@ -133,8 +138,8 @@ export async function getStudentDetail(studentId) {
     advisingReasons: student.advisingReasons,
     creditHourAllowance: student.creditHourAllowance,
     bachelorProjectEligibility: student.bachelorProjectEligibility,
-    completedCoursesCount: student.completedCourses.length,
-    failedCoursesCount: student.failedCourses.length,
+    completedCoursesCount: completedResults(academicResults(student, academicCourses)).length,
+    failedCoursesCount: mandatoryCourseState(student, academicCourses).failedCourses.length,
     lastUpdate: student.updatedAt,
     recentActivity,
   };

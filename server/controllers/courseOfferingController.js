@@ -1,6 +1,15 @@
 import CourseOffering from '../models/CourseOffering.js';
 import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
+export function validateSlotComponents(course, slots = []) {
+  for (const slot of slots) {
+    if (!['lecture', 'tutorial', 'lab'].includes(slot.componentType) || !(course?.[slot.componentType + 'Hours'] > 0)) {
+      const error = new Error(`Cannot add ${slot.componentType} slots: this course has zero hours for that component.`);
+      error.status = 400;
+      throw error;
+    }
+  }
+}
 import Schedule from '../models/Schedule.js';
 import { validateSemesterSeason } from '../utils/semesterSeason.js';
 
@@ -42,6 +51,7 @@ export const createCourseOffering = async (req, res) => {
     const { course, term, academicYear, season, assignedInstructors, eligibleMajorGroups, isPublished, slots } = req.body;
     
     await validateOfferingSemester(term, course, eligibleMajorGroups, season);
+    validateSlotComponents(await Course.findById(course), slots || []);
     if (await CourseOffering.exists({ course, term })) {
       return res.status(409).json({ message: 'Course offering already exists for this term.' });
     }
@@ -184,6 +194,7 @@ export const updateCourseOffering = async (req, res) => {
     await validateOfferingSemester(offering.term, offering.course, eligibleMajorGroups ?? offering.eligibleMajorGroups);
     // Validate slots
     if (slots) {
+      validateSlotComponents(await Course.findById(offering.course), slots);
       const conflict = await validateSlots(offering.term, slots, id);
       if (conflict) {
         return res.status(400).json({ message: conflict });

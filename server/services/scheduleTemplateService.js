@@ -226,6 +226,9 @@ export async function updateTemplate(templateId, body) {
     const { updatedAt, ...patch } = changes;
     void updatedAt;
     const input = validateTemplate({ ...references(template), ...patch });
+    if (['term', 'studyGroup', 'major', 'semester'].some(field => String(input[field]) !== String(template[field]))) {
+      throw new ApiError(409, 'Academic term, group number, major and semester cannot be changed on an existing template. Create a new template instead.');
+    }
     const identityChanged = ['term', 'major', 'semester', 'studyGroup'].some(field => String(input[field]) !== String(template[field]));
     if ((identityChanged || (template.isPublished && !input.isPublished)) && await hasAssignments(template, session)) {
       throw new ApiError(409, 'An assigned group cannot be renamed, moved or unpublished while it has processed schedules.');

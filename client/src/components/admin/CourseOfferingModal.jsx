@@ -26,10 +26,13 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
   }, [termId]);
 
   const handleAddSlot = () => {
+    const course = courses.find(c => c._id === formData.course) || offering?.course;
+    const componentType = ['lecture', 'tutorial', 'lab'].find(component => course?.[component + 'Hours'] > 0);
+    if (!componentType) { setError('This course has no components with positive hours.'); return; }
     setFormData(prev => ({
       ...prev,
       slots: [...prev.slots, { 
-        componentType: 'lecture', 
+        componentType,
         groupNumber: '', 
         tutorialNumber: '',
         day: 'Monday', 
@@ -150,9 +153,9 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
                 <div key={index} style={{ padding: '16px', border: '1px solid #dce3ed', borderRadius: '8px', background: '#fbfcfe', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', position: 'relative' }}>
                   <label>Type
                     <select required value={slot.componentType} onChange={e => handleSlotChange(index, 'componentType', e.target.value)}>
-                      <option value="lecture">Lecture</option>
-                      <option value="tutorial">Tutorial</option>
-                      <option value="lab">Lab</option>
+                      <option value="lecture" disabled={!((courses.find(c => c._id === formData.course) || offering?.course)?.lectureHours > 0)}>Lecture</option>
+                      <option value="tutorial" disabled={!((courses.find(c => c._id === formData.course) || offering?.course)?.tutorialHours > 0)}>Tutorial</option>
+                      <option value="lab" disabled={!((courses.find(c => c._id === formData.course) || offering?.course)?.labHours > 0)}>Lab</option>
                     </select>
                   </label>
                   

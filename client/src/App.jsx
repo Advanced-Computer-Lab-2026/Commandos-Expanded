@@ -35,6 +35,7 @@ import AdvisingStudentDetailPage from './pages/advisor/AdvisingStudentDetailPage
 import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage';
 import TranscriptPage from './pages/student/TranscriptPage';
 import WalletPage from './pages/student/WalletPage';
+import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 
 function HomeRedirect() {
   const { status, user } = useAuth();
@@ -77,6 +78,7 @@ export default function App() {
                 <Route path="students" element={<StudentDirectoryPage basePath="/admin/students" />} />
                 <Route path="students/:id" element={<StudentDetailPage basePath="/admin/students" />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
+                <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
               </Route>
             </Route>
 
@@ -87,6 +89,7 @@ export default function App() {
                 <Route path="students" element={<StudentDirectoryPage />} />
                 <Route path="students/:id" element={<StudentDetailPage />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
+                <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
                   <Route path="advisors" element={<AdvisorManagementPage />} />
@@ -108,6 +111,7 @@ export default function App() {
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
                 <Route path="students" element={<AdvisingStudentListPage />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
+                <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route
                   path="students/:id"
                   element={<StudentDetailPage basePath="/advisor/students" />}

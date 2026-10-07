@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import './TimetableGrid.css';
 
 const COMPONENT_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
@@ -9,6 +11,15 @@ const minutes = time => {
 };
 
 export default function TimetableGrid({ slots = [] }) {
+  const [selectedSlot, setSelectedSlot] = useState(null);
+  useEffect(() => {
+    if (!selectedSlot) return undefined;
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') setSelectedSlot(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selectedSlot]);
   const validSlots = slots.filter(slot => DAYS.includes(slot.day)
     && minutes(slot.startTime) !== null && minutes(slot.endTime) !== null
     && minutes(slot.endTime) > minutes(slot.startTime));
@@ -27,15 +38,44 @@ export default function TimetableGrid({ slots = [] }) {
             {hours.map(hour => <div className="timetable-hour" key={hour} />)}
             {validSlots.filter(slot => slot.day === day).map((slot, index) => <div
               key={slot._id || slot.slotId || index}
-              className={`timetable-slot timetable-slot-${slot.componentType}`}
+              className={`timetable-slot timetable-slot-${slot.componentType} timetable-slot-interactive`}
               style={{ top: minutes(slot.startTime) - start, height: minutes(slot.endTime) - minutes(slot.startTime) }}
               title={`${slot.courseCode || slot.course?.code || 'Course'} · ${COMPONENT_LABELS[slot.componentType] || 'Session'} · ${slot.room || 'Room pending'} · ${slot.startTime}–${slot.endTime}`}
+              role="button"
+              aria-haspopup="dialog"
+              tabIndex={0}
+              aria-label={`Show details for ${slot.courseCode || slot.course?.code || 'course'} ${COMPONENT_LABELS[slot.componentType] || 'session'}`}
+              onClick={() => setSelectedSlot(slot)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setSelectedSlot(slot);
+                }
+              }}
             >
               <strong>{slot.courseCode || slot.course?.code || 'Course'}</strong><span>{COMPONENT_LABELS[slot.componentType] || 'Session'}</span><span>{slot.room}</span><span>{slot.startTime}–{slot.endTime}</span>
             </div>)}
           </div>)}
         </div>
       </div>
+      {selectedSlot && <div className="timetable-detail-backdrop" onMouseDown={event => {
+        if (event.target === event.currentTarget) setSelectedSlot(null);
+      }}>
+        <section className="timetable-detail" role="dialog" aria-modal="true" aria-labelledby="timetable-detail-title">
+          <button type="button" className="timetable-detail-close" aria-label="Close course details" title="Close" onClick={() => setSelectedSlot(null)}>
+            <X size={17} />
+          </button>
+          <p className="timetable-detail-eyebrow">{COMPONENT_LABELS[selectedSlot.componentType] || 'Session'}</p>
+          <h2 id="timetable-detail-title">{selectedSlot.courseName || selectedSlot.course?.name || 'Course name unavailable'}</h2>
+          <p className="timetable-detail-code">{selectedSlot.courseCode || selectedSlot.course?.code || 'Course'}</p>
+          <dl>
+            <div><dt>Day</dt><dd>{selectedSlot.day || 'Not set'}</dd></div>
+            <div><dt>Time</dt><dd>{selectedSlot.startTime && selectedSlot.endTime ? `${selectedSlot.startTime} – ${selectedSlot.endTime}` : 'Not set'}</dd></div>
+            <div><dt>Location</dt><dd>{selectedSlot.room || 'Not set'}</dd></div>
+            {selectedSlot.groupNumber && <div><dt>Group</dt><dd>{selectedSlot.groupNumber}</dd></div>}
+          </dl>
+        </section>
+      </div>}
     </div>
   );
 }

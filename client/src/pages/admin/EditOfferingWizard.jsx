@@ -1,3 +1,4 @@
+import { slotKey, replaceEditedSlot } from '../../utils/offeringSlots';
 import { semesterSeasonError } from '../../api/semesterSeason';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -445,22 +446,25 @@ function RightPanelTabs({
   addSlotType, setAddSlotType, addSlotGroup, setAddSlotGroup, addSlotTuts, setAddSlotTuts,
   allTermSlots
 }) {
-  const [editSlotIndex, setEditSlotIndex] = useState(null);
+  const [slotError, setSlotError] = useState('');
+  const [editSlotKey, setEditSlotKey] = useState(null);
   const [editForm, setEditForm] = useState(null);
 
-  const startEdit = (index, slot) => {
-    setEditSlotIndex(index);
+  const startEdit = (slot) => {
+    setSlotError('');
+    setEditSlotKey(slotKey(slot));
     setEditForm({ ...slot });
   };
 
-  const saveEdit = (index) => {
-    const updatedSlots = [...formData.slots];
-    updatedSlots[index] = editForm;
+  const saveEdit = () => {
+    let updatedSlots;
+    try { updatedSlots = replaceEditedSlot(formData.slots, editForm); }
+    catch (error) { setEditSlotKey(null); setEditForm(null); return setSlotError(error.message); }
     const conflict = checkSlotConflicts(updatedSlots, allTermSlots);
     if (conflict) return alert(conflict);
     
     setFormData({ ...formData, slots: updatedSlots });
-    setEditSlotIndex(null);
+    setEditSlotKey(null);
   };
 
   return (
@@ -483,6 +487,7 @@ function RightPanelTabs({
       </div>
 
       <div style={{ minHeight: '300px' }}>
+        {slotError && <p className="form-error" role="alert">{slotError}</p>}
         {tab === 'details' && (
           <div>
             <label style={{ display: 'block', marginBottom: '15px' }}>
@@ -518,9 +523,9 @@ function RightPanelTabs({
               <p style={{ color: '#8590a2', textAlign: 'center', marginTop: '30px' }}>No slots added yet.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '350px', overflowY: 'auto' }}>
-                {formData.slots.map((s, i) => (
-                  <div key={i} style={{ padding: '10px', border: '1px solid #dce3ed', borderRadius: '6px', fontSize: '12px' }}>
-                    {editSlotIndex === i ? (
+                {formData.slots.map((s) => (
+                  <div key={slotKey(s)} style={{ padding: '10px', border: '1px solid #dce3ed', borderRadius: '6px', fontSize: '12px' }}>
+                    {editSlotKey === slotKey(s) ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         <strong style={{ borderBottom: '1px solid #e1e7ef', paddingBottom: '5px' }}>
                           Edit {s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.tutorialNumber)}` : `T${pad(s.tutorialNumber)}`}
@@ -576,8 +581,8 @@ function RightPanelTabs({
                         <p className="help">Assigned students: {editForm.assignedStudentCount || 0} · Remaining: {Math.max(0, (editForm.maxCapacity || 0) - (editForm.assignedStudentCount || 0))}</p>
 
                         <div style={{ display: 'flex', gap: '5px', marginTop: '5px' }}>
-                          <button className="secondary" style={{ flex: 1, padding: '4px', fontSize: '11px' }} onClick={() => setEditSlotIndex(null)}>Cancel</button>
-                          <button className="primary" style={{ flex: 1, padding: '4px', fontSize: '11px' }} onClick={() => saveEdit(i)}>Save</button>
+                          <button className="secondary" style={{ flex: 1, padding: '4px', fontSize: '11px' }} onClick={() => setEditSlotKey(null)}>Cancel</button>
+                          <button className="primary" style={{ flex: 1, padding: '4px', fontSize: '11px' }} onClick={() => saveEdit()}>Save</button>
                         </div>
                       </div>
                     ) : (
@@ -585,10 +590,15 @@ function RightPanelTabs({
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                           <strong>{s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.tutorialNumber)}` : `T${pad(s.tutorialNumber)}`}</strong>
                           <div style={{ display: 'flex', gap: '8px' }}>
-                            <button className="text-button" style={{ color: '#2663dc' }} onClick={() => startEdit(i, s)}>
+                            <button className="text-button" style={{ color: '#2663dc' }} aria-label={`Edit ${s.componentType} group ${s.groupNumber}${s.tutorialNumber ? ` number ${s.tutorialNumber}` : ''}`} onClick={() => startEdit(s)}>
                               <Edit2 size={12} />
                             </button>
-                            <button className="text-button" style={{ color: '#bd3341' }} onClick={() => setFormData({...formData, slots: formData.slots.filter((_, idx) => idx !== i)})}>
+                            <button className="text-button" style={{ color: '#bd3341' }} disabled={(s.assignedStudentCount || 0) > 0}
+                              title={(s.assignedStudentCount || 0) > 0 ? 'Move assigned students before deleting this slot' : 'Delete slot; schedule/template references are checked on save'}
+                              onClick={() => {
+                                if (editSlotKey === slotKey(s)) { setEditSlotKey(null); setEditForm(null); }
+                                setFormData(previous => ({ ...previous, slots: previous.slots.filter(slot => slotKey(slot) !== slotKey(s)) }));
+                              }}>
                               <Trash2 size={12} />
                             </button>
                           </div>
@@ -630,19 +640,10 @@ function RightPanelTabs({
                 const instrName = instr?.fullName || instr?.name;
                 const affectedSlots = formData.slots.filter(s => s.instructor === instrName);
                 if (affectedSlots.length > 0) {
-                  if (window.confirm(`This instructor is assigned to ${affectedSlots.length} schedule slot(s). Removing them will also delete those slots. Are you sure you want to proceed?`)) {
-                    setFormData({
-                      ...formData,
-                      assignedInstructors: formData.assignedInstructors.filter(i => i._id !== id),
-                      slots: formData.slots.filter(s => s.instructor !== instrName)
-                    });
-                  }
-                } else {
-                  setFormData({
-                    ...formData,
-                    assignedInstructors: formData.assignedInstructors.filter(i => i._id !== id)
-                  });
+                  setSlotError(`Reassign the instructor on these ${affectedSlots.length} slot(s) before removing them. Removing an instructor does not delete course slots.`);
+                  return;
                 }
+                setFormData(previous => ({ ...previous, assignedInstructors: previous.assignedInstructors.filter(i => i._id !== id) }));
               }}
             />
           </div>
@@ -704,11 +705,12 @@ function AddSlotFormsArea({ course, type, group, formsData, setFormsData, assign
     if (!(course?.[type + 'Hours'] > 0)) return alert('This course has zero hours for the selected component.');
     if (formsData.length === 0) return alert("Select a group/tutorial first.");
     if (formsData.some(f => !f.room || !f.instructor)) return alert("Please fill room and instructor for all items.");
-    if (formsData.some(f => !Number.isInteger(f.capacity) || f.capacity < 1 || !Number.isInteger(f.assignedStudentCount || 0) || (f.assignedStudentCount || 0) < 0 || (f.assignedStudentCount || 0) > f.capacity)) return alert('Assigned students must be a non-negative whole number no greater than maximum capacity.');
+    if (formsData.some(f => !Number.isInteger(f.capacity) || f.capacity < 1)) return alert('Maximum capacity must be a positive whole number.');
     
     const newSlots = formsData.map(f => {
       const sIndex = SLOTS.findIndex(s => s.s === f.startTime);
       return {
+        _clientKey: crypto.randomUUID(),
         componentType: type,
         groupNumber: group,
         tutorialNumber: f.tut ? String(f.tut) : undefined,
@@ -718,8 +720,8 @@ function AddSlotFormsArea({ course, type, group, formsData, setFormsData, assign
         room: f.room,
         instructor: f.instructor,
         maxCapacity: f.capacity,
-        assignedStudentCount: f.assignedStudentCount || 0,
-        remainingCapacity: f.capacity - (f.assignedStudentCount || 0)
+        assignedStudentCount: 0,
+        remainingCapacity: f.capacity
       };
     });
 
@@ -769,12 +771,10 @@ function AddSlotFormsArea({ course, type, group, formsData, setFormsData, assign
                 </select>
               </label>
               <label>Maximum capacity
-                <input type="number" min={Math.max(1, f.assignedStudentCount || 0)} value={f.capacity} onChange={e => updateForm(idx, 'capacity', Number(e.target.value))} style={{ display: 'block', width: '100%', marginTop: '3px', padding: '4px' }} />
+                <input type="number" min="1" value={f.capacity} onChange={e => updateForm(idx, 'capacity', Number(e.target.value))} style={{ display: 'block', width: '100%', marginTop: '3px', padding: '4px' }} />
               </label>
-              <label>Assigned students
-                <input type="number" min="0" value={f.assignedStudentCount || 0} onChange={e => updateForm(idx, 'assignedStudentCount', Number(e.target.value))} style={{ display: 'block', width: '100%', marginTop: '3px', padding: '4px' }} />
-              </label>
-              <p className="help" style={{ gridColumn: 'span 2', margin: 0 }}>Remaining capacity: {Math.max(0, (f.capacity || 0) - (f.assignedStudentCount || 0))}</p>
+
+              <p className="help" style={{ gridColumn: 'span 2', margin: 0 }}>Remaining capacity: {f.capacity || 0}</p>
             </div>
           </div>
         ))}

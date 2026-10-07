@@ -7,7 +7,7 @@ import CourseOffering from '../models/CourseOffering.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Schedule from '../models/Schedule.js';
 import ScheduleTemplate from '../models/ScheduleTemplate.js';
-import { updateCourseOffering } from '../controllers/courseOfferingController.js';
+import { updateCourseOffering, deleteCourseOffering } from '../controllers/courseOfferingController.js';
 
 test('offering edits preserve schedule/template references and validate term-only moves', async () => {
   const db = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
@@ -19,9 +19,9 @@ test('offering edits preserve schedule/template references and validate term-onl
     const b = await AcademicTerm.create({ ...dates, name: 'Winter B' });
     const courses = await Promise.all(['C1', 'C2', 'C3', 'C4'].map(code => Course.create({ code, name: code, creditHours: 6, totalHours: 6, lectureHours: 2, tutorialHours: 2, labHours: 2, courseType: 'core', major: 'Both', recommendedSemester: 1, offeringSeason: 'Winter' })));
     const make = (course, term, room) => CourseOffering.create({ course, term: term._id, academicYear: term.academicYear, season: term.season, eligibleMajorGroups: [{ major: 'Both', semester: 1 }], slots: [{ componentType: 'tutorial', groupNumber: '1', tutorialNumber: '1', day: 'Sunday', startTime: '08:30', endTime: '10:00', room, maxCapacity: 25, assignedStudentCount: 0, remainingCapacity: 25 }] });
-    const run = async (offering, body) => {
+    const run = async (offering, body, handler = updateCourseOffering) => {
       const res = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(data) { this.data = data; return this; } };
-      await updateCourseOffering({ params: { id: offering.id }, body }, res);
+      await handler({ params: { id: offering.id }, body }, res);
       return res;
     };
     const moving = await make(courses[0]._id, a, 'Collision room');
@@ -58,5 +58,11 @@ test('offering edits preserve schedule/template references and validate term-onl
     await Schedule.collection.updateOne({ _id: propagated._id }, { $pull: { assignedSlots: { courseOffering: moving._id } } });
     const unreferenced = await CourseOffering.findById(moving.id);
     assert.equal((await run(unreferenced, { slots: [{ ...unreferenced.slots[0].toObject(), room: 'Free room', componentType: 'lab' }], term: b.id })).statusCode, 200);
+    assert.equal((await run(templated, {}, deleteCourseOffering)).statusCode, 409);
+    assert.equal((await run(scheduled, {}, deleteCourseOffering)).statusCode, 409);
+    assert.ok(await CourseOffering.findById(templated.id));
+    assert.ok(await CourseOffering.findById(scheduled.id));
+    assert.equal((await run(moving, {}, deleteCourseOffering)).statusCode, 200);
+    assert.equal(await CourseOffering.findById(moving.id), null);
   } finally { await mongoose.disconnect(); await db.stop(); }
 });

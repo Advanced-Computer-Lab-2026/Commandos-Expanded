@@ -52,7 +52,8 @@ export function capacitySlots(slots, existing = []) {
     if (slot.maxCapacity < count) fail('Maximum capacity cannot be below assigned students.');
     return { ...slot, assignedStudentCount: count, remainingCapacity: slot.maxCapacity - count };
   });
-  if (existing.some(slot => slot.assignedStudentCount > 0 && !seen.has(String(slot._id)))) fail('Cannot remove a slot with assigned students.');
+  const removedAssignedSlot = existing.find(slot => slot.assignedStudentCount > 0 && !seen.has(String(slot._id)));
+  if (removedAssignedSlot) fail(`Cannot remove ${removedAssignedSlot.componentType || 'slot'} group ${removedAssignedSlot.groupNumber || '?'} (${removedAssignedSlot._id}): ${removedAssignedSlot.assignedStudentCount} students are assigned. Move those assignments first.`);
   return result;
 }
 
@@ -239,7 +240,7 @@ export const updateCourseOffering = async (req, res) => {
           ScheduleTemplate.exists({ slots: { $elemMatch: { courseOffering: id, slotId: old._id } } }),
         ]);
         if (!next && (old.assignedStudentCount > 0 || scheduleReference || templateReference)) {
-          return res.status(409).json({ message: 'Cannot remove a slot used by students, schedules or schedule templates.' });
+          return res.status(409).json({ message: `Cannot remove ${old.componentType} group ${old.groupNumber} (${old._id}): this slot is referenced by ${scheduleReference ? 'a student schedule' : 'a schedule template'}. Remove or replace those references first; a zero assigned count does not mean the slot is unused.` });
         }
       }
       offering.slots = effectiveSlots;
@@ -334,7 +335,13 @@ export const deleteCourseOffering = async (req, res) => {
       return res.status(400).json({ message: 'Cannot delete offering because students are assigned to it or its slots.' });
     }
 
-    await CourseOffering.findByIdAndDelete(req.params.id);
+    const [scheduleReference, templateReference] = await Promise.all([
+      Schedule.exists({ 'assignedSlots.courseOffering': offering._id }),
+      ScheduleTemplate.exists({ 'slots.courseOffering': offering._id }),
+    ]);
+    if (scheduleReference || templateReference) return res.status(409).json({ message: 'Cannot delete offering: student schedules or schedule templates still reference it. Remove or replace those references first.' });
+    const deleted = await CourseOffering.findOneAndDelete({ _id: offering._id, updatedAt: offering.updatedAt, slots: offering.slots.toObject() });
+    if (!deleted) return res.status(409).json({ message: 'Offering changed during deletion. Reload and try again.' });
     res.status(200).json({ message: 'Offering deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: 'Error deleting course offering', error: error.message });

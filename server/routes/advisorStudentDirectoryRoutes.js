@@ -7,8 +7,8 @@ import { listPendingRequestTypes } from '../services/pendingRequestFilterService
 
 const router = express.Router();
 
-router.get('/', auth, role('Advisor'), getMyStudents);
-router.get('/request-types', auth, role('Advisor'), asyncHandler(async (req, res) => {
+router.get('/', auth, role('Advisor', 'Coordinator'), getMyStudents);
+router.get('/request-types', auth, role('Advisor', 'Coordinator'), asyncHandler(async (req, res) => {
   res.json({ items: await listPendingRequestTypes() });
 }));
 

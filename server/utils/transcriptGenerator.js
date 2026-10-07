@@ -1,5 +1,5 @@
-import { transcriptSeasons } from './academicResults.js';
 import PDFDocument from 'pdfkit';
+import { groupTranscript } from './academicRecords.js';
 
 export function transcriptFilename(data) {
   const id = String(data.student.studentId || data.student.id).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80);
@@ -26,14 +26,13 @@ export function generateTranscriptPdf(data) {
       paragraph(`${display(data.student.fullName)} | ID: ${display(data.student.studentId)}`);
       paragraph(`Faculty: ${display(data.student.faculty)} | Major: ${display(data.student.major)}`);
       doc.moveDown(0.6);
-      for (const season of [...transcriptSeasons, 'Unclassified season']) {
-        const courses = data.courses.filter(course => season === 'Unclassified season'
-          ? !transcriptSeasons.includes(course.season) : course.season === season);
-        if (season === 'Unclassified season' && !courses.length) continue;
-        paragraph(season, true);
-        if (!courses.length) paragraph('No results recorded.');
-        for (const course of courses) {
-          if (doc.y > doc.page.height - 110) doc.addPage();
+      for (const group of groupTranscript(data.courses)) {
+        if (doc.y > doc.page.height - 150) doc.addPage();
+        doc.moveDown(0.6);
+        paragraph(group.season, true);
+        if (!group.courses.length) paragraph('No results recorded for this season.');
+        for (const course of group.courses) {
+          if (doc.y > doc.page.height - 110) { doc.addPage(); paragraph(`${group.season} (continued)`, true); }
           paragraph(`${display(course.courseCode)} - ${display(course.courseName)}`, true);
           paragraph(`Season: ${display(course.season)} | Grade: ${display(course.grade)} | Credit hours: ${display(course.creditHours)}`);
           paragraph(`Result: ${display(course.outcome)}`);

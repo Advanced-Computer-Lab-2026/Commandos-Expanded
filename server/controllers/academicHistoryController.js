@@ -9,8 +9,6 @@ export const getStudentHistory = asyncHandler(async (req, res) => {
 export const getTranscriptByYear = asyncHandler(async (req, res) => {
   const { studentId } = req.params;
   const { year } = req.query;
-  if (!year) throw new Error('Academic year is required');
-
   const results = await historyService.getAnnualTranscript(studentId === 'me' ? req.user._id : studentId, year, req.user);
   res.json(results);
 });

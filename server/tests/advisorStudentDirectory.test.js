@@ -40,6 +40,23 @@ test('Req 50 lists all advising students by default and filters my students only
     const matching = await listStudents(fixtures.alice._id, { pendingRequestType: category.value });
     assert.equal(matching.total, 1);
     assert.equal(String(matching.items[0]._id), String(fixtures.sara._id));
+    await User.updateOne({ _id: fixtures.sara._id }, { $set: { advisingReasons: ['Probation'] } });
+    const combined = { advisorId: String(fixtures.alice._id), major: 'CS', advisingReason: 'Probation', workflowStatus: 'Ready for Student Review', pendingRequestType: category.value };
+    for (const viewer of [fixtures.alice, fixtures.coord]) {
+      const response = await app.call('GET', `/advisor-students?${new URLSearchParams(combined)}`, viewer);
+      assert.equal(response.status, 200);
+      assert.equal(response.body.total, 1);
+      assert.equal(String(response.body.items[0]._id), String(fixtures.sara._id));
+      assert.equal((await app.call('GET', '/advisor-students/request-types', viewer)).status, 200);
+    }
+    for (const viewer of [fixtures.sara, fixtures.nour, fixtures.admin]) {
+      assert.equal((await app.call('GET', '/advisor-students', viewer)).status, 403);
+      assert.equal((await app.call('GET', '/advisor-students/request-types', viewer)).status, 403);
+    }
+    assert.equal((await listStudents(fixtures.alice._id, { search: '.*' })).total, 0, 'search uses literal text');
+    await User.updateOne({ _id: other._id }, { $set: { workflowStatus: 'Processed' } });
+    await User.updateOne({ _id: unassigned._id }, { $set: { workflowStatus: 'Reopened' } });
+    assert.equal((await listStudents(fixtures.alice._id, { workflowStatus: 'Processed and Reopened' })).total, 2);
     assert.equal((await listStudents(fixtures.alice._id, { pendingRequestType: category.value, advisorId: String(fixtures.bob._id) })).total, 0);
     await requests.updateMany({}, { $set: { status: 'Approved' } });
     assert.equal((await listStudents(fixtures.alice._id, { pendingRequestType: category.value })).total, 0);

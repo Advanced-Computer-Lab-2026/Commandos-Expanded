@@ -3,10 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { getAdvisorStudents } from '../../api/advisorStudentDirectoryApi';
 import AdvisingStudentTable from '../../components/advisor/AdvisingStudentTable';
 import StudentSearchBar from '../../components/common/StudentSearchBar';
+import { useAuth } from '../../context/authSession';
 import StudentFilters from '../../components/common/StudentFilters';
 
 export default function AdvisingStudentListPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -15,6 +18,8 @@ export default function AdvisingStudentListPage() {
     advisorId: 'all',
     major: '',
     pendingRequestType: '',
+    workflowStatus: '',
+    advisingReason: '',
   });
   const [pagination, setPagination] = useState({ page: 1, limit: 10 });
 
@@ -64,11 +69,13 @@ export default function AdvisingStudentListPage() {
 
   const handleStudentClick = (type, studentId) => {
     if (type === 'history') {
-      navigate(`/advisor/students/${studentId}/history`);
+      navigate(`${base}/students/${studentId}/history`);
+    } else if (type === 'transcript') {
+      navigate(`${base}/students/${studentId}/transcript`);
     } else {
       // Handle cases where only studentId is passed (from the name click)
       const id = typeof type === 'string' && type.length === 24 ? type : studentId;
-      navigate(`/advisor/students/${id}`);
+      navigate(`${base}/advising-students/${id}`);
     }
   };
 
@@ -76,7 +83,7 @@ export default function AdvisingStudentListPage() {
     <div className="advisor-student-directory">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">ADVISOR WORKSPACE</p>
+          <p className="eyebrow">{user.role === 'Coordinator' ? 'COORDINATOR WORKSPACE' : 'ADVISOR WORKSPACE'}</p>
           <h1>Advising students</h1>
           <p>View all advising students, including students assigned to other advisors.</p>
         </div>
@@ -114,7 +121,7 @@ export default function AdvisingStudentListPage() {
 
         <div className="data-card advisor-roster-filters" style={{ padding: '20px', height: 'fit-content' }}>
           <h3 style={{ marginTop: 0, marginBottom: '16px' }}>Roster Filters</h3>
-          <StudentFilters filters={filters} setFilters={changeFilters} showSemesterFilter={false} showPendingRequestFilter />
+          <StudentFilters filters={filters} setFilters={changeFilters} showSemesterFilter={false} showPendingRequestFilter showMyStudents={user.role === 'Advisor'} />
           <button
             className="secondary"
             style={{ width: '100%', marginTop: '16px' }}

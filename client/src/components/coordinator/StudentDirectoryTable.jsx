@@ -169,7 +169,7 @@ export default function StudentDirectoryTable({
                 <td>
                   <div className="student-directory-actions">
                     <Link className="text-button" to={`${basePath}/${student._id}`}>View profile</Link>
-                    {showAcademicHistory && student.studentType === 'Advising Student' && <Link className="text-button" to={`/coordinator/students/${student._id}/history`}>Academic history</Link>}
+                    {showAcademicHistory && (student.studentType || student.role) === 'Advising Student' && <Link className="text-button" to={`${basePath}/${student._id}/history`}>Academic history</Link>}
                   </div>
                 </td>
               </tr>

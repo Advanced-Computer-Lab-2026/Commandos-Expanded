@@ -8,9 +8,6 @@ import { studentsWithPendingRequest } from './pendingRequestFilterService.js';
 const STUDENT_ROLES = ['Advising Student'];
 
 export async function listStudents(advisorId, query) {
-  console.log('--- Advisor Directory Fetch ---');
-  console.log('Received advisorId:', advisorId);
-  console.log('Received query:', JSON.stringify(query));
 
   const { page, limit } = pagination(query);
 
@@ -39,21 +36,20 @@ export async function listStudents(advisorId, query) {
   // Search
   if (query.search) {
     const searchField = query.searchBy === 'email' ? 'email' : query.searchBy === 'studentId' ? 'studentId' : 'fullName';
-    filter[searchField] = { $regex: query.search, $options: 'i' };
+    filter[searchField] = { $regex: searchText(query.search), $options: 'i' };
   }
 
-  console.log('Final MongoDB Filter:', JSON.stringify(filter, null, 2));
 
   const candidates = await
     User.find(filter)
       .select('_id fullName email studentId role major academicStanding workflowStatus currentSemester assignedAdvisor blockingStep updatedAt')
       .populate('assignedAdvisor', 'fullName email')
-      .sort({ fullName: 1 })
+      .sort({ fullName: 1, _id: 1 })
       .lean();
 
   const filtered = (await withStudentWorkflows(candidates)).filter(student => !workflowStatus || student.workflowStatus === workflowStatus);
   const total = filtered.length, items = filtered.slice((page - 1) * limit, page * limit);
-  console.log('-----------------------------');
+
 
   return { items, total, page, limit };
 }

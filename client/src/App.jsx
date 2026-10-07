@@ -30,10 +30,9 @@ import { useAuth, homeForRole, profileForRole } from './context/authSession';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import SessionStatus from './components/auth/SessionStatus';
 import './components/auth/auth.css';
-import AdvisingStudentsPage from './pages/advisor/AdvisingStudentsPage';
 import AdvisingStudentDetailPage from './pages/advisor/AdvisingStudentDetailPage';
 import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage';
-import TranscriptPage from './pages/student/TranscriptPage';
+import TranscriptPage from './pages/academic/TranscriptPage';
 import WalletPage from './pages/student/WalletPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 
@@ -92,6 +91,7 @@ export default function App() {
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
+                  <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
                   <Route path="advisors" element={<AdvisorManagementPage />} />
                   <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
                   <Route path="schedule-templates" element={<ScheduleTemplatesPage />} />
@@ -107,9 +107,10 @@ export default function App() {
               <Route path="/advisor" element={<CoordinatorLayout />}>
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<AdvisorDashboard />} />
-<Route path="advising-students" element={<AdvisingStudentsPage />} />
+<Route path="advising-students" element={<AdvisingStudentListPage />} />
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
-                <Route path="students" element={<AdvisingStudentListPage />} />
+                <Route path="students" element={<Navigate to="/advisor/advising-students" replace />} />
+                <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route

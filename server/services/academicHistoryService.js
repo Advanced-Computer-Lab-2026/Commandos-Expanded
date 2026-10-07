@@ -1,29 +1,25 @@
-import { academicResults } from '../utils/academicResults.js';
-import mongoose from 'mongoose';
-import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import Course from '../models/Course.js';
 import Schedule from '../models/Schedule.js';
 import AcademicTerm from '../models/AcademicTerm.js';
+import { getAcademicRecord } from './academicRecordService.js';
+import { completedResults, mandatoryCourseState, validAcademicYear } from '../utils/academicRecords.js';
 
 export async function getAcademicHistory(studentId, actor) {
-  if (!mongoose.isValidObjectId(studentId)) throw new ApiError(400, 'Invalid student ID');
-  if (!actor || !['Advising Student', 'Advisor', 'Coordinator'].includes(actor.role)) throw new ApiError(403, 'Academic history access is not permitted');
-  if (actor.role === 'Advising Student' && String(actor._id) !== String(studentId)) throw new ApiError(403, 'You may view only your own academic history');
-
-  const student = await User.findOne({ _id: studentId, role: 'Advising Student' }).select('fullName studentId assignedAdvisor major faculty gpa currentSemester completedCourses academicResults failedCourses unattendedCourses').populate('assignedAdvisor', 'fullName email').populate('failedCourses unattendedCourses', 'code name creditHours').lean();
-  if (!student) throw new ApiError(404, 'Student not found');
+  const { student, results: transcript } = await getAcademicRecord(actor, studentId);
 
   const [catalogue, term] = await Promise.all([
     Course.find({ faculty: student.faculty, major: { $in: student.major ? [student.major, 'Both', 'None'] : ['Both', 'None'] } }).populate('prerequisites', 'code name').sort('recommendedSemester code').lean(),
     AcademicTerm.findOne({ isCurrent: true }).sort({ termStartDate: -1 }).lean(),
   ]);
   const schedule = term ? await Schedule.findOne({ student: student._id, term: term._id }).populate('selectedCourses.course', 'code name creditHours').lean() : null;
-  const transcript = academicResults(student, catalogue);
-  const completed = [...new Map(transcript.filter(record => record.outcome === 'Passed').map(record => [record.courseCode, record])).values()];
+  const completed = completedResults(transcript);
+  const state = mandatoryCourseState(student, catalogue);
+  const candidates = await Course.find({ _id: { $in: [...state.failedCourses, ...state.unattendedCourses].filter(value => /^[a-f\d]{24}$/i.test(value)) } }).select('code name creditHours').lean();
   const undatedResults = [];
-  for (const [courses, outcome] of [[student.failedCourses, 'Failed'], [student.unattendedCourses, 'Unattended']]) {
-    for (const course of courses) {
+  for (const [ids, outcome] of [[state.failedCourses, 'Failed'], [state.unattendedCourses, 'Unattended']]) {
+    for (const id of ids) {
+      const course = candidates.find(value => String(value._id) === id) || { _id: id };
       if (!transcript.some(record => record.courseCode === course.code && record.outcome === outcome)) undatedResults.push({ courseCode: course.code || String(course._id), courseName: course.name || 'Unknown course', creditHours: course.creditHours ?? null, outcome, grade: outcome === 'Failed' ? 'F' : 'U' });
     }
   }
@@ -36,21 +32,22 @@ export async function getAcademicHistory(studentId, actor) {
   }));
 
   return {
-    student: { id: student._id, fullName: student.fullName, studentId: student.studentId, advisor: student.assignedAdvisor, major: student.major, gpa: student.gpa, currentSemester: student.currentSemester, completedHours: completed.reduce((sum, course) => sum + course.creditHours, 0) },
+    student: { id: student._id, fullName: student.fullName, studentId: student.studentId, advisor: student.assignedAdvisor, major: student.major, gpa: student.gpa, currentSemester: student.currentSemester, completedHours: completed.reduce((sum, course) => sum + (course.creditHours ?? 0), 0) },
     completed,
     transcript,
     undatedResults,
     current,
     remaining,
     currentTerm: term?.name || null,
-    failed: student.failedCourses,
-    unattended: student.unattendedCourses,
+    failed: candidates.filter(course => state.failedCourses.includes(String(course._id))),
+    unattended: candidates.filter(course => state.unattendedCourses.includes(String(course._id))),
   };
 }
 
 export async function getAnnualTranscript(studentId, year, actor) {
-  if (!mongoose.isValidObjectId(studentId)) throw new ApiError(400, 'Invalid student ID');
-
-  const history = await getAcademicHistory(studentId, actor);
-  return history.transcript.filter(c => c.academicYear === year);
+  if (!validAcademicYear(year)) throw new ApiError(400, 'Select an academic year in YYYY/YYYY format with consecutive years.');
+  const { results } = await getAcademicRecord(actor, studentId);
+  const courses = results.filter(row => row.academicYear === year);
+  if (!courses.length) throw new ApiError(404, 'No stored transcript exists for that academic year.');
+  return courses;
 }

@@ -105,7 +105,7 @@ async function references(course, session) {
     [CourseOffering, { course: id }, 'course offerings'],
     [Schedule, { $or: [{ 'selectedCourses.course': id }, { 'selectedCourses.courseCode': code }, { 'assignedSlots.course': id }] }, 'student schedules'],
     [ScheduleTemplate, { $or: [{ courseIds: id }, { courseCodes: code }, { 'slots.course': id }] }, 'schedule templates'],
-    [User, { $or: [{ 'completedCourses.course': id }, { 'completedCourses.courseCode': code }, { failedCourses: id }, { unattendedCourses: id }] }, 'academic history'],
+    [User, { $or: [{ 'academicResults.course': id }, { 'academicResults.courseCode': code }, { 'completedCourses.course': id }, { 'completedCourses.courseCode': code }, { failedCourses: id }, { unattendedCourses: id }] }, 'academic history'],
     [ExtraHoursRequest, { $or: [{ 'requestedCourses.course': id }, { 'requestedCourses.courseCode': code }] }, 'extra-hour requests'],
     [ExitExamRequest, { course: id }, 'exit-exam requests'],
     [MandatoryRemovalRequest, { course: id }, 'removal requests'],

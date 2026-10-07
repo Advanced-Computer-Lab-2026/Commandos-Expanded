@@ -4,6 +4,7 @@ dist/
 build/
 .DS_Store
 *.log
+academic-history-backup*.json
 
 # Local documentation draft pending team agreement
 /documentation/

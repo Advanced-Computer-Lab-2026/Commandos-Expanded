@@ -223,6 +223,7 @@ export default function EditOfferingWizard() {
         <div>
           <p className="eyebrow">COURSE OFFERING MANAGEMENT</p>
           <h1>Edit Course Offering</h1>
+          <p role="status">Publication status: <strong>{formData.isPublished ? 'Published' : 'Unpublished'}</strong></p>
           <p>Modify offering details, eligible groups, publication status, term and schedule for {selectedCourse?.code}</p>
         </div>
       </div>

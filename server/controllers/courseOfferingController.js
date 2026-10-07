@@ -19,6 +19,7 @@ function resolvedEligibilityGroups(groups, course) {
   }];
 }
 import Schedule from '../models/Schedule.js';
+import ScheduleTemplate from '../models/ScheduleTemplate.js';
 import { validateSemesterSeason } from '../utils/semesterSeason.js';
 
 async function validateOfferingSemester(termId, courseId, groups = [], requestedSeason) {
@@ -210,23 +211,37 @@ export const updateCourseOffering = async (req, res) => {
     if (changingTerm) {
       const hasAssignedStudents = offering.slots.some(slot => slot.assignedStudentCount > 0);
       const hasScheduleReferences = await Schedule.exists({ 'assignedSlots.courseOffering': id });
-      if (hasAssignedStudents || hasScheduleReferences) {
-        return res.status(409).json({ message: 'Cannot change the academic term while students or schedules are assigned to this offering.' });
+      const hasTemplateReferences = await ScheduleTemplate.exists({ 'slots.courseOffering': id });
+      if (hasAssignedStudents || hasScheduleReferences || hasTemplateReferences) {
+        return res.status(409).json({ message: 'Cannot change the academic term while students, schedules or schedule templates reference this offering.' });
       }
       const duplicate = await CourseOffering.exists({ _id: { $ne: id }, course: offering.course, term: targetTerm._id });
       if (duplicate) return res.status(409).json({ message: 'This course already has an offering in the selected academic term.' });
     }
     const effectiveMajorGroups = resolvedEligibilityGroups(eligibleMajorGroups ?? offering.eligibleMajorGroups, await Course.findById(offering.course));
     await validateOfferingSemester(targetTerm._id, offering.course, effectiveMajorGroups, targetTerm.season);
-    // Validate slots
-    if (slots) {
-      validateSlotComponents(await Course.findById(offering.course), slots);
-      const conflict = await validateSlots(targetTerm._id, slots, id);
+    // Term-only updates retain their slots and must validate them in the destination.
+    if (slots !== undefined || changingTerm) {
+      const effectiveSlots = slots === undefined ? originalSlots : capacitySlots(slots, offering.slots);
+      validateSlotComponents(await Course.findById(offering.course), effectiveSlots);
+      const conflict = await validateSlots(targetTerm._id, effectiveSlots, id);
       if (conflict) {
         return res.status(400).json({ message: conflict });
       }
 
-      offering.slots = capacitySlots(slots, offering.slots);
+      const snapshotFields = ['componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'];
+      for (const old of originalSlots) {
+        const next = effectiveSlots.find(slot => String(slot._id) === String(old._id));
+        if (next && snapshotFields.every(field => (next[field] ?? '') === (old[field] ?? ''))) continue;
+        const [scheduleReference, templateReference] = await Promise.all([
+          Schedule.exists({ assignedSlots: { $elemMatch: { courseOffering: id, slotId: old._id } } }),
+          ScheduleTemplate.exists({ slots: { $elemMatch: { courseOffering: id, slotId: old._id } } }),
+        ]);
+        if (old.assignedStudentCount > 0 || scheduleReference || templateReference) {
+          return res.status(409).json({ message: 'Cannot change or remove a slot used by students, schedules or schedule templates. Capacity can still be updated without changing the meeting details.' });
+        }
+      }
+      offering.slots = effectiveSlots;
     }
 
     if (assignedInstructors) offering.assignedInstructors = assignedInstructors;

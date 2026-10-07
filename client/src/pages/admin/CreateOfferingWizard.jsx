@@ -190,6 +190,7 @@ export default function CreateOfferingWizard() {
         <div>
           <p className="eyebrow">COURSE OFFERING WIZARD</p>
           <h1>Create New Course Offering</h1>
+          <p role="status">Publication status: <strong>{formData.isPublished ? 'Published' : 'Unpublished'}</strong></p>
           <p>Step {step} of 3: {step === 1 ? 'Course & Term' : step === 2 ? 'Instructors' : 'Schedule Builder'}</p>
         </div>
       </div>

@@ -15,7 +15,8 @@ function formatSchedule(schedule) {
         String(course.course?._id ?? course.course) === String(slot.course?._id ?? slot.course))?.courseCode || schedule.selectedCourses.find(course =>
         String(course.course?._id ?? course.course) === String(slot.course?._id ?? slot.course))?.course?.code || 'Unknown',
       courseName: slot.course?.name || schedule.selectedCourses.find(course =>
-        String(course.course?._id ?? course.course) === String(slot.course?._id ?? slot.course))?.courseName || '',
+        String(course.course?._id ?? course.course) === String(slot.course?._id ?? slot.course))?.courseName || schedule.selectedCourses.find(course =>
+        String(course.course?._id ?? course.course) === String(slot.course?._id ?? slot.course))?.course?.name || 'Course name unavailable',
     })),
   };
 }
@@ -94,6 +95,9 @@ export async function findEligibleSwapGroups(userId, query = {}) {
       { $replaceRoot: { newRoot: '$schedule' } },
       { $project: { studyGroup: 1, selectedCourses: 1, assignedSlots: 1, status: 1, term: 1 } }] } },
   ]);
-  const items = await Schedule.populate(result.items, { path: 'assignedSlots.course', select: 'code' });
+  const items = await Schedule.populate(result.items, [
+    { path: 'assignedSlots.course', select: 'code name' },
+    { path: 'selectedCourses.course', select: 'code name' },
+  ]);
   return { items: items.map(formatSchedule), total: result.total[0]?.count ?? 0, page, limit };
 }

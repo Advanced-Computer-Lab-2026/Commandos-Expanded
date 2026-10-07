@@ -10,6 +10,14 @@ export function validateSlotComponents(course, slots = []) {
     }
   }
 }
+
+function resolvedEligibilityGroups(groups, course) {
+  if (Array.isArray(groups) && groups.length) return groups;
+  return [{
+    major: ['CS', 'DMET'].includes(course?.major) ? course.major : 'Both',
+    semester: course?.recommendedSemester || 1,
+  }];
+}
 import Schedule from '../models/Schedule.js';
 import { validateSemesterSeason } from '../utils/semesterSeason.js';
 
@@ -26,7 +34,7 @@ async function validateOfferingSemester(termId, courseId, groups = [], requested
 
 
 
-// Assignment counts belong to scheduling, never to an administrator's submitted form.
+// New slots accept an initial assigned count; edits preserve counts already owned by scheduling.
 export function capacitySlots(slots, existing = []) {
   const fail = message => { const error = new Error(message); error.status = 400; throw error; };
   if (!Array.isArray(slots)) fail('Slots must be an array.');
@@ -37,7 +45,8 @@ export function capacitySlots(slots, existing = []) {
     if (slot._id && !old) fail('Unknown slot ID.');
     if (old && seen.has(String(old._id))) fail('Duplicate slot ID.');
     if (old) seen.add(String(old._id));
-    const count = old?.assignedStudentCount ?? 0;
+    const count = old ? old.assignedStudentCount ?? 0 : slot.assignedStudentCount ?? 0;
+    if (!Number.isInteger(count) || count < 0) fail('Assigned student count must be a non-negative integer.');
     if (slot.maxCapacity < count) fail('Maximum capacity cannot be below assigned students.');
     return { ...slot, assignedStudentCount: count, remainingCapacity: slot.maxCapacity - count };
   });
@@ -50,8 +59,10 @@ export const createCourseOffering = async (req, res) => {
   try {
     const { course, term, academicYear, season, assignedInstructors, eligibleMajorGroups, isPublished, slots } = req.body;
     
-    await validateOfferingSemester(term, course, eligibleMajorGroups, season);
-    validateSlotComponents(await Course.findById(course), slots || []);
+    const courseRecord = await Course.findById(course);
+    const effectiveMajorGroups = resolvedEligibilityGroups(eligibleMajorGroups, courseRecord);
+    await validateOfferingSemester(term, course, effectiveMajorGroups, season);
+    validateSlotComponents(courseRecord, slots || []);
     if (await CourseOffering.exists({ course, term })) {
       return res.status(409).json({ message: 'Course offering already exists for this term.' });
     }
@@ -70,7 +81,7 @@ export const createCourseOffering = async (req, res) => {
       academicYear,
       season,
       assignedInstructors,
-      eligibleMajorGroups,
+      eligibleMajorGroups: effectiveMajorGroups,
       isPublished,
       slots: capacitySlots(slots || [])
     });
@@ -139,7 +150,8 @@ async function validateSlots(termId, slots, excludeOfferingId = null) {
     // Internal Collision Check
     for (let j = i + 1; j < slots.length; j++) {
       const internal = slots[j];
-      if (internal.day === newSlot.day && internal.startTime === newSlot.startTime) {
+      const overlaps = internal.day === newSlot.day && internal.startTime < newSlot.endTime && newSlot.startTime < internal.endTime;
+      if (overlaps) {
         if (internal.room === newSlot.room) {
           return `Internal Conflict: Room ${newSlot.room} is assigned multiple times on ${newSlot.day} at ${newSlot.startTime}.`;
         }
@@ -164,7 +176,8 @@ async function validateSlots(termId, slots, excludeOfferingId = null) {
 
     // External DB Collision Check
     for (const other of otherSlots) {
-      if (other.day === newSlot.day && other.startTime === newSlot.startTime) {
+      const overlaps = other.day === newSlot.day && other.startTime < newSlot.endTime && newSlot.startTime < other.endTime;
+      if (overlaps) {
         if (other.room === newSlot.room) {
           return `Conflict: Room ${newSlot.room} is already occupied on ${newSlot.day} at ${newSlot.startTime} by another course.`;
         }
@@ -187,15 +200,28 @@ export const updateCourseOffering = async (req, res) => {
     const offering = await CourseOffering.findById(id);
     if (!offering) return res.status(404).json({ message: 'Offering not found' });
     const originalSlots = offering.slots.toObject();
-    if (req.body.term !== undefined && String(req.body.term) !== String(offering.term)) return res.status(400).json({ message: 'The academic term cannot be changed. Create or duplicate an offering for another term.' });
     if (req.body.course !== undefined && String(req.body.course) !== String(offering.course)) return res.status(400).json({ message: 'The course cannot be changed on an existing offering.' });
 
     if (req.body.updatedAt && new Date(req.body.updatedAt).getTime() !== offering.updatedAt.getTime()) return res.status(409).json({ message: 'Offering changed. Reload before editing.' });
-    await validateOfferingSemester(offering.term, offering.course, eligibleMajorGroups ?? offering.eligibleMajorGroups);
+    const targetTermId = req.body.term ?? offering.term;
+    const targetTerm = await AcademicTerm.findById(targetTermId);
+    if (!targetTerm) return res.status(404).json({ message: 'Academic term not found.' });
+    const changingTerm = String(targetTerm._id) !== String(offering.term);
+    if (changingTerm) {
+      const hasAssignedStudents = offering.slots.some(slot => slot.assignedStudentCount > 0);
+      const hasScheduleReferences = await Schedule.exists({ 'assignedSlots.courseOffering': id });
+      if (hasAssignedStudents || hasScheduleReferences) {
+        return res.status(409).json({ message: 'Cannot change the academic term while students or schedules are assigned to this offering.' });
+      }
+      const duplicate = await CourseOffering.exists({ _id: { $ne: id }, course: offering.course, term: targetTerm._id });
+      if (duplicate) return res.status(409).json({ message: 'This course already has an offering in the selected academic term.' });
+    }
+    const effectiveMajorGroups = resolvedEligibilityGroups(eligibleMajorGroups ?? offering.eligibleMajorGroups, await Course.findById(offering.course));
+    await validateOfferingSemester(targetTerm._id, offering.course, effectiveMajorGroups, targetTerm.season);
     // Validate slots
     if (slots) {
       validateSlotComponents(await Course.findById(offering.course), slots);
-      const conflict = await validateSlots(offering.term, slots, id);
+      const conflict = await validateSlots(targetTerm._id, slots, id);
       if (conflict) {
         return res.status(400).json({ message: conflict });
       }
@@ -204,7 +230,12 @@ export const updateCourseOffering = async (req, res) => {
     }
 
     if (assignedInstructors) offering.assignedInstructors = assignedInstructors;
-    if (eligibleMajorGroups) offering.eligibleMajorGroups = eligibleMajorGroups;
+    offering.eligibleMajorGroups = effectiveMajorGroups;
+    if (changingTerm) {
+      offering.term = targetTerm._id;
+      offering.academicYear = targetTerm.academicYear;
+      offering.season = targetTerm.season;
+    }
     
     // Req 27: Unpublishing is blocked when it would invalidate an active or processed schedule
     if (isPublished !== undefined) {
@@ -225,7 +256,8 @@ export const updateCourseOffering = async (req, res) => {
     const updated = await CourseOffering.findOneAndUpdate(
       { _id: id, updatedAt: offering.updatedAt, slots: originalSlots },
       { $set: { slots: offering.slots.toObject(), assignedInstructors: offering.assignedInstructors,
-        eligibleMajorGroups: offering.eligibleMajorGroups, isPublished: offering.isPublished } },
+        eligibleMajorGroups: offering.eligibleMajorGroups, isPublished: offering.isPublished,
+        term: offering.term, academicYear: offering.academicYear, season: offering.season } },
       { returnDocument: 'after', runValidators: true }
     );
     if (!updated) return res.status(409).json({ message: 'Offering changed during editing. Reload and try again.' });

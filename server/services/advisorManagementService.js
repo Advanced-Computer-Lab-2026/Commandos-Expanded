@@ -99,8 +99,8 @@ export async function removeAdvisor(email, actor) {
   const advisor = await findAdvisorAccount(email);
 
   const { modifiedCount } = await User.updateOne(
-    { _id: advisor._id, isAdvisingActive: true },
-    { $set: { isAdvisingActive: false } }
+    { _id: advisor._id, role: 'Advisor', isAdvisingActive: true },
+    { $set: { isAdvisingActive: false }, $inc: { sessionVersion: 1 } }
   );
   if (modifiedCount === 0) throw new ApiError(409, 'This advisor is not in the advising system');
 

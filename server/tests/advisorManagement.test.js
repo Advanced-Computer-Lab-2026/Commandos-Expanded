@@ -65,6 +65,8 @@ describe('Req 11 — add advisor by GUC email', () => {
 
   it('allows staff to read advisor options while rejecting students and anonymous requests', async () => {
     assert.equal((await app.call('GET', '/advisors', f.admin)).status, 200);
+    assert.equal((await app.call('GET', '/advisors', f.alice)).status, 401, 'an advisor outside the roster has no staff access');
+    await addAdvisor(f.alice.email);
     assert.equal((await app.call('GET', '/advisors', f.alice)).status, 200);
     assert.equal((await app.call('GET', '/advisors')).status, 401);
   });
@@ -206,6 +208,7 @@ describe('Req 12 — remove advisor by GUC email', () => {
 
     const bob = await User.findById(f.bob._id);
     assert.equal(bob.isAdvisingActive, false);
+    assert.equal((await User.findById(f.bob._id).select('+sessionVersion')).sessionVersion, 1, 'removal revokes all existing sessions');
     assert.equal(bob.isActive, true, 'removal is not account deactivation');
     assert.equal((await User.findById(f.sara._id)).assignedAdvisor, null);
     assert.ok(await Schedule.findById(f.schedule._id));
@@ -219,6 +222,7 @@ describe('Req 12 — remove advisor by GUC email', () => {
     assert.equal((await app.call('DELETE', '/advisors', f.coord, { email: 'bob@guc.edu.eg' })).status, 409);
     assert.equal((await app.call('DELETE', '/advisors', f.coord, { email: 'nobody@guc.edu.eg' })).status, 404);
     assert.equal((await addAdvisor('bob@guc.edu.eg')).status, 201);
+    assert.equal((await User.findById(f.bob._id).select('+sessionVersion')).sessionVersion, 1, 're-add never restores revoked tokens');
   });
 
   it('logs every unassigned student with their own schedule version', async () => {

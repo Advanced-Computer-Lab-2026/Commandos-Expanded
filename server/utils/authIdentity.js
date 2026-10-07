@@ -14,3 +14,9 @@ export function hasValidLoginIdentity(user) {
 export function sessionUser(user) {
   return { _id: user._id, fullName: user.fullName, email: user.email, role: user.role, isActive: user.isActive };
 }
+
+// Roster removal revokes advising access independently of administrator account status.
+export function hasAccountAccess(user) {
+  return Boolean(user?.isActive) && hasValidLoginIdentity(user)
+    && !(user.role === 'Advisor' && user.isAdvisingActive === false);
+}

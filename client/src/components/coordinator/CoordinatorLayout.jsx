@@ -147,12 +147,6 @@ export default function CoordinatorLayout() {
                 Dashboard
               </NavLink>
 
-              {/* New main student-directory flow */}
-              <NavLink to="/advisor/students">
-                <Users size={19} />
-                My Students
-              </NavLink>
-
               {/* Yassin Sprint 1 - Req 53 / 58 / 61 */}
               <NavLink to="/advisor/advising-students">
                 <Users size={19} />

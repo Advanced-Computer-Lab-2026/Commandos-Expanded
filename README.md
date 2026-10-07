@@ -49,6 +49,8 @@ Transcripts combine recorded academic attempts with legacy completed-course reco
 
 ## Code Style
 
+Advisors and coordinators use the shared **Advising students** roster. It shows assigned advisors, workflow statuses, blocking steps and last updates, with combined Advisor, Major, Advising reason, Workflow status and Pending request type filters. Advisors can choose **My assigned students**; Clear Filters resets every filter. Processed and Reopened remain separate statuses. Roster actions open advising details, academic history or transcript/PDF. The coordinator's **Students** directory remains available for both student types, and the old `/advisor/students` URL redirects to the consolidated advising roster.
+
 The repository uses JavaScript ES modules (`import`/`export`) on the client and server. React components use **PascalCase** names, such as `LoginPage` and `ProtectedRoute`. Functions and local variables use **camelCase**, such as `hasValidLoginIdentity` and `getStudentDetail`; fixed constants commonly use **UPPER_SNAKE_CASE**.
 
 React pages/components use `.jsx`. Backend responsibilities are separated into routes, controllers, services, models, middleware, and utilities. Controllers handle HTTP input/output; services enforce business rules and persistence. Reusable React hooks manage loading and submission states. Backend validation and role middleware remain authoritative even when the UI also validates input or hides actions.

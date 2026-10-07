@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function AdvisingStudentTable({ students, onStudentClick }) {
   return (
@@ -42,7 +41,7 @@ export default function AdvisingStudentTable({ students, onStudentClick }) {
               <td>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button className="text-button" onClick={() => onStudentClick(student._id)}>
-                    View Profile
+                    Open details
                   </button>
                   <button
                     className="text-button"
@@ -51,6 +50,7 @@ export default function AdvisingStudentTable({ students, onStudentClick }) {
                   >
                     Academic history
                   </button>
+                  <button className="text-button" onClick={() => onStudentClick('transcript', student._id)}>Transcript / PDF</button>
                 </div>
               </td>
             </tr>

@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { listAdvisors } from '../../api/advisorManagementApi';
 import client from '../../api/axiosClient';
 
 const advisingStatuses = ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'];
 
-export default function StudentFilters({ filters, setFilters, showAdvisorFilter = true, showSemesterFilter = true, showPendingRequestFilter = false }) {
+export default function StudentFilters({ filters, setFilters, showAdvisorFilter = true, showSemesterFilter = true, showPendingRequestFilter = false, showMyStudents = true }) {
   const [requestTypes, setRequestTypes] = useState([]);
   const [requestError, setRequestError] = useState('');
   useEffect(() => {
@@ -42,7 +42,7 @@ export default function StudentFilters({ filters, setFilters, showAdvisorFilter 
           <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>ADVISOR</label>
           <select aria-label="Advisor name" onFocus={() => window.dispatchEvent(new Event('advisor-filter-open'))} value={filters.advisorId} onChange={(e) => updateFilter('advisorId', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
             <option value="all">All Advisors</option>
-            <option value="me">My Students</option>
+            {showMyStudents && <option value="me">My assigned students</option>}
             {advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.fullName}</option>)}
           </select>
           {advisorError && <p role="alert" className="form-error">{advisorError}</p>}
@@ -51,7 +51,7 @@ export default function StudentFilters({ filters, setFilters, showAdvisorFilter 
 
       <div className="filter-group">
         <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>MAJOR</label>
-        <select value={filters.major} onChange={(e) => updateFilter('major', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
+        <select aria-label="Major" value={filters.major} onChange={(e) => updateFilter('major', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
           <option value="">All Majors</option>
           <option value="CS">Computer Science</option>
           <option value="DMET">Digital Media Engineering</option>
@@ -88,7 +88,7 @@ export default function StudentFilters({ filters, setFilters, showAdvisorFilter 
 
       <div className="filter-group">
         <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>WORKFLOW STATUS</label>
-        <select value={filters.workflowStatus || ''} onChange={(e) => updateFilter('workflowStatus', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
+        <select aria-label="Workflow status" value={filters.workflowStatus || ''} onChange={(e) => updateFilter('workflowStatus', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
           <option value="">All Statuses</option>
           {advisingStatuses.map(status => <option key={status} value={status}>{status}</option>)}
         </select>
@@ -96,7 +96,7 @@ export default function StudentFilters({ filters, setFilters, showAdvisorFilter 
 
       <div className="filter-group">
         <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>ADVISING REASON</label>
-        <select value={filters.advisingReason || ''} onChange={(e) => updateFilter('advisingReason', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
+        <select aria-label="Advising reason" value={filters.advisingReason || ''} onChange={(e) => updateFilter('advisingReason', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
           <option value="">All Reasons</option>
           {['Probation', 'More than two failed courses in a season', 'Unattended courses', 'Undeclared CS or DMET major', 'Transfer from another major/university'].map(reason => <option key={reason} value={reason}>{reason}</option>)}
         </select>

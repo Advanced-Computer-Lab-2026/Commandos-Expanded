@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import advisorManagementRoutes from '../../routes/advisorManagementRoutes.js';
+import advisorStudentDirectoryRoutes from '../../routes/advisorStudentDirectoryRoutes.js';
 import studentDetailRoutes from '../../routes/studentDetailRoutes.js';
 import userRoutes from '../../routes/userRoutes.js';
 import academicHistoryRoutes from '../../routes/academicHistoryRoutes.js';
@@ -25,6 +26,7 @@ export async function startTestApp() {
   app.use('/api/users', userRoutes);
   app.use('/api/academic-history', academicHistoryRoutes);
   app.use('/api/advisors', advisorManagementRoutes);
+  app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
   app.use((err, req, res, next) => {
     const status = err.status || 500;
     if (status === 500) console.error(err);

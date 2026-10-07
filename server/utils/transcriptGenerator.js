@@ -1,3 +1,4 @@
+import { transcriptSeasons } from './academicResults.js';
 import PDFDocument from 'pdfkit';
 
 export function transcriptFilename(data) {
@@ -25,10 +26,18 @@ export function generateTranscriptPdf(data) {
       paragraph(`${display(data.student.fullName)} | ID: ${display(data.student.studentId)}`);
       paragraph(`Faculty: ${display(data.student.faculty)} | Major: ${display(data.student.major)}`);
       doc.moveDown(0.6);
-      for (const course of data.courses) {
-        if (doc.y > doc.page.height - 110) doc.addPage();
-        paragraph(`${display(course.courseCode)} - ${display(course.courseName)}`, true);
-        paragraph(`Season: ${display(course.season)} | Grade: ${display(course.grade)} | Credit hours: ${display(course.creditHours)}`);
+      for (const season of [...transcriptSeasons, 'Unclassified season']) {
+        const courses = data.courses.filter(course => season === 'Unclassified season'
+          ? !transcriptSeasons.includes(course.season) : course.season === season);
+        if (season === 'Unclassified season' && !courses.length) continue;
+        paragraph(season, true);
+        if (!courses.length) paragraph('No results recorded.');
+        for (const course of courses) {
+          if (doc.y > doc.page.height - 110) doc.addPage();
+          paragraph(`${display(course.courseCode)} - ${display(course.courseName)}`, true);
+          paragraph(`Season: ${display(course.season)} | Grade: ${display(course.grade)} | Credit hours: ${display(course.creditHours)}`);
+          paragraph(`Result: ${display(course.outcome)}`);
+        }
       }
       if (!data.courses.length) paragraph('No stored results for this year.');
       doc.end();

@@ -36,6 +36,7 @@ export default function AdvisingStudentDetailPage() {
     <Link className="secondary" to={`${base}/advising-students`}>Back to advising students</Link>
     <ResourceState {...resource} retry={resource.reload} />
     {student && <>
+      <Link className="secondary" to={`${base}/students/${id}/history`}>Academic history</Link>
       <Link className="secondary" to={`${base}/students/${id}/schedule`}>View student schedule</Link>
       <div className="page-heading"><div><p className="eyebrow">STUDENT ADVISING DETAILS</p><h1>{student.fullName}</h1><p>{student.studentId || 'Student ID not recorded'} · {student.email}</p></div></div>
       <section className="data-card"><dl className="detail-grid">

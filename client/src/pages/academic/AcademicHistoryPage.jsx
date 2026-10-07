@@ -3,6 +3,7 @@ import { getStudentAcademicHistory } from '../../api/academicHistoryApi';
 import { useResource } from '../../components/admin/adminHooks';
 import ResourceState from '../../components/admin/ResourceState';
 import TranscriptYearViewer from '../../components/academic/TranscriptYearViewer';
+import { useAuth } from '../../context/authSession';
 import { ArrowLeft } from 'lucide-react';
 
 const loadHistory = ({ studentId }, signal) => getStudentAcademicHistory(studentId, signal).then(response => response.data);
@@ -18,6 +19,7 @@ function Courses({ title, courses, kind }) {
 export default function AcademicHistoryPage() {
   const { studentId = 'me' } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const resource = useResource(loadHistory, { studentId });
   if (resource.loading || resource.error) return <ResourceState loading={resource.loading} error={resource.error} retry={resource.reload} />;
   const history = resource.data;
@@ -47,6 +49,6 @@ export default function AcademicHistoryPage() {
     <Courses title="Current courses" courses={history.current} kind="current" />
     <p>{history.currentTerm ? `Current term: ${history.currentTerm}` : 'No current academic term is configured.'}</p>
     <Courses title="Remaining courses" courses={history.remaining} kind="remaining" />
-    <div style={{ marginTop: 24 }}><TranscriptYearViewer studentId={student.studentId || student.id} academicHistory={history} onYearSelect={() => {}} /></div>
+    {user.role !== 'Advising Student' && <div style={{ marginTop: 24 }}><TranscriptYearViewer studentId={student.studentId || student.id} academicHistory={history} /></div>}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { academicResults } from '../utils/academicResults.js';
 import User from '../models/User.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Course from '../models/Course.js';
@@ -120,19 +121,19 @@ function validYear(value) {
 async function academicRecord(actor, id) {
   const target = transcriptTarget(actor, id);
   const record = await User.findOne({ _id: target, role: 'Advising Student' })
-    .select('fullName studentId major faculty currentSemester gpa completedCourses')
-    .populate('completedCourses.course', 'code name creditHours').lean();
+    .select('fullName studentId major faculty currentSemester gpa completedCourses academicResults')
+    .populate('completedCourses.course academicResults.course', 'code name creditHours').lean();
   if (!record) throw new ApiError(404, 'Advising student not found.');
   return record;
 }
 
 function yearsFor(record) {
-  return [...new Set(record.completedCourses.map(row => row.academicYear).filter(validYear))].sort().reverse();
+  return [...new Set(academicResults(record).map(row => row.academicYear).filter(validYear))].sort().reverse();
 }
 
 export async function getTranscriptYears(actor, id) {
   const record = await academicRecord(actor, id);
-  return { years: yearsFor(record), unclassifiedRows: record.completedCourses.filter(row => !validYear(row.academicYear)).length };
+  return { years: yearsFor(record), unclassifiedRows: academicResults(record).filter(row => !validYear(row.academicYear)).length };
 }
 
 // Req 56: the only annual transcript data method. JSON display and PDF call this exact method.
@@ -145,10 +146,6 @@ export async function getAnnualTranscript(requester, studentId, academicYear) {
     student: { id: referenceId(record), fullName: record.fullName, studentId: record.studentId ?? null,
       major: record.major ?? null, faculty: record.faculty ?? null, currentSemester: record.currentSemester ?? null, gpa: record.gpa ?? null },
     academicYear,
-    courses: record.completedCourses.filter(row => row.academicYear === academicYear).map(row => ({
-      courseCode: row.courseCode || row.course?.code || null, courseName: row.course?.name ?? null,
-      season: row.season ?? null, grade: row.grade ?? null,
-      creditHours: row.creditHours ?? row.course?.creditHours ?? null,
-    })),
+    courses: academicResults(record).filter(row => row.academicYear === academicYear),
   };
 }

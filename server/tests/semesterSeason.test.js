@@ -26,11 +26,13 @@ test('offering creation rejects forged season and mismatched eligible semester b
   }
 });
 test('offering updates validate against the stored term rather than submitted season', async () => {
-  mock.method(CourseOffering, 'findById', async () => ({term:'term',course:'course',eligibleMajorGroups:[]}));
+  mock.method(CourseOffering, 'findById', async () => ({ term: 'term', course: 'course',
+    eligibleMajorGroups: [], slots: { toObject: () => [] } }));
   mock.method(AcademicTerm, 'findById', async () => ({season:'Spring'}));
   const res = response();
   await updateCourseOffering({params:{id:'offering'},body:{season:'Winter',eligibleMajorGroups:[{semester:3}]}},res);
   assert.equal(res.statusCode,400);
+  assert.match(res.body.message, /Spring/);
 });
 test('fixed-season course without explicit groups cannot bypass cohort parity', async () => {
   mock.method(AcademicTerm, 'findById', async () => ({season:'Winter'}));

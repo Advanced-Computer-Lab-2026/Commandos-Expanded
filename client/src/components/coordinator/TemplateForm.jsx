@@ -77,14 +77,14 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
   return <Modal title={title} subtitle="Choose existing course-offering slots for a standard group timetable." onClose={onClose} busy={busy}>
     <form onSubmit={handleSubmit} className="schedule-template-form">
       <fieldset className="form-grid" disabled={busy}>
-        <label className="span-two">Academic term<select data-autofocus value={values.term} required onChange={event => change('term', event.target.value)} disabled={options.loading || Boolean(options.error)}>
+        <label className="span-two">Academic term<select data-autofocus value={values.term} required onChange={event => change('term', event.target.value)} disabled={Boolean(template) || options.loading || Boolean(options.error)}>
           <option value="">Select an academic term</option>
           {missingTerm && <option value={values.term}>{template?.term?.name || 'Unavailable term'}</option>}
           {terms.map(term => <option key={term._id} value={term._id}>{term.name} / {term.academicYear}{term.isCurrent ? ' (current)' : ''}</option>)}
         </select></label>
-        <label>Major<select value={values.major} onChange={event => change('major', event.target.value)}><option value="CS">Computer Science</option><option value="DMET">Digital Media Engineering</option></select></label>
-        <label>Semester<select value={values.semester} onChange={event => change('semester', Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1} disabled={Boolean(semesterSeasonError(index + 1, terms.find(term => term._id === values.term)?.season))}>{index + 1}</option>)}</select></label>
-        <label className="span-two">Study group<input value={values.studyGroup} onChange={event => change('studyGroup', event.target.value)} required maxLength={50} placeholder="1" /></label>
+        <label>Major<select value={values.major} disabled={Boolean(template)} onChange={event => change('major', event.target.value)}><option value="CS">Computer Science</option><option value="DMET">Digital Media Engineering</option></select></label>
+        <label>Semester<select value={values.semester} disabled={Boolean(template)} onChange={event => change('semester', Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1} disabled={Boolean(semesterSeasonError(index + 1, terms.find(term => term._id === values.term)?.season))}>{index + 1}</option>)}</select></label>
+        <label className="span-two">Study group<input value={values.studyGroup} disabled={Boolean(template)} onChange={event => change('studyGroup', event.target.value)} required maxLength={50} placeholder="1" /></label>
         <p className="span-two template-name-preview">MET {majorNames[values.major]} Semester {values.semester} Group {values.studyGroup.trim() || '…'}</p>
       </fieldset>
       <ResourceState loading={options.loading} error={options.error} retry={options.reload} />

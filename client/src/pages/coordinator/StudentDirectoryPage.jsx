@@ -108,6 +108,11 @@ return (
             <div><dt>Last update</dt><dd>{selectedStudent.lastUpdate ? new Date(selectedStudent.lastUpdate).toLocaleString() : '—'}</dd></div>
           </dl>
           <div className="modal-actions">
+            {user?.role === 'Coordinator' && (selectedStudent.studentType || selectedStudent.role) === 'Advising Student' && <button className="secondary" onClick={() => {
+              const id = selectedStudent._id;
+              setSelectedStudent(null);
+              navigate(`${basePath}/${id}/history`);
+            }}>Academic history</button>}
             <button className="primary" onClick={() => {
               const id = selectedStudent._id;
               setSelectedStudent(null);

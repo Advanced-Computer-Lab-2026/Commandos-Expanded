@@ -25,7 +25,11 @@ export default function AdvisingStudentsPage() {
     {resource.data && <>
       {!resource.data.items.length ? <p className="resource-state">No advising students match these filters.</p> : <div className="table-scroll"><table><caption className="sr-only">Advising student results</caption>
         <thead><tr><th>Student</th><th>ID</th><th>Major / semester</th><th>Standing</th><th>Advising details</th></tr></thead>
-        <tbody>{resource.data.items.map(student => <tr key={student._id}><td>{student.fullName}<span className="cell-subtitle">{student.email}</span></td><td>{student.studentId || 'Not recorded'}</td><td>{student.major || 'Undeclared'} / {student.currentSemester ?? 'Not recorded'}</td><td>{student.academicStanding}</td><td><Link className="text-button" to={`${base}/advising-students/${student._id}`}>Open details</Link></td></tr>)}</tbody>
+        <tbody>{resource.data.items.map(student => <tr key={student._id}><td>{student.fullName}<span className="cell-subtitle">{student.email}</span></td><td>{student.studentId || 'Not recorded'}</td><td>{student.major || 'Undeclared'} / {student.currentSemester ?? 'Not recorded'}</td><td>{student.academicStanding}</td><td><div className="student-directory-actions">
+          <Link className="text-button" to={`${base}/advising-students/${student._id}`}>Open details</Link>
+          <Link className="text-button" to={`${base}/students/${student._id}/history`}>Academic history</Link>
+          <Link className="text-button" to={`${base}/students/${student._id}/transcript`}>Transcript / PDF</Link>
+        </div></td></tr>)}</tbody>
       </table></div>}
       <Pagination data={resource.data} page={page} onPage={setPage} />
     </>}

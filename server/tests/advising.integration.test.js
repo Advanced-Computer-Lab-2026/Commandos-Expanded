@@ -127,6 +127,26 @@ test('Req 56 real available years and canonical annual rows isolate all seasons 
   privateExcluded(result.data);
   assert.deepEqual(result.data, JSON.parse(JSON.stringify(await getAnnualTranscript(f.student, String(f.student._id), '2025/2026'))));
 });
+test('Req 55 includes attempt-only years and deduplicates legacy results without losing makeup attempts', async () => {
+  await transcriptRows();
+  await User.updateOne({ _id: f.student._id }, { academicResults: [
+    { course: f.course._id, courseCode: 'CSEN 101', grade: 'A', academicYear: '2025/2026', season: 'Winter', creditHours: 6, outcome: 'Passed' },
+    { courseCode: 'ATTEMPT ONLY', courseName: 'Attempt course', grade: 'F', academicYear: '2024/2025', season: 'Spring', creditHours: 3, outcome: 'Failed' },
+    { courseCode: 'ATTEMPT ONLY', courseName: 'Attempt course', grade: 'F', academicYear: '2024/2025', season: 'First Makeup', creditHours: 3, outcome: 'Failed' },
+    { courseCode: 'ATTEMPT ONLY', courseName: 'Attempt course', grade: 'U', academicYear: '2024/2025', season: 'Second Makeup', creditHours: 3, outcome: 'Unattended' },
+  ] });
+  assert.deepEqual((await call('/advising/me/transcript-years', f.student)).data.years, ['2026/2027', '2025/2026', '2024/2025']);
+  assert.equal((await call('/advising/me/transcript?year=2025%2F2026', f.student)).data.courses.length, 5);
+  for (const actor of [f.student, f.advisor, f.coordinator]) {
+    const path = actor === f.student ? '/advising/me' : `/advising/students/${f.student._id}`;
+    const rows = (await call(`${path}/transcript?year=2024%2F2025`, actor)).data.courses;
+    assert.deepEqual(rows.map(row => row.outcome), ['Failed', 'Failed', 'Unattended']);
+    const pdf = await call(`${path}/transcript.pdf?year=2024%2F2025`, actor);
+    assert.equal(pdf.status, 200);
+    assert.ok(pdfText(pdf.data).includes('ATTEMPT ONLY'));
+  }
+  assert.equal((await call(`/advising/students/${f.student._id}/transcript?year=2024%2F2025`, f.other)).status, 403);
+});
 for (const role of ['advisor', 'coordinator']) test(`Req 56 ${role} reads and downloads selected student annual transcript`, async () => {
   await transcriptRows();
   assert.equal((await call(selected('/transcript?year=2025%2F2026'), f[role])).status, 200);
@@ -205,6 +225,30 @@ test('Req 54–56 academicResults-only years, all outcomes, retakes and legacy d
   assert.deepEqual(mandatory.data.candidates, [], 'a recorded pass clears stale failed/unattended IDs');
   const details = await call(selected(''), f.advisor);
   assert.equal(details.data.student.completedCoursesCount, 1); assert.equal(details.data.student.failedCoursesCount, 0);
+});
+
+test('merged student details retain schedule workflow alongside canonical academic counts', async () => {
+  await User.updateOne({ _id: f.student._id }, { workflowStatus: 'Not Started',
+    failedCourses: [f.course._id], academicResults: [
+      { courseCode: f.course.code, grade: 'F', academicYear: '2025/2026', season: 'Winter', creditHours: 6, outcome: 'Failed' },
+      { courseCode: f.course.code, grade: 'C', academicYear: '2025/2026', season: 'Second Makeup', creditHours: 6, outcome: 'Passed' },
+    ] });
+  const schedule = await Schedule.create({ student: f.student._id, term: f.term._id,
+    scheduleType: 'Advising', status: 'Ready for Student Review', allowedCreditHours: 34 });
+  for (const actor of [f.advisor, f.coordinator]) {
+    const result = await call(selected(''), actor);
+    assert.equal(result.status, 200);
+    assert.equal(result.data.student.workflowStatus, 'Ready for Student Review');
+    assert.equal(result.data.student.blockingStep, 'Student review');
+    assert.equal(result.data.student.lastUpdate, schedule.updatedAt.toISOString());
+    assert.equal(result.data.student.completedCoursesCount, 1);
+    assert.equal(result.data.student.failedCoursesCount, 0);
+    privateExcluded(result.data);
+  }
+  const list = await call('/advising/students?status=Ready%20for%20Student%20Review', f.coordinator);
+  assert.equal(list.data.total, 1);
+  assert.equal(list.data.items[0]._id, String(f.student._id));
+  assert.equal((await call(selected('/mandatory-candidates'), f.coordinator)).data.candidates.length, 0);
 });
 
 test('Req 61 result-only failures and unattended outcomes resolve codes; missing courses are reported and approved removals stay term-scoped', async () => {

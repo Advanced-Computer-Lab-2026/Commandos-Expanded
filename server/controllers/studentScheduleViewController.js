@@ -1,7 +1,12 @@
 import asyncHandler from '../utils/asyncHandler.js';
 import * as scheduleView from '../services/studentScheduleViewService.js';
 import { createSchedulePdf, createSchedulePrintHtml, scheduleExportFilename } from '../services/schedulePdfExportService.js';
-import { viewSchedule as viewService } from '../services/findEligibleSwapGroupsService.js';
+import { viewSchedule as viewService, listStudentSchedules as listService } from '../services/findEligibleSwapGroupsService.js';
+
+export const listStudentSchedules = asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await listService(req.query));
+});
 
 export const getRegisteredCourses = asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'no-store');

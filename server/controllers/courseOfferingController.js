@@ -1,6 +1,15 @@
 import CourseOffering from '../models/CourseOffering.js';
 import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
+export function validateSlotComponents(course, slots = []) {
+  for (const slot of slots) {
+    if (!['lecture', 'tutorial', 'lab'].includes(slot.componentType) || !(course?.[slot.componentType + 'Hours'] > 0)) {
+      const error = new Error(`Cannot add ${slot.componentType} slots: this course has zero hours for that component.`);
+      error.status = 400;
+      throw error;
+    }
+  }
+}
 import Schedule from '../models/Schedule.js';
 import { validateSemesterSeason } from '../utils/semesterSeason.js';
 
@@ -42,6 +51,7 @@ export const createCourseOffering = async (req, res) => {
     const { course, term, academicYear, season, assignedInstructors, eligibleMajorGroups, isPublished, slots } = req.body;
     
     await validateOfferingSemester(term, course, eligibleMajorGroups, season);
+    validateSlotComponents(await Course.findById(course), slots || []);
     if (await CourseOffering.exists({ course, term })) {
       return res.status(409).json({ message: 'Course offering already exists for this term.' });
     }
@@ -177,11 +187,14 @@ export const updateCourseOffering = async (req, res) => {
     const offering = await CourseOffering.findById(id);
     if (!offering) return res.status(404).json({ message: 'Offering not found' });
     const originalSlots = offering.slots.toObject();
+    if (req.body.term !== undefined && String(req.body.term) !== String(offering.term)) return res.status(400).json({ message: 'The academic term cannot be changed. Create or duplicate an offering for another term.' });
+    if (req.body.course !== undefined && String(req.body.course) !== String(offering.course)) return res.status(400).json({ message: 'The course cannot be changed on an existing offering.' });
 
     if (req.body.updatedAt && new Date(req.body.updatedAt).getTime() !== offering.updatedAt.getTime()) return res.status(409).json({ message: 'Offering changed. Reload before editing.' });
     await validateOfferingSemester(offering.term, offering.course, eligibleMajorGroups ?? offering.eligibleMajorGroups);
     // Validate slots
     if (slots) {
+      validateSlotComponents(await Course.findById(offering.course), slots);
       const conflict = await validateSlots(offering.term, slots, id);
       if (conflict) {
         return res.status(400).json({ message: conflict });
@@ -218,7 +231,7 @@ export const updateCourseOffering = async (req, res) => {
     if (!updated) return res.status(409).json({ message: 'Offering changed during editing. Reload and try again.' });
     res.status(200).json(updated);
   } catch (error) {
-    res.status(error.code === 11000 ? 409 : error.name === 'ValidationError' || error.name === 'CastError' ? 400 : error.status || 500).json({ message: error.status ? error.message : 'Error updating course offering' });
+    res.status(error.code === 11000 ? 409 : error.name === 'ValidationError' || error.name === 'CastError' ? 400 : error.status || 500).json({ message: error.status || ['ValidationError', 'CastError'].includes(error.name) ? error.message : 'Error updating course offering' });
   }
 };
 

@@ -172,7 +172,7 @@ export default function StudentDirectoryTable({
                   <div className="student-directory-actions">
                     <button type="button" className="text-button" onClick={() => onSelect?.(student)}>Quick view</button>
                     <Link className="text-button" to={`${basePath}/${student._id}`}>View profile</Link>
-                    {showAcademicHistory && student.studentType === 'Advising Student' && <Link className="text-button" to={`/coordinator/students/${student._id}/history`}>Academic history</Link>}
+                    {showAcademicHistory && (student.studentType || student.role) === 'Advising Student' && <Link className="text-button" to={`${basePath}/${student._id}/history`}>Academic history</Link>}
                   </div>
                 </td>
               </tr>

@@ -16,17 +16,23 @@ The supported roles are Normal Student, Advising Student, Advisor, Coordinator, 
 
 | Check | Latest verified result |
 | --- | --- |
-| Server automated suite | 107 tests passed, including 13 password-reset and 7 account-status tests; suites ran sequentially against isolated MongoDB 7.0.35 |
-| Client lint | Files changed for OTP/account status pass; full lint has three existing errors and one warning in unchanged `adminHooks.js` / `StudentDirectoryPage.jsx` |
+| Server automated suite | 205 default-suite tests and 6 additional incoming directory/offering tests passed against isolated MongoDB fixtures; includes transcript/PDF/ownership, repair, mandatory courses and merged workflow/count regression checks |
+| Client lint | Academic history/transcript/navigation files changed for the integration pass. Full lint has 19 errors and one warning in files identical to latest main (advisor table, shared filters/search, offering pages and staff schedule list) |
 | Client production build | Passed: `npm run build --prefix client` |
-| Browser verification | Login/profile checks plus isolated account activation/deactivation, filters, confirmations, stale-conflict reload, both admin entry points, coordinator restrictions and logout |
+| Browser verification | Coordinator directory/quick-view/history and advising links; advisor history/transcript/year selection; student history/transcript; one PDF control and no embedded duplicate transcript for all three roles |
 | Deployment / CI | Local development verified; no hosted deployment or automated CI workflow is configured in this repository |
 
 These results describe the implemented subset. Passing tests does not mean all sprint requirements have been completed.
 
+### Academic history and transcripts (Requirements 54–56)
+
+Advising students can open their own Academic history and Transcript pages. Advisors and coordinators can open Academic history and Transcript from student details and the advising directory. History shows the academic summary and completed, current and remaining courses. All three roles select an attended academic year and download the displayed results from one separate Transcript page. History does not embed a second transcript viewer. Requirement 54 applies to Advising Students; Normal Students remain outside its scope.
+
+Transcripts combine recorded academic attempts with legacy completed-course records, suppress duplicate copies and preserve separate makeup attempts. Both the transcript page and its PDF group results into Winter, Spring, Summer, First Makeup and Second Makeup. Failed and unattended attempts with a recorded academic year are included; missing dates are reported without inventing a year. Student access remains restricted to their own records.
+
 ### Known issues, limitations, and unfinished work
 
-- **Requirements 54–56 and 61:** Advisors and Coordinators can open academic history from student details. The student history page contains completed/current/remaining courses; the dedicated transcript groups each attended year into Winter, Spring, Summer and both makeup seasons and exports the same results to PDF. Recorded attempts and legacy results share one reader; passed courses clear stale mandatory candidates. See `server/scripts/ACADEMIC_HISTORY_REPAIR.md` for the preview/apply repair of development academic records.
+- **Requirements 54–56 and 61:** Advising Students have academic-history links in coordinator results and quick view, staff advising lists and student details. History contains completed/current/remaining courses with no embedded transcript or Academic Year column. All permitted roles use one dedicated transcript/PDF page with Winter, Spring, Summer and both makeup seasons. Recorded attempts and legacy results share one reader; passed courses clear stale mandatory candidates. The development database repair preview checked 15 advising users and found no changes or issues. See `server/scripts/ACADEMIC_HISTORY_REPAIR.md` for the backup-protected preview/apply repair workflow.
 - **Requirement 2:** OTP password reset is implemented; actual email delivery still needs SMTP credentials and an authorized sender. There is no console-code fallback.
 - **Requirement 10:** administrators can activate/deactivate all five account roles through User accounts and student details. Self-deactivation is blocked; status changes preserve records and assignments. No new account-change audit collection or notifications are included.
 - **Requirements 6–8:** student search and a student-type filter work. The directory does not yet expose every required field/filter, and the complete workflow-driven status calculation depends on unfinished scheduling actions.

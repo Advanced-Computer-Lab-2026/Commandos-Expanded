@@ -1,4 +1,5 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/authSession';
 import { getStudentAcademicHistory } from '../../api/academicHistoryApi';
 import { useResource } from '../../components/admin/adminHooks';
 import ResourceState from '../../components/admin/ResourceState';
@@ -17,6 +18,7 @@ function Courses({ title, courses, kind }) {
 export default function AcademicHistoryPage() {
   const { studentId = 'me' } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const resource = useResource(loadHistory, { studentId });
   if (resource.loading || resource.error) return <ResourceState loading={resource.loading} error={resource.error} retry={resource.reload} />;
   const history = resource.data;
@@ -43,6 +45,8 @@ export default function AcademicHistoryPage() {
     </div>
     <section className="student-facts" aria-label="Academic summary" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 16, marginBottom: 24 }}>{fields.map(([label, value]) => <div className="data-card student-fact" style={{ padding: 20 }} key={label}><small>{label}</small><div>{value}</div></div>)}</section>
     <Courses title="Completed courses" courses={history.completed} kind="completed" />
+    {['Advisor', 'Coordinator'].includes(user.role) &&
+      <Link className="secondary" to={`${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${student.id}/transcript`}>View transcript / download PDF</Link>}
     <Courses title="Current courses" courses={history.current} kind="current" />
     <p>{history.currentTerm ? `Current term: ${history.currentTerm}` : 'No current academic term is configured.'}</p>
     <Courses title="Remaining courses" courses={history.remaining} kind="remaining" />

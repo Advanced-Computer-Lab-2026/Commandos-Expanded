@@ -103,6 +103,10 @@ export default function CoordinatorLayout() {
           {/* Coordinator Navigation */}
           {user.role === 'Coordinator' && (
             <>
+              <NavLink to="/coordinator/student-schedules">
+                <CalendarDays size={19} />
+                View Student Schedules
+              </NavLink>
               <NavLink to="/coordinator/students">
                 <Users size={19} />
                 Students
@@ -134,6 +138,10 @@ export default function CoordinatorLayout() {
           {/* Advisor Navigation */}
           {user.role === 'Advisor' && (
             <>
+              <NavLink to="/advisor/student-schedules">
+                <CalendarDays size={19} />
+                View Student Schedules
+              </NavLink>
               <NavLink to="/advisor/dashboard">
                 <CalendarDays size={19} />
                 Dashboard

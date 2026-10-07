@@ -42,7 +42,11 @@ const StudentSchedulePage = () => {
         )}
       </div>
       <div style={{ marginTop: '24px' }}>
-        <TimetableGrid slots={schedule.assignedSlots} />
+        <TimetableGrid
+          slots={schedule.assignedSlots}
+          showCourseName={Boolean(id)}
+          showDaysOff={Boolean(id && ['Processed', 'Ready for Student Review'].includes(schedule.status))}
+        />
       </div>
     </div>
   );

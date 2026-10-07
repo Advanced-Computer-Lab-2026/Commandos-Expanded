@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import ResourceState from '../../components/admin/ResourceState';
 import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
+import TranscriptPanel from '../../components/advising/TranscriptPanel';
 import StudentPreferencesPanel from '../../components/advising/StudentPreferencesPanel';
 import MandatoryCoursesPanel from '../../components/advising/MandatoryCoursesPanel';
 import DraftContext from '../../components/advising/DraftContext';

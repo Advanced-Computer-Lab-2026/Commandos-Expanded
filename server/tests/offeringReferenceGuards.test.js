@@ -32,20 +32,30 @@ test('offering edits preserve schedule/template references and validate term-onl
     const original = templated.slots[0].toObject();
     await ScheduleTemplate.create({ term: a._id, major: 'CS', semester: 1, studyGroup: 'G1', isPublished: true, slots: [{ ...original, course: courses[2]._id, courseOffering: templated._id, slotId: original._id }] });
     assert.equal((await run(templated, { term: b.id })).statusCode, 409);
-    assert.equal((await run(templated, { slots: [{ ...original, componentType: 'lab' }] })).statusCode, 409);
+    assert.equal((await run(templated, { slots: [{ ...original, componentType: 'lab' }] })).statusCode, 200);
     assert.equal((await run(templated, { slots: [] })).statusCode, 409);
     const scheduled = await make(courses[3]._id, a, 'Student room');
     const meeting = scheduled.slots[0].toObject();
-    await Schedule.collection.insertOne({ term: a._id, student: new mongoose.Types.ObjectId(), scheduleType: 'Standard', status: 'Processed', assignedSlots: [{ ...meeting, courseOffering: scheduled._id, slotId: meeting._id }] });
+    await Schedule.collection.insertOne({ term: a._id, student: new mongoose.Types.ObjectId(), scheduleType: 'Standard', status: 'Processed', assignedSlots: [{ ...meeting, course: courses[3]._id, courseOffering: scheduled._id, slotId: meeting._id }] });
     // References protect meetings even if a legacy counter is zero.
-    assert.equal((await run(scheduled, { slots: [{ ...meeting, componentType: 'lab' }] })).statusCode, 409);
-    assert.equal((await run(scheduled, { slots: [{ ...meeting, room: 'Changed room' }] })).statusCode, 409);
+    assert.equal((await run(scheduled, { slots: [{ ...meeting, componentType: 'lab' }] })).statusCode, 200);
+    assert.equal((await run(scheduled, { slots: [{ ...meeting, room: 'Changed room' }] })).statusCode, 200);
+    assert.equal((await ScheduleTemplate.findOne({ studyGroup: 'G1' })).slots[0].componentType, 'lab');
+    const propagated = await Schedule.collection.findOne({ 'assignedSlots.courseOffering': scheduled._id });
+    assert.equal(propagated.assignedSlots[0].room, 'Changed room');
+    // Different rooms still conflict for the student; reject and roll back all writes.
+    await Schedule.collection.updateOne({ _id: propagated._id }, { $push: { assignedSlots: { course: courses[0]._id, courseOffering: moving._id, slotId: moving.slots[0]._id, componentType: 'tutorial', day: 'Monday', startTime: '08:30', endTime: '10:00', room: 'Other room' } } });
+    const collision = await run(scheduled, { slots: [{ ...meeting, day: 'Monday' }] });
+    assert.equal(collision.statusCode, 400);
+    assert.equal((await CourseOffering.findById(scheduled.id)).slots[0].day, 'Sunday');
+    assert.equal((await Schedule.collection.findOne({ _id: propagated._id })).assignedSlots[0].room, 'Changed room');
     const capacity = await run(scheduled, { slots: [{ ...meeting, maxCapacity: 30 }] });
     assert.equal(capacity.statusCode, 200);
     assert.equal(capacity.data.slots[0].remainingCapacity, 30);
     const untouched = await Schedule.collection.findOne({ 'assignedSlots.courseOffering': scheduled._id });
     assert.equal(untouched.assignedSlots[0].componentType, 'tutorial');
     assert.equal(untouched.assignedSlots[0].room, 'Student room');
+    await Schedule.collection.updateOne({ _id: propagated._id }, { $pull: { assignedSlots: { courseOffering: moving._id } } });
     const unreferenced = await CourseOffering.findById(moving.id);
     assert.equal((await run(unreferenced, { slots: [{ ...unreferenced.slots[0].toObject(), room: 'Free room', componentType: 'lab' }], term: b.id })).statusCode, 200);
   } finally { await mongoose.disconnect(); await db.stop(); }

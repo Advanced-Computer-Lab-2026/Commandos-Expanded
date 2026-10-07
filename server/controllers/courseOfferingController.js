@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import CourseOffering from '../models/CourseOffering.js';
 import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
@@ -237,8 +238,8 @@ export const updateCourseOffering = async (req, res) => {
           Schedule.exists({ assignedSlots: { $elemMatch: { courseOffering: id, slotId: old._id } } }),
           ScheduleTemplate.exists({ slots: { $elemMatch: { courseOffering: id, slotId: old._id } } }),
         ]);
-        if (old.assignedStudentCount > 0 || scheduleReference || templateReference) {
-          return res.status(409).json({ message: 'Cannot change or remove a slot used by students, schedules or schedule templates. Capacity can still be updated without changing the meeting details.' });
+        if (!next && (old.assignedStudentCount > 0 || scheduleReference || templateReference)) {
+          return res.status(409).json({ message: 'Cannot remove a slot used by students, schedules or schedule templates.' });
         }
       }
       offering.slots = effectiveSlots;
@@ -268,14 +269,51 @@ export const updateCourseOffering = async (req, res) => {
 
     // Assignment writes update timestamps too: reject any change since this read.
     await offering.validate();
-    const updated = await CourseOffering.findOneAndUpdate(
-      { _id: id, updatedAt: offering.updatedAt, slots: originalSlots },
-      { $set: { slots: offering.slots.toObject(), assignedInstructors: offering.assignedInstructors,
-        eligibleMajorGroups: offering.eligibleMajorGroups, isPublished: offering.isPublished,
-        term: offering.term, academicYear: offering.academicYear, season: offering.season } },
-      { returnDocument: 'after', runValidators: true }
-    );
-    if (!updated) return res.status(409).json({ message: 'Offering changed during editing. Reload and try again.' });
+    const session = await mongoose.startSession();
+    let updated;
+    try {
+      await session.withTransaction(async () => {
+        // Read and write dependent snapshots in the same transaction as the offering.
+        const replacements = new Map(offering.slots.map(slot => [String(slot._id), slot]));
+        const fields = ['componentType', 'groupNumber', 'day', 'startTime', 'endTime', 'room'];
+        for (const [Model, path] of [[Schedule, 'assignedSlots'], [ScheduleTemplate, 'slots']]) {
+          const documents = await Model.find({ [`${path}.courseOffering`]: id }).session(session);
+          for (const document of documents) {
+            const before = document[path].toObject();
+            const after = before.map(slot => {
+              if (String(slot.courseOffering) !== id) return slot;
+              const replacement = replacements.get(String(slot.slotId));
+              if (!replacement) { const error = new Error('Cannot remove a referenced slot.'); error.status = 409; throw error; }
+              return { ...slot, ...Object.fromEntries(fields.map(field => [field, replacement[field]])) };
+            });
+            const changed = after.map((slot, index) => fields.some(field => slot[field] !== before[index][field]));
+            for (let i = 0; i < after.length; i++) {
+              for (let j = i + 1; j < after.length; j++) {
+                if (!(changed[i] || changed[j])) continue;
+                const left = after[i], right = after[j];
+                if (left.day === right.day && left.startTime < right.endTime && right.startTime < left.endTime) {
+                  const error = new Error('Slot update would create a timetable conflict in an affected student schedule or schedule template.');
+                  error.status = 400;
+                  throw error;
+                }
+              }
+            }
+            if (changed.some(Boolean)) {
+              // Avoid schedule lifecycle hooks: this edits meeting details, not workflow status.
+              await Model.updateOne({ _id: document._id }, { $set: { [path]: after }, $inc: { __v: 1 } }, { session, runValidators: true });
+            }
+          }
+        }
+        updated = await CourseOffering.findOneAndUpdate(
+          { _id: id, updatedAt: offering.updatedAt, slots: originalSlots },
+          { $set: { slots: offering.slots.toObject(), assignedInstructors: offering.assignedInstructors,
+            eligibleMajorGroups: offering.eligibleMajorGroups, isPublished: offering.isPublished,
+            term: offering.term, academicYear: offering.academicYear, season: offering.season } },
+          { returnDocument: 'after', runValidators: true, session }
+        );
+        if (!updated) { const error = new Error('Offering changed during editing. Reload and try again.'); error.status = 409; throw error; }
+      });
+    } finally { await session.endSession(); }
     res.status(200).json(updated);
   } catch (error) {
     res.status(error.code === 11000 ? 409 : error.name === 'ValidationError' || error.name === 'CastError' ? 400 : error.status || 500).json({ message: error.status || ['ValidationError', 'CastError'].includes(error.name) ? error.message : 'Error updating course offering' });

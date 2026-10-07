@@ -1,3 +1,4 @@
+import { slotMatchesMajor } from '../utils/slotMajor.js';
 import mongoose from 'mongoose';
 import { validateSemesterSeason } from '../utils/semesterSeason.js';
 import AcademicTerm from '../models/AcademicTerm.js';
@@ -90,7 +91,7 @@ export async function listOfferings(query) {
   const cohort = cohortQuery(query);
   await findTerm(cohort.term);
   const offerings = await CourseOffering.find({ term: cohort.term, isPublished: true }).populate('course', courseFields).lean();
-  return { items: offerings.filter(offering => eligible(offering, offering.course, cohort.major, cohort.semester)).sort((a, b) => a.course.code.localeCompare(b.course.code)) };
+  return { items: offerings.filter(offering => eligible(offering, offering.course, cohort.major, cohort.semester)).map(offering => ({ ...offering, slots: offering.slots.filter(slot => slotMatchesMajor(slot, cohort.major)) })).sort((a, b) => a.course.code.localeCompare(b.course.code)) };
 }
 export async function listTemplates(query) {
   const { page, limit } = pagination(query);
@@ -132,6 +133,7 @@ async function buildTemplate(values, session) {
   const slots = values.slots.map(reference => {
     const offering = byOffering.get(String(reference.courseOffering));
     const slot = offering?.slots.find(item => String(item._id) === String(reference.slotId));
+    if (slot && !slotMatchesMajor(slot, values.major)) throw new ApiError(400, 'The selected slot is not eligible for this template’s major.');
     if (!slot) throw new ApiError(400, 'A selected slot does not belong to an eligible published offering in this template.');
     const course = courseById.get(String(offering.course));
     const componentKey = String(course._id) + ':' + slot.componentType;

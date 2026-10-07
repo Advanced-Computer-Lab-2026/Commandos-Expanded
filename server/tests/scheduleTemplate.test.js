@@ -432,3 +432,18 @@ it('rejects Winter even and Spring odd templates before writing schedules or tem
   assert.match(spring.body.message, /even semesters/);
   assert.equal(await ScheduleTemplate.countDocuments(), 0);
 });
+
+it('filters slots by major and rejects selecting a different-major slot through the API', async () => {
+  await capacity(0, { major: 'DMET' });
+  const options = await request('/offerings' + cohortQuery());
+  assert.equal(options.status, 200);
+  const offering = options.body.items.find(item => item._id === String(f.offering._id));
+  assert.ok(offering);
+  assert.equal(offering.slots.some(slot => slot._id === String(f.offering.slots[0]._id)), false);
+  const rejected = await request('', 'POST', templateInput());
+  assert.equal(rejected.status, 400);
+  assert.match(rejected.body.message, /major/);
+  await capacity(0, { major: 'Both' });
+  const accepted = await request('', 'POST', templateInput());
+  assert.equal(accepted.status, 201, JSON.stringify(accepted.body));
+});

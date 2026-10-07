@@ -42,7 +42,7 @@ test('isolated offering updates and CSV preview/import preserve data', { timeout
     const term = await AcademicTerm.create({ ...termData, name: 'Winter1' });
     const term2 = await AcademicTerm.create({ ...termData, name: 'Winter2' });
     const course = await Course.findOne();
-    const slot = { componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '08:00', endTime: '09:00', room: 'A', maxCapacity: 10, assignedStudentCount: 0 };
+    const slot = { major: 'Both', componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '08:00', endTime: '09:00', room: 'A', maxCapacity: 10, assignedStudentCount: 0 };
     const run = async (handler, body, id) => {
       const res = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(data) { this.data = data; return this; } };
       await handler({ body, params: { id } }, res); return res;

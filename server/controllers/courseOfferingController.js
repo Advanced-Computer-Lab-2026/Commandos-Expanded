@@ -1,3 +1,4 @@
+import { validateSlotMajors } from '../utils/slotMajor.js';
 import mongoose from 'mongoose';
 import CourseOffering from '../models/CourseOffering.js';
 import Course from '../models/Course.js';
@@ -66,6 +67,7 @@ export const createCourseOffering = async (req, res) => {
     const effectiveMajorGroups = resolvedEligibilityGroups(eligibleMajorGroups, courseRecord);
     await validateOfferingSemester(term, course, effectiveMajorGroups, season);
     validateSlotComponents(courseRecord, slots || []);
+    validateSlotMajors(slots || [], [], effectiveMajorGroups);
     if (await CourseOffering.exists({ course, term })) {
       return res.status(409).json({ message: 'Course offering already exists for this term.' });
     }
@@ -222,10 +224,12 @@ export const updateCourseOffering = async (req, res) => {
     }
     const effectiveMajorGroups = resolvedEligibilityGroups(eligibleMajorGroups ?? offering.eligibleMajorGroups, await Course.findById(offering.course));
     await validateOfferingSemester(targetTerm._id, offering.course, effectiveMajorGroups, targetTerm.season);
+    if (slots === undefined) validateSlotMajors(originalSlots, originalSlots, effectiveMajorGroups);
     // Term-only updates retain their slots and must validate them in the destination.
     if (slots !== undefined || changingTerm) {
       const effectiveSlots = slots === undefined ? originalSlots : capacitySlots(slots, offering.slots);
       validateSlotComponents(await Course.findById(offering.course), effectiveSlots);
+      validateSlotMajors(effectiveSlots, originalSlots, effectiveMajorGroups);
       const conflict = await validateSlots(targetTerm._id, effectiveSlots, id);
       if (conflict) {
         return res.status(400).json({ message: conflict });
@@ -234,11 +238,14 @@ export const updateCourseOffering = async (req, res) => {
       const snapshotFields = ['componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'];
       for (const old of originalSlots) {
         const next = effectiveSlots.find(slot => String(slot._id) === String(old._id));
-        if (next && snapshotFields.every(field => (next[field] ?? '') === (old[field] ?? ''))) continue;
+        if (next && next.major === old.major && snapshotFields.every(field => (next[field] ?? '') === (old[field] ?? ''))) continue;
         const [scheduleReference, templateReference] = await Promise.all([
           Schedule.exists({ assignedSlots: { $elemMatch: { courseOffering: id, slotId: old._id } } }),
           ScheduleTemplate.exists({ slots: { $elemMatch: { courseOffering: id, slotId: old._id } } }),
         ]);
+        if (next && next.major !== old.major && (old.assignedStudentCount > 0 || scheduleReference || templateReference)) {
+          return res.status(409).json({ message: 'Cannot change the major of a slot used by students or schedule templates. Move those references first.' });
+        }
         if (!next && (old.assignedStudentCount > 0 || scheduleReference || templateReference)) {
           return res.status(409).json({ message: `Cannot remove ${old.componentType} group ${old.groupNumber} (${old._id}): this slot is referenced by ${scheduleReference ? 'a student schedule' : 'a schedule template'}. Remove or replace those references first; a zero assigned count does not mean the slot is unused.` });
         }

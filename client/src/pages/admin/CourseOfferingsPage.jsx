@@ -443,6 +443,7 @@ export default function CourseOfferingsPage() {
                                   </div>
                                   <div style={{ color: '#182844', fontWeight: '600', marginBottom: '2px' }}>{item.offering.course.name}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>{item.offering.course.faculty} / Eligible: {(item.offering.eligibleMajorGroups || []).map(group => `${group.major} S${group.semester}`).join(', ') || 'All majors and semesters'}</div>
+                                  <div style={{ color: '#53627a', marginBottom: '2px' }}>Slot major: {item.slot.major || 'Inherited from offering'}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>{item.slot.componentType} · {item.slot.day} {item.slot.startTime}-{item.slot.endTime}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>Room: <strong>{item.slot.room}</strong> · Instructor: {item.slot.instructor || 'None'}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>Max: {item.slot.maxCapacity} · Assigned: {item.slot.assignedStudentCount || 0} · Remaining: {item.slot.remainingCapacity ?? (item.slot.maxCapacity - (item.slot.assignedStudentCount || 0))}</div>

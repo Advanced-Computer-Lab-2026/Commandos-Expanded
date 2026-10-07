@@ -121,7 +121,7 @@ export default function CreateOfferingWizard() {
 
       if (addSlotType === 'lecture') {
         if (addSlotGroup) {
-          setAddSlotFormsData([{ tut: null, day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', capacity: 50, assignedStudentCount: 0 }]);
+          setAddSlotFormsData([{ tut: null, day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', major: '', capacity: 50, assignedStudentCount: 0 }]);
         } else {
           setAddSlotFormsData([]);
         }
@@ -132,7 +132,7 @@ export default function CreateOfferingWizard() {
           return addSlotTuts.map(tut => {
             const existing = prev.find(f => f.tut === tut);
             if (existing) return existing;
-            return { tut, day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', capacity: 25, assignedStudentCount: 0 };
+            return { tut, day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', major: '', capacity: 25, assignedStudentCount: 0 };
           });
         });
       }
@@ -631,6 +631,7 @@ function RightPanelTabs({
                           </div>
                         </div>
                         <div style={{ color: '#53627a' }}>{s.day}, {s.startTime}-{s.endTime}</div>
+                        <div style={{ color: '#53627a' }}>Major: {s.major || 'Inherited from offering'}</div>
                         <div style={{ color: '#53627a' }}>Room: {s.room}</div>
                         <div style={{ color: '#53627a' }}>Instr: {s.instructor || 'None'}</div>
                         <div style={{ color: '#53627a' }}>Max: {s.maxCapacity} · Assigned: {s.assignedStudentCount || 0} · Remaining: {s.maxCapacity - (s.assignedStudentCount || 0)}</div>
@@ -731,12 +732,14 @@ function AddSlotFormsArea({ course, type, group, formsData, setFormsData, assign
   const handleBulkSave = () => {
     if (!(course?.[type + 'Hours'] > 0)) return alert('This course has zero hours for the selected component.');
     if (formsData.length === 0) return alert("Select a group/tutorial first.");
+    if (formsData.some(f => !['CS', 'DMET', 'Both'].includes(f.major))) return alert('Select a major for every slot.');
     if (formsData.some(f => !f.room || !f.instructor)) return alert("Please fill room and instructor for all items.");
     if (formsData.some(f => !Number.isInteger(f.capacity) || f.capacity < 1 || !Number.isInteger(f.assignedStudentCount || 0) || (f.assignedStudentCount || 0) < 0 || (f.assignedStudentCount || 0) > f.capacity)) return alert('Assigned students must be a non-negative whole number no greater than maximum capacity.');
     
     const newSlots = formsData.map(f => {
       const sIndex = SLOTS.findIndex(s => s.s === f.startTime);
       return {
+        major: f.major,
         componentType: type,
         groupNumber: group,
         tutorialNumber: f.tut ? String(f.tut) : undefined,
@@ -781,6 +784,12 @@ function AddSlotFormsArea({ course, type, group, formsData, setFormsData, assign
               <label>Time
                 <select value={f.startTime} onChange={e => updateForm(idx, 'startTime', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                   {SLOTS.map(s => <option key={s.s} value={s.s}>{s.label}</option>)}
+                </select>
+              </label>
+              <label>Major
+                <select required value={f.major || ''} onChange={e => updateForm(idx, 'major', e.target.value)}>
+                  <option value="">Select major...</option>
+                  <option value="CS">CS</option><option value="DMET">DMET</option><option value="Both">Both (CS and DMET)</option>
                 </select>
               </label>
               <label>Room

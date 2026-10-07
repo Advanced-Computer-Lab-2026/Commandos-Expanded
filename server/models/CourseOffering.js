@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 const slotSchema = new mongoose.Schema({
+  major: { type: String, enum: ['CS', 'DMET', 'Both'] }, // Legacy slots inherit offering eligibility.
   componentType: { type: String, enum: ['lecture', 'tutorial', 'lab'], required: true }, //[cite: 3]
   groupNumber: { type: String, required: true }, // e.g., "1" or "2"
   tutorialNumber: { type: String }, // e.g., "5" or "17"

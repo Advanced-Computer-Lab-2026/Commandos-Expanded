@@ -19,7 +19,7 @@ export function validateId(id) {
   return id;
 }
 export function transcriptTarget(actor, id = referenceId(actor)) {
-  requireActor(actor, ['Advising Student', 'Advisor', 'Coordinator']);
+  requireActor(actor, ['Advising Student', 'Advisor', 'Coordinator', 'Administrator']);
   validateId(id);
   if (actor.role === 'Advising Student' && referenceId(actor) !== id) throw new ApiError(403, 'You may download only your own transcript.');
   return id;

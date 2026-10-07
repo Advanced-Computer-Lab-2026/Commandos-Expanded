@@ -7,6 +7,7 @@ import StudentDetailHeader from '../../components/coordinator/StudentDetailHeade
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
 import { useAuth } from '../../context/authSession';
+import { StudentAdvisingInformation } from '../advisor/AdvisingStudentDetailPage';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');
 
@@ -113,6 +114,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
       )}
 
       </section>
+      {student.studentType === 'Advising Student' && ['Administrator', 'Coordinator'].includes(user.role) && <section aria-label="Student advising information"><h2>Student advising details</h2><StudentAdvisingInformation studentId={id} /></section>}
       {assigning && (
         <AssignAdvisorModal
           student={student}

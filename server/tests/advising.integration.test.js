@@ -90,7 +90,7 @@ test('Req 53 selected real User._id opens safe details for any Advisor and Coord
   assert.equal((await call('/advising/students/' + 'f'.repeat(24), f.advisor)).status, 404);
   assert.equal((await call(`/advising/students/${f.normal._id}`, f.advisor)).status, 404);
 });
-for (const role of ['student', 'other', 'normal', 'admin']) test(`staff advising APIs block ${role}`, async () => {
+for (const role of ['student', 'other', 'normal']) test(`staff advising APIs block ${role}`, async () => {
   for (const path of ['/advising/students', '/advising/terms', selected(''), selected('/preferences'), selected('/draft-context'), selected('/mandatory-candidates')])
     assert.equal((await call(path, f[role])).status, 403);
 });
@@ -126,7 +126,7 @@ test('Req 56 real available years and canonical annual rows isolate all seasons 
   privateExcluded(result.data);
   assert.deepEqual(result.data, JSON.parse(JSON.stringify(await getAnnualTranscript(f.student, String(f.student._id), '2025/2026'))));
 });
-for (const role of ['advisor', 'coordinator']) test(`Req 56 ${role} reads and downloads selected student annual transcript`, async () => {
+for (const role of ['advisor', 'coordinator', 'admin']) test(`Req 56 ${role} reads and downloads selected student annual transcript`, async () => {
   await transcriptRows();
   assert.equal((await call(selected('/transcript?year=2025%2F2026'), f[role])).status, 200);
   assert.equal((await call(selected('/transcript.pdf?year=2025%2F2026'), f[role])).status, 200);
@@ -135,7 +135,7 @@ for (const role of ['advisor', 'coordinator']) test(`Req 56 ${role} reads and do
 test('Req 56 rejects other student, disallowed roles, malformed years and unattended years', async () => {
   await transcriptRows();
   for (const suffix of ['/transcript?year=2025%2F2026', '/transcript.pdf?year=2025%2F2026']) {
-    for (const actor of [f.other, f.normal, f.admin]) assert.equal((await call(selected(suffix), actor)).status, 403);
+    for (const actor of [f.other, f.normal]) assert.equal((await call(selected(suffix), actor)).status, 403);
     assert.equal((await call(selected(suffix), f.student)).status, 200);
   }
   for (const year of ['', '2025', '2025/2027', '2025-2026', '[object Object]']) assert.equal((await call(`/advising/me/transcript?year=${encodeURIComponent(year)}`, f.student)).status, 400);

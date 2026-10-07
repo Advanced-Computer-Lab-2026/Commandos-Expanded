@@ -63,6 +63,7 @@ const userSchema = new mongoose.Schema(
         'Ready to Process',
         'Processed',
         'Reopened',
+        'Processed and Reopened',
       ],
       default: 'Not Started',
     },

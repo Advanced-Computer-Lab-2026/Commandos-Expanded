@@ -9,6 +9,9 @@ import MandatoryCoursesPanel from '../../components/advising/MandatoryCoursesPan
 import DraftContext from '../../components/advising/DraftContext';
 import '../../components/advising/advising.css';
 
+export function StudentAdvisingInformation({ studentId }) {
+  return <div className="advising-content"><TermContext key={studentId} studentId={studentId} /><TranscriptPanel key={`transcript:${studentId}`} studentId={studentId} /></div>;
+}
 function TermContext({ studentId }) {
   const resource = useAdvisingResource('/advising/terms');
   const [selection, setSelection] = useState('');

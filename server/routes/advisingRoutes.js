@@ -6,7 +6,7 @@ import * as controller from '../controllers/advisingController.js';
 
 const router = Router();
 router.use(auth, (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
-const staff = role('Advisor', 'Coordinator');
+const staff = role('Advisor', 'Coordinator', 'Administrator');
 const own = role('Advising Student');
 router.get('/terms', staff, asyncHandler(controller.terms));
 router.get('/students', staff, asyncHandler(controller.list));
@@ -20,6 +20,6 @@ router.get('/students/:id/preferences', staff, asyncHandler(controller.preferenc
 router.get('/students/:id/draft-context', staff, asyncHandler(controller.draft));
 router.get('/students/:id/mandatory-candidates', staff, asyncHandler(controller.mandatory));
 router.get('/students/:id/transcript-years', staff, asyncHandler(controller.years));
-router.get('/students/:id/transcript', role('Advisor', 'Coordinator', 'Advising Student'), asyncHandler(controller.transcript));
-router.get('/students/:id/transcript.pdf', role('Advisor', 'Coordinator', 'Advising Student'), asyncHandler(controller.transcriptPdf));
+router.get('/students/:id/transcript', role('Advisor', 'Coordinator', 'Administrator', 'Advising Student'), asyncHandler(controller.transcript));
+router.get('/students/:id/transcript.pdf', role('Advisor', 'Coordinator', 'Administrator', 'Advising Student'), asyncHandler(controller.transcriptPdf));
 export default router;

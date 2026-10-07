@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import client from '../../api/axiosClient';
 import { useResource } from '../../components/admin/adminHooks';
 import { Pagination } from '../../components/admin/ResourceState';
@@ -7,14 +6,13 @@ import StudentSearchBar from '../../components/common/StudentSearchBar';
 import StudentFilterPanel from '../../components/coordinator/StudentFilterPanel';
 import StudentDirectoryTable from '../../components/coordinator/StudentDirectoryTable';
 import { listAdvisors } from '../../api/advisorManagementApi';
-import Modal from '../../components/admin/Modal';
 import { useAuth } from '../../context/authSession';
 
 const loadStudents = (params, signal) => client.get('/student-details', { params, signal }).then(response => response.data);
 const loadAdvisors = () => listAdvisors().then(items => items.filter(advisor => advisor.role === 'Advisor'));
 
 export default function StudentDirectoryPage({ basePath = '/coordinator/students' }) {
-const navigate = useNavigate();
+
 const { user } = useAuth();
 
 const [query, setQuery] = useState({
@@ -31,7 +29,7 @@ const [query, setQuery] = useState({
   accountStatus: ''
 });
 
-const [selectedStudent, setSelectedStudent] = useState(null);
+
 const resource = useResource(loadStudents, query);
 const advisorResource = useResource(loadAdvisors, {});
 
@@ -66,7 +64,7 @@ return (
             loading={resource.loading}
             error={resource.error}
             onRetry={resource.reload}
-            onSelect={setSelectedStudent}
+
             basePath={basePath}
             showAcademicHistory={user?.role === 'Coordinator'}
           />
@@ -84,42 +82,13 @@ return (
         <StudentFilterPanel
           filters={query}
           advisors={advisorResource.data || []}
-          setFilters={(key, value) => setQuery(previous => ({ ...previous, [key]: value, page: 1 }))}
+          setFilters={(key, value) => setQuery(previous => ({ ...previous, [key]: value, page: 1, ...(key === 'studentType' ? { status: '', blockingStep: '' } : {}) }))}
           onClear={() => setQuery(previous => ({ page: 1, search: previous.search, searchBy: previous.searchBy, studentType: '', advisor: '', major: '', semester: '', standing: '', status: '', blockingStep: '', accountStatus: '' }))}
         />
       </section>
     </div>
 
-    {selectedStudent && (
-      <Modal
-        title="Student Detail"
-        subtitle={selectedStudent.fullName}
-        onClose={() => setSelectedStudent(null)}
-      >
-        <div className="modal-body">
-          <dl className="detail-grid">
-            <div><dt>Student ID</dt><dd>{selectedStudent.studentId || '—'}</dd></div>
-            <div><dt>Email</dt><dd>{selectedStudent.email || '—'}</dd></div>
-            <div><dt>Major</dt><dd>{selectedStudent.major || '—'}</dd></div>
-            <div><dt>Semester</dt><dd>{selectedStudent.currentSemester ?? '—'}</dd></div>
-            <div><dt>Academic standing</dt><dd>{selectedStudent.academicStanding || '—'}</dd></div>
-            <div><dt>Workflow status</dt><dd>{selectedStudent.workflowStatus || '—'}</dd></div>
-            <div><dt>Blocking step</dt><dd>{selectedStudent.blockingStep || '—'}</dd></div>
-            <div><dt>Last update</dt><dd>{selectedStudent.lastUpdate ? new Date(selectedStudent.lastUpdate).toLocaleString() : '—'}</dd></div>
-          </dl>
-          <div className="modal-actions">
-            <button className="primary" onClick={() => {
-              const id = selectedStudent._id;
-              setSelectedStudent(null);
-              const studentPath = user?.role === 'Administrator' ? '/admin/students' : basePath;
-              navigate(`${studentPath}/${id}`);
-            }}>
-              View Full Profile
-            </button>
-          </div>
-        </div>
-      </Modal>
-    )}
+
   </div>
 );
 }

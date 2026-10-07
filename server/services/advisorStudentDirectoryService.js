@@ -1,3 +1,4 @@
+import { withStudentWorkflows, advisingStatuses } from './studentWorkflow.js';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import { pagination, searchText, enumeration } from '../utils/adminValidation.js';
@@ -31,7 +32,7 @@ export async function listStudents(advisorId, query) {
   if (query.pendingRequestType) filter._id = { $in: await studentsWithPendingRequest(query.pendingRequestType) };
   if (query.major) filter.major = enumeration(query.major, ['CS', 'DMET'], 'major');
   if (query.academicStanding) filter.academicStanding = enumeration(query.academicStanding, ['Good Academic Standing', 'Probation'], 'academicStanding');
-  if (query.workflowStatus) filter.workflowStatus = enumeration(query.workflowStatus, ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'], 'workflow status');
+  const workflowStatus = query.workflowStatus ? enumeration(query.workflowStatus, advisingStatuses, 'workflow status') : '';
   if (query.currentSemester) filter.currentSemester = parseInt(query.currentSemester, 10);
   if (query.advisingReason) filter.advisingReasons = query.advisingReason;
 
@@ -43,18 +44,15 @@ export async function listStudents(advisorId, query) {
 
   console.log('Final MongoDB Filter:', JSON.stringify(filter, null, 2));
 
-  const [items, total] = await Promise.all([
+  const candidates = await
     User.find(filter)
       .select('_id fullName email studentId role major academicStanding workflowStatus currentSemester assignedAdvisor blockingStep updatedAt')
       .populate('assignedAdvisor', 'fullName email')
       .sort({ fullName: 1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean(),
-    User.countDocuments(filter),
-  ]);
+      .lean();
 
-  console.log('Results found:', items.length, 'out of', total);
+  const filtered = (await withStudentWorkflows(candidates)).filter(student => !workflowStatus || student.workflowStatus === workflowStatus);
+  const total = filtered.length, items = filtered.slice((page - 1) * limit, page * limit);
   console.log('-----------------------------');
 
   return { items, total, page, limit };

@@ -15,8 +15,7 @@ const workflowTones = {
   'Awaiting Payment Choice': 'orange',
   'Deferred to Next Installment': 'purple',
   'Ready to Process': 'blue',
-  Processed: 'green',
-  Reopened: 'red',
+  'Processed and Reopened': 'green',
   Normal: 'green',
   Advising: 'yellow',
 };
@@ -51,7 +50,6 @@ export default function StudentDirectoryTable({
   loading,
   error,
   onRetry,
-  onSelect,
   basePath = '/coordinator/students',
   showAcademicHistory = false,
 }) {
@@ -121,7 +119,7 @@ export default function StudentDirectoryTable({
             <th>Standing</th>
             <th>Assigned Advisor</th>
             <th>Workflow Status</th>
-            <th>Blocking Step</th>
+            <th>Blocking Status</th>
             <th>Last Update</th>
             <th>Account</th>
             <th>Actions</th>
@@ -170,7 +168,6 @@ export default function StudentDirectoryTable({
                 </td>
                 <td>
                   <div className="student-directory-actions">
-                    <button type="button" className="text-button" onClick={() => onSelect?.(student)}>Quick view</button>
                     <Link className="text-button" to={`${basePath}/${student._id}`}>View profile</Link>
                     {showAcademicHistory && student.studentType === 'Advising Student' && <Link className="text-button" to={`/coordinator/students/${student._id}/history`}>Academic history</Link>}
                   </div>

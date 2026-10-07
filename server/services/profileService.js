@@ -1,3 +1,4 @@
+import { withStudentWorkflows } from './studentWorkflow.js';
 import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 
@@ -28,7 +29,8 @@ export const getUserProfileService = async (userId) => {
     profile.faculty = user.faculty || 'MET';
     profile.currentSemester = user.currentSemester ?? 'N/A';
     profile.academicStanding = user.academicStanding || 'Good Academic Standing';
-    profile.scheduleStatus = user.workflowStatus || 'Not Started';
+    const [workflow] = await withStudentWorkflows([user.toObject()]);
+    profile.scheduleStatus = workflow.workflowStatus;
     profile.assignedAdvisor = user.assignedAdvisor
       ? {
           _id: user.assignedAdvisor._id,

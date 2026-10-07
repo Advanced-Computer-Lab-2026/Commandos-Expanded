@@ -128,10 +128,6 @@ export default function CoordinatorLayout() {
               </NavLink>
 
               {/* Yassin Sprint 1 - Req 53 / 58 / 61 */}
-              <NavLink to="/coordinator/advising-students">
-                <Users size={19} />
-                Advising students
-              </NavLink>
             </>
           )}
 

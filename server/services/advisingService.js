@@ -9,7 +9,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { requireActor, validateId, referenceId, transcriptTarget, validatePreferences,
   assertPreferenceDeadline, preferenceRuleNotice, mandatoryCandidates } from '../utils/advisingRules.js';
 
-const staff = ['Advisor', 'Coordinator'];
+const staff = ['Advisor', 'Coordinator', 'Administrator'];
 const termFields = 'name academicYear season advisingDeadline isCurrent termStartDate';
 
 async function student(id, fields = '_id') {

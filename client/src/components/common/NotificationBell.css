@@ -10,4 +10,6 @@
 .notification-item span { overflow-wrap: anywhere; }
 .notification-item small { color: #64748b; }
 .notification-unread { background: #eff6ff; border-left: 3px solid #3b82f6; }
+.notification-mark-read { display:block; margin:4px 12px 12px; padding:6px 10px; border:1px solid #cbd5e1; border-radius:5px; color:#1d4ed8; background:white; cursor:pointer; }
+.notification-mark-read:disabled { color:#64748b; cursor:default; }
 .notification-item:focus-visible, .notification-toggle:focus-visible { outline: 2px solid #3b82f6; }

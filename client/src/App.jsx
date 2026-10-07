@@ -95,8 +95,8 @@ export default function App() {
                   <Route path="advisors" element={<AdvisorManagementPage />} />
                   <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
                   <Route path="schedule-templates" element={<ScheduleTemplatesPage />} />
-                  <Route path="advising-students" element={<AdvisingStudentsPage />} />
-                  <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
+                  <Route path="advising-students" element={<Navigate to="/coordinator/students" replace />} />
+                  <Route path="advising-students/:id" element={<StudentDetailPage />} />
                 </Route>
                 <Route path="profile" element={<ProfilePage />} />
               </Route>

@@ -70,7 +70,7 @@ export async function listStudents(query) {
 
   const candidates = await User.find(filter).select('_id fullName email studentId role major currentSemester academicStanding isActive workflowStatus blockingStep assignedAdvisor updatedAt').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1}).lean();
   const items = (await withStudentWorkflows(candidates)).filter(student => (!status || student.workflowStatus === status) && (!blocking || (blocking === 'None' ? !student.blockingStep : student.blockingStep === blocking)));
-  return {items: items.slice((page - 1) * limit, page * limit).map(student => ({ ...student, studentType: student.role, lastUpdate: student.updatedAt })),total: items.length,page,limit};
+  return {items: items.slice((page - 1) * limit, page * limit).map(student => ({ ...student, studentType: student.role, lastUpdate: student.lastUpdate })),total: items.length,page,limit};
 }
 /* Req 9 — full detail of one GUC student, opened from the directory search/filter results. */
 export async function getStudentDetail(studentId) {
@@ -113,7 +113,7 @@ export async function getStudentDetail(studentId) {
     bachelorProjectEligibility: student.bachelorProjectEligibility,
     completedCoursesCount: student.completedCourses.length,
     failedCoursesCount: student.failedCourses.length,
-    lastUpdate: student.updatedAt,
+    lastUpdate: workflow.lastUpdate,
     recentActivity,
   };
 }

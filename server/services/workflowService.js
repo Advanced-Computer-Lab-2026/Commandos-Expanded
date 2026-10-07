@@ -7,5 +7,5 @@ export async function computeWorkflowStatus(studentId) {
   const student = await User.findById(studentId).lean();
   if (!student) throw new ApiError(404, 'Student not found.');
   const [workflow] = await withStudentWorkflows([student]);
-  return { status: workflow.workflowStatus, blockingStep: workflow.blockingStep, lastUpdate: student.updatedAt };
+  return { status: workflow.workflowStatus, blockingStep: workflow.blockingStep, lastUpdate: workflow.lastUpdate };
 }

@@ -20,3 +20,15 @@ test('advising processing and reopening share a display/filter value; review and
   assert.equal(workflowFor({ role: 'Advising Student', workflowStatus: 'Ready for Student Review' }).blockingStep, 'Pending student review');
   assert.equal(workflowFor({ role: 'Advising Student', workflowStatus: 'Draft' }).blockingStep, 'Schedule incomplete');
 });
+test('current schedule actions override stale student snapshots and provide their update time', () => {
+  const updatedAt = new Date('2026-10-07T10:00:00Z');
+  const advising = { role: 'Advising Student', workflowStatus: 'Not Started' };
+  const review = workflowFor(advising, { scheduleType: 'Advising', status: 'Ready for Student Review', updatedAt });
+  assert.equal(review.workflowStatus, 'Ready for Student Review');
+  assert.equal(review.blockingStep, 'Pending student review');
+  assert.equal(review.lastUpdate, updatedAt);
+  for (const status of ['Processed', 'Reopened']) {
+    assert.equal(workflowFor(advising, { scheduleType: 'Advising', status }).workflowStatus, 'Processed and Reopened');
+  }
+  assert.equal(workflowFor({ role: 'Normal Student', workflowStatus: 'Swap Withdrawn' }, { scheduleType: 'Standard', status: 'Draft' }).workflowStatus, 'Schedule Assigned');
+});

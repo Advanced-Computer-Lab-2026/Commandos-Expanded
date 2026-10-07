@@ -27,3 +27,4 @@
 .timetable-detail dt { color: #728099; font-size: 13px; }
 .timetable-detail dd { margin: 0; color: #334155; font-size: 13px; font-weight: 600; }
 @media (max-width: 480px) { .timetable-detail { padding: 22px 18px; } }
+.timetable-day-off { position: absolute; top: 12px; left: 0; right: 0; color: #8794a7; text-align: center; font-size: 12px; font-weight: 600; }

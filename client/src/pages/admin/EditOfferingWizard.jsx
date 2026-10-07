@@ -245,7 +245,7 @@ export default function EditOfferingWizard() {
           </div>
 
           {isAdding && addSlotFormsData.length > 0 && (
-            <AddSlotFormsArea 
+            <AddSlotFormsArea course={selectedCourse}
               type={addSlotType}
               group={addSlotGroup}
               formsData={addSlotFormsData}
@@ -267,7 +267,7 @@ export default function EditOfferingWizard() {
           <h3 style={{ marginBottom: '5px' }}>{selectedCourse?.code}</h3>
           <p style={{ color: '#53627a', marginBottom: '20px', fontSize: '13px' }}>{selectedCourse?.name}</p>
           
-          <RightPanelTabs 
+          <RightPanelTabs course={selectedCourse}
             formData={formData} 
             setFormData={setFormData} 
             terms={terms}
@@ -426,7 +426,7 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
 }
 
 function RightPanelTabs({ 
-  formData, setFormData, terms, tab, setTab, isAdding, setIsAdding,
+  course, formData, setFormData, terms, tab, setTab, isAdding, setIsAdding,
   addSlotType, setAddSlotType, addSlotGroup, setAddSlotGroup, addSlotTuts, setAddSlotTuts,
   allTermSlots
 }) {
@@ -472,13 +472,13 @@ function RightPanelTabs({
           <div>
             <label style={{ display: 'block', marginBottom: '15px' }}>
               <strong style={{ display: 'block', marginBottom: '5px' }}>Academic Term</strong>
-              <select value={formData.term} onChange={e => setFormData({...formData, term: e.target.value})} style={{ width: '100%' }}>
+              <select value={formData.term} disabled style={{ width: '100%' }}>
                 {terms?.map(t => (
                   <option key={t._id} value={t._id}>{t.academicYear} - {t.season} ({t.name})</option>
                 ))}
               </select>
             </label>
-            <p style={{ fontSize: '12px', color: '#8590a2' }}>Changing the term will move all scheduled slots to the new term. Ensure there are no conflicts.</p>
+            <p style={{ fontSize: '12px', color: '#8590a2' }}>The academic term is fixed. Create or duplicate an offering for another term.</p>
           </div>
         )}
         {tab === 'slots' && !isAdding && (
@@ -569,7 +569,7 @@ function RightPanelTabs({
               <h4 style={{ margin: 0, fontSize: '14px' }}>Add Schedule Slot</h4>
               <button className="secondary" style={{ padding: '4px 8px', fontSize: '11px' }} onClick={() => setIsAdding(false)}>Cancel</button>
             </div>
-            <AddSlotControls 
+            <AddSlotControls course={course}
               type={addSlotType} setType={setAddSlotType}
               group={addSlotGroup} setGroup={setAddSlotGroup}
               selectedTuts={addSlotTuts} setSelectedTuts={setAddSlotTuts}
@@ -607,7 +607,7 @@ function RightPanelTabs({
       </div>
     </div>
   );
-}function AddSlotControls({ type, setType, group, setGroup, selectedTuts, setSelectedTuts }) {
+}function AddSlotControls({ course, type, setType, group, setGroup, selectedTuts, setSelectedTuts }) {
   const tutRange = group === '1' ? Array.from({ length: 12 }, (_, i) => i + 5) : group === '2' ? Array.from({ length: 12 }, (_, i) => i + 17) : [];
 
   const toggleTut = (tut) => {
@@ -620,10 +620,10 @@ function RightPanelTabs({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', fontSize: '12px' }}>
       <label>Type
-        <select value={type} onChange={e => { setType(e.target.value); setSelectedTuts([]); }} style={{ display: 'block', marginTop: '5px', width: '100%' }}>
-          <option value="lecture">Lecture</option>
-          <option value="tutorial">Tutorial</option>
-          <option value="lab">Lab</option>
+        <select value={course?.[type + 'Hours'] > 0 ? type : ''} onChange={e => { setType(e.target.value); setSelectedTuts([]); }} style={{ display: 'block', marginTop: '5px', width: '100%' }}>
+          <option value="">Choose an available component</option><option value="lecture" disabled={!(course?.lectureHours > 0)}>Lecture</option>
+          <option value="tutorial" disabled={!(course?.tutorialHours > 0)}>Tutorial</option>
+          <option value="lab" disabled={!(course?.labHours > 0)}>Lab</option>
         </select>
       </label>
       
@@ -652,12 +652,13 @@ function RightPanelTabs({
   );
 }
 
-function AddSlotFormsArea({ type, group, formsData, setFormsData, assignedInstructors, existingSlots, allTermSlots, onSave, onCancel }) {
+function AddSlotFormsArea({ course, type, group, formsData, setFormsData, assignedInstructors, existingSlots, allTermSlots, onSave, onCancel }) {
   const updateForm = (idx, field, value) => {
     setFormsData(prev => prev.map((f, i) => i === idx ? { ...f, [field]: value } : f));
   };
 
   const handleBulkSave = () => {
+    if (!(course?.[type + 'Hours'] > 0)) return alert('This course has zero hours for the selected component.');
     if (formsData.length === 0) return alert("Select a group/tutorial first.");
     if (formsData.some(f => !f.room || !f.instructor)) return alert("Please fill room and instructor for all items.");
     
@@ -690,7 +691,7 @@ function AddSlotFormsArea({ type, group, formsData, setFormsData, assignedInstru
         <h4 style={{ margin: 0 }}>Assign Details</h4>
         <div style={{ display: 'flex', gap: '10px' }}>
           <button className="secondary" onClick={onCancel}>Cancel</button>
-          <button className="primary" onClick={handleBulkSave}>Save Slots</button>
+          <button className="primary" disabled={!(course?.[type + 'Hours'] > 0)} onClick={handleBulkSave}>Save Slots</button>
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'row', gap: '15px', overflowX: 'auto', paddingBottom: '10px' }}>

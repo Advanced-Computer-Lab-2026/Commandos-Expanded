@@ -209,16 +209,20 @@ describe('Req 29 — standard schedule template editing', () => {
     assert.deepEqual((await CourseOffering.findById(f.offering._id).lean()).slots, beforeSlots);
     assert.equal(await CourseOffering.countDocuments(), beforeCount);
   });
-  it('edits groups and component selections while rejecting stale edits and duplicate identities', async () => {
+  it('edits component selections while locking the term and group and rejecting stale edits', async () => {
     const template = await createTemplate();
     await createTemplate({ studyGroup: 'G15' });
-    const changed = await request('/' + template._id, 'PATCH', { studyGroup: 'g16', slots: refs(f.offering, 2), updatedAt: template.updatedAt });
+    assert.equal((await request('/' + template._id, 'PATCH', { term: String(f.otherTerm._id), updatedAt: template.updatedAt })).status, 409);
+    assert.equal((await request('/' + template._id, 'PATCH', { studyGroup: 'G16', updatedAt: template.updatedAt })).status, 409);
+    assert.equal((await request('/' + template._id, 'PATCH', { major: 'DMET', updatedAt: template.updatedAt })).status, 409);
+    assert.equal((await request('/' + template._id, 'PATCH', { semester: 5, updatedAt: template.updatedAt })).status, 409);
+    const changed = await request('/' + template._id, 'PATCH', { studyGroup: 'g14', slots: refs(f.offering, 2), updatedAt: template.updatedAt });
     assert.equal(changed.status, 200);
-    assert.equal(changed.body.studyGroup, 'G16');
+    assert.equal(changed.body.studyGroup, 'G14');
     assert.equal(String(changed.body.slots[1].slotId), String(f.offering.slots[2]._id));
     assert.equal((await request('/' + template._id, 'PATCH', { studyGroup: 'G17', updatedAt: template.updatedAt })).status, 409);
     assert.equal((await request('/' + template._id, 'PATCH', { studyGroup: 'G15', updatedAt: changed.body.updatedAt })).status, 409);
-    assert.equal((await ScheduleTemplate.findById(template._id)).studyGroup, 'G16');
+    assert.equal((await ScheduleTemplate.findById(template._id)).studyGroup, 'G14');
   });
 
   it('preserves processed snapshots after content edits and protects the assigned group identity and publication', async () => {

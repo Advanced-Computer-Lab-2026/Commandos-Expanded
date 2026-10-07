@@ -38,6 +38,43 @@ export async function viewSchedule(userId, studentId, role) {
   return formatSchedule(schedule);
 }
 
+export async function listStudentSchedules(query = {}) {
+  const page = Number(query.page ?? 1), limit = Number(query.limit ?? 12);
+  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+    throw new ApiError(400, 'Invalid schedule pagination.');
+  }
+  const term = await AcademicTerm.findOne({ isCurrent: true }).select('_id name academicYear season').lean();
+  if (!term) return { items: [], total: 0, page, limit, term: null };
+  const [schedules, total] = await Promise.all([
+    Schedule.find({ term: term._id, $or: [
+      { scheduleType: 'Standard', status: 'Processed' },
+      { scheduleType: 'Advising', status: { $in: ['Draft', 'Ready for Student Review', 'Processed', 'Reopened'] } },
+    ] }).sort({ 'student': 1 }).skip((page - 1) * limit).limit(limit)
+      .select('student scheduleType status selectedCourses assignedSlots updatedAt')
+      .populate('student', 'fullName studentId role studentType')
+      .populate('selectedCourses.course', 'code name')
+      .populate('assignedSlots.course', 'code name').lean(),
+    Schedule.countDocuments({ term: term._id, $or: [
+      { scheduleType: 'Standard', status: 'Processed' },
+      { scheduleType: 'Advising', status: { $in: ['Draft', 'Ready for Student Review', 'Processed', 'Reopened'] } },
+    ] }),
+  ]);
+  return { term, total, page, limit, items: schedules.map(schedule => ({
+    id: String(schedule._id), student: schedule.student ? {
+      id: String(schedule.student._id), fullName: schedule.student.fullName,
+      studentId: schedule.student.studentId || '',
+      studentType: schedule.student.studentType || schedule.student.role,
+    } : null,
+    scheduleType: schedule.scheduleType, status: schedule.status, updatedAt: schedule.updatedAt,
+    assignedSlots: schedule.assignedSlots.map(slot => ({
+      ...slot, courseCode: slot.course?.code || schedule.selectedCourses.find(item =>
+        String(item.course?._id ?? item.course) === String(slot.course?._id ?? slot.course))?.courseCode || 'Unknown',
+      courseName: slot.course?.name || schedule.selectedCourses.find(item =>
+        String(item.course?._id ?? item.course) === String(slot.course?._id ?? slot.course))?.courseName || '',
+    })),
+  })) };
+}
+
 export async function findEligibleSwapGroups(userId, query = {}) {
   const page = Number(query.page ?? 1), limit = Number(query.limit ?? 20);
   if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {

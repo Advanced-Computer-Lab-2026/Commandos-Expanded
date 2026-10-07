@@ -10,7 +10,7 @@ const minutes = time => {
   return hours * 60 + minute;
 };
 
-export default function TimetableGrid({ slots = [] }) {
+export default function TimetableGrid({ slots = [], showCourseName = false, showDaysOff = false }) {
   const [selectedSlot, setSelectedSlot] = useState(null);
   useEffect(() => {
     if (!selectedSlot) return undefined;
@@ -36,6 +36,7 @@ export default function TimetableGrid({ slots = [] }) {
           <div className="timetable-times">{hours.map(hour => <div key={hour}>{String(hour / 60).padStart(2, '0')}:00</div>)}</div>
           {DAYS.map(day => <div className="timetable-day" key={day}>
             {hours.map(hour => <div className="timetable-hour" key={hour} />)}
+            {showDaysOff && !validSlots.some(slot => slot.day === day) && <span className="timetable-day-off">Day off</span>}
             {validSlots.filter(slot => slot.day === day).map((slot, index) => <div
               key={slot._id || slot.slotId || index}
               className={`timetable-slot timetable-slot-${slot.componentType} timetable-slot-interactive`}
@@ -53,7 +54,7 @@ export default function TimetableGrid({ slots = [] }) {
                 }
               }}
             >
-              <strong>{slot.courseCode || slot.course?.code || 'Course'}</strong><span>{COMPONENT_LABELS[slot.componentType] || 'Session'}</span><span>{slot.room}</span><span>{slot.startTime}–{slot.endTime}</span>
+              <strong>{slot.courseCode || slot.course?.code || 'Course'}</strong>{showCourseName && slot.courseName && <span>{slot.courseName}</span>}<span>{COMPONENT_LABELS[slot.componentType] || 'Session'}</span><span>{slot.room || 'Location pending'}</span><span>{slot.startTime}–{slot.endTime}</span>
             </div>)}
           </div>)}
         </div>

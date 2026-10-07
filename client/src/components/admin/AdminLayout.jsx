@@ -30,6 +30,10 @@ export default function AdminLayout() {
             <Users size={19} />
             Students
           </NavLink>
+          <NavLink to="/admin/student-schedules">
+            <CalendarDays size={19} />
+            View Student Schedules
+          </NavLink>
           <NavLink to="/admin/academic-terms">
             <CalendarDays size={19} />
             Academic terms

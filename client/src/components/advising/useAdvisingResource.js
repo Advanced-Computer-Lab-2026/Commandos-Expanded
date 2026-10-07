@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { loadAdvisingResource } from '../../api/advisingApi';
 
-export function useAdvisingResource(path) {
+export function useAdvisingResource(path, { keepPrevious = false } = {}) {
   const [state, setState] = useState(null);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -13,6 +13,7 @@ export function useAdvisingResource(path) {
       });
     return () => controller.abort();
   }, [path, revision]);
-  const current = state?.path === path && state?.revision === revision ? state : null;
-  return { data: current?.data, error: current?.error, loading: !current, reload: () => setRevision(value => value + 1) };
+  const reload = useCallback(() => setRevision(value => value + 1), []);
+  const current = state?.path === path && (state?.revision === revision || keepPrevious) ? state : null;
+  return { data: current?.data, error: current?.error, loading: !current, reload };
 }

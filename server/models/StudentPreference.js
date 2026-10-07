@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { termDeadlineHooks } from '../utils/termDeadlineHooks.js';
 
 const studentPreferenceSchema = new mongoose.Schema(
   {
@@ -31,4 +32,5 @@ const studentPreferenceSchema = new mongoose.Schema(
 
 studentPreferenceSchema.index({ student: 1, term: 1 }, { unique: true });
 
+termDeadlineHooks(studentPreferenceSchema, 'preference');
 export default mongoose.model('StudentPreference', studentPreferenceSchema);

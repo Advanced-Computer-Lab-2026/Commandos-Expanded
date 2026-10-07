@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ResourceState from '../../components/admin/ResourceState';
 import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
 import { saveMySchedulingPreferences } from '../../api/advisingApi';
 import '../../components/advising/advising.css';
+
+import { useDeadline } from '../../hooks/useDeadline';
 
 const days = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 const labels = { preferredDays: 'Preferred days', avoidedDays: 'Avoided days', preferredTimeRanges: 'Preferred time ranges',
@@ -15,7 +17,7 @@ function PreferenceForm({ data }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
-  const closed = !data.term.advisingDeadline || new Date() >= new Date(data.term.advisingDeadline);
+  const closed = useDeadline(data.term.advisingDeadline, data.availability);
   const active = order.filter(key => form[key]?.length);
   // Include newly filled categories after the student's existing ranked categories.
   for (const key of Object.keys(labels)) if (form[key]?.length && !active.includes(key)) active.push(key);
@@ -27,7 +29,9 @@ function PreferenceForm({ data }) {
     setOrder(updated); setSaved('');
   }
   async function submit(event) {
-    event.preventDefault(); setBusy(true); setError(''); setSaved('');
+    event.preventDefault();
+    if (closed) { setError('The advising deadline has passed.'); return; }
+    setBusy(true); setError(''); setSaved('');
     try {
       const body = { ...form, priorityRank: data.preference?.priorityRank ?? 1, priorityOrder: active };
       for (const key of ['preferredTimeRanges', 'avoidedTimeRanges']) body[key] = form[key].map(({ startTime, endTime }) => ({ startTime, endTime }));
@@ -73,7 +77,15 @@ function PreferenceForm({ data }) {
 }
 
 export default function SchedulingPreferencesPage() {
-  const resource = useAdvisingResource('/advising/me/preferences');
+  const resource = useAdvisingResource('/advising/me/preferences', { keepPrevious: true });
+  const reload = resource.reload;
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) reload(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    const timer = setInterval(refresh, 30000);
+    return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); clearInterval(timer); };
+  }, [reload]);
   return <div className="advising-content">
     <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Scheduling preferences</h1><p>Tell your advisor which days, times and groups you prefer.</p></div></div>
     <button type="button" className="secondary" onClick={resource.reload} disabled={resource.loading}>Refresh preferences</button>

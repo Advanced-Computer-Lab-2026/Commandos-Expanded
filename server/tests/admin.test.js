@@ -17,9 +17,10 @@ for (const [label, patch] of [['missing name', { name: '' }], ['invalid year', {
   test('term rejects ' + label, () => assert.throws(() => validateTerm({ ...term, ...patch }), { status: 400 }));
 }
 for (const [action, field] of [['advising', 'advisingDeadline'], ['swap', 'normalStudentSwapDeadline']]) {
-  test(action + ' is allowed at deadline, blocked immediately after, and follows edited dates', () => {
+  test(action + ' is blocked at and after deadline, and follows edited dates', () => {
     const at = new Date(term[field]);
-    assert.doesNotThrow(() => checkDeadline(term, action, at));
+    assert.doesNotThrow(() => checkDeadline(term, action, new Date(+at - 1)));
+    assert.throws(() => checkDeadline(term, action, at), { status: 409 });
     assert.throws(() => checkDeadline(term, action, new Date(+at + 1)), { status: 409 });
     assert.doesNotThrow(() => checkDeadline({ ...term, [field]: new Date(+at + 1000) }, action, new Date(+at + 1)));
   });

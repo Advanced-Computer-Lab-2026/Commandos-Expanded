@@ -11,6 +11,8 @@ import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Schedule from '../models/Schedule.js';
 import StudentPreference from '../models/StudentPreference.js';
+import SwapRequest from '../models/SwapRequest.js';
+import SlotChangeRequest from '../models/SlotChangeRequest.js';
 import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import FinancialRecord from '../models/FinancialRecord.js';
 import { getAnnualTranscript, saveMyPreferences } from '../services/advisingService.js';
@@ -311,7 +313,7 @@ test('Req 57 create/update persist all fields and category order atomically; ref
   const persisted = await StudentPreference.findOne({ student: f.student._id, term: f.term._id }).lean();
   assert.deepEqual(persisted.priorityOrder, body.priorityOrder); assert.equal(persisted.optionalNote, 'Morning');
   for (const actor of [f.advisor, f.coordinator]) {
-    const view = await call(selected('/preferences'), actor); assert.deepEqual(view.data, created.data); privateExcluded(view.data);
+    const view = await call(selected('/preferences'), actor); assert.deepEqual(view.data.preference, created.data.preference); assert.deepEqual(view.data.priorityOrder, created.data.priorityOrder); assert.equal(view.data.availability.allowed, true); privateExcluded(view.data);
     assert.ok(view.data.preference.updatedAt);
   }
   const updated = await call('/advising/me/preferences', f.student, 'PUT', { preferredGroups: ['G15'], priorityOrder: ['preferredGroups'] });
@@ -416,4 +418,53 @@ test('Req 89 equal timestamps and refunded receipts without explicit refunds pro
   await FinancialRecord.deleteMany({ student: f.student._id });
   await FinancialRecord.create({ ...input, status: 'Refunded' });
   assert.equal((await call('/financial/me/wallet', f.student)).data.historyAvailable, false);
+});
+
+
+test('expired advising deadline blocks HTTP preference create/update and direct model writes without changing saved preferences', async () => {
+  const initial = await call('/advising/me/preferences', f.student, 'PUT', { optionalNote: 'Saved before deadline' });
+  assert.equal(initial.status, 200);
+  const before = await StudentPreference.findOne({ student: f.student._id }).lean();
+  await AcademicTerm.updateOne({ _id: f.term._id }, { advisingDeadline: new Date(Date.now() - 1000) });
+  const expired = await call('/advising/me/preferences', f.student);
+  assert.equal(expired.status, 200);
+  assert.equal(expired.data.availability.allowed, false);
+  assert.match(expired.data.availability.reason, /deadline has passed/);
+  for (const actor of [f.student, f.other]) {
+    const rejected = await call('/advising/me/preferences', actor, 'PUT', { optionalNote: 'After deadline' });
+    assert.equal(rejected.status, 409);
+  }
+  await assert.rejects(StudentPreference.updateOne({ _id: before._id }, { optionalNote: 'Bypass' }), { status: 409 });
+  await assert.rejects(StudentPreference.create({ student: f.other._id, term: f.term._id, optionalNote: 'Bypass' }), { status: 409 });
+  assert.deepEqual(await StudentPreference.findById(before._id).lean(), before);
+  assert.equal(await StudentPreference.countDocuments({ student: f.other._id }), 0);
+  await AcademicTerm.updateOne({ _id: f.term._id }, { advisingDeadline: new Date(Date.now() + 86400000) });
+  assert.equal((await call('/advising/me/preferences', f.student)).data.availability.allowed, true);
+  assert.equal((await call('/advising/me/preferences', f.student, 'PUT', { optionalNote: 'Reopened by admin' })).status, 200);
+});
+
+test('expired swap deadline preserves previews but rejects request creation/completion; advising slot changes also close', async () => {
+  const schedule = await Schedule.create({ student: f.normal._id, term: f.term._id, scheduleType: 'Standard', status: 'Processed', studyGroup: 'G1', allowedCreditHours: 34 });
+  const destination = await Schedule.create({ student: f.other._id, term: f.term._id, scheduleType: 'Standard', status: 'Processed', studyGroup: 'G2', allowedCreditHours: 34 });
+  const input = { requesterStudent: f.normal._id, term: f.term._id, requesterGroup: 'G1', requesterSchedule: schedule._id, desiredGroups: ['G2'] };
+  const open = await SwapRequest.create(input);
+  const slotInput = { student: f.student._id, term: f.term._id, schedule: schedule._id, course: f.course._id, componentType: 'tutorial' };
+  const change = await SlotChangeRequest.create(slotInput);
+  await AcademicTerm.updateOne({ _id: f.term._id }, { advisingDeadline: new Date(Date.now() - 1000), normalStudentSwapDeadline: new Date(Date.now() - 1000) });
+  const previews = await call('/eligible-swaps/eligible-swaps', f.normal);
+  assert.equal(previews.status, 200);
+  assert.equal(previews.data.availability.allowed, false);
+  assert.equal(previews.data.items[0].studyGroup, 'G2');
+  await assert.rejects(SwapRequest.create(input), { status: 409 });
+  await assert.rejects(SwapRequest.findOneAndUpdate({ _id: open._id }, { status: 'Completed' }), { status: 409 });
+  assert.equal((await SwapRequest.findById(open._id)).status, 'Open');
+  assert.equal((await Schedule.findById(schedule._id)).studyGroup, 'G1');
+  assert.equal((await Schedule.findById(destination._id)).studyGroup, 'G2');
+  await assert.rejects(SlotChangeRequest.create(slotInput), { status: 409 });
+  await assert.rejects(SlotChangeRequest.updateOne({ _id: change._id }, { status: 'Approved' }), { status: 409 });
+  await SlotChangeRequest.updateOne({ _id: change._id }, { status: 'Withdrawn' });
+  await SwapRequest.updateOne({ _id: open._id }, { status: 'Withdrawn' });
+  assert.equal((await SlotChangeRequest.findById(change._id)).status, 'Withdrawn');
+  await AcademicTerm.updateOne({ _id: f.term._id }, { normalStudentSwapDeadline: new Date(Date.now() + 86400000) });
+  assert.equal((await call('/eligible-swaps/eligible-swaps', f.normal)).data.availability.allowed, true);
 });

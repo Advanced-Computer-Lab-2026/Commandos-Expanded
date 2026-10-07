@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { deadlineAvailability } from './academicTermService.js';
 import Schedule from '../models/Schedule.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -80,7 +81,7 @@ export async function findEligibleSwapGroups(userId, query = {}) {
   if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
     throw new ApiError(400, 'Invalid swap pagination.');
   }
-  const { schedule } = await loadMySchedule({ _id: userId, role: 'Normal Student' });
+  const { schedule, term } = await loadMySchedule({ _id: userId, role: 'Normal Student' });
   if (!schedule) throw new ApiError(404, 'You must have a current-term schedule to view eligible swaps.');
   const courses = schedule.selectedCourses.map(item => new mongoose.Types.ObjectId(String(item.course?._id ?? item.course)));
   // Match courses in MongoDB, then select one timetable per named group before pagination.
@@ -99,5 +100,5 @@ export async function findEligibleSwapGroups(userId, query = {}) {
     { path: 'assignedSlots.course', select: 'code name' },
     { path: 'selectedCourses.course', select: 'code name' },
   ]);
-  return { items: items.map(formatSchedule), total: result.total[0]?.count ?? 0, page, limit };
+  return { term, availability: deadlineAvailability(term, 'swap'), items: items.map(formatSchedule), total: result.total[0]?.count ?? 0, page, limit };
 }

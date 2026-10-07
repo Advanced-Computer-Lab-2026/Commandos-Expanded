@@ -6,12 +6,15 @@ import { ApiError } from './ApiError.js';
 export function termDeadlineHooks(schema, kind) {
   async function enforce(record, session) {
     if (!record) return;
-    const relevant = kind === 'swap' ? ['Open', 'Completed'].includes(record.status ?? 'Open') : record.scheduleType === 'Advising';
+    const relevant = kind === 'swap' ? ['Open', 'Completed'].includes(record.status ?? 'Open')
+      : kind === 'preference' ? true
+      : kind === 'slotChange' ? ['Pending', 'Approved'].includes(record.status ?? 'Pending')
+      : record.scheduleType === 'Advising';
     if (!relevant) return;
     if (!record.term) throw new ApiError(400, 'An academic term is required.');
     const term = await AcademicTerm.findById(record.term).session(session ?? null);
     if (!term) throw new ApiError(400, 'Academic term not found.');
-    checkDeadline(term, kind);
+    checkDeadline(term, kind === 'swap' ? 'swap' : 'advising');
   }
   schema.pre('save', async function () {
     if (this.isNew || this.isModified()) await enforce(this, this.$session());
@@ -30,7 +33,8 @@ export function termDeadlineHooks(schema, kind) {
         const records = await this.find(change.filter).session(options?.session ?? null).lean();
         const patch = { ...update, ...update?.$set };
         for (const record of records) {
-          if (kind === 'swap' && ['Withdrawn', 'Expired'].includes(patch.status)) continue;
+          if ((kind === 'swap' && ['Withdrawn', 'Expired'].includes(patch.status))
+            || (kind === 'slotChange' && ['Withdrawn', 'Rejected'].includes(patch.status))) continue;
           await enforce(record, options?.session);
           await enforce({ ...record, ...patch }, options?.session);
         }
@@ -47,7 +51,8 @@ export function termDeadlineHooks(schema, kind) {
       const patch = { ...update, ...update?.$set };
       for (const record of records) {
         // Withdrawal/expiration remain possible after the swap deadline.
-        if (kind === 'swap' && ['Withdrawn', 'Expired'].includes(patch.status)) continue;
+        if ((kind === 'swap' && ['Withdrawn', 'Expired'].includes(patch.status))
+            || (kind === 'slotChange' && ['Withdrawn', 'Rejected'].includes(patch.status))) continue;
         await enforce(record, session);
         await enforce({ ...record, ...patch }, session);
       }

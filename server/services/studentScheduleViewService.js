@@ -35,7 +35,7 @@ export async function loadMySchedule(user, processedOnly = false) {
   if (!user?._id) throw new ApiError(401, 'Please sign in to continue.');
   if (!studentRoles.includes(user.role)) throw new ApiError(403, 'Only students can view their registered schedule.');
   const term = await AcademicTerm.findOne({ isCurrent: true })
-    .select('name academicYear season teachingStartDate teachingEndDate').lean();
+    .select('name academicYear season teachingStartDate teachingEndDate advisingDeadline normalStudentSwapDeadline').lean();
   if (!term) return { term: null, schedule: null };
   const schedule = await Schedule.findOne({ student: user._id, term: term._id })
     .select('student term scheduleType status version studyGroup selectedCourses assignedSlots validationIssues processedAt updatedAt')

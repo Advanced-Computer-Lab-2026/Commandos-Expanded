@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import { deadlineAvailability } from './academicTermService.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Course from '../models/Course.js';
 import StudentPreference from '../models/StudentPreference.js';
@@ -51,7 +52,7 @@ async function preferencesFor(studentId, termId) {
   const academicTerm = await term(termId);
   const preference = await StudentPreference.findOne({ student: studentId, term: academicTerm._id })
     .select('preferredDays avoidedDays preferredTimeRanges avoidedTimeRanges preferredGroups desiredDaysOff optionalNote priorityRank priorityOrder updatedAt').lean();
-  return { term: academicTerm, preference, priorityOrder: preference?.priorityOrder ?? null,
+  return { term: academicTerm, availability: deadlineAvailability(academicTerm, 'advising'), preference, priorityOrder: preference?.priorityOrder ?? null,
     priorityOrderAvailable: preference?.priorityOrder !== undefined && preference?.priorityOrder !== null,
     notice: preferenceRuleNotice };
 }

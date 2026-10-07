@@ -1,4 +1,5 @@
 import { ApiError } from './ApiError.js';
+import { checkDeadline } from '../services/academicTermService.js';
 
 export const preferenceKeys = [
   'preferredDays', 'avoidedDays', 'preferredTimeRanges', 'avoidedTimeRanges',
@@ -26,11 +27,7 @@ export function transcriptTarget(actor, id = referenceId(actor)) {
 }
 
 export function assertPreferenceDeadline(term, now = new Date()) {
-  if (!term?.advisingDeadline || !Number.isFinite(new Date(term.advisingDeadline).getTime())) {
-    throw new ApiError(409, 'The advising deadline has not been configured.');
-  }
-  // The official requirement permits submission BEFORE the deadline.
-  if (now >= new Date(term.advisingDeadline)) throw new ApiError(409, 'The advising deadline has passed.');
+  checkDeadline(term, 'advising', now);
 }
 function stringList(value, name, allowed) {
   if (!Array.isArray(value) || value.length > 100 || value.some(item => typeof item !== 'string' || !item.trim() || item.length > 100)) {

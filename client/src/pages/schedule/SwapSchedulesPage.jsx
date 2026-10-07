@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { getEligibleSwaps } from '../../api/viewStudentScheduleApi';
+import { useDeadline } from '../../hooks/useDeadline';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
 
 const SwapSchedulesPage = () => {
+  const [revision, setRevision] = useState(0);
+  const [deadlineData, setDeadlineData] = useState(null);
+  const closed = useDeadline(deadlineData?.term?.normalStudentSwapDeadline, deadlineData?.availability);
   const [eligibleGroups, setEligibleGroups] = useState([]);
   const [selectedSchedule, setSelectedSchedule] = useState(null);
   const [page, setPage] = useState(1);
@@ -11,10 +15,19 @@ const SwapSchedulesPage = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    const refresh = () => { if (!document.hidden) setRevision(value => value + 1); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    const timer = setInterval(refresh, 30000);
+    return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); clearInterval(timer); };
+  }, []);
+  useEffect(() => {
     let cancelled = false;
     getEligibleSwaps(page)
       .then(data => {
         if (cancelled) return;
+        setError(null);
+        setDeadlineData(data);
         setEligibleGroups(data.items);
         setTotal(data.total);
         setLoading(false);
@@ -25,7 +38,7 @@ const SwapSchedulesPage = () => {
         setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [page]);
+  }, [page, revision]);
 
   if (loading) return <div className="resource-state">Searching for eligible groups...</div>;
   if (error) return <div className="resource-state" style={{ color: 'red' }}>{error}</div>;
@@ -33,6 +46,11 @@ const SwapSchedulesPage = () => {
   return (
     <div className="page-container" style={{ padding: '24px', display: 'flex', gap: '24px' }}>
       <div style={{ width: '220px', flexShrink: 0, borderRight: '1px solid #ddd', paddingRight: '20px' }}>
+        {deadlineData && <div role="status">
+          <p>Swap deadline: {new Date(deadlineData.term?.normalStudentSwapDeadline).toLocaleString()}</p>
+          {closed && <p>Whole-schedule swaps are closed for this term. You can still preview group timetables.</p>}
+          <p>Selecting a group only previews its timetable; it does not change your schedule.</p>
+        </div>}
         <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px' }}>Eligible Groups</h2>
         {eligibleGroups.length === 0 ? (
           <p>No groups found with matching subjects.</p>
@@ -47,7 +65,7 @@ const SwapSchedulesPage = () => {
                   background: selectedSchedule === group ? '#eff6ff' : 'white',
                   border: `1px solid ${selectedSchedule === group ? '#3b82f6' : '#ddd'}` }}
               >
-                Group {group.studyGroup || idx + 1}
+                View group {group.studyGroup || idx + 1}
               </button>
             ))}
           </div>

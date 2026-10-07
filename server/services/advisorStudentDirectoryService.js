@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
+import AcademicTerm from '../models/AcademicTerm.js';
+import Schedule from '../models/Schedule.js';
 import { pagination, searchText, enumeration } from '../utils/adminValidation.js';
 import { ApiError } from '../utils/ApiError.js';
 import { studentsWithPendingRequest } from './pendingRequestFilterService.js';
@@ -31,7 +33,9 @@ export async function listStudents(advisorId, query) {
   if (query.pendingRequestType) filter._id = { $in: await studentsWithPendingRequest(query.pendingRequestType) };
   if (query.major) filter.major = enumeration(query.major, ['CS', 'DMET'], 'major');
   if (query.academicStanding) filter.academicStanding = enumeration(query.academicStanding, ['Good Academic Standing', 'Probation'], 'academicStanding');
-  if (query.workflowStatus) filter.workflowStatus = enumeration(query.workflowStatus, ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'], 'workflow status');
+  const workflowStatus = query.workflowStatus
+    ? enumeration(query.workflowStatus, ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'], 'workflow status')
+    : null;
   if (query.currentSemester) filter.currentSemester = parseInt(query.currentSemester, 10);
   if (query.advisingReason) filter.advisingReasons = query.advisingReason;
 
@@ -43,19 +47,42 @@ export async function listStudents(advisorId, query) {
 
   console.log('Final MongoDB Filter:', JSON.stringify(filter, null, 2));
 
-  const [items, total] = await Promise.all([
+  const [items, total, currentTerm] = await Promise.all([
     User.find(filter)
       .select('_id fullName email studentId role major academicStanding workflowStatus currentSemester assignedAdvisor blockingStep updatedAt')
       .populate('assignedAdvisor', 'fullName email')
       .sort({ fullName: 1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
+      .skip(workflowStatus ? 0 : (page - 1) * limit)
+      .limit(workflowStatus ? 0 : limit)
       .lean(),
     User.countDocuments(filter),
+    AcademicTerm.findOne({ isCurrent: true }).select('_id').lean(),
   ]);
+
+  // Schedule actions change the workflow automatically. Read the current term's
+  // schedule instead of the potentially stale snapshot on the User document.
+  const enriched = await Promise.all(items.map(async student => {
+    const schedule = currentTerm
+      ? await Schedule.findOne({ student: student._id, term: currentTerm._id })
+        .select('scheduleType status updatedAt createdAt').lean()
+      : null;
+    if (schedule?.scheduleType !== 'Advising') return student;
+    return {
+      ...student,
+      workflowStatus: schedule.status,
+      blockingStep: schedule.status === 'Ready for Student Review'
+        ? 'Student review'
+        : schedule.status === 'Processed' ? 'None' : 'Schedule draft',
+      updatedAt: schedule.updatedAt || schedule.createdAt,
+    };
+  }));
+  const matched = workflowStatus
+    ? enriched.filter(student => student.workflowStatus === workflowStatus)
+    : enriched;
+  const paged = workflowStatus ? matched.slice((page - 1) * limit, page * limit) : matched;
 
   console.log('Results found:', items.length, 'out of', total);
   console.log('-----------------------------');
 
-  return { items, total, page, limit };
+  return { items: paged, total: workflowStatus ? matched.length : total, page, limit };
 }

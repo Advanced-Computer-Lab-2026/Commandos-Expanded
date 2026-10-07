@@ -1,5 +1,5 @@
 import { useState } from 'react';
-const seasons = ['Winter', 'Spring', 'First Makeup', 'Second Makeup', 'Summer'];
+const seasons = ['Winter', 'Spring', 'Summer', 'First Makeup', 'Second Makeup'];
 function ResultsTable({ courses }) {
   return <div className="table-scroll"><table><thead><tr><th>Course code</th><th>Course name</th><th>Grade</th><th>Credits</th><th>Result</th></tr></thead><tbody>{courses.map((course, index) => <tr key={course._id || index}><td>{course.courseCode}</td><td>{course.courseName || '—'}</td><td>{course.grade || '—'}</td><td>{course.creditHours ?? '—'}</td><td>{course.outcome || 'Passed'}</td></tr>)}</tbody></table></div>;
 }

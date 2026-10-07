@@ -24,6 +24,12 @@ The supported roles are Normal Student, Advising Student, Advisor, Coordinator, 
 
 These results describe the implemented subset. Passing tests does not mean all sprint requirements have been completed.
 
+### Academic history and transcripts (Requirements 54–56)
+
+Advising students can open their own Academic history and Transcript pages. Advisors and coordinators can open Academic history from advising student details. History shows the academic summary and completed, current and remaining courses; students select an attended academic year on the separate Transcript page.
+
+Transcripts combine recorded academic attempts with legacy completed-course records, suppress duplicate copies and preserve separate makeup attempts. Both the transcript page and its PDF group results into Winter, Spring, Summer, First Makeup and Second Makeup. Failed and unattended attempts with a recorded academic year are included; missing dates are reported without inventing a year. Student access remains restricted to their own records.
+
 ### Known issues, limitations, and unfinished work
 
 - **Requirement 2:** OTP password reset is implemented; actual email delivery still needs SMTP credentials and an authorized sender. There is no console-code fallback.

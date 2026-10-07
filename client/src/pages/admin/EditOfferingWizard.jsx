@@ -6,8 +6,9 @@ import { createCourseOffering, getCourseOfferingById, updateCourseOffering, dele
 import { listCourses } from '../../api/courseCatalogueApi';
 import { listTerms } from '../../api/academicTermApi';
 import client from '../../api/axiosClient';
+import EligibilityGroupEditor from '../../components/admin/EligibilityGroupEditor';
 
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 const SLOTS = [
   { label: '1st (8:15-9:45)', s: '08:15', e: '09:45' },
   { label: '2nd (10:00-11:30)', s: '10:00', e: '11:30' },
@@ -35,7 +36,7 @@ function checkSlotConflicts(slots, otherTermSlots = []) {
     
     // External validation against other courses
     for (const other of otherTermSlots) {
-      if (other.day === a.day && other.startTime === a.startTime) {
+      if (other.day === a.day && (other.startTime === a.startTime || (other.endTime && other.startTime < a.endTime && a.startTime < other.endTime))) {
         if (other.room && a.room && other.room === a.room) return `Room ${a.room} is already booked on ${a.day} at ${a.startTime} by course ${other.courseCode}.`;
         if (other.instructor && a.instructor && other.instructor === a.instructor) return `Instructor ${a.instructor} is already teaching on ${a.day} at ${a.startTime} in course ${other.courseCode}.`;
       }
@@ -44,7 +45,7 @@ function checkSlotConflicts(slots, otherTermSlots = []) {
     // Internal validation within this offering
     for (let j = i + 1; j < slots.length; j++) {
       const b = slots[j];
-      if (a.day === b.day && a.startTime === b.startTime) {
+      if (a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime) {
         if (a.room && b.room && a.room === b.room) return `Room ${a.room} is double-booked internally on ${a.day} at ${a.startTime}.`;
         if (a.instructor && b.instructor && a.instructor === b.instructor) return `Instructor ${a.instructor} is double-booked internally on ${a.day} at ${a.startTime}.`;
         if (a.tutorialNumber && b.tutorialNumber && a.tutorialNumber === b.tutorialNumber) return `Tutorial/Lab ${a.tutorialNumber} is scheduled multiple times on ${a.day} at ${a.startTime}.`;
@@ -69,6 +70,8 @@ export default function EditOfferingWizard() {
   const [formData, setFormData] = useState({
     course: '',
     term: '',
+    eligibleMajorGroups: [],
+    isPublished: false,
     assignedInstructors: [],
     slots: []
   });
@@ -104,6 +107,11 @@ export default function EditOfferingWizard() {
         updatedAt: offering.updatedAt,
         course: offering.course?._id || offering.course,
         term: offering.term?._id || offering.term,
+        eligibleMajorGroups: offering.eligibleMajorGroups?.length ? offering.eligibleMajorGroups : [{
+          major: ['CS', 'DMET'].includes(offering.course?.major) ? offering.course.major : 'Both',
+          semester: offering.course?.recommendedSemester || 1,
+        }],
+        isPublished: offering.isPublished ?? false,
         assignedInstructors: offering.assignedInstructors || [],
         slots: offering.slots || []
       });
@@ -142,7 +150,7 @@ export default function EditOfferingWizard() {
 
       if (addSlotType === 'lecture') {
         if (addSlotGroup) {
-          setAddSlotFormsData([{ tut: null, day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', capacity: 50 }]);
+          setAddSlotFormsData([{ tut: null, day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', capacity: 50, assignedStudentCount: 0 }]);
         } else {
           setAddSlotFormsData([]);
         }
@@ -151,7 +159,7 @@ export default function EditOfferingWizard() {
           return addSlotTuts.map(tut => {
             const existing = prev.find(f => f.tut === tut);
             if (existing) return existing;
-            return { tut, day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', capacity: 25 };
+            return { tut, day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', capacity: 25, assignedStudentCount: 0 };
           });
         });
       }
@@ -164,6 +172,11 @@ export default function EditOfferingWizard() {
   const handleBack = () => navigate('/admin/course-offerings');
 
   const handleConfirm = async () => {
+    if (!formData.eligibleMajorGroups.length || formData.eligibleMajorGroups.some(group => !group.major || !group.semester)) {
+      setError('Add at least one eligible major and semester group.');
+      setTab('details');
+      return;
+    }
     const parityError = ['Winter', 'Spring'].includes(selectedCourse?.offeringSeason)
       ? semesterSeasonError(selectedCourse.recommendedSemester, selectedTerm?.season) : '';
     if (parityError) { setError(parityError); return; }
@@ -176,8 +189,9 @@ export default function EditOfferingWizard() {
         term: formData.term,
         academicYear: selectedTerm?.academicYear,
         season: selectedTerm?.season,
+        eligibleMajorGroups: formData.eligibleMajorGroups,
         assignedInstructors: formData.assignedInstructors.map(i => i._id || i),
-        isPublished: true,
+        isPublished: formData.isPublished,
         slots: formData.slots
       };
       await updateCourseOffering(id, payload);
@@ -209,7 +223,8 @@ export default function EditOfferingWizard() {
         <div>
           <p className="eyebrow">COURSE OFFERING MANAGEMENT</p>
           <h1>Edit Course Offering</h1>
-          <p>Modify schedule, term, or assigned instructors for {selectedCourse?.code}</p>
+          <p role="status">Publication status: <strong>{formData.isPublished ? 'Published' : 'Unpublished'}</strong></p>
+          <p>Modify offering details, eligible groups, publication status, term and schedule for {selectedCourse?.code}</p>
         </div>
       </div>
 
@@ -472,13 +487,26 @@ function RightPanelTabs({
           <div>
             <label style={{ display: 'block', marginBottom: '15px' }}>
               <strong style={{ display: 'block', marginBottom: '5px' }}>Academic Term</strong>
-              <select value={formData.term} disabled style={{ width: '100%' }}>
+          <select value={formData.term} onChange={event => setFormData(previous => ({ ...previous, term: event.target.value }))} style={{ width: '100%' }}>
                 {terms?.map(t => (
                   <option key={t._id} value={t._id}>{t.academicYear} - {t.season} ({t.name})</option>
                 ))}
               </select>
             </label>
-            <p style={{ fontSize: '12px', color: '#8590a2' }}>The academic term is fixed. Create or duplicate an offering for another term.</p>
+            <p style={{ fontSize: '12px', color: '#8590a2' }}>Changing the term updates the offering if no current schedule is assigned to it and no matching offering already exists.</p>
+            <EligibilityGroupEditor
+              groups={formData.eligibleMajorGroups}
+              onChange={eligibleMajorGroups => setFormData(previous => ({ ...previous, eligibleMajorGroups }))}
+              courseMajor={course?.major}
+              recommendedSemester={course?.recommendedSemester}
+            />
+            <label style={{ display: 'block', marginTop: '18px' }}>
+              Publication status
+              <select value={formData.isPublished ? 'published' : 'unpublished'} onChange={event => setFormData(previous => ({ ...previous, isPublished: event.target.value === 'published' }))}>
+                <option value="unpublished">Unpublished</option>
+                <option value="published">Published</option>
+              </select>
+            </label>
           </div>
         )}
         {tab === 'slots' && !isAdding && (
@@ -497,6 +525,20 @@ function RightPanelTabs({
                         <strong style={{ borderBottom: '1px solid #e1e7ef', paddingBottom: '5px' }}>
                           Edit {s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.tutorialNumber)}` : `T${pad(s.tutorialNumber)}`}
                         </strong>
+
+                        <label>Slot type
+                          <select value={editForm.componentType} onChange={e => setEditForm({ ...editForm, componentType: e.target.value })}>
+                            {['lecture', 'tutorial', 'lab'].filter(type => course?.[type + 'Hours'] > 0).map(type => <option value={type} key={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
+                          </select>
+                        </label>
+                        <label>Group number
+                          <select value={editForm.groupNumber} onChange={e => setEditForm({ ...editForm, groupNumber: e.target.value })}>
+                            <option value="1">Group 1</option><option value="2">Group 2</option>
+                          </select>
+                        </label>
+                        {editForm.componentType !== 'lecture' && <label>Tutorial / lab number
+                          <input type="number" min="1" value={editForm.tutorialNumber || ''} onChange={e => setEditForm({ ...editForm, tutorialNumber: e.target.value })} />
+                        </label>}
                         
                         <label>Day
                           <select value={editForm.day} onChange={e => setEditForm({...editForm, day: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
@@ -529,8 +571,9 @@ function RightPanelTabs({
                         </label>
 
                         <label>Capacity
-                          <input type="number" min="1" value={editForm.maxCapacity || ''} onChange={e => setEditForm({...editForm, maxCapacity: Number(e.target.value)})} style={{ display: 'block', width: '100%', marginTop: '3px', padding: '4px' }} />
+                          <input type="number" min={Math.max(1, editForm.assignedStudentCount || 0)} value={editForm.maxCapacity || ''} onChange={e => setEditForm({...editForm, maxCapacity: Number(e.target.value)})} style={{ display: 'block', width: '100%', marginTop: '3px', padding: '4px' }} />
                         </label>
+                        <p className="help">Assigned students: {editForm.assignedStudentCount || 0} · Remaining: {Math.max(0, (editForm.maxCapacity || 0) - (editForm.assignedStudentCount || 0))}</p>
 
                         <div style={{ display: 'flex', gap: '5px', marginTop: '5px' }}>
                           <button className="secondary" style={{ flex: 1, padding: '4px', fontSize: '11px' }} onClick={() => setEditSlotIndex(null)}>Cancel</button>
@@ -661,6 +704,7 @@ function AddSlotFormsArea({ course, type, group, formsData, setFormsData, assign
     if (!(course?.[type + 'Hours'] > 0)) return alert('This course has zero hours for the selected component.');
     if (formsData.length === 0) return alert("Select a group/tutorial first.");
     if (formsData.some(f => !f.room || !f.instructor)) return alert("Please fill room and instructor for all items.");
+    if (formsData.some(f => !Number.isInteger(f.capacity) || f.capacity < 1 || !Number.isInteger(f.assignedStudentCount || 0) || (f.assignedStudentCount || 0) < 0 || (f.assignedStudentCount || 0) > f.capacity)) return alert('Assigned students must be a non-negative whole number no greater than maximum capacity.');
     
     const newSlots = formsData.map(f => {
       const sIndex = SLOTS.findIndex(s => s.s === f.startTime);
@@ -674,8 +718,8 @@ function AddSlotFormsArea({ course, type, group, formsData, setFormsData, assign
         room: f.room,
         instructor: f.instructor,
         maxCapacity: f.capacity,
-        assignedStudentCount: 0,
-        remainingCapacity: f.capacity
+        assignedStudentCount: f.assignedStudentCount || 0,
+        remainingCapacity: f.capacity - (f.assignedStudentCount || 0)
       };
     });
 
@@ -724,9 +768,13 @@ function AddSlotFormsArea({ course, type, group, formsData, setFormsData, assign
                     ))}
                 </select>
               </label>
-              <label style={{ gridColumn: 'span 2' }}>Capacity
-                <input type="number" min="1" value={f.capacity} onChange={e => updateForm(idx, 'capacity', Number(e.target.value))} style={{ display: 'block', width: '100%', marginTop: '3px', padding: '4px' }} />
+              <label>Maximum capacity
+                <input type="number" min={Math.max(1, f.assignedStudentCount || 0)} value={f.capacity} onChange={e => updateForm(idx, 'capacity', Number(e.target.value))} style={{ display: 'block', width: '100%', marginTop: '3px', padding: '4px' }} />
               </label>
+              <label>Assigned students
+                <input type="number" min="0" value={f.assignedStudentCount || 0} onChange={e => updateForm(idx, 'assignedStudentCount', Number(e.target.value))} style={{ display: 'block', width: '100%', marginTop: '3px', padding: '4px' }} />
+              </label>
+              <p className="help" style={{ gridColumn: 'span 2', margin: 0 }}>Remaining capacity: {Math.max(0, (f.capacity || 0) - (f.assignedStudentCount || 0))}</p>
             </div>
           </div>
         ))}

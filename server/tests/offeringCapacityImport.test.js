@@ -8,9 +8,10 @@ import AcademicTerm from '../models/AcademicTerm.js';
 import { capacitySlots, createCourseOffering, updateCourseOffering } from '../controllers/courseOfferingController.js';
 import { importCourses } from '../services/courseCatalogueService.js';
 
-test('assignment counts cannot be forged or removed by offering editing', () => {
+test('initial counts are validated and existing assignment counts cannot be forged or removed', () => {
   const old = [{ _id: 'existing', maxCapacity: 10, assignedStudentCount: 4 }];
-  assert.equal(capacitySlots([{ maxCapacity: 10, assignedStudentCount: 99 }])[0].assignedStudentCount, 0);
+  assert.throws(() => capacitySlots([{ maxCapacity: 10, assignedStudentCount: 99 }]));
+  assert.equal(capacitySlots([{ maxCapacity: 25, assignedStudentCount: 20 }])[0].remainingCapacity, 5);
   const slot = capacitySlots([{ _id: 'existing', maxCapacity: 8, assignedStudentCount: 0 }], old)[0];
   assert.equal(slot.assignedStudentCount, 4);
   assert.equal(slot.remainingCapacity, 4);
@@ -41,7 +42,7 @@ test('isolated offering updates and CSV preview/import preserve data', { timeout
     const term = await AcademicTerm.create({ ...termData, name: 'Winter1' });
     const term2 = await AcademicTerm.create({ ...termData, name: 'Winter2' });
     const course = await Course.findOne();
-    const slot = { componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '08:00', endTime: '09:00', room: 'A', maxCapacity: 10, assignedStudentCount: 100 };
+    const slot = { componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '08:00', endTime: '09:00', room: 'A', maxCapacity: 10, assignedStudentCount: 0 };
     const run = async (handler, body, id) => {
       const res = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(data) { this.data = data; return this; } };
       await handler({ body, params: { id } }, res); return res;
@@ -53,7 +54,7 @@ test('isolated offering updates and CSV preview/import preserve data', { timeout
     assert.equal((await run(createCourseOffering, body)).statusCode, 409);
     assert.equal((await run(createCourseOffering, { ...body, term: term2.id })).statusCode, 201);
     await CourseOffering.updateOne({ _id: first.data._id }, { $set: { 'slots.0.assignedStudentCount': 3, 'slots.0.remainingCapacity': 7 } });
-    assert.equal((await run(updateCourseOffering, { term: term2.id }, first.data.id)).statusCode, 400);
+    assert.equal((await run(updateCourseOffering, { term: term2.id }, first.data.id)).statusCode, 409);
     const current = await CourseOffering.findById(first.data._id);
     const edited = { ...current.slots[0].toObject(), maxCapacity: 8, assignedStudentCount: 0 };
     const update = await run(updateCourseOffering, { slots: [edited], updatedAt: current.updatedAt }, current.id);

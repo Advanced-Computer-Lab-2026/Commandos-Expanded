@@ -19,6 +19,7 @@ test('Winter only accepts odd semesters; Spring only accepts even; Summer accept
 function response() { return { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; } }; }
 test('offering creation rejects forged season and mismatched eligible semester before writes', async () => {
   mock.method(AcademicTerm, 'findById', async () => ({ season: 'Winter' }));
+  mock.method(Course, 'findById', async () => ({ code: 'TEST', major: 'CS', recommendedSemester: 1 }));
   for (const body of [{season:'Spring'}, {season:'Winter', eligibleMajorGroups:[{semester:2}]}]) {
     const res = response();
     await createCourseOffering({body:{course:'course',term:'term',...body}},res);
@@ -27,12 +28,12 @@ test('offering creation rejects forged season and mismatched eligible semester b
 });
 test('offering updates validate against the stored term rather than submitted season', async () => {
   mock.method(CourseOffering, 'findById', async () => ({ term: 'term', course: 'course',
-    eligibleMajorGroups: [], slots: { toObject: () => [] } }));
-  mock.method(AcademicTerm, 'findById', async () => ({season:'Spring'}));
+    eligibleMajorGroups: [], slots: Object.assign([], { toObject: () => [] }) }));
+  mock.method(AcademicTerm, 'findById', async () => ({_id:'term', season:'Spring'}));
   const res = response();
   await updateCourseOffering({params:{id:'offering'},body:{season:'Winter',eligibleMajorGroups:[{semester:3}]}},res);
   assert.equal(res.statusCode,400);
-  assert.match(res.body.message, /Spring/);
+  assert.match(res.body.message, /match the selected term/);
 });
 test('fixed-season course without explicit groups cannot bypass cohort parity', async () => {
   mock.method(AcademicTerm, 'findById', async () => ({season:'Winter'}));

@@ -43,7 +43,7 @@ test('course credit hours must match component hours, including fractional hours
   assert.throws(() => validateCourse({ ...course, lectureHours: 3 }), { status: 400 });
   assert.doesNotThrow(() => validateCourse({ ...course, creditHours: 4.5, lectureHours: 1.5, tutorialHours: 1, labHours: 2 }));
 });
-for (const [label, patch] of [['negative hours', { creditHours: -1 }], ['invalid type', { courseType: 'optional' }], ['invalid semester', { recommendedSemester: 9 }], ['invalid major', { major: 'unlisted' }], ['inconsistent total', { totalHours: 100 }], ['invalid prerequisites', { prerequisites: ['not-an-id'] }], ['duplicate prerequisites', { prerequisites: ['a'.repeat(24), 'a'.repeat(24)] }]]) {
+for (const [label, patch] of [['negative hours', { creditHours: -1 }], ['invalid type', { courseType: 'optional' }], ['invalid semester', { recommendedSemester: 11 }], ['invalid major', { major: 'unlisted' }], ['inconsistent total', { totalHours: 100 }], ['invalid prerequisites', { prerequisites: ['not-an-id'] }], ['duplicate prerequisites', { prerequisites: ['a'.repeat(24), 'a'.repeat(24)] }]]) {
   test('course rejects ' + label, () => assert.throws(() => validateCourse({ ...course, ...patch }), { status: 400 }));
 }
 test('IDs and literal search resist malformed input', () => {

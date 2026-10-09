@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { validateSlotMajors, slotMatchesMajor } from '../utils/slotMajor.js';
 
 test('new slots require an explicit valid major and must match offering eligibility', () => {
-  for (const major of [undefined, '', 'MET', 'Other']) assert.throws(() => validateSlotMajors([{ major }]), { status: 400 });
-  for (const major of ['CS', 'DMET', 'Both']) assert.doesNotThrow(() => validateSlotMajors([{ major }], [], [{ major: 'Both' }]));
+  for (const major of [undefined, '', 'Other']) assert.throws(() => validateSlotMajors([{ major }]), { status: 400 });
+  for (const major of ['CS', 'MET', 'CSEN', 'DMET', 'Both']) assert.doesNotThrow(() => validateSlotMajors([{ major }], [], [{ major: 'Both' }]));
   assert.throws(() => validateSlotMajors([{ major: 'DMET' }], [], [{ major: 'CS' }]), { status: 400 });
   assert.throws(() => validateSlotMajors([{ major: 'Both' }], [], [{ major: 'CS' }]), { status: 400 });
 });

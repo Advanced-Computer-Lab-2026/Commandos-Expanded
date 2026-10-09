@@ -1,3 +1,4 @@
+import { slotMatchesStudyGroup } from '../utils/studyGroup.js';
 import { slotMatchesMajor } from '../utils/slotMajor.js';
 import mongoose from 'mongoose';
 import { validateSemesterSeason } from '../utils/semesterSeason.js';
@@ -62,6 +63,9 @@ export function validateTemplate(data) {
     const reference = bodyFields(slot, ['courseOffering', 'slotId']);
     return { courseOffering: id(reference.courseOffering), slotId: id(reference.slotId) };
   });
+  if (new Set(values.slots.map(slotKey)).size !== values.slots.length) {
+    throw new ApiError(400, 'The same slot cannot be selected more than once.');
+  }
   return values;
 }
 
@@ -89,9 +93,10 @@ export async function templateOptions() {
 }
 export async function listOfferings(query) {
   const cohort = cohortQuery(query);
+  const studyGroup = query.studyGroup ? group(query.studyGroup) : null;
   await findTerm(cohort.term);
   const offerings = await CourseOffering.find({ term: cohort.term, isPublished: true }).populate('course', courseFields).lean();
-  return { items: offerings.filter(offering => eligible(offering, offering.course, cohort.major, cohort.semester)).map(offering => ({ ...offering, slots: offering.slots.filter(slot => slotMatchesMajor(slot, cohort.major)) })).sort((a, b) => a.course.code.localeCompare(b.course.code)) };
+  return { items: offerings.filter(offering => eligible(offering, offering.course, cohort.major, cohort.semester)).map(offering => ({ ...offering, slots: offering.slots.filter(slot => slotMatchesMajor(slot, cohort.major) && (!studyGroup || slotMatchesStudyGroup(slot, studyGroup))) })).sort((a, b) => a.course.code.localeCompare(b.course.code)) };
 }
 export async function listTemplates(query) {
   const { page, limit } = pagination(query);
@@ -135,9 +140,9 @@ async function buildTemplate(values, session) {
     const slot = offering?.slots.find(item => String(item._id) === String(reference.slotId));
     if (slot && !slotMatchesMajor(slot, values.major)) throw new ApiError(400, 'The selected slot is not eligible for this template’s major.');
     if (!slot) throw new ApiError(400, 'A selected slot does not belong to an eligible published offering in this template.');
+    if (!slotMatchesStudyGroup(slot, values.studyGroup)) throw new ApiError(400, 'Every lecture, tutorial and lab must belong to the selected study group.');
     const course = courseById.get(String(offering.course));
     const componentKey = String(course._id) + ':' + slot.componentType;
-    if (used.has(componentKey)) throw new ApiError(400, 'Select only one slot for each course component.');
     if (!components.includes(slot.componentType) || !(course[slot.componentType + 'Hours'] > 0)) {
       throw new ApiError(400, 'This slot is not a required component of its course.');
     }
@@ -164,7 +169,10 @@ async function buildTemplate(values, session) {
   }
   if (values.isPublished) {
     for (const course of courses) for (const component of components) {
-      if (course[component + 'Hours'] > 0 && !used.has(String(course._id) + ':' + component)) {
+      const offering = byCourse.get(String(course._id));
+      const hasAvailableSlots = offering.slots.some(slot => slot.componentType === component &&
+        slotMatchesMajor(slot, values.major) && slotMatchesStudyGroup(slot, values.studyGroup));
+      if (course[component + 'Hours'] > 0 && hasAvailableSlots && !used.has(String(course._id) + ':' + component)) {
         throw new ApiError(400, 'Assign every required lecture, tutorial and lab before publishing.');
       }
     }
@@ -228,9 +236,6 @@ export async function updateTemplate(templateId, body) {
     const { updatedAt, ...patch } = changes;
     void updatedAt;
     const input = validateTemplate({ ...references(template), ...patch });
-    if (['term', 'studyGroup', 'major', 'semester'].some(field => String(input[field]) !== String(template[field]))) {
-      throw new ApiError(409, 'Academic term, group number, major and semester cannot be changed on an existing template. Create a new template instead.');
-    }
     const identityChanged = ['term', 'major', 'semester', 'studyGroup'].some(field => String(input[field]) !== String(template[field]));
     if ((identityChanged || (template.isPublished && !input.isPublished)) && await hasAssignments(template, session)) {
       throw new ApiError(409, 'An assigned group cannot be renamed, moved or unpublished while it has processed schedules.');

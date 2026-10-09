@@ -64,5 +64,19 @@ test('offering edits preserve schedule/template references and validate term-onl
     assert.ok(await CourseOffering.findById(scheduled.id));
     assert.equal((await run(moving, {}, deleteCourseOffering)).statusCode, 200);
     assert.equal(await CourseOffering.findById(moving.id), null);
+    const universalCourse = await Course.create({ code: 'EDPT201', name: 'Universal', creditHours: 2, totalHours: 2, lectureHours: 2, tutorialHours: 2, courseType: 'core', major: 'Both', recommendedSemester: 1, offeringSeason: 'All' });
+    const universal = await make(universalCourse._id, a, 'Universal room');
+    // Valid universal eligibility changes persist; referenced cohorts cannot be removed.
+    const changed = await run(universal, { eligibleMajorGroups: [{ major: 'MET', semester: 3 }, { major: 'DMET', semester: 3 }] });
+    assert.equal(changed.statusCode, 200);
+    assert.deepEqual(changed.data.eligibleMajorGroups.map(group => group.major), ['CS', 'DMET']);
+    const universalSlot = changed.data.slots[0].toObject();
+    await Schedule.collection.insertOne({ term: a._id, student: new mongoose.Types.ObjectId(), scheduleType: 'Standard', status: 'Processed', assignedSlots: [{ ...universalSlot, course: universalCourse._id, courseOffering: universal._id, slotId: universalSlot._id }] });
+    assert.equal((await run(universal, { eligibleMajorGroups: [{ major: 'Both', semester: 5 }] })).statusCode, 409);
+    assert.deepEqual((await CourseOffering.findById(universal.id)).eligibleMajorGroups.map(group => group.semester), [3, 3]);
+    assert.equal((await run(universal, { isPublished: true })).statusCode, 200);
+    assert.equal((await run(universal, { isPublished: false })).statusCode, 400);
+    assert.equal((await CourseOffering.findById(universal.id)).isPublished, true);
+    assert.equal((await run(universal, {}, deleteCourseOffering)).statusCode, 409);
   } finally { await mongoose.disconnect(); await db.stop(); }
 });

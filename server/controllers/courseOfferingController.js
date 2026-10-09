@@ -1,7 +1,12 @@
-import { validateSlotMajors } from '../utils/slotMajor.js';
+import { slotMatchesStudyGroup, normalizeStudyGroup } from '../utils/studyGroup.js';
+import { offeringSlotConflictError } from '../utils/offeringConflicts.js';
+// Register the model used by offering instructor references for standalone route loading.
+import '../models/Instructors.js';
+import User from '../models/User.js';
+import { offeringSlotDetailsError } from '../utils/offeringValidation.js';
+import { validateSlotMajors, slotMatchesMajor } from '../utils/slotMajor.js';
 import mongoose from 'mongoose';
 import CourseOffering from '../models/CourseOffering.js';
-import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 export function validateSlotComponents(course, slots = []) {
   for (const slot of slots) {
@@ -13,31 +18,11 @@ export function validateSlotComponents(course, slots = []) {
   }
 }
 
-function resolvedEligibilityGroups(groups, course) {
-  if (Array.isArray(groups) && groups.length) return groups;
-  return [{
-    major: ['CS', 'DMET'].includes(course?.major) ? course.major : 'Both',
-    semester: course?.recommendedSemester || 1,
-  }];
-}
 import Schedule from '../models/Schedule.js';
 import ScheduleTemplate from '../models/ScheduleTemplate.js';
-import { validateSemesterSeason } from '../utils/semesterSeason.js';
+import { validateOfferingSetup } from '../services/courseOfferingService.js';
 
-async function validateOfferingSemester(termId, courseId, groups = [], requestedSeason) {
-  const term = await AcademicTerm.findById(termId);
-  if (!term) { const error = new Error('Academic term not found.'); error.status = 404; throw error; }
-  if (requestedSeason && requestedSeason !== term.season) { const error = new Error('Offering season must match the selected term.'); error.status = 400; throw error; }
-  for (const group of groups) validateSemesterSeason(Number(group.semester), term.season);
-  if (!groups.length) {
-    const course = await Course.findById(courseId);
-    if (course && ['Winter', 'Spring'].includes(course.offeringSeason)) validateSemesterSeason(course.recommendedSemester, term.season);
-  }
-}
-
-
-
-// New slots accept an initial assigned count; edits preserve counts already owned by scheduling.
+// Assignment counts are owned by scheduling; new slots always start at zero.
 export function capacitySlots(slots, existing = []) {
   const fail = message => { const error = new Error(message); error.status = 400; throw error; };
   if (!Array.isArray(slots)) fail('Slots must be an array.');
@@ -48,7 +33,8 @@ export function capacitySlots(slots, existing = []) {
     if (slot._id && !old) fail('Unknown slot ID.');
     if (old && seen.has(String(old._id))) fail('Duplicate slot ID.');
     if (old) seen.add(String(old._id));
-    const count = old ? old.assignedStudentCount ?? 0 : slot.assignedStudentCount ?? 0;
+    if (!old && slot.assignedStudentCount !== undefined && slot.assignedStudentCount !== 0) fail('New slots must have zero assigned students. Counts are managed automatically by schedule assignments.');
+    const count = old ? old.assignedStudentCount ?? 0 : 0;
     if (!Number.isInteger(count) || count < 0) fail('Assigned student count must be a non-negative integer.');
     if (slot.maxCapacity < count) fail('Maximum capacity cannot be below assigned students.');
     return { ...slot, assignedStudentCount: count, remainingCapacity: slot.maxCapacity - count };
@@ -61,15 +47,20 @@ export function capacitySlots(slots, existing = []) {
 // Req 22: create a course offering and its lecture, tutorial and lab slots
 export const createCourseOffering = async (req, res) => {
   try {
-    const { course, term, academicYear, season, assignedInstructors, eligibleMajorGroups, isPublished, slots } = req.body;
+    const { course, term, academicYear, season, assignedInstructors, eligibleMajorGroups, selectedSemesters, selectedMajors, isPublished, slots } = req.body;
     
-    const courseRecord = await Course.findById(course);
-    const effectiveMajorGroups = resolvedEligibilityGroups(eligibleMajorGroups, courseRecord);
-    await validateOfferingSemester(term, course, effectiveMajorGroups, season);
+    const setup = await validateOfferingSetup({ courseId: course, termId: term, groups: eligibleMajorGroups, selectedSemesters, selectedMajors, season, academicYear });
+    const courseRecord = setup.course;
+    const effectiveMajorGroups = setup.eligibleMajorGroups;
     validateSlotComponents(courseRecord, slots || []);
-    validateSlotMajors(slots || [], [], effectiveMajorGroups);
+    validateSlotMajors(slots || [], [], effectiveMajorGroups, courseRecord);
     if (await CourseOffering.exists({ course, term })) {
       return res.status(409).json({ message: 'Course offering already exists for this term.' });
+    }
+
+    for (const slot of capacitySlots(slots || [])) {
+      const message = offeringSlotDetailsError(slot, courseRecord, effectiveMajorGroups);
+      if (message) return res.status(400).json({ message });
     }
 
     // Validate Slot Collisions
@@ -83,8 +74,8 @@ export const createCourseOffering = async (req, res) => {
     const newOffering = new CourseOffering({
       course,
       term,
-      academicYear,
-      season,
+      academicYear: setup.term.academicYear,
+      season: setup.term.season,
       assignedInstructors,
       eligibleMajorGroups: effectiveMajorGroups,
       isPublished,
@@ -94,7 +85,7 @@ export const createCourseOffering = async (req, res) => {
     await newOffering.save();
     res.status(201).json(newOffering);
   } catch (error) {
-    res.status(error.code === 11000 ? 409 : error.name === 'ValidationError' || error.name === 'CastError' ? 400 : error.status || 500).json({ message: error.status ? error.message : 'Error creating course offering' });
+    res.status(error.code === 11000 ? 409 : error.name === 'ValidationError' || error.name === 'CastError' ? 400 : error.status || 500).json({ message: error.status || ['ValidationError', 'CastError'].includes(error.name) ? error.message : 'Error creating course offering', ...(error.fields ? { fields: error.fields } : {}) });
   }
 };
 
@@ -149,58 +140,14 @@ async function validateSlots(termId, slots, excludeOfferingId = null) {
     }
   });
 
-  for (let i = 0; i < slots.length; i++) {
-    const newSlot = slots[i];
-    
-    // Internal Collision Check
-    for (let j = i + 1; j < slots.length; j++) {
-      const internal = slots[j];
-      const overlaps = internal.day === newSlot.day && internal.startTime < newSlot.endTime && newSlot.startTime < internal.endTime;
-      if (overlaps) {
-        if (internal.room === newSlot.room) {
-          return `Internal Conflict: Room ${newSlot.room} is assigned multiple times on ${newSlot.day} at ${newSlot.startTime}.`;
-        }
-        if (internal.instructor && newSlot.instructor && internal.instructor === newSlot.instructor) {
-          return `Internal Conflict: Instructor ${newSlot.instructor} is assigned multiple times on ${newSlot.day} at ${newSlot.startTime}.`;
-        }
-        
-        // Check: Same tutorial number can't have tut and lab at the same time
-        if (internal.tutorialNumber && newSlot.tutorialNumber && internal.tutorialNumber === newSlot.tutorialNumber) {
-          return `Internal Conflict: Tutorial ${newSlot.tutorialNumber} is scheduled for both a tutorial and a lab on ${newSlot.day} at ${newSlot.startTime}.`;
-        }
-        
-        // Check: Tut/lab cannot overlap with a lecture of the SAME group
-        if (internal.groupNumber === newSlot.groupNumber) {
-          if ((internal.componentType === 'lecture' && newSlot.componentType !== 'lecture') || 
-              (internal.componentType !== 'lecture' && newSlot.componentType === 'lecture')) {
-            return `Internal Conflict: A tutorial/lab for Group ${newSlot.groupNumber} overlaps with its own lecture on ${newSlot.day} at ${newSlot.startTime}.`;
-          }
-        }
-      }
-    }
-
-    // External DB Collision Check
-    for (const other of otherSlots) {
-      const overlaps = other.day === newSlot.day && other.startTime < newSlot.endTime && newSlot.startTime < other.endTime;
-      if (overlaps) {
-        if (other.room === newSlot.room) {
-          return `Conflict: Room ${newSlot.room} is already occupied on ${newSlot.day} at ${newSlot.startTime} by another course.`;
-        }
-        if (other.instructor && newSlot.instructor && other.instructor === newSlot.instructor) {
-          return `Conflict: Instructor ${newSlot.instructor} is already scheduled on ${newSlot.day} at ${newSlot.startTime} in another course.`;
-        }
-      }
-    }
-  }
-  
-  return null;
+  return offeringSlotConflictError(slots, otherSlots);
 }
 
 // Req 25: update a course offering or one of its lecture, tutorial or lab slots
 export const updateCourseOffering = async (req, res) => {
   try {
     const { id } = req.params;
-    const { assignedInstructors, eligibleMajorGroups, isPublished, slots } = req.body;
+    const { assignedInstructors, eligibleMajorGroups, selectedSemesters, selectedMajors, isPublished, slots } = req.body;
     
     const offering = await CourseOffering.findById(id);
     if (!offering) return res.status(404).json({ message: 'Offering not found' });
@@ -222,14 +169,34 @@ export const updateCourseOffering = async (req, res) => {
       const duplicate = await CourseOffering.exists({ _id: { $ne: id }, course: offering.course, term: targetTerm._id });
       if (duplicate) return res.status(409).json({ message: 'This course already has an offering in the selected academic term.' });
     }
-    const effectiveMajorGroups = resolvedEligibilityGroups(eligibleMajorGroups ?? offering.eligibleMajorGroups, await Course.findById(offering.course));
-    await validateOfferingSemester(targetTerm._id, offering.course, effectiveMajorGroups, targetTerm.season);
-    if (slots === undefined) validateSlotMajors(originalSlots, originalSlots, effectiveMajorGroups);
+    const setup = await validateOfferingSetup({ courseId: offering.course, termId: targetTermId,
+      groups: eligibleMajorGroups !== undefined ? eligibleMajorGroups : selectedSemesters !== undefined || selectedMajors !== undefined ? undefined : offering.eligibleMajorGroups,
+      selectedSemesters, selectedMajors,
+      season: req.body.season, academicYear: req.body.academicYear });
+    const effectiveMajorGroups = setup.eligibleMajorGroups;
+    // Narrowing eligibility must not invalidate existing assignments or saved schedules.
+    const covered = (groups, major, semester) => groups.some(group => Number(group.semester) === Number(semester) && (group.major === 'Both' || group.major === major));
+    const removesCohort = offering.eligibleMajorGroups.some(group =>
+      (group.major === 'Both' ? ['CS', 'DMET'] : [group.major]).some(major => !covered(effectiveMajorGroups, major, group.semester)));
+    if (removesCohort) {
+      const [scheduleReference, templateReference] = await Promise.all([
+        Schedule.exists({ 'assignedSlots.courseOffering': id }),
+        ScheduleTemplate.exists({ 'slots.courseOffering': id }),
+      ]);
+      if (offering.slots.some(slot => slot.assignedStudentCount > 0) || scheduleReference || templateReference) {
+        return res.status(409).json({ message: 'Cannot remove eligible major/semester groups while students, schedules or schedule templates reference this offering. Move or remove those references first.' });
+      }
+    }
+    if (slots === undefined) validateSlotMajors(originalSlots, originalSlots, effectiveMajorGroups, setup.course);
     // Term-only updates retain their slots and must validate them in the destination.
     if (slots !== undefined || changingTerm) {
       const effectiveSlots = slots === undefined ? originalSlots : capacitySlots(slots, offering.slots);
-      validateSlotComponents(await Course.findById(offering.course), effectiveSlots);
-      validateSlotMajors(effectiveSlots, originalSlots, effectiveMajorGroups);
+      validateSlotComponents(setup.course, effectiveSlots);
+      validateSlotMajors(effectiveSlots, originalSlots, effectiveMajorGroups, setup.course);
+      for (const slot of effectiveSlots) {
+        const message = offeringSlotDetailsError(slot, setup.course, effectiveMajorGroups, true);
+        if (message) return res.status(400).json({ message });
+      }
       const conflict = await validateSlots(targetTerm._id, effectiveSlots, id);
       if (conflict) {
         return res.status(400).json({ message: conflict });
@@ -243,9 +210,6 @@ export const updateCourseOffering = async (req, res) => {
           Schedule.exists({ assignedSlots: { $elemMatch: { courseOffering: id, slotId: old._id } } }),
           ScheduleTemplate.exists({ slots: { $elemMatch: { courseOffering: id, slotId: old._id } } }),
         ]);
-        if (next && next.major !== old.major && (old.assignedStudentCount > 0 || scheduleReference || templateReference)) {
-          return res.status(409).json({ message: 'Cannot change the major of a slot used by students or schedule templates. Move those references first.' });
-        }
         if (!next && (old.assignedStudentCount > 0 || scheduleReference || templateReference)) {
           return res.status(409).json({ message: `Cannot remove ${old.componentType} group ${old.groupNumber} (${old._id}): this slot is referenced by ${scheduleReference ? 'a student schedule' : 'a schedule template'}. Remove or replace those references first; a zero assigned count does not mean the slot is unused.` });
         }
@@ -284,14 +248,39 @@ export const updateCourseOffering = async (req, res) => {
         // Read and write dependent snapshots in the same transaction as the offering.
         const replacements = new Map(offering.slots.map(slot => [String(slot._id), slot]));
         const fields = ['componentType', 'groupNumber', 'day', 'startTime', 'endTime', 'room'];
+        const majorChanges = new Map(originalSlots.filter(old => replacements.has(String(old._id)) && replacements.get(String(old._id)).major !== old.major).map(old => [String(old._id), old]));
+        const assignmentReferences = new Map();
         for (const [Model, path] of [[Schedule, 'assignedSlots'], [ScheduleTemplate, 'slots']]) {
           const documents = await Model.find({ [`${path}.courseOffering`]: id }).session(session);
           for (const document of documents) {
             const before = document[path].toObject();
+            const affected = before.filter(slot => String(slot.courseOffering) === id && majorChanges.has(String(slot.slotId)));
+            if (affected.length) {
+              let major = document.major;
+              if (Model === Schedule && affected.some(slot => replacements.get(String(slot.slotId)).major !== 'Both')) {
+                const source = document.sourceTemplate ? await ScheduleTemplate.findById(document.sourceTemplate).select('major').session(session) : null;
+                const student = source ? null : await User.findById(document.student).select('major').session(session);
+                major = source?.major || student?.major;
+              }
+              for (const slot of affected) {
+                const key = String(slot.slotId), replacement = replacements.get(key);
+                if (replacement.major !== 'Both' && (!major || !slotMatchesMajor(replacement, major))) {
+                  const error = new Error('Cannot change slot major: it would make an existing student schedule or schedule template ineligible. Move those references first.');
+                  error.status = 409; throw error;
+                }
+                if (Model === Schedule) assignmentReferences.set(key, (assignmentReferences.get(key) || 0) + 1);
+              }
+            }
             const after = before.map(slot => {
               if (String(slot.courseOffering) !== id) return slot;
               const replacement = replacements.get(String(slot.slotId));
               if (!replacement) { const error = new Error('Cannot remove a referenced slot.'); error.status = 409; throw error; }
+              if (normalizeStudyGroup(replacement.groupNumber) !== normalizeStudyGroup(slot.groupNumber) &&
+                  (Model === ScheduleTemplate || document.scheduleType === 'Standard') &&
+                  !slotMatchesStudyGroup(replacement, document.studyGroup)) {
+                const error = new Error('Cannot change slot group: it would invalidate a referenced schedule template or standard student schedule. Move those references first.');
+                error.status = 409; throw error;
+              }
               return { ...slot, ...Object.fromEntries(fields.map(field => [field, replacement[field]])) };
             });
             const changed = after.map((slot, index) => fields.some(field => slot[field] !== before[index][field]));
@@ -312,6 +301,14 @@ export const updateCourseOffering = async (req, res) => {
             }
           }
         }
+        for (const [key, old] of majorChanges) {
+          const next = replacements.get(key);
+          const narrows = ['CS', 'DMET'].some(major => slotMatchesMajor(old, major) && !slotMatchesMajor(next, major));
+          if (narrows && (old.assignedStudentCount || 0) > (assignmentReferences.get(key) || 0)) {
+            const error = new Error('Cannot restrict slot major while assigned students have no verifiable schedule references. Move or repair those assignments first.');
+            error.status = 409; throw error;
+          }
+        }
         updated = await CourseOffering.findOneAndUpdate(
           { _id: id, updatedAt: offering.updatedAt, slots: originalSlots },
           { $set: { slots: offering.slots.toObject(), assignedInstructors: offering.assignedInstructors,
@@ -324,7 +321,7 @@ export const updateCourseOffering = async (req, res) => {
     } finally { await session.endSession(); }
     res.status(200).json(updated);
   } catch (error) {
-    res.status(error.code === 11000 ? 409 : error.name === 'ValidationError' || error.name === 'CastError' ? 400 : error.status || 500).json({ message: error.status || ['ValidationError', 'CastError'].includes(error.name) ? error.message : 'Error updating course offering' });
+    res.status(error.code === 11000 ? 409 : error.name === 'ValidationError' || error.name === 'CastError' ? 400 : error.status || 500).json({ message: error.status || ['ValidationError', 'CastError'].includes(error.name) ? error.message : 'Error updating course offering', ...(error.fields ? { fields: error.fields } : {}) });
   }
 };
 

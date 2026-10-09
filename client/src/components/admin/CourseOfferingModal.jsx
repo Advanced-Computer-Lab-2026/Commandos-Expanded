@@ -1,3 +1,7 @@
+import SlotMajorSelect from './SlotMajorSelect';
+import { offeringSlotDetailsError } from '../../utils/offeringValidation';
+import { offeringEligibilityError, defaultOfferingGroups } from '../../utils/offeringValidation';
+import EligibilityGroupEditor from './EligibilityGroupEditor';
 import { useState, useEffect } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import Modal from './Modal';
@@ -12,7 +16,8 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
   
   const [formData, setFormData] = useState({
     course: offering?.course?._id || '',
-    assignedInstructors: offering?.assignedInstructors?.join(', ') || '',
+    eligibleMajorGroups: offering?.eligibleMajorGroups || [],
+    assignedInstructors: offering?.assignedInstructors?.map(item => item._id || item).join(', ') || '',
     isPublished: offering?.isPublished || false,
     slots: offering?.slots?.map(s => ({...s})) || []
   });
@@ -33,6 +38,7 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
       ...prev,
       slots: [...prev.slots, { 
         componentType,
+        major: '',
         groupNumber: '', 
         tutorialNumber: '',
         day: 'Monday', 
@@ -69,11 +75,18 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    const course = courses.find(item => item._id === formData.course) || offering?.course;
+    const message = offeringEligibilityError(course, term?.season, formData.eligibleMajorGroups);
+    if (message) { setError(message); return; }
+    const slotError = formData.slots.map(slot => offeringSlotDetailsError(slot, course, formData.eligibleMajorGroups, !!slot._id && !slot.major)).find(Boolean);
+    if (slotError) { setError(slotError); return; }
     setLoading(true);
     
     try {
       const payload = {
         course: formData.course,
+        updatedAt: offering?.updatedAt,
+        eligibleMajorGroups: formData.eligibleMajorGroups,
         term: termId,
         academicYear: term?.academicYear,
         season: term?.season,
@@ -106,7 +119,7 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
             <select 
               required 
               value={formData.course} 
-              onChange={e => setFormData({...formData, course: e.target.value})}
+              onChange={e => setFormData({...formData, course: e.target.value, eligibleMajorGroups: defaultOfferingGroups(courses.find(course => course._id === e.target.value))})}
               disabled={isEditing}
             >
               <option value="">Select a course...</option>
@@ -114,6 +127,7 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
             </select>
           </label>
 
+          <div className="span-two"><EligibilityGroupEditor groups={formData.eligibleMajorGroups} onChange={eligibleMajorGroups => setFormData(previous => ({ ...previous, eligibleMajorGroups }))} /></div>
           <label className="span-two">
             Assigned Instructors
             <input 
@@ -160,29 +174,15 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
                   </label>
                   
                   <label>Group Number
-                    <select required value={slot.groupNumber} onChange={e => handleSlotChange(index, 'groupNumber', e.target.value)}>
-                      <option value="">Select Group</option>
-                      <option value="1">Group 1</option>
-                      <option value="2">Group 2</option>
-                    </select>
+                    <input required type="text" value={slot.groupNumber} placeholder="e.g. 1 or G1" onChange={e => handleSlotChange(index, 'groupNumber', e.target.value)} />
                   </label>
 
-                  <label>Tutorial Number
-                    <select 
-                      value={slot.tutorialNumber} 
-                      onChange={e => handleSlotChange(index, 'tutorialNumber', e.target.value)}
-                      disabled={!slot.groupNumber || slot.componentType === 'lecture'}
-                    >
-                      <option value="">Select Tutorial</option>
-                      {slot.groupNumber === '1' && Array.from({ length: 12 }, (_, i) => i + 5).map(num => (
-                        <option key={num} value={num}>Tutorial {num}</option>
-                      ))}
-                      {slot.groupNumber === '2' && Array.from({ length: 12 }, (_, i) => i + 17).map(num => (
-                        <option key={num} value={num}>Tutorial {num}</option>
-                      ))}
-                    </select>
+                  <label>Tutorial / lab number
+                    <input type="text" value={slot.tutorialNumber || ''} onChange={e => handleSlotChange(index, 'tutorialNumber', e.target.value)} disabled={slot.componentType === 'lecture'} required={slot.componentType !== 'lecture'} />
                   </label>
 
+                  <SlotMajorSelect value={slot.major} onChange={major => handleSlotChange(index, 'major', major)} course={courses.find(course => course._id === formData.course) || offering?.course} groups={formData.eligibleMajorGroups} />
+                  <label>Instructor<input value={slot.instructor || ''} onChange={event => handleSlotChange(index, 'instructor', event.target.value)} /></label>
                   <label>Room
                     <input required type="text" placeholder="e.g. H14" value={slot.room} onChange={e => handleSlotChange(index, 'room', e.target.value)} />
                   </label>

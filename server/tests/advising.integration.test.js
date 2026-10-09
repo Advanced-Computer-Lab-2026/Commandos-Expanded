@@ -1,3 +1,4 @@
+import ScheduleTemplate from '../models/ScheduleTemplate.js';
 import { before, after, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateSync } from 'node:zlib';
@@ -444,7 +445,9 @@ test('expired advising deadline blocks HTTP preference create/update and direct 
 });
 
 test('expired swap deadline preserves previews but rejects request creation/completion; advising slot changes also close', async () => {
-  const schedule = await Schedule.create({ student: f.normal._id, term: f.term._id, scheduleType: 'Standard', status: 'Processed', studyGroup: 'G1', allowedCreditHours: 34 });
+  await User.updateOne({_id:f.normal._id},{$set:{major:'CS',currentSemester:1}});
+  await ScheduleTemplate.create({term:f.term._id,major:'CS',semester:1,studyGroup:'G2',courseIds:[f.course._id],courseCodes:[f.course.code],slots:[],isPublished:true});
+  const schedule = await Schedule.create({ student: f.normal._id, term: f.term._id, scheduleType: 'Standard', status: 'Processed', studyGroup: 'G1', selectedCourses:[{course:f.course._id,courseCode:f.course.code}], allowedCreditHours: 34 });
   const destination = await Schedule.create({ student: f.other._id, term: f.term._id, scheduleType: 'Standard', status: 'Processed', studyGroup: 'G2', allowedCreditHours: 34 });
   const input = { requesterStudent: f.normal._id, term: f.term._id, requesterGroup: 'G1', requesterSchedule: schedule._id, desiredGroups: ['G2'] };
   const open = await SwapRequest.create(input);

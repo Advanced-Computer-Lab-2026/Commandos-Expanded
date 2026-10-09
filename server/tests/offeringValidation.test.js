@@ -68,6 +68,7 @@ test('term is authoritative and omitted groups default to catalogue eligibility'
   for (const data of [{season:'Spring'},{academicYear:'2025/2026'},{groups:[]}]) await assert.rejects(validateOfferingSetup({courseId:'course',termId:'term',...data}),{status:400});
 });
 test('POST and partial PUT reject forged eligibility before saving', async () => {
+  mock.method(CourseOffering.collection, 'findOne', async () => ({ slots: [] }));
   mock.method(AcademicTerm,'findById',async () => ({_id:'term',season:'Winter',academicYear:'2026/2027'}));
   mock.method(Course,'findById',async () => course);
   const slots = []; slots.toObject = () => [];

@@ -27,6 +27,7 @@ test('offering creation rejects forged season and mismatched eligible semester b
   }
 });
 test('offering updates validate against the stored term rather than submitted season', async () => {
+  mock.method(CourseOffering.collection, 'findOne', async () => ({ slots: [] }));
   mock.method(CourseOffering, 'findById', async () => ({ term: 'term', course: 'course',
     eligibleMajorGroups: [], slots: Object.assign([], { toObject: () => [] }) }));
   mock.method(AcademicTerm, 'findById', async () => ({_id:'term', season:'Spring'}));

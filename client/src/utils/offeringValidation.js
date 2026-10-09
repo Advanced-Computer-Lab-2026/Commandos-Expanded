@@ -118,26 +118,10 @@ export function defaultOfferingGroups(course) {
 }
 export const offeringMajorLabel = major => normalizeOfferingMajor(major) === 'CS' ? 'MET/CSEN' : normalizeOfferingMajor(major) === 'Both' ? 'MET/CSEN and DMET' : major;
 
-// A slot may target a subset of the course/offering's eligible majors.
-export function offeringSlotMajorError(major, course, groups = []) {
-  const selected = normalizeOfferingMajor(major);
-  if (!['CS', 'DMET', 'Both'].includes(selected)) return 'Select MET/CSEN, DMET or Both as the major for every slot.';
-  const expand = major => normalizeOfferingMajor(major) === 'Both' ? ['CS', 'DMET'] : [normalizeOfferingMajor(major)];
-  const chosen = expand(selected);
-  if (course) {
-    const catalogue = new Set(defaultOfferingGroups(course).flatMap(group => expand(group.major)));
-    if (chosen.some(value => !catalogue.has(value))) return 'Slot major does not match the course catalogue requirements.';
-  }
-  const eligible = new Set(groups.flatMap(group => expand(group.major)));
-  if (groups.length && chosen.some(value => !eligible.has(value))) return 'Slot major must belong to the offering’s eligible majors.';
-  return '';
-}
-export const allowedSlotMajors = (course, groups = []) => ['CS', 'DMET', 'Both'].filter(major => !offeringSlotMajorError(major, course, groups));
-export function offeringSlotDetailsError(slot, course, groups = [], allowInheritedMajor = false) {
-  const majorError = allowInheritedMajor && !slot.major ? '' : offeringSlotMajorError(slot.major, course, groups);
-  if (majorError) return majorError;
+export function offeringSlotDetailsError(slot, course) {
   if (!['lecture', 'tutorial', 'lab'].includes(slot.componentType) || !(course?.[slot.componentType + 'Hours'] > 0)) return 'This course has zero hours for the selected component.';
   if (typeof slot.groupNumber !== 'string' || !slot.groupNumber.trim()) return 'Enter a group number.';
+  if (slot.componentType !== 'lecture' && (typeof slot.tutorialNumber !== 'string' || !slot.tutorialNumber.trim())) return 'Enter a tutorial number for every tutorial and lab slot.';
   if (!['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].includes(slot.day)) return 'Select a valid day.';
   const time = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (!time.test(slot.startTime) || !time.test(slot.endTime) || slot.startTime >= slot.endTime) return 'Slot end time must be after its start time, using valid times.';

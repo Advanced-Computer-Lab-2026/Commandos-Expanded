@@ -1,6 +1,5 @@
 import AddSlotControls from './OfferingSlotControls';
 import { offeringSlotConflictError as checkSlotConflicts } from '../../utils/offeringConflicts';
-import SlotMajorSelect from './SlotMajorSelect';
 import AssignedStudentCount from './AssignedStudentCount';
 import { offeringSlotDetailsError } from '../../utils/offeringValidation';
 import { slotKey, replaceEditedSlot } from '../../utils/offeringSlots';
@@ -42,7 +41,7 @@ export default function EditOfferingModal() {
   const [courses, setCourses] = useState([]);
   const [terms, setTerms] = useState([]);
   const [initialLoading, setInitialLoading] = useState(true);
-  
+
   const [formData, setFormData] = useState({
     course: '',
     term: '',
@@ -65,7 +64,7 @@ export default function EditOfferingModal() {
   // Lifted state for Add Slot form
   const [addSlotType, setAddSlotType] = useState('lecture');
   const [addSlotGroup, setAddSlotGroup] = useState('');
-  const [addSlotTuts, setAddSlotTuts] = useState([]);
+  const [addTutorialNumber, setAddTutorialNumber] = useState('');
   const [addSlotFormsData, setAddSlotFormsData] = useState([]);
 
   const [allTermSlots, setAllTermSlots] = useState([]);
@@ -78,7 +77,7 @@ export default function EditOfferingModal() {
     ]).then(([coursesRes, termsRes, offeringRes]) => {
       setCourses(coursesRes.items || coursesRes);
       setTerms(termsRes.items || termsRes);
-      
+
       const offering = offeringRes;
       setFormData({
         updatedAt: offering.updatedAt,
@@ -122,23 +121,9 @@ export default function EditOfferingModal() {
       const defaultDay = initialSlot ? initialSlot.day : 'Sunday';
       const defaultStartTime = initialSlot ? initialSlot.startTime : '08:15';
 
-      if (addSlotType === 'lecture') {
-        if (addSlotGroup) {
-          setAddSlotFormsData([{ tut: null, day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', major: '', capacity: 50, assignedStudentCount: 0 }]);
-        } else {
-          setAddSlotFormsData([]);
-        }
-      } else {
-        setAddSlotFormsData(prev => {
-          return addSlotTuts.map(tut => {
-            const existing = prev.find(f => f.tut === tut);
-            if (existing) return existing;
-            return { tut, day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', major: '', capacity: 25, assignedStudentCount: 0 };
-          });
-        });
-      }
+      setAddSlotFormsData(addSlotGroup.trim() ? [{ day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', capacity: addSlotType === 'lecture' ? 50 : 25, assignedStudentCount: 0 }] : []);
     }
-  }, [isAdding, addSlotType, addSlotGroup, addSlotTuts, initialSlot]);
+  }, [isAdding, addSlotType, addSlotGroup, initialSlot]);
 
   const selectedCourse = courses.find(c => c._id === formData.course);
   const selectedTerm = terms.find(t => t._id === formData.term);
@@ -154,7 +139,7 @@ export default function EditOfferingModal() {
     setError('');
     try { validateOfferingEligibility(eligibilityInput); }
     catch { setTab('details'); return; }
-    const slotError = formData.slots.map(slot => offeringSlotDetailsError(slot, selectedCourse, formData.eligibleMajorGroups, !!slot._id && !slot.major)).find(Boolean);
+    const slotError = formData.slots.map(slot => offeringSlotDetailsError(slot, selectedCourse, formData.eligibleMajorGroups)).find(Boolean);
     if (slotError) { setError(slotError); return; }
     const conflict = checkSlotConflicts(formData.slots, allTermSlots);
     if (conflict) { setError(conflict); return; }
@@ -216,8 +201,8 @@ export default function EditOfferingModal() {
           <div className="data-card" style={{ padding: '20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
               <h3>Term Schedule</h3>
-              <button 
-                className="text-button" 
+              <button
+                className="text-button"
                 onClick={() => setShowOtherCourses(!showOtherCourses)}
                 title={showOtherCourses ? "Hide other courses" : "Show other courses"}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: showOtherCourses ? '#2663dc' : '#8590a2', background: 'none', border: 'none', cursor: 'pointer', padding: '6px 12px' }}
@@ -227,11 +212,11 @@ export default function EditOfferingModal() {
               </button>
             </div>
             <p style={{ fontSize: '12px', color: '#53627a', marginBottom: '15px' }}>Click any empty slot to add a class, or drag and drop existing slots to move them.</p>
-            <ScheduleGrid 
-              slots={formData.slots} 
+            <ScheduleGrid
+              slots={formData.slots}
               otherSlots={showOtherCourses ? allTermSlots : []}
               allTermSlots={allTermSlots}
-              setSlots={slots => setFormData({...formData, slots})} 
+              setSlots={slots => setFormData({...formData, slots})}
               onCellClick={(day, startTime) => {
                 setTab('slots');
                 setInitialSlot({ day, startTime });
@@ -244,17 +229,18 @@ export default function EditOfferingModal() {
             <AddSlotFormsArea course={selectedCourse} eligibleMajorGroups={formData.eligibleMajorGroups}
               type={addSlotType}
               group={addSlotGroup}
+                tutorialNumber={addTutorialNumber}
               formsData={addSlotFormsData}
               setFormsData={setAddSlotFormsData}
               assignedInstructors={formData.assignedInstructors}
               existingSlots={formData.slots}
               allTermSlots={allTermSlots}
-              onSave={(newSlots) => { 
-                setFormData({...formData, slots: [...formData.slots, ...newSlots]}); 
+              onSave={(newSlots) => {
+                setFormData({...formData, slots: [...formData.slots, ...newSlots]});
                 setIsAdding(false);
-                setAddSlotTuts([]);
-              }} 
-              onCancel={() => { setIsAdding(false); setAddSlotTuts([]); }} 
+
+              }}
+              onCancel={() => { setIsAdding(false);  }}
             />
           )}
         </div>
@@ -262,16 +248,15 @@ export default function EditOfferingModal() {
         <div className="data-card" style={{ padding: '20px' }}>
           <h3 style={{ marginBottom: '5px' }}>{selectedCourse?.code}</h3>
           <p style={{ color: '#53627a', marginBottom: '20px', fontSize: '13px' }}>{selectedCourse?.name}</p>
-          
+
           <RightPanelTabs invalidFields={invalidFields} course={selectedCourse}
-            formData={formData} 
-            setFormData={setFormData} 
+            formData={formData}
+            setFormData={setFormData}
             terms={terms}
             tab={tab} setTab={setTab}
             isAdding={isAdding} setIsAdding={setIsAdding}
             addSlotType={addSlotType} setAddSlotType={setAddSlotType}
-            addSlotGroup={addSlotGroup} setAddSlotGroup={setAddSlotGroup}
-            addSlotTuts={addSlotTuts} setAddSlotTuts={setAddSlotTuts}
+            addSlotGroup={addSlotGroup} setAddSlotGroup={setAddSlotGroup} addTutorialNumber={addTutorialNumber} setAddTutorialNumber={setAddTutorialNumber}
             allTermSlots={allTermSlots}
           />
 
@@ -305,22 +290,22 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
     e.preventDefault();
     e.currentTarget.style.backgroundColor = '';
     const slotIdx = Number(e.dataTransfer.getData('text/plain'));
-    
+
     const updatedSlots = slots.map((s, idx) => {
       if (idx === slotIdx) {
-        return { 
-          ...s, 
-          day: targetDay, 
-          startTime: SLOTS[targetSlotIndex].s, 
-          endTime: SLOTS[targetSlotIndex].e 
+        return {
+          ...s,
+          day: targetDay,
+          startTime: SLOTS[targetSlotIndex].s,
+          endTime: SLOTS[targetSlotIndex].e
         };
       }
       return s;
     });
-    
+
     const conflict = checkSlotConflicts(updatedSlots, allTermSlots);
     if (conflict) return alert(conflict);
-    
+
     setSlots(updatedSlots);
   };
 
@@ -355,16 +340,16 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
                 const startTime = SLOTS[slotIndex].s;
                 const items = slots.map((slot, idx) => ({ slot, idx, isOther: false }))
                   .filter(item => item.slot.day === day && getSlotIndex(item.slot.startTime) === slotIndex);
-                
+
                 const otherItems = (otherSlots || []).map((slot, idx) => ({ slot, idx, isOther: true }))
                   .filter(item => item.slot.day === day && getSlotIndex(item.slot.startTime) === slotIndex);
 
                 const allItems = [...items, ...otherItems];
-                
+
                 return (
-                  <td 
+                  <td
                     className="schedule-cell"
-                    key={slotIndex} 
+                    key={slotIndex}
                     onDragOver={handleDragOver}
                     onDragEnter={handleDragEnter}
                     onDragLeave={handleDragLeave}
@@ -386,13 +371,14 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
                             </div>
                           );
                         }
-                        
-                        let id = slot.componentType === 'lecture' ? `L${pad(slot.groupNumber)}` 
-                          : slot.componentType === 'lab' ? `P${pad(slot.tutorialNumber)}` 
-                          : `T${pad(slot.tutorialNumber)}`;
+
+                        let id = slot.componentType === 'lecture' ? `L${pad(slot.groupNumber)}`
+                          : slot.componentType === 'lab' ? `P${pad(slot.groupNumber)}`
+                          : `T${pad(slot.groupNumber)}`;
+                        if (slot.componentType !== 'lecture') id += ` / Tutorial ${slot.tutorialNumber || 'Not set'}`;
                         return (
-                          <div 
-                            key={`own-${idx}`} 
+                          <div
+                            key={`own-${idx}`}
                             draggable
                             onDragStart={(e) => handleDragStart(e, idx)}
                             style={{
@@ -421,9 +407,9 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
   );
 }
 
-function RightPanelTabs({ 
+function RightPanelTabs({
   invalidFields = [], course, formData, setFormData, terms, tab, setTab, isAdding, setIsAdding,
-  addSlotType, setAddSlotType, addSlotGroup, setAddSlotGroup, addSlotTuts, setAddSlotTuts,
+  addSlotType, setAddSlotType, addSlotGroup, setAddSlotGroup, addTutorialNumber, setAddTutorialNumber,
   allTermSlots
 }) {
   const [slotError, setSlotError] = useState('');
@@ -444,7 +430,7 @@ function RightPanelTabs({
     catch (error) { setEditSlotKey(null); setEditForm(null); return setSlotError(error.message); }
     const conflict = checkSlotConflicts(updatedSlots, allTermSlots);
     if (conflict) return alert(conflict);
-    
+
     setFormData({ ...formData, slots: updatedSlots });
     setEditSlotKey(null);
   };
@@ -453,10 +439,10 @@ function RightPanelTabs({
     <div>
       <div style={{ display: 'flex', borderBottom: '1px solid #e1e7ef', marginBottom: '15px' }}>
         {['details', 'slots', 'instructors'].map(t => (
-          <button 
+          <button
             key={t}
             onClick={() => { setTab(t); setIsAdding(false); }}
-            style={{ 
+            style={{
               flex: 1, padding: '10px', border: 'none', background: 'none',
               borderBottom: tab === t ? '2px solid #2663dc' : '2px solid transparent',
               color: tab === t ? '#2663dc' : '#53627a', fontWeight: tab === t ? 'bold' : 'normal',
@@ -511,7 +497,7 @@ function RightPanelTabs({
                     {editSlotKey === slotKey(s) ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         <strong style={{ borderBottom: '1px solid #e1e7ef', paddingBottom: '5px' }}>
-                          Edit {s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.tutorialNumber)}` : `T${pad(s.tutorialNumber)}`}
+                          Edit {s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.groupNumber)}` : `T${pad(s.groupNumber)}`}
                         </strong>
 
                         <label>Slot type
@@ -519,23 +505,21 @@ function RightPanelTabs({
                             {['lecture', 'tutorial', 'lab'].filter(type => course?.[type + 'Hours'] > 0).map(type => <option value={type} key={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
                           </select>
                         </label>
-                        <SlotMajorSelect value={editForm.major} onChange={major => setEditForm({ ...editForm, major })} course={course} groups={formData.eligibleMajorGroups} />
                         <label>Group number
                           <input type="text" required value={editForm.groupNumber || ''} onChange={e => setEditForm({ ...editForm, groupNumber: e.target.value })} />
                         </label>
-                        {editForm.componentType !== 'lecture' && <label>Tutorial / lab number
-                          <input type="text" required value={editForm.tutorialNumber || ''} onChange={e => setEditForm({ ...editForm, tutorialNumber: e.target.value })} />
-                        </label>}
-                        
+                        {editForm.componentType !== 'lecture' && <label>Tutorial Number<input type="text" required value={editForm.tutorialNumber || ''} onChange={event => setEditForm({ ...editForm, tutorialNumber: event.target.value })} /></label>}
+
+
                         <label>Day
                           <select value={editForm.day} onChange={e => setEditForm({...editForm, day: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                             {DAYS.map(d => <option key={d}>{d}</option>)}
                           </select>
                         </label>
-                        
+
                         <label>Start time<input required type="time" value={editForm.startTime} onChange={event => setEditForm({ ...editForm, startTime: event.target.value })} /></label>
                         <label>End time<input required type="time" value={editForm.endTime} onChange={event => setEditForm({ ...editForm, endTime: event.target.value })} /></label>
-                        
+
                         <label>Room
                           <input type="text" value={editForm.room} onChange={e => setEditForm({...editForm, room: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px', padding: '4px' }} />
                         </label>
@@ -564,9 +548,10 @@ function RightPanelTabs({
                     ) : (
                       <>
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong>{s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.tutorialNumber)}` : `T${pad(s.tutorialNumber)}`}</strong>
+                          {s.componentType !== 'lecture' && <small>Tutorial {s.tutorialNumber}</small>}
+                          <strong>{s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.groupNumber)}` : `T${pad(s.groupNumber)}`}</strong>
                           <div style={{ display: 'flex', gap: '8px' }}>
-                            <button className="text-button" style={{ color: '#2663dc' }} aria-label={`Edit ${s.componentType} group ${s.groupNumber}${s.tutorialNumber ? ` number ${s.tutorialNumber}` : ''}`} onClick={() => startEdit(s)}>
+                            <button className="text-button" style={{ color: '#2663dc' }} aria-label={`Edit ${s.componentType} group ${s.groupNumber}`} onClick={() => startEdit(s)}>
                               <Edit2 size={12} />
                             </button>
                             <button className="text-button" style={{ color: '#bd3341' }} disabled={(s.assignedStudentCount || 0) > 0}
@@ -580,7 +565,6 @@ function RightPanelTabs({
                           </div>
                         </div>
                         <div style={{ color: '#53627a' }}>{s.day}, {s.startTime}-{s.endTime}</div>
-                        <div style={{ color: '#53627a' }}>Major: {s.major || 'Inherited from offering'}</div>
                         <div style={{ color: '#53627a' }}>Room: {s.room}</div>
                         <div style={{ color: '#53627a' }}>Instr: {s.instructor || 'None'}</div>
                         <div style={{ color: '#53627a' }}>Max: {s.maxCapacity} · Assigned: {s.assignedStudentCount || 0} · Remaining: {s.maxCapacity - (s.assignedStudentCount || 0)}</div>
@@ -601,8 +585,7 @@ function RightPanelTabs({
             </div>
             <AddSlotControls course={course}
               type={addSlotType} setType={setAddSlotType}
-              group={addSlotGroup} setGroup={setAddSlotGroup}
-              selectedTuts={addSlotTuts} setSelectedTuts={setAddSlotTuts}
+              group={addSlotGroup} setGroup={setAddSlotGroup} tutorialNumber={addTutorialNumber} setTutorialNumber={setAddTutorialNumber}
             />
           </div>
         )}
@@ -610,9 +593,9 @@ function RightPanelTabs({
         {tab === 'instructors' && (
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Manage Instructors</label>
-            <InstructorPicker 
-              selected={formData.assignedInstructors} 
-              onChange={(instructors) => setFormData({...formData, assignedInstructors: instructors})} 
+            <InstructorPicker
+              selected={formData.assignedInstructors}
+              onChange={(instructors) => setFormData({...formData, assignedInstructors: instructors})}
               onRemoveRequest={(id, instr) => {
                 const instrName = instr?.fullName || instr?.name;
                 const affectedSlots = formData.slots.filter(s => s.instructor === instrName);
@@ -628,7 +611,9 @@ function RightPanelTabs({
       </div>
     </div>
   );
-}function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, formsData, setFormsData, assignedInstructors, existingSlots, allTermSlots, onSave, onCancel }) {
+}
+
+function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, tutorialNumber, formsData, setFormsData, assignedInstructors, existingSlots, allTermSlots, onSave, onCancel }) {
   const [error, setError] = useState('');
   const updateForm = (idx, field, value) => {
     setFormsData(prev => prev.map((f, i) => i === idx ? { ...f, [field]: value } : f));
@@ -636,19 +621,17 @@ function RightPanelTabs({
 
   const handleBulkSave = () => {
     if (!(course?.[type + 'Hours'] > 0)) return alert('This course has zero hours for the selected component.');
-    if (formsData.length === 0) return alert("Select a group/tutorial first.");
-    if (formsData.some(f => !['CS', 'DMET', 'Both'].includes(f.major))) return alert('Select a major for every slot.');
+    if (formsData.length === 0) return alert("Enter a group number first.");
     if (formsData.some(f => !f.room || !f.instructor)) return alert("Please fill room and instructor for all items.");
     if (formsData.some(f => !Number.isInteger(f.capacity) || f.capacity < 1)) return alert('Maximum capacity must be a positive whole number.');
-    
+
     const newSlots = formsData.map(f => {
       const sIndex = SLOTS.findIndex(s => s.s === f.startTime);
       return {
         _clientKey: crypto.randomUUID(),
-        major: f.major,
         componentType: type,
         groupNumber: group.trim(),
-        tutorialNumber: f.tut ? String(f.tut) : undefined,
+        tutorialNumber: type === 'lecture' ? undefined : tutorialNumber.trim(),
         day: f.day,
         startTime: f.startTime,
         endTime: sIndex >= 0 ? SLOTS[sIndex].e : '10:00',
@@ -665,7 +648,7 @@ function RightPanelTabs({
     setError('');
     const conflict = checkSlotConflicts([...existingSlots, ...newSlots], allTermSlots);
     if (conflict) return alert(conflict);
-    
+
     onSave(newSlots);
   };
 
@@ -683,7 +666,7 @@ function RightPanelTabs({
         {formsData.map((f, idx) => (
           <div key={idx} style={{ minWidth: '340px', background: '#f8fafd', padding: '15px', borderRadius: '6px', border: '1px solid #dce3ed' }}>
             <strong style={{ display: 'block', marginBottom: '12px', fontSize: '14px', color: '#2663dc' }}>
-              {type === 'lecture' ? `L${pad(group)}` : `${type === 'lab' ? 'P' : 'T'}${pad(f.tut)}`}
+              Group {group}{type !== 'lecture' && <> · Tutorial {tutorialNumber}</>}
             </strong>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 15px' }}>
               <label>Day
@@ -696,7 +679,6 @@ function RightPanelTabs({
                   {SLOTS.map(s => <option key={s.s} value={s.s}>{s.label}</option>)}
                 </select>
               </label>
-              <SlotMajorSelect value={f.major} onChange={value => updateForm(idx, 'major', value)} course={course} groups={eligibleMajorGroups} />
               <label>Room
                 <input type="text" value={f.room} onChange={e => updateForm(idx, 'room', e.target.value)} placeholder="Room" style={{ display: 'block', width: '100%', marginTop: '3px' }} />
               </label>
@@ -766,11 +748,11 @@ function InstructorPicker({ selected, onChange, onRemoveRequest }) {
   return (
     <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
       <div style={{ flex: 1 }}>
-        <input 
-          type="search" 
-          placeholder="Search instructors by name or email..." 
-          value={query} 
-          onChange={e => setQuery(e.target.value)} 
+        <input
+          type="search"
+          placeholder="Search instructors by name or email..."
+          value={query}
+          onChange={e => setQuery(e.target.value)}
           style={{ width: '100%' }}
         />
         {searching && <p style={{ fontSize: '12px', color: '#8590a2', marginTop: '5px' }}>Loading instructors...</p>}
@@ -778,7 +760,7 @@ function InstructorPicker({ selected, onChange, onRemoveRequest }) {
           <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', border: '1px solid #e1e7ef', borderRadius: '6px', maxHeight: '200px', overflowY: 'auto' }}>
             {results.map(inst => (
               <li key={inst._id}>
-                <button 
+                <button
                   type="button"
                   style={{ width: '100%', textAlign: 'left', padding: '10px', background: 'white', border: 'none', borderBottom: '1px solid #e1e7ef', cursor: 'pointer' }}
                   onClick={() => addInstructor(inst)}

@@ -29,6 +29,7 @@ const SwapSchedulesPage = () => {
         setError(null);
         setDeadlineData(data);
         setEligibleGroups(data.items);
+        setSelectedSchedule(previous => previous ? data.items.find(item => item._id === previous._id) || null : null);
         setTotal(data.total);
         setLoading(false);
       })
@@ -49,14 +50,14 @@ const SwapSchedulesPage = () => {
         {deadlineData && <div role="status">
           <p>Swap deadline: {new Date(deadlineData.term?.normalStudentSwapDeadline).toLocaleString()}</p>
           {closed && <p>Whole-schedule swaps are closed for this term. You can still preview group timetables.</p>}
-          <p>Selecting a group only previews its timetable; it does not change your schedule.</p>
+          <p>Options have exactly your registered subjects in this term. Other tutorials in your current group are included. Selecting an option only previews its timetable; it does not change your schedule.</p>
         </div>}
-        <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px' }}>Eligible Groups</h2>
+        <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px' }}>Eligible Groups and Tutorials</h2>
         {eligibleGroups.length === 0 ? (
           <p>No groups found with matching subjects.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {eligibleGroups.map((group, idx) => (
+            {eligibleGroups.map((group) => (
               <button
                 key={group._id}
                 onClick={() => setSelectedSchedule(group)}
@@ -65,7 +66,7 @@ const SwapSchedulesPage = () => {
                   background: selectedSchedule === group ? '#eff6ff' : 'white',
                   border: `1px solid ${selectedSchedule === group ? '#3b82f6' : '#ddd'}` }}
               >
-                View group {group.studyGroup || idx + 1}
+                Group {group.studyGroup}{group.tutorialNumber && <> · Tutorial/Lab {group.tutorialNumber}</>}
               </button>
             ))}
           </div>
@@ -81,13 +82,13 @@ const SwapSchedulesPage = () => {
         {selectedSchedule ? (
           <div>
             <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px' }}>
-              Schedule for Group {selectedSchedule.studyGroup || 'Unknown'}
+              Schedule for Group {selectedSchedule.studyGroup || 'Unknown'}{selectedSchedule.tutorialNumber && <> · Tutorial/Lab {selectedSchedule.tutorialNumber}</>}
             </h2>
-            <TimetableGrid slots={selectedSchedule.assignedSlots} />
+            <TimetableGrid slots={selectedSchedule.assignedSlots} showDaysOff />
           </div>
         ) : (
           <div className="resource-state" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px' }}>
-            Select a group from the list to view their schedule.
+            Select a group and tutorial option to view its complete weekly schedule.
           </div>
         )}
       </div>

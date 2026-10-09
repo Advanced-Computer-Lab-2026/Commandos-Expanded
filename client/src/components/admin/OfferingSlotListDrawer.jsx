@@ -6,8 +6,8 @@ export default function OfferingSlotListDrawer({ offering, onClose, onRefresh, b
     <p>Academic year: {offering.term?.academicYear || offering.academicYear} · Term: {offering.term?.season || offering.season} · {offering.isPublished ? 'Published' : 'Unpublished'}</p>
     <p>Instructors: {(offering.assignedInstructors || []).map(item => item.fullName || item.name || item).join(', ') || 'None assigned'}</p>
     <p>Eligible groups: {(offering.eligibleMajorGroups || []).map(group => offeringMajorLabel(group.major) + ' · Semester ' + group.semester).join(', ') || 'None configured'}</p>
-    <div className="table-scroll"><table><thead><tr>{['Type', 'Group', 'Tutorial / lab', 'Major', 'Day', 'Start', 'End', 'Room', 'Instructor', 'Maximum', 'Assigned', 'Remaining'].map(label => <th key={label}>{label}</th>)}</tr></thead>
-      <tbody>{(offering.slots || []).map((slot, index) => <tr key={slot._id || index}>{[slot.componentType, slot.groupNumber, slot.tutorialNumber || '—', slot.major ? offeringMajorLabel(slot.major) : 'Inherited', slot.day, slot.startTime, slot.endTime, slot.room, slot.instructor || 'None', slot.maxCapacity, slot.assignedStudentCount || 0, slot.remainingCapacity ?? slot.maxCapacity - (slot.assignedStudentCount || 0)].map((value, i) => <td key={i}>{value}</td>)}</tr>)}</tbody></table></div>
+    <div className="table-scroll"><table><thead><tr>{['Type', 'Group', 'Tutorial', 'Day', 'Start', 'End', 'Room', 'Instructor', 'Maximum', 'Assigned', 'Remaining'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+      <tbody>{(offering.slots || []).map((slot, index) => <tr key={slot._id || index}>{[slot.componentType, slot.groupNumber, slot.componentType === 'lecture' ? '—' : slot.tutorialNumber, slot.day, slot.startTime, slot.endTime, slot.room, slot.instructor || 'None', slot.maxCapacity, slot.assignedStudentCount || 0, slot.remainingCapacity ?? slot.maxCapacity - (slot.assignedStudentCount || 0)].map((value, i) => <td key={i}>{value}</td>)}</tr>)}</tbody></table></div>
     {!offering.slots?.length && <p>No slots configured.</p>}
   </Modal>;
 }

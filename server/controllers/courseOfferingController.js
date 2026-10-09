@@ -1,10 +1,9 @@
-import { slotMatchesStudyGroup, normalizeStudyGroup } from '../utils/studyGroup.js';
+import { meetingsOverlap, tracksAttendTogether, sameTutorial, sameOfferingGroup } from '../utils/offeringTracks.js';
+import { exclusiveGroupConflict } from '../utils/templateGroupReservations.js';
 import { offeringSlotConflictError } from '../utils/offeringConflicts.js';
 // Register the model used by offering instructor references for standalone route loading.
 import '../models/Instructors.js';
-import User from '../models/User.js';
 import { offeringSlotDetailsError } from '../utils/offeringValidation.js';
-import { validateSlotMajors, slotMatchesMajor } from '../utils/slotMajor.js';
 import mongoose from 'mongoose';
 import CourseOffering from '../models/CourseOffering.js';
 import AcademicTerm from '../models/AcademicTerm.js';
@@ -37,7 +36,9 @@ export function capacitySlots(slots, existing = []) {
     const count = old ? old.assignedStudentCount ?? 0 : 0;
     if (!Number.isInteger(count) || count < 0) fail('Assigned student count must be a non-negative integer.');
     if (slot.maxCapacity < count) fail('Maximum capacity cannot be below assigned students.');
-    return { ...slot, assignedStudentCount: count, remainingCapacity: slot.maxCapacity - count };
+    const { major, ...details } = slot;
+    void major;
+    return { ...details, tutorialNumber: slot.componentType === 'lecture' ? undefined : slot.tutorialNumber?.trim(), assignedStudentCount: count, remainingCapacity: slot.maxCapacity - count };
   });
   const removedAssignedSlot = existing.find(slot => slot.assignedStudentCount > 0 && !seen.has(String(slot._id)));
   if (removedAssignedSlot) fail(`Cannot remove ${removedAssignedSlot.componentType || 'slot'} group ${removedAssignedSlot.groupNumber || '?'} (${removedAssignedSlot._id}): ${removedAssignedSlot.assignedStudentCount} students are assigned. Move those assignments first.`);
@@ -53,7 +54,6 @@ export const createCourseOffering = async (req, res) => {
     const courseRecord = setup.course;
     const effectiveMajorGroups = setup.eligibleMajorGroups;
     validateSlotComponents(courseRecord, slots || []);
-    validateSlotMajors(slots || [], [], effectiveMajorGroups, courseRecord);
     if (await CourseOffering.exists({ course, term })) {
       return res.status(409).json({ message: 'Course offering already exists for this term.' });
     }
@@ -151,7 +151,10 @@ export const updateCourseOffering = async (req, res) => {
     
     const offering = await CourseOffering.findById(id);
     if (!offering) return res.status(404).json({ message: 'Offering not found' });
-    const originalSlots = offering.slots.toObject();
+    // Compare the exact stored snapshot, including fields from older slot schemas.
+    const storedOffering = await CourseOffering.collection.findOne({ _id: offering._id }, { projection: { slots: 1 } });
+    if (!storedOffering) return res.status(409).json({ message: 'Offering changed during editing. Reload and try again.' });
+    const originalSlots = storedOffering.slots;
     if (req.body.course !== undefined && String(req.body.course) !== String(offering.course)) return res.status(400).json({ message: 'The course cannot be changed on an existing offering.' });
 
     if (req.body.updatedAt && new Date(req.body.updatedAt).getTime() !== offering.updatedAt.getTime()) return res.status(409).json({ message: 'Offering changed. Reload before editing.' });
@@ -187,13 +190,11 @@ export const updateCourseOffering = async (req, res) => {
         return res.status(409).json({ message: 'Cannot remove eligible major/semester groups while students, schedules or schedule templates reference this offering. Move or remove those references first.' });
       }
     }
-    if (slots === undefined) validateSlotMajors(originalSlots, originalSlots, effectiveMajorGroups, setup.course);
     // Term-only updates retain their slots and must validate them in the destination.
     if (slots !== undefined || changingTerm) {
       const effectiveSlots = slots === undefined ? originalSlots : capacitySlots(slots, offering.slots);
       validateSlotComponents(setup.course, effectiveSlots);
-      validateSlotMajors(effectiveSlots, originalSlots, effectiveMajorGroups, setup.course);
-      for (const slot of effectiveSlots) {
+        for (const slot of effectiveSlots) {
         const message = offeringSlotDetailsError(slot, setup.course, effectiveMajorGroups, true);
         if (message) return res.status(400).json({ message });
       }
@@ -240,6 +241,7 @@ export const updateCourseOffering = async (req, res) => {
     }
 
     // Assignment writes update timestamps too: reject any change since this read.
+    offering.slots = capacitySlots(offering.slots.toObject(), originalSlots);
     await offering.validate();
     const session = await mongoose.startSession();
     let updated;
@@ -247,39 +249,20 @@ export const updateCourseOffering = async (req, res) => {
       await session.withTransaction(async () => {
         // Read and write dependent snapshots in the same transaction as the offering.
         const replacements = new Map(offering.slots.map(slot => [String(slot._id), slot]));
-        const fields = ['componentType', 'groupNumber', 'day', 'startTime', 'endTime', 'room'];
-        const majorChanges = new Map(originalSlots.filter(old => replacements.has(String(old._id)) && replacements.get(String(old._id)).major !== old.major).map(old => [String(old._id), old]));
-        const assignmentReferences = new Map();
+        const fields = ['componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'];
         for (const [Model, path] of [[Schedule, 'assignedSlots'], [ScheduleTemplate, 'slots']]) {
           const documents = await Model.find({ [`${path}.courseOffering`]: id }).session(session);
           for (const document of documents) {
             const before = document[path].toObject();
-            const affected = before.filter(slot => String(slot.courseOffering) === id && majorChanges.has(String(slot.slotId)));
-            if (affected.length) {
-              let major = document.major;
-              if (Model === Schedule && affected.some(slot => replacements.get(String(slot.slotId)).major !== 'Both')) {
-                const source = document.sourceTemplate ? await ScheduleTemplate.findById(document.sourceTemplate).select('major').session(session) : null;
-                const student = source ? null : await User.findById(document.student).select('major').session(session);
-                major = source?.major || student?.major;
-              }
-              for (const slot of affected) {
-                const key = String(slot.slotId), replacement = replacements.get(key);
-                if (replacement.major !== 'Both' && (!major || !slotMatchesMajor(replacement, major))) {
-                  const error = new Error('Cannot change slot major: it would make an existing student schedule or schedule template ineligible. Move those references first.');
-                  error.status = 409; throw error;
-                }
-                if (Model === Schedule) assignmentReferences.set(key, (assignmentReferences.get(key) || 0) + 1);
-              }
-            }
             const after = before.map(slot => {
               if (String(slot.courseOffering) !== id) return slot;
               const replacement = replacements.get(String(slot.slotId));
               if (!replacement) { const error = new Error('Cannot remove a referenced slot.'); error.status = 409; throw error; }
-              if (normalizeStudyGroup(replacement.groupNumber) !== normalizeStudyGroup(slot.groupNumber) &&
-                  (Model === ScheduleTemplate || document.scheduleType === 'Standard') &&
-                  !slotMatchesStudyGroup(replacement, document.studyGroup)) {
-                const error = new Error('Cannot change slot group: it would invalidate a referenced schedule template or standard student schedule. Move those references first.');
-                error.status = 409; throw error;
+              if ((Model === ScheduleTemplate || document.scheduleType === 'Standard') && document.studyGroup && !sameOfferingGroup(replacement.groupNumber, document.studyGroup)) {
+                const error = new Error('Slot group must still match its referenced template or student schedule. Move references first.'); error.status = 409; throw error;
+              }
+              if (Model === Schedule && document.scheduleType === 'Standard' && document.tutorialNumber && replacement.componentType !== 'lecture' && !sameTutorial(replacement.tutorialNumber, document.tutorialNumber)) {
+                const error = new Error('Cannot change tutorial number while this slot is assigned to a student in another tutorial. Move assignments first.'); error.status = 409; throw error;
               }
               return { ...slot, ...Object.fromEntries(fields.map(field => [field, replacement[field]])) };
             });
@@ -288,7 +271,7 @@ export const updateCourseOffering = async (req, res) => {
               for (let j = i + 1; j < after.length; j++) {
                 if (!(changed[i] || changed[j])) continue;
                 const left = after[i], right = after[j];
-                if (left.day === right.day && left.startTime < right.endTime && right.startTime < left.endTime) {
+                if (meetingsOverlap(left, right) && (Model === Schedule || tracksAttendTogether(left, right))) {
                   const error = new Error('Slot update would create a timetable conflict in an affected student schedule or schedule template.');
                   error.status = 400;
                   throw error;
@@ -301,22 +284,25 @@ export const updateCourseOffering = async (req, res) => {
             }
           }
         }
-        for (const [key, old] of majorChanges) {
-          const next = replacements.get(key);
-          const narrows = ['CS', 'DMET'].some(major => slotMatchesMajor(old, major) && !slotMatchesMajor(next, major));
-          if (narrows && (old.assignedStudentCount || 0) > (assignmentReferences.get(key) || 0)) {
-            const error = new Error('Cannot restrict slot major while assigned students have no verifiable schedule references. Move or repair those assignments first.');
-            error.status = 409; throw error;
+        if (originalSlots.some(old => {
+          const next = replacements.get(String(old._id));
+          return next && (next.groupNumber !== old.groupNumber || next.tutorialNumber !== old.tutorialNumber || next.componentType !== old.componentType);
+        })) {
+          const templates = await ScheduleTemplate.find({ 'slots.courseOffering': offering._id }).select('slots').session(session).lean();
+          for (const template of templates) {
+            const conflict = exclusiveGroupConflict(template.slots.filter(slot => String(slot.courseOffering) === id), templates.filter(other => String(other._id) !== String(template._id)));
+            if (conflict) { const error = new Error(conflict); error.status = 409; throw error; }
           }
         }
-        updated = await CourseOffering.findOneAndUpdate(
-          { _id: id, updatedAt: offering.updatedAt, slots: originalSlots },
+        const storedUpdate = await CourseOffering.collection.findOneAndUpdate(
+          { _id: offering._id, updatedAt: offering.updatedAt, $expr: { $eq: ['$slots', { $literal: originalSlots }] } },
           { $set: { slots: offering.slots.toObject(), assignedInstructors: offering.assignedInstructors,
             eligibleMajorGroups: offering.eligibleMajorGroups, isPublished: offering.isPublished,
-            term: offering.term, academicYear: offering.academicYear, season: offering.season } },
-          { returnDocument: 'after', runValidators: true, session }
+            term: offering.term, academicYear: offering.academicYear, season: offering.season, updatedAt: new Date() } },
+          { returnDocument: 'after', session }
         );
-        if (!updated) { const error = new Error('Offering changed during editing. Reload and try again.'); error.status = 409; throw error; }
+        if (!storedUpdate) { const error = new Error('Offering changed during editing. Reload and try again.'); error.status = 409; throw error; }
+        updated = CourseOffering.hydrate(storedUpdate);
       });
     } finally { await session.endSession(); }
     res.status(200).json(updated);
@@ -344,7 +330,8 @@ export const deleteCourseOffering = async (req, res) => {
       ScheduleTemplate.exists({ 'slots.courseOffering': offering._id }),
     ]);
     if (scheduleReference || templateReference) return res.status(409).json({ message: 'Cannot delete offering: student schedules or schedule templates still reference it. Remove or replace those references first.' });
-    const deleted = await CourseOffering.findOneAndDelete({ _id: offering._id, updatedAt: offering.updatedAt, slots: offering.slots.toObject() });
+    const stored = await CourseOffering.collection.findOne({ _id: offering._id }, { projection: { slots: 1 } });
+    const deleted = stored && await CourseOffering.collection.findOneAndDelete({ _id: offering._id, updatedAt: offering.updatedAt, $expr: { $eq: ['$slots', { $literal: stored.slots }] } });
     if (!deleted) return res.status(409).json({ message: 'Offering changed during deletion. Reload and try again.' });
     res.status(200).json({ message: 'Offering deleted successfully' });
   } catch (error) {

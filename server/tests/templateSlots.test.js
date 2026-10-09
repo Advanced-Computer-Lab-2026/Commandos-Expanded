@@ -18,3 +18,11 @@ test('frontend rejects duplicate slots and partial overlaps but permits adjacent
   assert.match(templateMeetingError([a,{...b,startTime:'08:30'}]),/overlap/);
   assert.equal(templateMeetingError([a,{...b,day:'Tuesday',startTime:'08:30'}]),null);
 });
+
+test('frontend permits alternative tutorial tracks but blocks a lecture overlapping any track',()=>{
+ const a={courseOffering:'offering',slotId:'1',componentType:'tutorial',tutorialNumber:'1',day:'Monday',startTime:'08:00',endTime:'09:00'};
+ const b={...a,slotId:'2',componentType:'lab',tutorialNumber:'10'};
+ assert.equal(templateMeetingError([a,b]),null);
+ assert.match(templateMeetingError([a,{...b,tutorialNumber:'1'}]),/overlap/);
+ assert.match(templateMeetingError([a,{...b,componentType:'lecture',tutorialNumber:undefined}]),/overlap/);
+});

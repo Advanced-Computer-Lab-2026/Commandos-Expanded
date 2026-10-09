@@ -1,3 +1,4 @@
+import ScheduleTemplate from '../models/ScheduleTemplate.js';
 import { test, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
@@ -12,7 +13,7 @@ const term = new mongoose.Types.ObjectId();
 const course = new mongoose.Types.ObjectId();
 function fixture(overrides = {}) {
   return { student, term, scheduleType: 'Standard', status: 'Processed', selectedCourses: [{ course, courseCode: 'CS101' }],
-    assignedSlots: [{ course, day: 'Saturday', startTime: '08:00', endTime: '09:00' }], ...overrides };
+    assignedSlots: [{ course, componentType:'lecture',groupNumber:'G1', day: 'Saturday', startTime: '08:00', endTime: '09:00' }], ...overrides };
 }
 function query(value) {
   return { select() { return this; }, populate() { return this; }, async lean() { return value; } };
@@ -47,30 +48,24 @@ test('advising students cannot view drafts', async () => {
   setup(fixture({ status: 'Draft', scheduleType: 'Advising' }));
   await assert.rejects(viewSchedule(student, String(student), 'Advising Student'), { status: 403 });
 });
-test('swaps match courses and group before pagination in MongoDB', async () => {
-  setup(fixture({studyGroup: 'G1'}));
-  mock.method(Schedule, 'aggregate', async pipeline => {
-    const filter = pipeline[0].$match;
-    assert.equal(String(filter.term), String(term));
-    assert.equal(filter.status, 'Processed');
-    assert.equal(String(filter.student.$ne), String(student));
-    assert.deepEqual(filter.studyGroup.$nin, [null, '', 'G1']);
-    assert.equal(String(filter.$expr.$setEquals[1][0]), String(course));
-    assert.equal(pipeline[2].$group._id, '$studyGroup');
-    assert.equal(pipeline[4].$facet.items[0].$skip, 20);
-    return [{ items: [fixture({studyGroup:'G2'})], total: [{count:21}] }];
-  });
-  mock.method(Schedule, 'populate', async items => items);
-  const result = await findEligibleSwapGroups(student, {page:2});
-  assert.equal(result.items.length, 1); assert.equal(result.total,21);
-  assert.equal(result.items[0].assignedSlots[0].courseCode, 'CS101');
+test('swaps match the course-code set on published cohort templates before pagination', async () => {
+ setup(fixture({studyGroup:'G1',tutorialNumber:'1'}));
+ mock.method(User,'findById',()=>query({major:'CS',currentSemester:3}));
+ mock.method(ScheduleTemplate,'find',filter=>{
+  assert.equal(String(filter.term),String(term));assert.equal(filter.isPublished,true);
+  assert.equal(filter.major,'CS');assert.equal(filter.semester,3);
+  assert.deepEqual(filter.$expr.$setEquals[1],['CS101']);
+  return query(Array.from({length:21},(_,index)=>({_id:new mongoose.Types.ObjectId(),term,studyGroup:'G'+(index+2),courseIds:[{_id:course,code:'CS101'}],courseCodes:['CS101'],slots:[]})));
+ });
+ const result=await findEligibleSwapGroups(student,{page:2});
+ assert.equal(result.items.length,1);assert.equal(result.total,21);assert.equal(result.items[0].studyGroup,'G22');
 });
 test('swap pagination validates inputs before database access', async () => {
   await assert.rejects(findEligibleSwapGroups(student, {limit:101}), {status:400});
 });
 
 test('staff roles receive course codes and component types for student timetables', async () => {
-  setup(fixture({ scheduleType: 'Advising', assignedSlots: [{ course: { _id: course, code: 'CS101' }, componentType: 'tutorial' }] }));
+  setup(fixture({ scheduleType: 'Advising', assignedSlots: [{ course: { _id: course, code: 'CS101' }, componentType: 'tutorial',groupNumber:'G1',tutorialNumber:'10' }] }));
   mock.method(User, 'exists', async () => ({ _id: student }));
   for (const role of ['Advisor', 'Coordinator', 'Administrator']) {
     const result = await viewSchedule(other, String(student), role);
@@ -78,28 +73,38 @@ test('staff roles receive course codes and component types for student timetable
     assert.equal(result.assignedSlots[0].componentType, 'tutorial');
   }
 });
-test('advisors cannot view normal students even through direct schedule URLs', async () => {
-  mock.method(User, 'exists', async filter => {
-    assert.equal(filter.role, 'Advising Student');
-    return null;
-  });
-  mock.method(Schedule, 'findOne', () => { throw new Error('Must not read a normal schedule'); });
-  await assert.rejects(viewSchedule(other, String(student), 'Advisor'), { status: 403 });
+test('all staff roles can view normal student meeting numbers',async()=>{
+ setup(fixture({tutorialNumber:'10',assignedSlots:[{course,componentType:'lab',groupNumber:'G1',tutorialNumber:'10'}]}));
+ for(const role of ['Advisor','Coordinator','Administrator']){
+  const result=await viewSchedule(other,String(student),role);
+  assert.equal(result.tutorialNumber,'10');assert.equal(result.assignedSlots[0].groupNumber,'G1');assert.equal(result.assignedSlots[0].tutorialNumber,'10');
+ }
 });
-test('advisor schedule list and total exclude normal students and standard schedules', async () => {
-  mock.method(AcademicTerm, 'findOne', () => query({ _id: term }));
-  mock.method(User, 'find', filter => { assert.deepEqual(filter, { role: 'Advising Student' }); return query([{ _id: student }]); });
-  const check = filter => {
-    assert.deepEqual(filter.student.$in, [student]);
-    assert.equal(filter.$or.length, 1);
-    assert.equal(filter.$or[0].scheduleType, 'Advising');
-  };
-  mock.method(Schedule, 'find', filter => { check(filter); return { ...query([]), sort() { return this; }, skip() { return this; }, limit() { return this; } }; });
-  mock.method(Schedule, 'countDocuments', async filter => { check(filter); return 0; });
-  assert.equal((await listStudentSchedules({}, 'Advisor')).total, 0);
+test('advisor schedule lists include both normal and advising schedules',async()=>{
+ mock.method(AcademicTerm,'findOne',()=>query({_id:term}));
+ const check=filter=>{assert.equal(filter.$or.length,2);assert.equal(filter.$or[0].scheduleType,'Standard');assert.equal(filter.$or[1].scheduleType,'Advising');assert.equal(filter.student,undefined);};
+ mock.method(Schedule,'find',filter=>{check(filter);return {...query([]),sort(){return this;},skip(){return this;},limit(){return this;}};});
+ mock.method(Schedule,'countDocuments',async filter=>{check(filter);return 0;});
+ assert.equal((await listStudentSchedules({},'Advisor')).total,0);
 });
 test('student timetable falls back to the populated catalogue code when the saved code is absent', async () => {
   setup(fixture({ selectedCourses: [{course:{_id:course,code:'CS101'}}] }));
   const result = await viewSchedule(student, String(student), 'Normal Student');
   assert.equal(result.assignedSlots[0].courseCode, 'CS101');
+});
+
+test('advising students can view validated review-ready schedules with multiple meetings',async()=>{
+ setup(fixture({scheduleType:'Advising',status:'Ready for Student Review',validationIssues:[],selectedCourses:[{course:{_id:course,code:'CS101',lectureHours:2,tutorialHours:2,labHours:2}}],assignedSlots:[
+ {course,slotId:other,courseOffering:other,componentType:'lecture',groupNumber:'G1',day:'Monday',startTime:'08:00',endTime:'09:00',room:'L'},
+ {course,slotId:other,courseOffering:other,componentType:'lecture',groupNumber:'G1',day:'Tuesday',startTime:'08:00',endTime:'09:00',room:'L'},
+ {course,slotId:other,courseOffering:other,componentType:'tutorial',groupNumber:'G1',tutorialNumber:'10',day:'Wednesday',startTime:'08:00',endTime:'09:00',room:'T'},
+ {course,slotId:other,courseOffering:other,componentType:'lab',groupNumber:'G1',tutorialNumber:'10',day:'Thursday',startTime:'08:00',endTime:'09:00',room:'B'}]}));
+ assert.equal((await viewSchedule(student,String(student),'Advising Student')).assignedSlots.length,4);
+});
+
+test('advising review visibility rejects validation issues and incomplete timetables',async()=>{
+ for(const override of [{validationIssues:['Unresolved clash']},{validationIssues:[]}]){
+  mock.restoreAll();setup(fixture({scheduleType:'Advising',status:'Ready for Student Review',selectedCourses:[{course:{_id:course,code:'CS101',lectureHours:2,tutorialHours:2}}],...override}));
+  await assert.rejects(viewSchedule(student,String(student),'Advising Student'),{status:403});
+ }
 });

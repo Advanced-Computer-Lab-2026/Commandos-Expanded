@@ -62,6 +62,7 @@ test('offering edits preserve schedule/template references and validate term-onl
     assert.equal((await run(scheduled, {}, deleteCourseOffering)).statusCode, 409);
     assert.ok(await CourseOffering.findById(templated.id));
     assert.ok(await CourseOffering.findById(scheduled.id));
+    await CourseOffering.collection.updateOne({ _id: moving._id }, { $set: { 'slots.0.major': 'DMET', 'slots.0.tutorialNumber': 'Legacy' } });
     assert.equal((await run(moving, {}, deleteCourseOffering)).statusCode, 200);
     assert.equal(await CourseOffering.findById(moving.id), null);
     const universalCourse = await Course.create({ code: 'EDPT201', name: 'Universal', creditHours: 2, totalHours: 2, lectureHours: 2, tutorialHours: 2, courseType: 'core', major: 'Both', recommendedSemester: 1, offeringSeason: 'All' });

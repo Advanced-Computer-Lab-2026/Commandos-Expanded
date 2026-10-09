@@ -1,3 +1,7 @@
+import {hydrateScheduleNumbers} from './scheduleNumbers.js';
+import CourseOffering from '../models/CourseOffering.js';
+import ScheduleTemplate from '../models/ScheduleTemplate.js';
+import {registeredCourseCodes, standardScheduleDestinations} from '../utils/standardScheduleDestinations.js';
 import mongoose from 'mongoose';
 import { deadlineAvailability } from './academicTermService.js';
 import Schedule from '../models/Schedule.js';
@@ -7,7 +11,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { loadMySchedule } from './studentScheduleViewService.js';
 
 const studentRoles = ['Normal Student', 'Advising Student'];
-const publicFields = 'student term scheduleType status studyGroup selectedCourses assignedSlots validationIssues updatedAt';
+const publicFields = 'student term scheduleType status studyGroup tutorialNumber selectedCourses assignedSlots validationIssues updatedAt';
 
 function formatSchedule(schedule) {
   return {
@@ -24,10 +28,8 @@ function formatSchedule(schedule) {
 }
 
 export async function viewSchedule(userId, studentId, role) {
+  if (![...studentRoles, 'Administrator', 'Coordinator', 'Advisor'].includes(role)) throw new ApiError(403, 'Schedule access is not permitted.');
   if (!mongoose.isValidObjectId(studentId)) throw new ApiError(400, 'Invalid student id.');
-  if (role === 'Advisor' && !(await User.exists({ _id: studentId, role: 'Advising Student' }))) {
-    throw new ApiError(403, 'Advisors may only view advising students\' schedules.');
-  }
   if (studentRoles.includes(role) && String(userId) !== String(studentId)) {
     throw new ApiError(403, 'You can only view your own schedule.');
   }
@@ -40,7 +42,7 @@ export async function viewSchedule(userId, studentId, role) {
       .select(publicFields).populate('assignedSlots.course', 'code name').lean();
   }
   if (!schedule) throw new ApiError(404, 'No schedule is available for the current term.');
-  if (role === 'Advisor' && schedule.scheduleType !== 'Advising') throw new ApiError(403, 'Advisors may only view advising students\' schedules.');
+  await hydrateScheduleNumbers([schedule]);
   return formatSchedule(schedule);
 }
 
@@ -56,26 +58,22 @@ export async function listStudentSchedules(query = {}, role) {
     { scheduleType: 'Standard', status: 'Processed' },
     { scheduleType: 'Advising', status: { $in: ['Draft', 'Ready for Student Review', 'Processed', 'Reopened'] } },
   ] };
-  if (role === 'Advisor') {
-    const students = await User.find({ role: 'Advising Student' }).select('_id').lean();
-    filter.student = { $in: students.map(student => student._id) };
-    filter.$or = [filter.$or[1]];
-  }
   const [schedules, total] = await Promise.all([
     Schedule.find(filter).sort({ 'student': 1 }).skip((page - 1) * limit).limit(limit)
-      .select('student scheduleType status selectedCourses assignedSlots updatedAt')
+      .select('student term scheduleType status studyGroup tutorialNumber selectedCourses assignedSlots updatedAt')
       .populate('student', 'fullName studentId role studentType')
       .populate('selectedCourses.course', 'code name')
       .populate('assignedSlots.course', 'code name').lean(),
     Schedule.countDocuments(filter),
   ]);
+  await hydrateScheduleNumbers(schedules);
   return { term, total, page, limit, items: schedules.map(schedule => ({
     id: String(schedule._id), student: schedule.student ? {
       id: String(schedule.student._id), fullName: schedule.student.fullName,
       studentId: schedule.student.studentId || '',
       studentType: schedule.student.studentType || schedule.student.role,
     } : null,
-    scheduleType: schedule.scheduleType, status: schedule.status, updatedAt: schedule.updatedAt,
+    scheduleType: schedule.scheduleType, status: schedule.status, studyGroup: schedule.studyGroup, tutorialNumber: schedule.tutorialNumber, updatedAt: schedule.updatedAt,
     assignedSlots: schedule.assignedSlots.map(slot => ({
       ...slot, courseCode: slot.course?.code || schedule.selectedCourses.find(item =>
         String(item.course?._id ?? item.course) === String(slot.course?._id ?? slot.course))?.courseCode || 'Unknown',
@@ -92,22 +90,25 @@ export async function findEligibleSwapGroups(userId, query = {}) {
   }
   const { schedule, term } = await loadMySchedule({ _id: userId, role: 'Normal Student' });
   if (!schedule) throw new ApiError(404, 'You must have a current-term schedule to view eligible swaps.');
-  const courses = schedule.selectedCourses.map(item => new mongoose.Types.ObjectId(String(item.course?._id ?? item.course)));
-  // Match courses in MongoDB, then select one timetable per named group before pagination.
-  const [result] = await Schedule.aggregate([
-    { $match: { term: schedule.term, student: { $ne: new mongoose.Types.ObjectId(String(userId)) },
-      status: 'Processed', scheduleType: 'Standard', studyGroup: { $nin: [null, '', schedule.studyGroup] },
-      $expr: { $setEquals: ['$selectedCourses.course', courses] } } },
-    { $sort: { updatedAt: -1, _id: 1 } },
-    { $group: { _id: '$studyGroup', schedule: { $first: '$$ROOT' } } },
-    { $sort: { _id: 1 } },
-    { $facet: { total: [{ $count: 'count' }], items: [{ $skip: (page - 1) * limit }, { $limit: limit },
-      { $replaceRoot: { newRoot: '$schedule' } },
-      { $project: { studyGroup: 1, selectedCourses: 1, assignedSlots: 1, status: 1, term: 1 } }] } },
-  ]);
-  const items = await Schedule.populate(result.items, [
-    { path: 'assignedSlots.course', select: 'code name' },
-    { path: 'selectedCourses.course', select: 'code name' },
-  ]);
-  return { term, availability: deadlineAvailability(term, 'swap'), items: items.map(formatSchedule), total: result.total[0]?.count ?? 0, page, limit };
+  if (schedule.scheduleType !== 'Standard' || schedule.status !== 'Processed') throw new ApiError(403, 'Only a processed standard schedule can be used for whole-schedule swaps.');
+  const student = await User.findById(userId).select('major currentSemester').lean();
+  if (!student) throw new ApiError(404, 'Student not found.');
+  const codes = registeredCourseCodes(schedule);
+  if (codes.length !== schedule.selectedCourses.length) throw new ApiError(409, 'Your schedule has missing or duplicate course codes. Contact your coordinator.');
+  const templates = await ScheduleTemplate.find({ term: schedule.term, isPublished: true,
+    major: student.major, semester: student.currentSemester,
+    $expr: { $setEquals: ['$courseCodes', codes] } })
+    .populate('courseIds', 'code name').populate('slots.course', 'code name').lean();
+  const offeringIds=[...new Set(templates.flatMap(template=>template.slots.map(slot=>String(slot.courseOffering))))];
+  const offerings=offeringIds.length?await CourseOffering.find({_id:{$in:offeringIds},term:schedule.term,isPublished:true}).select('course slots').lean():[];
+  const byOffering=new Map(offerings.map(offering=>[String(offering._id),offering]));
+  const currentTemplates=templates.filter(template=>template.slots.every(slot=>{
+    const offering=byOffering.get(String(slot.courseOffering));
+    const live=offering?.slots.find(item=>String(item._id)===String(slot.slotId));
+    return live && String(offering.course)===String(slot.course?._id??slot.course) &&
+      ['componentType','groupNumber','tutorialNumber','day','startTime','endTime','room'].every(field=>(slot[field]??'')===(live[field]??''));
+  }));
+  const destinations = currentTemplates.flatMap(template => standardScheduleDestinations(template, schedule))
+    .sort((a,b)=>a.studyGroup.localeCompare(b.studyGroup,undefined,{numeric:true}) || String(a.tutorialNumber??'').localeCompare(String(b.tutorialNumber??''),undefined,{numeric:true}));
+  return { term, availability: deadlineAvailability(term, 'swap'), items: destinations.slice((page-1)*limit,page*limit).map(formatSchedule), total: destinations.length, page, limit };
 }

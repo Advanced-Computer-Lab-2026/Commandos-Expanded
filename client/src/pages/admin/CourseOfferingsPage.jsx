@@ -1,5 +1,4 @@
 import { offeringSlotConflictError } from '../../utils/offeringConflicts';
-import SlotMajorSelect from '../../components/admin/SlotMajorSelect';
 import { offeringSlotDetailsError } from '../../utils/offeringValidation';
 import OfferingTable from '../../components/admin/OfferingTable';
 import OfferingSlotListDrawer from '../../components/admin/OfferingSlotListDrawer';
@@ -443,11 +442,12 @@ export default function CourseOfferingsPage() {
                               if (item.slot.componentType === 'lecture') {
                                 slotIdentifier = `L${pad(item.slot.groupNumber)}`;
                               } else if (item.slot.componentType === 'lab') {
-                                slotIdentifier = `P${pad(item.slot.tutorialNumber)}`;
+                                slotIdentifier = `P${pad(item.slot.groupNumber)}`;
                               } else {
-                                slotIdentifier = `T${pad(item.slot.tutorialNumber)}`;
+                                slotIdentifier = `T${pad(item.slot.groupNumber)}`;
                               }
 
+                              if (item.slot.componentType !== 'lecture') slotIdentifier += ` / Tutorial ${item.slot.tutorialNumber || 'Not set'}`;
                               const isSelected = selectedSlots.has(`${item.offering._id}-${item.slotIdx}`);
 
                               return (
@@ -475,7 +475,6 @@ export default function CourseOfferingsPage() {
                                   </div>
                                   <div style={{ color: '#182844', fontWeight: '600', marginBottom: '2px' }}>{item.offering.course.name}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>{item.offering.course.faculty} / Eligible: {(item.offering.eligibleMajorGroups || []).map(group => `${group.major} S${group.semester}`).join(', ') || 'All majors and semesters'}</div>
-                                  <div style={{ color: '#53627a', marginBottom: '2px' }}>Slot major: {item.slot.major || 'Inherited from offering'}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>{item.slot.componentType} · {item.slot.day} {item.slot.startTime}-{item.slot.endTime}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>Room: <strong>{item.slot.room}</strong> · Instructor: {item.slot.instructor || 'None'}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>Max: {item.slot.maxCapacity} · Assigned: {item.slot.assignedStudentCount || 0} · Remaining: {item.slot.remainingCapacity ?? (item.slot.maxCapacity - (item.slot.assignedStudentCount || 0))}</div>
@@ -521,9 +520,8 @@ function SlotEditDialog({ error, slot, offering, onChange, onSave, onClose }) {
         <label>Slot type<select required value={slot.componentType} onChange={event => onChange({ ...slot, componentType: event.target.value })}>
           {['lecture', 'tutorial', 'lab'].filter(type => offering?.course?.[type + 'Hours'] > 0).map(type => <option value={type} key={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
         </select></label>
-        <SlotMajorSelect value={slot.major} onChange={major => onChange({ ...slot, major })} course={offering?.course} groups={offering?.eligibleMajorGroups} />
         <label>Group number<input required value={slot.groupNumber || ''} onChange={event => onChange({ ...slot, groupNumber: event.target.value })} /></label>
-        {slot.componentType !== 'lecture' && <label>Tutorial / lab number<input required value={slot.tutorialNumber || ''} onChange={event => onChange({ ...slot, tutorialNumber: event.target.value })} /></label>}
+        {slot.componentType !== 'lecture' && <label>Tutorial Number<input required value={slot.tutorialNumber || ''} onChange={event => onChange({ ...slot, tutorialNumber: event.target.value })} /></label>}
         <label>Day<select required value={slot.day} onChange={event => onChange({ ...slot, day: event.target.value })}>{[...DAYS].map(day => <option key={day}>{day}</option>)}</select></label>
         <label>Start time<input required type="time" value={slot.startTime} onChange={event => onChange({ ...slot, startTime: event.target.value })} /></label>
         <label>End time<input required type="time" value={slot.endTime} onChange={event => onChange({ ...slot, endTime: event.target.value })} /></label>

@@ -1,3 +1,4 @@
+import { tracksAttendTogether } from './offeringTracks.js';
 const refId = value => typeof value === 'object' && value !== null ? value._id : value;
 export const templateSelectionKey = (course, component) => refId(course) + ':' + component;
 export const templateReferenceKey = reference => reference.courseOffering + ':' + reference.slotId;
@@ -23,7 +24,7 @@ export function templateMeetingError(meetings) {
   }
   for (let i = 0; i < meetings.length; i++) for (const other of meetings.slice(i + 1)) {
     const meeting = meetings[i];
-    if (meeting.day === other.day && meeting.startTime < other.endTime && other.startTime < meeting.endTime) {
+    if (tracksAttendTogether(meeting, other) && meeting.day === other.day && meeting.startTime < other.endTime && other.startTime < meeting.endTime) {
       return 'Selected slots overlap. Choose a timetable without clashes.';
     }
   }

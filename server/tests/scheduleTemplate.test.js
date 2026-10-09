@@ -1,3 +1,5 @@
+import {findEligibleSwapGroups} from '../services/findEligibleSwapGroupsService.js';
+import { updateCourseOffering } from '../controllers/courseOfferingController.js';
 import { before, after, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
@@ -64,7 +66,7 @@ beforeEach(async () => {
     Course.create(courseInput('CSEN 302', { creditHours: 2, lectureHours: 2, tutorialHours: 0, labHours: 0, totalHours: 2 })),
   ]);
   const slot = (componentType, groupNumber, dayName, startTime, endTime) => ({
-    componentType, groupNumber, day: dayName, startTime, endTime, room: 'C7.101', maxCapacity: 2, assignedStudentCount: 0, remainingCapacity: 2,
+    componentType, groupNumber, tutorialNumber: componentType === 'lecture' ? undefined : '1', day: dayName, startTime, endTime, room: 'C7.101', maxCapacity: 2, assignedStudentCount: 0, remainingCapacity: 2,
   });
   const offeringInput = (courseId, termId, slots) => ({
     course: courseId, term: termId, academicYear: '2026/2027', season: 'Winter',
@@ -102,13 +104,13 @@ const templateInput = (patch = {}) => ({
   term: String(f.term._id), major: 'CS', semester: 3, studyGroup: 'G14', courseIds: [String(f.course._id)], slots: refs(), isPublished: true, ...patch,
 });
 async function createTemplate(patch = {}) {
-  if (patch.studyGroup?.trim().toUpperCase() === 'G15') patch = { ...patch, slots: [5,6,7].map(index => ({ courseOffering: String(f.offering._id), slotId: String(f.offering.slots[index]._id) })) };
+  if (patch.studyGroup?.trim().toUpperCase() === 'G15' && patch.slots?.length !== 0) patch = { ...patch, slots: [5,6,7].map(index => ({ courseOffering: String(f.offering._id), slotId: String(f.offering.slots[index]._id) })) };
   const result = await request('', 'POST', templateInput(patch));
   assert.equal(result.status, 201, JSON.stringify(result.body));
   return result.body;
 }
 const assign = (template, student = f.alice, previous = {}) => request('/' + template._id + '/students/' + student._id, 'PUT', {
-  updatedAt: template.updatedAt, expectedGroup: null, expectedVersion: 0, ...previous,
+  updatedAt: template.updatedAt, expectedGroup: null, expectedVersion: 0, tutorialNumber: '1', ...previous,
 });
 const cohortQuery = (term = f.term) => '?term=' + term._id + '&major=CS&semester=3';
 const capacity = async (index, fields) => CourseOffering.updateOne({ _id: f.offering._id }, { $set: Object.fromEntries(Object.entries(fields).map(([key, value]) => ['slots.' + index + '.' + key, value])) });
@@ -214,9 +216,9 @@ describe('Req 29 — standard schedule template editing', () => {
   });
   it('edits major, semester and study group with validated slots and rejects duplicates or stale edits', async () => {
     const template = await createTemplate();
-    await createTemplate({ studyGroup: 'G15' });
+    await createTemplate({ studyGroup: 'G15', isPublished: false, slots: [] });
     assert.equal((await request('/' + template._id, 'PATCH', { term: String(f.otherTerm._id), updatedAt: template.updatedAt })).status, 400);
-    assert.equal((await request('/' + template._id, 'PATCH', { studyGroup: 'G16', updatedAt: template.updatedAt })).status, 400);
+    assert.equal((await request('/' + template._id, 'PATCH', { semester: 4, updatedAt: template.updatedAt })).status, 400);
     await CourseOffering.updateOne({ _id: f.offering._id }, { $set: { eligibleMajorGroups: [{ major: 'Both', semester: 3 }, { major: 'Both', semester: 5 }] } });
     const changed = await request('/' + template._id, 'PATCH', { major: 'DMET', semester: 5, studyGroup: '14', slots: refs(f.offering, 2), updatedAt: template.updatedAt });
     assert.equal(changed.status, 200, JSON.stringify(changed.body));
@@ -439,37 +441,17 @@ it('rejects Winter even and Spring odd templates before writing schedules or tem
   assert.equal(await ScheduleTemplate.countDocuments(), 0);
 });
 
-it('filters slots by major and rejects selecting a different-major slot through the API', async () => {
-  await capacity(0, { major: 'DMET' });
-  const options = await request('/offerings' + cohortQuery());
-  assert.equal(options.status, 200);
-  const offering = options.body.items.find(item => item._id === String(f.offering._id));
-  assert.ok(offering);
-  assert.equal(offering.slots.some(slot => slot._id === String(f.offering.slots[0]._id)), false);
-  const rejected = await request('', 'POST', templateInput());
-  assert.equal(rejected.status, 400);
-  assert.match(rejected.body.message, /major/);
-  await capacity(0, { major: 'Both' });
-  const accepted = await request('', 'POST', templateInput());
-  assert.equal(accepted.status, 201, JSON.stringify(accepted.body));
-});
-
-it('filters all components by study group and rejects mixed-group create and update payloads', async () => {
-  const options = await request('/offerings' + cohortQuery() + '&studyGroup=G014');
-  assert.equal(options.status, 200);
-  assert.ok(options.body.items.every(offering => offering.slots.every(slot => slot.groupNumber === '14')));
+it('filters offering options and rejects meetings from another parent group', async () => {
+  const options = await request('/offerings' + cohortQuery() + '&studyGroup=G14');
+  assert.equal(options.status,200);
+  assert.ok(options.body.items.find(item=>item._id===String(f.offering._id)).slots.every(slot=>slot.groupNumber==='14'));
   for (const index of [5,6,7]) {
-    const bad = refs();
-    bad[index - 5] = { courseOffering: String(f.offering._id), slotId: String(f.offering.slots[index]._id) };
-    const rejected = await request('', 'POST', templateInput({ slots: bad }));
-    assert.equal(rejected.status, 400);
-    assert.match(rejected.body.message, /study group/);
-    assert.equal(await ScheduleTemplate.countDocuments(), 0);
+    const mixed=[...refs()]; mixed[index===5?0:index===6?1:2]={courseOffering:String(f.offering._id),slotId:String(f.offering.slots[index]._id)};
+    const result=await request('', 'POST', templateInput({slots:mixed}));
+    assert.equal(result.status,400,JSON.stringify(result.body));
   }
-  const template = await createTemplate();
-  const rejected = await request('/' + template._id, 'PATCH', { slots: [refs()[0], {courseOffering: String(f.offering._id), slotId: String(f.offering.slots[6]._id)}, refs()[2]], updatedAt: template.updatedAt });
-  assert.equal(rejected.status, 400);
-  assert.deepEqual((await request('/' + template._id)).body, template);
+  const template=await createTemplate();
+  assert.equal((await request('/'+template._id,'PATCH',{studyGroup:'G15',updatedAt:template.updatedAt})).status,400);
 });
 
 it('moves an unassigned template to another term with current eligible slots and preserves the old record on invalid moves', async () => {
@@ -560,11 +542,90 @@ for (const missingComponents of [['lecture'], ['tutorial'], ['lab'], ['tutorial'
     for (const reference of selected) assert.equal(offering.slots.id(reference.slotId).assignedStudentCount,1);
   });
 }
-it('does not require slots that exist only for another study group or major', async () => {
-  await capacity(0,{major:'DMET'});
-  await capacity(1,{groupNumber:'99'});
-  await capacity(2,{groupNumber:'99'});
-  const created = await request('', 'POST', templateInput({slots:[refs()[2]]}));
-  assert.equal(created.status,201,JSON.stringify(created.body));
-  assert.equal(created.body.slots.length,1);
+it('ignores legacy per-slot majors while keeping offering-level eligibility', async () => {
+  await CourseOffering.collection.updateOne({_id:f.offering._id},{$set:{'slots.0.major':'DMET','slots.0.tutorialNumber':'99'}});
+  const options = await request('/offerings'+cohortQuery());
+  const slot = options.body.items.find(item=>item._id===String(f.offering._id)).slots[0];
+  assert.equal('major' in slot,false);
+  assert.equal('tutorialNumber' in slot,false);
+  assert.equal((await request('', 'POST', templateInput())).status,201);
+  await CourseOffering.updateOne({_id:f.offering._id},{$set:{eligibleMajorGroups:[{major:'DMET',semester:3}]}});
+  assert.equal((await request('', 'POST',templateInput({studyGroup:'G15'}))).status,400);
+});
+
+it('shares lectures across majors while reserving tutorial tracks separately', async () => {
+  await CourseOffering.updateOne({_id:f.offering._id},{$set:{'slots.2.tutorialNumber':'10','slots.4.tutorialNumber':'10'}});
+  const first=await createTemplate();
+  const second=await createTemplate({major:'DMET',slots:refs(f.offering,2,4)});
+  assert.equal(first.slots[0].slotId,second.slots[0].slotId);
+  const clash=await request('/'+second._id,'PATCH',{slots:refs(),updatedAt:second.updatedAt});
+  assert.equal(clash.status,409,JSON.stringify(clash.body));
+  const options=await request('/offerings'+cohortQuery()+'&studyGroup=G14&templateId='+first._id);
+  const slots=options.body.items.find(item=>item._id===String(f.offering._id)).slots;
+  assert.equal(slots[0].reservedByOtherTemplate,false);
+  assert.equal(slots[1].reservedByOtherTemplate,false);
+  assert.equal(slots[2].reservedByOtherTemplate,true);
+  assert.equal((await assign(first)).status,200);
+  assert.equal((await assign(second,f.wrongMajor,{tutorialNumber:'10'})).status,200);
+  assert.equal((await CourseOffering.findById(f.offering._id)).slots[0].assignedStudentCount,2);
+});
+it('serializes competing templates reserving the same tutorial track', async () => {
+  const results=await Promise.all(['CS','DMET'].map(major=>request('', 'POST',templateInput({major}))));
+  assert.deepEqual(results.map(result=>result.status).sort(),[201,409]);
+  assert.equal(await ScheduleTemplate.countDocuments(),1);
+});
+it('serializes competing edits reserving the same tutorial track', async () => {
+  const first=await createTemplate({isPublished:false,slots:[]});
+  const second=await createTemplate({major:'DMET',isPublished:false,slots:[]});
+  const results=await Promise.all([first,second].map(template=>request('/'+template._id,'PATCH',{slots:refs(),isPublished:true,updatedAt:template.updatedAt})));
+  assert.deepEqual(results.map(result=>result.status).sort(),[200,409]);
+});
+it('personalizes alternative tutorial tracks and atomically changes tutorials within the group', async () => {
+  await CourseOffering.updateOne({_id:f.offering._id},{$set:{'slots.2.tutorialNumber':'10','slots.4.tutorialNumber':'10','slots.2.day':'Tuesday','slots.4.day':'Thursday'}});
+  const selected=[...refs(),refs(f.offering,2,4)[1],refs(f.offering,2,4)[2]];
+  const template=await createTemplate({slots:selected});
+  const invalid=await assign(template,f.alice,{tutorialNumber:'99'});
+  assert.equal(invalid.status,400,JSON.stringify(invalid.body));
+  assert.equal(await Schedule.countDocuments(),0);
+  const result=await assign(template,f.alice,{tutorialNumber:'10'});
+  assert.equal(result.status,200,JSON.stringify(result.body));
+  let schedule=await Schedule.findOne({student:f.alice._id}).lean();
+  assert.equal(schedule.tutorialNumber,'10');
+  assert.deepEqual(schedule.assignedSlots.map(slot=>String(slot.slotId)),[0,2,4].map(i=>String(f.offering.slots[i]._id)));
+  assert.deepEqual((await CourseOffering.findById(f.offering._id)).slots.map(slot=>slot.assignedStudentCount),[1,0,1,0,1,0,0,0]);
+  const changed=await assign(template,f.alice,{tutorialNumber:'1',expectedGroup:'G14',expectedVersion:1});
+  assert.equal(changed.status,200,JSON.stringify(changed.body));
+  schedule=await Schedule.findOne({student:f.alice._id}).lean();
+  assert.equal(schedule.tutorialNumber,'1');
+  assert.equal(schedule.version,2);
+  assert.deepEqual((await CourseOffering.findById(f.offering._id)).slots.map(slot=>slot.assignedStudentCount),[1,1,0,1,0,0,0,0]);
+  const students=await request('/students'+cohortQuery());
+  assert.equal(students.body.items.find(student=>student._id===String(f.alice._id)).tutorialNumber,'1');
+});
+it('rejects a lecture overlapping any alternative tutorial track', async () => {
+  await CourseOffering.updateOne({_id:f.offering._id},{$set:{'slots.2.tutorialNumber':'10','slots.2.day':'Monday','slots.2.startTime':'09:00','slots.2.endTime':'10:00'}});
+  const result=await request('', 'POST',templateInput({slots:[...refs(),refs(f.offering,2)[1]]}));
+  assert.equal(result.status,400,JSON.stringify(result.body));
+  assert.match(result.body.message,/overlap/);
+});
+
+it('swap destinations include another tutorial in the same group and another group, with exact subjects and live slots',async()=>{
+ await AcademicTerm.updateOne({_id:f.term._id},{$set:{isCurrent:true}});
+ await CourseOffering.updateOne({_id:f.offering._id},{$set:{'slots.2.tutorialNumber':'10','slots.4.tutorialNumber':'10'}});
+ const selected=[...refs(),refs(f.offering,2,4)[1],refs(f.offering,2,4)[2]];
+ const template=await createTemplate({slots:selected});
+ await createTemplate({studyGroup:'G15'});
+ await createTemplate({studyGroup:'G20',term:String(f.otherTerm._id),slots:refs(f.otherOffering)});
+ assert.equal((await assign(template)).status,200);
+ let result=await findEligibleSwapGroups(f.alice._id);
+ assert.deepEqual(result.items.map(item=>[item.studyGroup,item.tutorialNumber]),[['G14','10'],['G15','1']]);
+ assert.ok(result.items.every(item=>item.assignedSlots.length===3));
+ assert.ok(result.items[0].assignedSlots.filter(slot=>slot.componentType!=='lecture').every(slot=>slot.tutorialNumber==='10'));
+ // Changing a catalogue slot without refreshing a template excludes stale destinations.
+ await CourseOffering.updateOne({_id:f.offering._id},{$set:{'slots.6.room':'Changed'}});
+ result=await findEligibleSwapGroups(f.alice._id);
+ assert.deepEqual(result.items.map(item=>[item.studyGroup,item.tutorialNumber]),[['G14','10']]);
+ // A different subject set never appears, even with the same term and cohort.
+ await ScheduleTemplate.updateOne({studyGroup:'G14'},{$set:{courseCodes:[f.course.code,'EXTRA']}});
+ assert.equal((await findEligibleSwapGroups(f.alice._id)).total,0);
 });

@@ -1,17 +1,7 @@
 import { normalizeOfferingMajor } from '../utils/offeringValidation.js';
 import Course from '../models/Course.js';
-import CourseOffering from '../models/CourseOffering.js';
 import csv from 'csv-parser';
 import { Readable } from 'stream';
-import Schedule from '../models/Schedule.js';
-import ScheduleTemplate from '../models/ScheduleTemplate.js';
-import User from '../models/User.js';
-import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
-import ExitExamRequest from '../models/ExitExamRequest.js';
-import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
-import SlotChangeRequest from '../models/SlotChangeRequest.js';
-import GraduationPlan from '../models/GraduationPlan.js';
-import SwapRequest from '../models/SwapRequest.js';
 import { ApiError } from '../utils/ApiError.js';
 import { objectId, bodyFields, text, enumeration, number, pagination, searchText, revision } from '../utils/adminValidation.js';
 
@@ -38,7 +28,7 @@ export function validateCourse(data) {
   return result;
 }
 export async function listCourses(query) {
-  const { page, limit } = pagination(query), filter = {};
+  const { page, limit } = pagination(query), filter = { isDeleted: { $ne: true } };
   const search = searchText(query.search);
   if (search) filter.$or = ['code', 'name'].map(key => ({ [key]: { $regex: search, $options: 'i' } }));
   for (const key of ['courseType', 'major', 'offeringSeason']) if (query[key]) filter[key] = enumeration(query[key], Course.schema.path(key).enumValues, key);
@@ -47,14 +37,15 @@ export async function listCourses(query) {
 }
 export async function getCourse(id) {
   const course = await Course.findById(objectId(id)).populate(populate);
-  if (!course) throw new ApiError(404, 'Course not found.');
+  if (!course || course.isDeleted) throw new ApiError(404, 'Course not found.');
   return course;
 }
-async function prerequisites(values, id, session) {
-  const all = await Course.find().select('_id code prerequisites').session(session).lean();
+async function prerequisites(values, id, session, previous = []) {
+  const all = await Course.find().select('_id code prerequisites isDeleted').session(session).lean();
   const map = new Map(all.map(c => [String(c._id), c]));
   for (const ref of values.prerequisites) {
-    if (!map.has(String(ref))) throw new ApiError(400, 'A selected prerequisite no longer exists.');
+    const selected = map.get(String(ref));
+    if (!selected || (selected.isDeleted && !previous.some(value => String(value) === String(ref)))) throw new ApiError(400, 'A selected prerequisite is no longer available in the catalogue.');
     const pending = [String(ref)], seen = new Set();
     while (pending.length) {
       const current = pending.pop();
@@ -81,13 +72,13 @@ export async function updateCourse(id, body) {
   const changes = bodyFields(body, [...fields, 'updatedAt']);
   return Course.db.transaction(async session => {
     const course = await Course.findById(id).session(session);
-    if (!course) throw new ApiError(404, 'Course not found.');
+    if (!course || course.isDeleted) throw new ApiError(404, 'Course not found.');
     revision(changes, course);
     const { updatedAt: ignored, ...patch } = changes;
     const merged = { ...course.toObject(), ...patch };
     if (['lectureHours', 'tutorialHours', 'labHours'].some(key => key in patch) && !('totalHours' in patch)) delete merged.totalHours;
     const values = validateCourse(merged);
-    await prerequisites(values, id, session);
+    await prerequisites(values, id, session, course.prerequisites);
     if (values.code !== course.code) {
       // Historical snapshots retain their recorded code; live prerequisite caches follow the catalogue.
       const dependents = await Course.find({ prerequisites: course._id }).session(session);
@@ -104,33 +95,15 @@ export async function updateCourse(id, body) {
     return course.populate(populate);
   });
 }
-async function references(course, session) {
-  const id = course._id, code = course.code;
-  const checks = [
-    [Course, { $or: [{ prerequisites: id }, { prerequisiteCodes: code }] }, 'course prerequisites'],
-    [CourseOffering, { course: id }, 'course offerings'],
-    [Schedule, { $or: [{ 'selectedCourses.course': id }, { 'selectedCourses.courseCode': code }, { 'assignedSlots.course': id }] }, 'student schedules'],
-    [ScheduleTemplate, { $or: [{ courseIds: id }, { courseCodes: code }, { 'slots.course': id }] }, 'schedule templates'],
-    [User, { $or: [{ 'academicResults.course': id }, { 'academicResults.courseCode': code }, { 'completedCourses.course': id }, { 'completedCourses.courseCode': code }, { failedCourses: id }, { unattendedCourses: id }] }, 'academic history'],
-    [ExtraHoursRequest, { $or: [{ 'requestedCourses.course': id }, { 'requestedCourses.courseCode': code }] }, 'extra-hour requests'],
-    [ExitExamRequest, { course: id }, 'exit-exam requests'],
-    [MandatoryRemovalRequest, { course: id }, 'removal requests'],
-    [SlotChangeRequest, { course: id }, 'slot-change requests'],
-    [GraduationPlan, { $or: [{ 'termsPlan.courses.course': id }, { 'termsPlan.courses.courseCode': code }] }, 'graduation plans'],
-    [SwapRequest, { requesterCourseCodes: code }, 'swap requests'],
-  ];
-  // MongoDB transactions do not support parallel operations on a session.
-  for (const [model, filter, label] of checks) if (await model.exists(filter).session(session)) throw new ApiError(409, 'This course is used by ' + label + '. Remove those references before deleting it.');
-}
 export async function deleteCourse(id, body = {}) {
   objectId(id);
   bodyFields(body, ['updatedAt']);
   return Course.db.transaction(async session => {
     const course = await Course.findById(id).session(session);
-    if (!course) throw new ApiError(404, 'Course not found.');
+    if (!course || course.isDeleted) throw new ApiError(404, 'Course not found.');
     revision(body, course);
-    await references(course, session);
-    await Course.deleteOne({ _id: course._id }, { session });
+    course.set({ isDeleted: true, deletedAt: new Date() });
+    await course.save({ session });
   });
 }
 
@@ -193,6 +166,7 @@ export async function importCourses(fileBuffer, { preview = false } = {}) {
     const attemptErrors = [];
     const allDbCourses = await Course.find().session(session).lean();
     const dbCodeMap = new Map(allDbCourses.map(c => [c.code, c._id]));
+    const deletedCodes = new Set(allDbCourses.filter(course => course.isDeleted).map(course => course.code));
     
     for (const { rowNum, data } of attemptCourses) {
       if (dbCodeMap.has(data.code.toUpperCase())) attemptErrors.push(`Row ${rowNum}: Course ${data.code} already exists in the catalogue.`);
@@ -215,7 +189,7 @@ export async function importCourses(fileBuffer, { preview = false } = {}) {
           attemptErrors.push(`Row ${rowNum}: Course cannot be a prerequisite of itself.`);
         } else {
           const pId = getId(pCode);
-          if (!pId) {
+          if (!pId || deletedCodes.has(pCode)) {
             attemptErrors.push(`Row ${rowNum}: Prerequisite ${pCode} not found.`);
           } else {
             refs.push(pId);

@@ -1,3 +1,7 @@
+import SlotTimeSelect from './SlotTimeSelect';
+import { offeringPeriodTimes } from '../../utils/offeringPeriods';
+import SlotMajorSelect from './SlotMajorSelect';
+import { defaultSlotMajor } from '../../utils/slotMajor';
 import { offeringSlotConflictError } from '../../utils/offeringConflicts';
 import { offeringSlotDetailsError } from '../../utils/offeringValidation';
 import { offeringEligibilityError, defaultOfferingGroups } from '../../utils/offeringValidation';
@@ -19,7 +23,7 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
     eligibleMajorGroups: offering?.eligibleMajorGroups || [],
     assignedInstructors: offering?.assignedInstructors?.map(item => item._id || item).join(', ') || '',
     isPublished: offering?.isPublished || false,
-    slots: offering?.slots?.map(s => ({...s})) || []
+    slots: offering?.slots?.map(s => ({...s, major: s.major || defaultSlotMajor(offering.eligibleMajorGroups)})) || []
   });
 
   const [loading, setLoading] = useState(false);
@@ -37,11 +41,11 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
     setFormData(prev => ({
       ...prev,
       slots: [...prev.slots, { 
+        major: defaultSlotMajor(prev.eligibleMajorGroups),
         componentType,
         groupNumber: '', tutorialNumber: '',
         day: 'Monday', 
-        startTime: '08:30', 
-        endTime: '10:00', 
+        ...offeringPeriodTimes('08:15'),
         room: '', 
         maxCapacity: 50,
         assignedStudentCount: 0 
@@ -173,6 +177,7 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
                     </select>
                   </label>
                   
+                  <SlotMajorSelect groups={formData.eligibleMajorGroups} value={slot.major} onChange={value => handleSlotChange(index, 'major', value)} />
                   <label>Group Number
                     <input required type="text" value={slot.groupNumber} placeholder="e.g. 1 or G1" onChange={e => handleSlotChange(index, 'groupNumber', e.target.value)} />
                   </label>
@@ -190,13 +195,7 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
                     </select>
                   </label>
                   
-                  <label>Start Time
-                    <input required type="time" value={slot.startTime} onChange={e => handleSlotChange(index, 'startTime', e.target.value)} />
-                  </label>
-
-                  <label>End Time
-                    <input required type="time" value={slot.endTime} onChange={e => handleSlotChange(index, 'endTime', e.target.value)} />
-                  </label>
+                  <SlotTimeSelect slot={slot} onChange={times => setFormData(previous => ({ ...previous, slots: previous.slots.map((item, slotIndex) => slotIndex === index ? { ...item, ...times } : item) }))} />
 
                   <div style={{ gridColumn: '1 / -1', borderTop: '1px solid #e8edf4', paddingTop: '12px', marginTop: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>

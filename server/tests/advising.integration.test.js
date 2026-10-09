@@ -286,13 +286,17 @@ test('Req 54–56 unknown legacy grade/season does not grant credits and still a
   for (const year of ['', '2025/2027']) assert.equal((await call(`/academic-history/me/transcript?year=${year}`, f.student)).status, 400);
 });
 
-test('academicResults references protect courses from deletion by ID or cached code', async () => {
-  for (const reference of [{ course: f.course._id }, {}]) {
-    await User.updateOne({ _id: f.student._id }, { academicResults: [{ ...reference, courseCode: f.course.code,
+test('academicResults retain deleted course details for both ID and cached-code references', async () => {
+  for (const [index, reference] of [{ byId: true }, { byId: false }].entries()) {
+    const course = await Course.create({ ...f.course.toObject(), _id: new mongoose.Types.ObjectId(), code: 'DELETED' + index });
+    await User.updateOne({ _id: f.student._id }, { academicResults: [{ ...(reference.byId ? { course: course._id } : {}), courseCode: course.code,
       grade: 'F', academicYear: '2025/2026', season: 'Winter', creditHours: 6, outcome: 'Failed' }] });
-    const course = await Course.findById(f.course._id);
-    await assert.rejects(deleteCourse(String(course._id), { updatedAt: course.updatedAt.toISOString() }), { status: 409 });
-    assert.ok(await Course.exists({ _id: course._id }));
+    await deleteCourse(String(course._id), { updatedAt: course.updatedAt.toISOString() });
+    assert.equal((await Course.findById(course._id)).isDeleted, true);
+    const history = await call('/academic-history/me', f.student);
+    assert.equal(history.status, 200, JSON.stringify(history.data));
+    assert.equal(history.data.transcript[0].courseCode, course.code);
+    assert.equal(history.data.transcript[0].courseName, course.name);
   }
 });
 

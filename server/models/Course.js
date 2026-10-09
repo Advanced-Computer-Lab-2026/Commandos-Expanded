@@ -4,6 +4,9 @@ const courseSchema = new mongoose.Schema(
   {
     code: { type: String, required: true, unique: true, uppercase: true, trim: true }, // e.g. "CSEN 102"[cite: 3]
     name: { type: String, required: true, trim: true },
+    // Catalogue deletion preserves this record for populated historical references.
+    isDeleted: { type: Boolean, default: false },
+    deletedAt: { type: Date },
     creditHours: { type: Number, required: true },
     lectureHours: { type: Number, default: 0 },
     tutorialHours: { type: Number, default: 0 },

@@ -569,43 +569,44 @@ for (const missingComponents of [['lecture'], ['tutorial'], ['lab'], ['tutorial'
     for (const reference of selected) assert.equal(offering.slots.id(reference.slotId).assignedStudentCount,1);
   });
 }
-it('ignores legacy per-slot majors while keeping offering-level eligibility', async () => {
+it('filters per-slot majors and rejects slots belonging to another major', async () => {
   await CourseOffering.collection.updateOne({_id:f.offering._id},{$set:{'slots.0.major':'DMET','slots.0.tutorialNumber':'99'}});
   const options = await request('/offerings'+cohortQuery());
-  const slot = options.body.items.find(item=>item._id===String(f.offering._id)).slots[0];
-  assert.equal('major' in slot,false);
-  assert.equal('tutorialNumber' in slot,false);
+  const slots = options.body.items.find(item=>item._id===String(f.offering._id)).slots;
+  assert.ok(!slots.some(slot=>String(slot._id)===String(f.offering.slots[0]._id)));
+  const rejected = await request('', 'POST', templateInput());
+  assert.equal(rejected.status,400,JSON.stringify(rejected.body));
+  await CourseOffering.updateOne({_id:f.offering._id},{$set:{'slots.0.major':'Both'}});
   assert.equal((await request('', 'POST', templateInput())).status,201);
-  await CourseOffering.updateOne({_id:f.offering._id},{$set:{eligibleMajorGroups:[{major:'DMET',semester:3}]}});
-  assert.equal((await request('', 'POST',templateInput({studyGroup:'G15'}))).status,400);
 });
 
-it('shares lectures across majors while reserving tutorial tracks separately', async () => {
+it('shares all joint-major components across majors and retains per-major reservations', async () => {
   await CourseOffering.updateOne({_id:f.offering._id},{$set:{'slots.2.tutorialNumber':'10','slots.4.tutorialNumber':'10'}});
   const first=await createTemplate();
   const second=await createTemplate({major:'DMET',slots:refs(f.offering,2,4)});
   assert.equal(first.slots[0].slotId,second.slots[0].slotId);
   const clash=await request('/'+second._id,'PATCH',{slots:refs(),updatedAt:second.updatedAt});
-  assert.equal(clash.status,409,JSON.stringify(clash.body));
+  assert.equal(clash.status,200,JSON.stringify(clash.body));
   const options=await request('/offerings'+cohortQuery()+'&studyGroup=G14&templateId='+first._id);
   const slots=options.body.items.find(item=>item._id===String(f.offering._id)).slots;
   assert.equal(slots[0].reservedByOtherTemplate,false);
   assert.equal(slots[1].reservedByOtherTemplate,false);
-  assert.equal(slots[2].reservedByOtherTemplate,true);
+  assert.equal(slots[2].reservedByOtherTemplate,false);
   assert.equal((await assign(first)).status,200);
-  assert.equal((await assign(second,f.wrongMajor,{tutorialNumber:'10'})).status,200);
+  assert.equal((await assign(clash.body,f.wrongMajor,{tutorialNumber:'1'})).status,200);
+  assert.ok((await CourseOffering.findById(f.offering._id)).slots.filter((slot,index)=>[0,1,3].includes(index)).every(slot=>slot.assignedStudentCount===2));
   assert.equal((await CourseOffering.findById(f.offering._id)).slots[0].assignedStudentCount,2);
 });
-it('serializes competing templates reserving the same tutorial track', async () => {
+it('allows concurrent different-major templates to share the same tutorial track', async () => {
   const results=await Promise.all(['CS','DMET'].map(major=>request('', 'POST',templateInput({major}))));
-  assert.deepEqual(results.map(result=>result.status).sort(),[201,409]);
-  assert.equal(await ScheduleTemplate.countDocuments(),1);
+  assert.deepEqual(results.map(result=>result.status).sort(),[201,201]);
+  assert.equal(await ScheduleTemplate.countDocuments(),2);
 });
-it('serializes competing edits reserving the same tutorial track', async () => {
+it('allows concurrent different-major edits selecting the same tutorial track', async () => {
   const first=await createTemplate({isPublished:false,slots:[]});
   const second=await createTemplate({major:'DMET',isPublished:false,slots:[]});
   const results=await Promise.all([first,second].map(template=>request('/'+template._id,'PATCH',{slots:refs(),isPublished:true,updatedAt:template.updatedAt})));
-  assert.deepEqual(results.map(result=>result.status).sort(),[200,409]);
+  assert.deepEqual(results.map(result=>result.status).sort(),[200,200]);
 });
 it('personalizes alternative tutorial tracks and atomically changes tutorials within the group', async () => {
   await CourseOffering.updateOne({_id:f.offering._id},{$set:{'slots.2.tutorialNumber':'10','slots.4.tutorialNumber':'10','slots.2.day':'Tuesday','slots.4.day':'Thursday'}});
@@ -655,4 +656,69 @@ it('swap destinations include another tutorial in the same group and another gro
  // A different subject set never appears, even with the same term and cohort.
  await ScheduleTemplate.updateOne({studyGroup:'G14'},{$set:{courseCodes:[f.course.code,'EXTRA']}});
  assert.equal((await findEligibleSwapGroups(f.alice._id)).total,0);
+});
+
+it('retrieves only the requested cohort and rejects other majors, semesters and parent groups',async()=>{
+ await CourseOffering.updateOne({_id:f.offering._id},{$set:{'slots.0.major':'Both','slots.1.major':'CS','slots.2.major':'DMET','slots.3.major':'CS','slots.4.major':'DMET'}});
+ for(const [major,indices] of [['CS',[0,1,3]],['DMET',[0,2,4]]]) {
+  const options=await request('/offerings?term='+f.term._id+'&major='+major+'&semester=3&studyGroup=14');
+  assert.equal(options.status,200,JSON.stringify(options.body));
+  const offering=options.body.items.find(item=>item._id===String(f.offering._id));
+  assert.deepEqual(offering.slots.map(slot=>slot._id),indices.map(index=>String(f.offering.slots[index]._id)));
+  for(const index of [major==='CS'?2:1,5,6,7]) {
+   const result=await request('', 'POST',templateInput({major,isPublished:false,slots:[{courseOffering:String(f.offering._id),slotId:String(f.offering.slots[index]._id)}]}));
+   assert.equal(result.status,400,JSON.stringify(result.body));
+  }
+ }
+ const otherSemester=await request('/offerings?term='+f.term._id+'&major=CS&semester=5&studyGroup=14');
+ assert.equal(otherSemester.body.items.length,0);
+ assert.equal((await request('', 'POST',templateInput({semester:5}))).status,400);
+ const otherTerm=await request('/offerings?term='+f.otherTerm._id+'&major=CS&semester=3&studyGroup=14');
+ assert.ok(otherTerm.body.items.every(offering=>offering._id!==String(f.offering._id) && offering.slots.length===0));
+});
+
+it('uses designated offering semesters for DMET502 instead of rejecting its CS exception',async()=>{
+ const course=await Course.create({code:'DMET502',name:'Computer graphics',creditHours:6,totalHours:6,lectureHours:2,tutorialHours:2,labHours:2,courseType:'core',major:'DMET',recommendedSemester:5,offeringSeason:'Winter'});
+ const offering=await CourseOffering.create({course:course._id,term:f.term._id,academicYear:'2026/2027',season:'Winter',eligibleMajorGroups:[{major:'DMET',semester:5},{major:'CS',semester:7}],isPublished:true,slots:['lecture','tutorial','lab'].map((componentType,index)=>({major:'Both',componentType,groupNumber:'1',tutorialNumber:componentType==='lecture'?undefined:'1',day:'Saturday',startTime:['08:15','10:00','11:45'][index],endTime:['09:45','11:30','13:15'][index],room:'Graphics room',maxCapacity:10,assignedStudentCount:0,remainingCapacity:10}))});
+ for(const [major,semester] of [['CS',7],['DMET',5]]) {
+  const result=await request('/offerings?term='+f.term._id+'&major='+major+'&semester='+semester+'&studyGroup=1');
+  assert.ok(result.body.items.some(item=>item._id===String(offering._id)));
+  const created=await request('', 'POST',templateInput({major,semester,studyGroup:'1',courseIds:[String(course._id)],slots:offering.slots.map(slot=>({courseOffering:String(offering._id),slotId:String(slot._id)}))}));
+  assert.equal(created.status,201,JSON.stringify(created.body));
+ }
+ for(const [major,semester] of [['CS',5],['DMET',7]]) {
+  const result=await request('/offerings?term='+f.term._id+'&major='+major+'&semester='+semester+'&studyGroup=1');
+  assert.ok(!result.body.items.some(item=>item._id===String(offering._id)));
+ }
+});
+
+it('editing one major template does not treat another major shared-slot assignment as its own',async()=>{
+ const first=await createTemplate();
+ const second=await createTemplate({major:'DMET'});
+ assert.equal((await assign(first)).status,200);
+ const before=await Schedule.findOne({student:f.alice._id}).lean();
+ const edited=await request('/'+second._id,'PATCH',{isPublished:false,slots:[],updatedAt:second.updatedAt});
+ assert.equal(edited.status,200,JSON.stringify(edited.body));
+ assert.deepEqual(await Schedule.findOne({student:f.alice._id}).lean(),before);
+ const restored=await request('/'+second._id,'PATCH',{isPublished:true,slots:refs(),updatedAt:edited.body.updatedAt});
+ assert.equal(restored.status,200,JSON.stringify(restored.body));
+ assert.equal((await assign(restored.body,f.wrongMajor)).status,200);
+ assert.ok((await CourseOffering.findById(f.offering._id)).slots.filter((slot,index)=>[0,1,3].includes(index)).every(slot=>slot.assignedStudentCount===2));
+ assert.equal((await assign(first,f.bob)).status,409,'capacity is shared across both majors');
+});
+
+it('serializes same-major tutorial reservations while permitting different-major reservations',async()=>{
+ await Course.updateOne({_id:f.course._id},{$set:{code:'EDPT201',recommendedSemester:1}});
+ await CourseOffering.updateOne({_id:f.offering._id},{$set:{eligibleMajorGroups:[{major:'Both',semester:3},{major:'Both',semester:5}]}});
+ const results=await Promise.all([3,5].map(semester=>request('', 'POST',templateInput({semester}))));
+ assert.deepEqual(results.map(result=>result.status).sort(),[201,409]);
+ const selected=results.find(result=>result.status===201).body;
+ assert.match(results.find(result=>result.status===409).body.message,/already selected/);
+ for(const major of ['CS','DMET']) {
+  const options=await request('/offerings?term='+f.term._id+'&major='+major+'&semester='+selected.semester+'&studyGroup=14');
+  const offering=options.body.items.find(item=>item._id===String(f.offering._id));
+  for(const index of [1,3]) assert.equal(offering.slots.find(slot=>slot._id===String(f.offering.slots[index]._id)).reservedByOtherTemplate,major==='CS');
+ }
+ const joint=await request('', 'POST',templateInput({major:'DMET',semester:selected.semester}));
+ assert.equal(joint.status,201,JSON.stringify(joint.body));
 });

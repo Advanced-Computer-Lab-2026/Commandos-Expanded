@@ -43,3 +43,16 @@ test('template slot and day options contain only the chosen lecture group across
  assert.equal(offeringSlotsForTemplateGroup(offerings,'missing')[0].slots.length,0);
  assert.equal(offerings[0].slots.length,6,'filtering never mutates the source data');
 });
+
+test('frontend filters term, offering semester, slot major and group together',()=>{
+ const slots=['Both','CS','DMET'].flatMap(major=>['lecture','tutorial','lab'].map(componentType=>({_id:major+componentType,major,componentType,groupNumber:'1'})));
+ const offerings=[{_id:'target',term:'winter',eligibleMajorGroups:[{major:'Both',semester:3}],slots:[...slots,{major:'Both',groupNumber:'2'}]},
+  {_id:'wrong-semester',term:'winter',eligibleMajorGroups:[{major:'Both',semester:5}],slots},
+  {_id:'wrong-term',term:'other',eligibleMajorGroups:[{major:'Both',semester:3}],slots}];
+ for(const major of ['CS','DMET']){
+  const result=offeringSlotsForTemplateGroup(offerings,'1',major,3,'winter');
+  assert.deepEqual(result.map(offering=>offering._id),['target']);
+  assert.equal(result[0].slots.length,6);
+  assert.ok(result[0].slots.every(slot=>slot.groupNumber==='1' && ['Both',major].includes(slot.major)));
+ }
+});

@@ -1,3 +1,4 @@
+import { slotAllowsMajor, effectiveSlotMajor } from '../utils/slotMajor.js';
 import {hydrateScheduleNumbers} from './scheduleNumbers.js';
 import CourseOffering from '../models/CourseOffering.js';
 import ScheduleTemplate from '../models/ScheduleTemplate.js';
@@ -100,12 +101,12 @@ export async function findEligibleSwapGroups(userId, query = {}) {
     $expr: { $setEquals: ['$courseCodes', codes] } })
     .populate('courseIds', 'code name').populate('slots.course', 'code name').lean();
   const offeringIds=[...new Set(templates.flatMap(template=>template.slots.map(slot=>String(slot.courseOffering))))];
-  const offerings=offeringIds.length?await CourseOffering.find({_id:{$in:offeringIds},term:schedule.term,isPublished:true}).select('course slots').lean():[];
+  const offerings=offeringIds.length?await CourseOffering.find({_id:{$in:offeringIds},term:schedule.term,isPublished:true}).select('course slots eligibleMajorGroups').lean():[];
   const byOffering=new Map(offerings.map(offering=>[String(offering._id),offering]));
   const currentTemplates=templates.filter(template=>template.slots.every(slot=>{
     const offering=byOffering.get(String(slot.courseOffering));
     const live=offering?.slots.find(item=>String(item._id)===String(slot.slotId));
-    return live && String(offering.course)===String(slot.course?._id??slot.course) &&
+    return live && slotAllowsMajor(live, student.major, offering.eligibleMajorGroups) && (slot.major || effectiveSlotMajor(live, offering.eligibleMajorGroups)) === effectiveSlotMajor(live, offering.eligibleMajorGroups) && String(offering.course)===String(slot.course?._id??slot.course) &&
       ['componentType','groupNumber','tutorialNumber','day','startTime','endTime','room'].every(field=>(slot[field]??'')===(live[field]??''));
   }));
   const destinations = currentTemplates.flatMap(template => standardScheduleDestinations(template, schedule))

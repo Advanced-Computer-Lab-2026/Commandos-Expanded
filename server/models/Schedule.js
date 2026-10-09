@@ -6,6 +6,7 @@ const assignedSlotSchema = new mongoose.Schema({
   courseOffering: { type: mongoose.Schema.Types.ObjectId, ref: 'CourseOffering', required: true },
   slotId: { type: mongoose.Schema.Types.ObjectId, required: true },
   componentType: { type: String, enum: ['lecture', 'tutorial', 'lab'], required: true },
+  major: { type: String, enum: ['CS','DMET','Both'] },
   groupNumber: String,
         tutorialNumber: String,
   day: String,

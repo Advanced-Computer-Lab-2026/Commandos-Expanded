@@ -1,3 +1,5 @@
+import { defaultOfferingGroups, normalizeOfferingMajor } from './offeringValidation.js';
+import { slotAllowsMajor } from './slotMajor.js';
 import { tracksAttendTogether, sameOfferingGroup } from './offeringTracks.js';
 const refId = value => typeof value === 'object' && value !== null ? value._id : value;
 export const templateSelectionKey = (course, component) => refId(course) + ':' + component;
@@ -31,6 +33,11 @@ export function templateMeetingError(meetings) {
   return null;
 }
 
-export function offeringSlotsForTemplateGroup(offerings, groupNumber) {
-  return offerings.map(offering => ({ ...offering, slots: (offering.slots || []).filter(slot => sameOfferingGroup(slot.groupNumber, groupNumber)) }));
+export function offeringSlotsForTemplateGroup(offerings, groupNumber, major, semester, term) {
+  return offerings.filter(offering => {
+    if (term && String(refId(offering.term)) !== String(term)) return false;
+    if (!major || semester == null) return true;
+    const groups = offering.eligibleMajorGroups?.length ? offering.eligibleMajorGroups : defaultOfferingGroups(offering.course);
+    return groups.some(group => [major, 'Both'].includes(normalizeOfferingMajor(group.major)) && Number(group.semester) === Number(semester));
+  }).map(offering => ({ ...offering, slots: (offering.slots || []).filter(slot => sameOfferingGroup(slot.groupNumber, groupNumber) && (!major || slotAllowsMajor(slot, major, offering.eligibleMajorGroups))) }));
 }

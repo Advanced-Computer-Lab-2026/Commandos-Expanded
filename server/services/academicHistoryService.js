@@ -26,7 +26,7 @@ export async function getAcademicHistory(studentId, actor) {
   const current = (schedule?.selectedCourses || []).map(record => ({ courseCode: record.courseCode || record.course?.code, courseName: record.courseName || record.course?.name, creditHours: record.creditHours ?? record.course?.creditHours ?? 0 }));
   const done = new Set(completed.map(course => course.courseCode));
   const enrolled = new Set(current.map(course => course.courseCode));
-  const remaining = catalogue.filter(course => !done.has(course.code) && !enrolled.has(course.code)).map(course => ({
+  const remaining = catalogue.filter(course => !course.isDeleted && !done.has(course.code) && !enrolled.has(course.code)).map(course => ({
     courseCode: course.code, courseName: course.name, creditHours: course.creditHours, offeringSeason: course.offeringSeason,
     prerequisites: [...new Set([...(course.prerequisiteCodes || []), ...course.prerequisites.map(prerequisite => prerequisite.code)])],
   }));

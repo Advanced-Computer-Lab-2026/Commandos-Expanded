@@ -1,3 +1,4 @@
+import { slotMajorError } from './slotMajor.js';
 // CS is the persisted name for MET/CSEN in scheduling records.
 export const CATALOGUE_ELIGIBILITY_ERROR = 'Selected major and semester do not match the course catalogue requirements.';
 export const UNIVERSAL_OFFERING_CODES = ['EDPT201', 'ENGD301', 'AS102', 'SM101', 'CPS402', 'RPW401', 'DE101', 'DE202', 'DE303', 'DE404'];
@@ -118,7 +119,9 @@ export function defaultOfferingGroups(course) {
 }
 export const offeringMajorLabel = major => normalizeOfferingMajor(major) === 'CS' ? 'MET/CSEN' : normalizeOfferingMajor(major) === 'Both' ? 'MET/CSEN and DMET' : major;
 
-export function offeringSlotDetailsError(slot, course) {
+export function offeringSlotDetailsError(slot, course, groups) {
+  const majorError = slotMajorError(slot, groups ?? defaultOfferingGroups(course));
+  if (majorError) return majorError;
   if (!['lecture', 'tutorial', 'lab'].includes(slot.componentType) || !(course?.[slot.componentType + 'Hours'] > 0)) return 'This course has zero hours for the selected component.';
   if (typeof slot.groupNumber !== 'string' || !slot.groupNumber.trim()) return 'Enter a group number.';
   if (slot.componentType !== 'lecture' && (typeof slot.tutorialNumber !== 'string' || !slot.tutorialNumber.trim())) return 'Enter a tutorial number for every tutorial and lab slot.';

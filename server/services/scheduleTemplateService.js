@@ -1,5 +1,7 @@
+import { defaultOfferingGroups, normalizeOfferingMajor } from '../utils/offeringValidation.js';
+import { effectiveSlotMajor, slotAllowsMajor } from '../utils/slotMajor.js';
 import { sameOfferingGroup, sameTutorial, meetingsOverlap, tracksAttendTogether } from '../utils/offeringTracks.js';
-import { exclusiveGroupKey, exclusiveGroupConflict } from '../utils/templateGroupReservations.js';
+import { exclusiveGroupKeys, exclusiveGroupConflict } from '../utils/templateGroupReservations.js';
 import mongoose from 'mongoose';
 import { validateSemesterSeason } from '../utils/semesterSeason.js';
 import AcademicTerm from '../models/AcademicTerm.js';
@@ -25,7 +27,7 @@ const populate = [
 ];
 const id = value => objectId(value instanceof mongoose.Types.ObjectId ? String(value) : value);
 const slotKey = slot => String(slot.courseOffering) + ':' + String(slot.slotId);
-const snapshot = slot => JSON.stringify(['course', 'courseOffering', 'slotId', 'componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'].map(key => String(slot[key] ?? '')));
+const snapshot = (slot, fallbackMajor = 'Both') => JSON.stringify(['course', 'courseOffering', 'slotId', 'major', 'componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'].map(key => String(key === 'major' ? slot.major || fallbackMajor : slot[key] ?? '')));
 
 function semester(value) {
   number(value, 'Semester', 1, true);
@@ -70,9 +72,9 @@ export function validateTemplate(data) {
 }
 
 function eligible(offering, course, major, cohortSemester) {
-  if (!course || ![major, 'Both', 'None'].includes(course.major)) return false;
-  const groups = offering.eligibleMajorGroups ?? [];
-  return !groups.length || groups.some(item => [major, 'Both'].includes(item.major) && item.semester === cohortSemester);
+  if (!course) return false;
+  const groups = offering.eligibleMajorGroups?.length ? offering.eligibleMajorGroups : defaultOfferingGroups(course);
+  return groups.some(item => [major, 'Both'].includes(normalizeOfferingMajor(item.major)) && Number(item.semester) === Number(cohortSemester));
 }
 async function findTerm(termId, session = null) {
   const term = await AcademicTerm.findById(termId).session(session);
@@ -93,11 +95,12 @@ export async function templateOptions() {
 }
 export async function listOfferings(query) {
   const cohort = cohortQuery(query);
-  await findTerm(cohort.term);
+  const term = await findTerm(cohort.term);
+  validateSemesterSeason(cohort.semester, term.season);
   const offerings = await CourseOffering.find({ term: cohort.term, isPublished: true }).populate('course', courseFields).lean();
-  const reservations = await ScheduleTemplate.find({ term: cohort.term, ...(query.templateId ? { _id: { $ne: objectId(query.templateId) } } : {}) }).select('slots').lean();
-  const reserved = new Set(reservations.flatMap(template => template.slots.map(exclusiveGroupKey).filter(Boolean)));
-  return { items: offerings.filter(offering => eligible(offering, offering.course, cohort.major, cohort.semester)).map(offering => ({ ...offering, slots: offering.slots.filter(slot => !query.studyGroup || sameOfferingGroup(slot.groupNumber, query.studyGroup)).map(({ major, ...slot }) => { void major; if (slot.componentType === 'lecture') delete slot.tutorialNumber; return { ...slot, reservedByOtherTemplate: reserved.has(exclusiveGroupKey({ ...slot, courseOffering: offering._id })) }; }) })).sort((a, b) => a.course.code.localeCompare(b.course.code)) };
+  const reservations = await ScheduleTemplate.find({ term: cohort.term, ...(query.templateId ? { _id: { $ne: objectId(query.templateId) } } : {}) }).select('slots major').lean();
+  const reserved = new Set(reservations.flatMap(template => template.slots.flatMap(slot => exclusiveGroupKeys(slot, template.major))));
+  return { items: offerings.filter(offering => eligible(offering, offering.course, cohort.major, cohort.semester)).map(offering => ({ ...offering, slots: offering.slots.filter(slot => slotAllowsMajor(slot, cohort.major, offering.eligibleMajorGroups) && (!query.studyGroup || sameOfferingGroup(slot.groupNumber, query.studyGroup))).map(value => { const slot = { ...value, major: effectiveSlotMajor(value, offering.eligibleMajorGroups) }; if (slot.componentType === 'lecture') delete slot.tutorialNumber; return { ...slot, reservedByOtherTemplate: exclusiveGroupKeys({ ...slot, courseOffering: offering._id }, cohort.major).some(key => reserved.has(key)) }; }) })).sort((a, b) => a.course.code.localeCompare(b.course.code)) };
 }
 export async function listTemplates(query) {
   const { page, limit } = pagination(query);
@@ -140,6 +143,7 @@ async function buildTemplate(values, session, templateId = null) {
     const offering = byOffering.get(String(reference.courseOffering));
     const slot = offering?.slots.find(item => String(item._id) === String(reference.slotId));
     if (!slot) throw new ApiError(400, 'A selected slot does not belong to an eligible published offering in this template.');
+    if (!slotAllowsMajor(slot, values.major, offering.eligibleMajorGroups)) throw new ApiError(400, 'Selected slot is not eligible for the template major.');
     if (!sameOfferingGroup(slot.groupNumber, values.studyGroup)) throw new ApiError(400, 'Every selected slot must match the template group number.');
     if (slot.componentType !== 'lecture' && !String(slot.tutorialNumber ?? '').trim()) throw new ApiError(400, 'Every tutorial and lab slot needs a tutorial number.');
     const course = courseById.get(String(offering.course));
@@ -156,7 +160,7 @@ async function buildTemplate(values, session, templateId = null) {
     }
     return {
       course: course._id, courseOffering: offering._id, slotId: slot._id,
-      componentType: slot.componentType, groupNumber: slot.groupNumber, tutorialNumber: slot.componentType === 'lecture' ? undefined : slot.tutorialNumber,
+      major: effectiveSlotMajor(slot, offering.eligibleMajorGroups), componentType: slot.componentType, groupNumber: slot.groupNumber, tutorialNumber: slot.componentType === 'lecture' ? undefined : slot.tutorialNumber,
       day: slot.day, startTime: slot.startTime, endTime: slot.endTime, room: slot.room,
     };
   });
@@ -171,14 +175,14 @@ async function buildTemplate(values, session, templateId = null) {
   if (values.isPublished) {
     for (const course of courses) for (const component of components) {
       const offering = byCourse.get(String(course._id));
-      const hasAvailableSlots = offering.slots.some(slot => slot.componentType === component && sameOfferingGroup(slot.groupNumber, values.studyGroup));
+      const hasAvailableSlots = offering.slots.some(slot => slot.componentType === component && slotAllowsMajor(slot, values.major, offering.eligibleMajorGroups) && sameOfferingGroup(slot.groupNumber, values.studyGroup));
       if (course[component + 'Hours'] > 0 && hasAvailableSlots && !used.has(String(course._id) + ':' + component)) {
         throw new ApiError(400, 'Assign every required lecture, tutorial and lab before publishing.');
       }
     }
   }
-  const otherTemplates = await ScheduleTemplate.find({ term: values.term, 'slots.courseOffering': { $in: available.map(offering => offering._id) }, ...(templateId ? { _id: { $ne: templateId } } : {}) }).select('slots').session(session).lean();
-  const reservationError = exclusiveGroupConflict(slots, otherTemplates);
+  const otherTemplates = await ScheduleTemplate.find({ term: values.term, 'slots.courseOffering': { $in: available.map(offering => offering._id) }, ...(templateId ? { _id: { $ne: templateId } } : {}) }).select('slots major').session(session).lean();
+  const reservationError = exclusiveGroupConflict(slots, otherTemplates, values.major);
   if (reservationError) throw new ApiError(409, reservationError);
   // These writes serialize competing reservations before template persistence.
   // A transaction retry checks reservations again against the winning template.
@@ -221,15 +225,16 @@ export async function createTemplate(body) {
   });
   return getTemplate(String(templateId));
 }
+async function templateScheduleFilter(template, session) {
+  // Shared meeting references alone do not identify which template owns a schedule.
+  const students = await User.find({ role: 'Normal Student', major: template.major }).select('_id').session(session).lean();
+  return { term: template.term, scheduleType: 'Standard', $or: [
+    { sourceTemplate: template._id },
+    { sourceTemplate: null, studyGroup: template.studyGroup, student: { $in: students.map(student => student._id) } },
+  ] };
+}
 async function hasAssignments(template, session) {
-  // Historical group identity must not depend on a student's current cohort.
-  return Boolean(await Schedule.exists({
-    scheduleType: 'Standard', status: 'Processed',
-    $or: [
-      { sourceTemplate: template._id },
-      { sourceTemplate: null, term: template.term, studyGroup: template.studyGroup },
-    ],
-  }).session(session));
+  return Boolean(await Schedule.exists({ ...(await templateScheduleFilter(template, session)), status: 'Processed' }).session(session));
 }
 export async function updateTemplate(templateId, body, actor) {
   objectId(templateId);
@@ -248,7 +253,7 @@ export async function updateTemplate(templateId, body, actor) {
     const nextKeys = new Set(input.slots.map(slotKey));
     const removed = template.slots.filter(slot => !nextKeys.has(slotKey(slot)));
     for (const slot of removed) {
-      if (await Schedule.exists({ scheduleType: 'Standard', assignedSlots: { $elemMatch: { courseOffering: slot.courseOffering, slotId: slot.slotId } } }).session(session)) {
+      if (await Schedule.exists({ ...(await templateScheduleFilter(template, session)), assignedSlots: { $elemMatch: { courseOffering: slot.courseOffering, slotId: slot.slotId } } }).session(session)) {
         throw new ApiError(409, 'Cannot remove a slot assigned to a normal student. Reassign the student before removing it from the template.');
       }
     }
@@ -373,7 +378,7 @@ export async function assignStudentGroup(templateId, studentId, body, actor) {
     }
     if (String(schedule?.sourceTemplate) === String(template._id) && sameTutorial(schedule?.tutorialNumber, tutorialNumber) && schedule?.status === 'Processed') throw new ApiError(409, 'This student is already assigned to this group and tutorial.');
     const built = await buildTemplate(validateTemplate(references(template)), session, template._id);
-    if (built.values.slots.length !== template.slots.length || built.values.courseCodes.length !== template.courseCodes.length || built.values.slots.some((slot, index) => snapshot(slot) !== snapshot(template.slots[index])) || built.values.courseCodes.some((code, index) => code !== template.courseCodes[index])) {
+    if (built.values.slots.length !== template.slots.length || built.values.courseCodes.length !== template.courseCodes.length || built.values.slots.some((slot, index) => snapshot(slot) !== snapshot(template.slots[index], slot.major)) || built.values.courseCodes.some((code, index) => code !== template.courseCodes[index])) {
       throw new ApiError(409, 'The published template differs from its course offerings. Edit and publish it again before assigning students.');
     }
     const personalSlots = built.values.slots.filter(slot => slot.componentType === 'lecture' || sameTutorial(slot.tutorialNumber, tutorialNumber));

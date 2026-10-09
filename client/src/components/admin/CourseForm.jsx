@@ -16,6 +16,10 @@ export default function CourseForm({ course, title, save, onClose, onSuccess }) 
   const change = event => setValues(v => ({ ...v, [event.target.name]: event.target.value }));
   const numeric = ['creditHours', 'lectureHours', 'tutorialHours', 'labHours', 'recommendedSemester'];
   const total = ['lectureHours', 'tutorialHours', 'labHours'].reduce((sum, key) => sum + Number(values[key]), 0);
+  const activeOptions = options.data || [];
+  const retainedPrerequisites = (course?.prerequisites || []).filter(prerequisite => prerequisite?._id
+    && !activeOptions.some(option => option._id === prerequisite._id));
+  const prerequisiteChoices = [...activeOptions, ...retainedPrerequisites];
   const hoursMismatch = values.creditHours !== '' && Number(values.creditHours) !== total;
   return <Modal title={title} subtitle="Manage core courses, electives and humanities in one catalogue." onClose={onClose} busy={busy}>
     <form onSubmit={event => { event.preventDefault(); if (hoursMismatch) return; submit(() => save({ ...values, ...Object.fromEntries(numeric.map(key => [key, Number(values[key])])), totalHours: total, ...(course ? { updatedAt: course.updatedAt } : {}) })); }}>
@@ -32,7 +36,7 @@ export default function CourseForm({ course, title, save, onClose, onSuccess }) 
         {['lectureHours', 'tutorialHours', 'labHours'].map((key, i) => <label key={key}>{['Lecture hours', 'Tutorial hours', 'Lab hours'][i]}<input name={key} type="number" min="0" step="0.5" value={values[key]} onChange={change} required /></label>)}
         <div className="span-two"><h3>Prerequisites</h3><p className="help">Select existing courses. Leave empty if none are required.</p>
           {options.loading ? <p role="status">Loading courses…</p> : options.error ? <p role="alert">{options.error} <button type="button" onClick={options.reload}>Retry</button></p> :
-          <div className="prerequisite-list">{options.data.filter(p => p._id !== course?._id).map(p => <label key={p._id} className="check-label"><input type="checkbox" checked={values.prerequisites.includes(p._id)} onChange={event => setValues(v => ({ ...v, prerequisites: event.target.checked ? [...v.prerequisites, p._id] : v.prerequisites.filter(id => id !== p._id) }))} /> <span><strong>{p.code}</strong> {p.name}</span></label>)}{options.data.length === 0 && <p>No other courses yet.</p>}</div>}
+          <div className="prerequisite-list">{prerequisiteChoices.filter(p => p._id !== course?._id).map(p => <label key={p._id} className="check-label"><input type="checkbox" checked={values.prerequisites.includes(p._id)} onChange={event => setValues(v => ({ ...v, prerequisites: event.target.checked ? [...v.prerequisites, p._id] : v.prerequisites.filter(id => id !== p._id) }))} /> <span><strong>{p.code}</strong> {p.name}{retainedPrerequisites.some(item => item._id === p._id) && <small> (deleted from catalogue; existing prerequisite)</small>}</span></label>)}{prerequisiteChoices.length === 0 && <p>No other courses yet.</p>}</div>}
         </div>
       </fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}

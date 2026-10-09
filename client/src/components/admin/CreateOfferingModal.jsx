@@ -1,3 +1,7 @@
+import SlotTimeSelect from './SlotTimeSelect';
+import { OFFERING_PERIODS as SLOTS } from '../../utils/offeringPeriods';
+import SlotMajorSelect from './SlotMajorSelect';
+import { eligibleSlotMajors, defaultSlotMajor } from '../../utils/slotMajor';
 import AddSlotControls from './OfferingSlotControls';
 import { offeringSlotConflictError as checkSlotConflicts } from '../../utils/offeringConflicts';
 import AssignedStudentCount from './AssignedStudentCount';
@@ -13,13 +17,6 @@ import client from '../../api/axiosClient';
 import EligibilityGroupEditor from './EligibilityGroupEditor';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-const SLOTS = [
-  { label: '1st (8:15-9:45)', s: '08:15', e: '09:45' },
-  { label: '2nd (10:00-11:30)', s: '10:00', e: '11:30' },
-  { label: '3rd (11:45-1:15)', s: '11:45', e: '13:15' },
-  { label: '4th (1:45-3:15)', s: '13:45', e: '15:15' },
-  { label: '5th (3:45-5:15)', s: '15:45', e: '17:15' }
-];
 
 function getSlotIndex(startTime) {
   if (!startTime) return 0;
@@ -64,6 +61,7 @@ export default function CreateOfferingModal() {
   const [addSlotType, setAddSlotType] = useState('lecture');
   const [addSlotGroup, setAddSlotGroup] = useState('');
   const [addTutorialNumber, setAddTutorialNumber] = useState('');
+  const [addSlotMajor, setAddSlotMajor] = useState('');
   const [addSlotFormsData, setAddSlotFormsData] = useState([]);
 
   const [allTermSlots, setAllTermSlots] = useState([]);
@@ -293,7 +291,7 @@ export default function CreateOfferingModal() {
               <AddSlotFormsArea course={selectedCourse} eligibleMajorGroups={formData.eligibleMajorGroups}
                 type={addSlotType}
                 group={addSlotGroup}
-                tutorialNumber={addTutorialNumber}
+                major={addSlotMajor} tutorialNumber={addTutorialNumber}
                 formsData={addSlotFormsData}
                 setFormsData={setAddSlotFormsData}
                 assignedInstructors={formData.assignedInstructors}
@@ -328,7 +326,7 @@ export default function CreateOfferingModal() {
               tab={tab} setTab={setTab}
               isAdding={isAdding} setIsAdding={setIsAdding}
               addSlotType={addSlotType} setAddSlotType={setAddSlotType}
-              addSlotGroup={addSlotGroup} setAddSlotGroup={setAddSlotGroup} addTutorialNumber={addTutorialNumber} setAddTutorialNumber={setAddTutorialNumber}
+              addSlotGroup={addSlotGroup} setAddSlotGroup={setAddSlotGroup} addTutorialNumber={addTutorialNumber} setAddTutorialNumber={setAddTutorialNumber} addSlotMajor={addSlotMajor} setAddSlotMajor={setAddSlotMajor}
               allTermSlots={allTermSlots}
             />
 
@@ -477,7 +475,7 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
 
 function RightPanelTabs({
   course, formData, setFormData, tab, setTab, isAdding, setIsAdding,
-  addSlotType, setAddSlotType, addSlotGroup, setAddSlotGroup, addTutorialNumber, setAddTutorialNumber,
+  addSlotType, setAddSlotType, addSlotGroup, setAddSlotGroup, addTutorialNumber, setAddTutorialNumber, addSlotMajor, setAddSlotMajor,
   allTermSlots
 }) {
   const [editSlotIndex, setEditSlotIndex] = useState(null);
@@ -537,6 +535,7 @@ function RightPanelTabs({
                           Edit {s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.groupNumber)}` : `T${pad(s.groupNumber)}`}
                         </strong>
 
+                        <SlotMajorSelect groups={formData.eligibleMajorGroups} value={editForm.major} onChange={major => setEditForm({ ...editForm, major })} />
                         <label>Slot type
                           <select value={editForm.componentType} onChange={e => setEditForm({ ...editForm, componentType: e.target.value })}>
                             {['lecture', 'tutorial', 'lab'].filter(type => course?.[type + 'Hours'] > 0).map(type => <option value={type} key={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
@@ -554,8 +553,7 @@ function RightPanelTabs({
                           </select>
                         </label>
 
-                        <label>Start time<input required type="time" value={editForm.startTime} onChange={event => setEditForm({ ...editForm, startTime: event.target.value })} /></label>
-                        <label>End time<input required type="time" value={editForm.endTime} onChange={event => setEditForm({ ...editForm, endTime: event.target.value })} /></label>
+                        <SlotTimeSelect slot={editForm} onChange={times => setEditForm({ ...editForm, ...times })} />
 
                         <label>Room
                           <input type="text" value={editForm.room} onChange={e => setEditForm({...editForm, room: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px', padding: '4px' }} />
@@ -585,6 +583,7 @@ function RightPanelTabs({
                     ) : (
                       <>
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <small>Major: {s.major === 'CS' ? 'MET' : s.major === 'Both' ? 'MET and DMET' : s.major}</small>
                           {s.componentType !== 'lecture' && <small>Tutorial {s.tutorialNumber}</small>}
                           <strong>{s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.groupNumber)}` : `T${pad(s.groupNumber)}`}</strong>
                           <div style={{ display: 'flex', gap: '8px' }}>
@@ -615,7 +614,7 @@ function RightPanelTabs({
               <h4 style={{ margin: 0, fontSize: '14px' }}>Add Schedule Slot</h4>
               <button className="secondary" style={{ padding: '4px 8px', fontSize: '11px' }} onClick={() => setIsAdding(false)}>Cancel</button>
             </div>
-            <AddSlotControls course={course}
+            <AddSlotControls course={course} eligibleMajorGroups={formData.eligibleMajorGroups} major={addSlotMajor} setMajor={setAddSlotMajor}
               type={addSlotType} setType={setAddSlotType}
               group={addSlotGroup} setGroup={setAddSlotGroup} tutorialNumber={addTutorialNumber} setTutorialNumber={setAddTutorialNumber}
             />
@@ -645,7 +644,7 @@ function RightPanelTabs({
   );
 }
 
-function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, tutorialNumber, formsData, setFormsData, assignedInstructors, existingSlots, allTermSlots, onSave, onCancel }) {
+function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, major, tutorialNumber, formsData, setFormsData, assignedInstructors, existingSlots, allTermSlots, onSave, onCancel }) {
   const [error, setError] = useState('');
   const updateForm = (idx, field, value) => {
     setFormsData(prev => prev.map((f, i) => i === idx ? { ...f, [field]: value } : f));
@@ -659,6 +658,7 @@ function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, tutorialNu
     const newSlots = formsData.map(f => {
       const sIndex = SLOTS.findIndex(s => s.s === f.startTime);
       return {
+        major: eligibleSlotMajors(eligibleMajorGroups).includes(major) ? major : defaultSlotMajor(eligibleMajorGroups),
         componentType: type,
         groupNumber: group.trim(),
         tutorialNumber: type === 'lecture' ? undefined : tutorialNumber.trim(),

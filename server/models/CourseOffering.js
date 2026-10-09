@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 
 const slotSchema = new mongoose.Schema({
   componentType: { type: String, enum: ['lecture', 'tutorial', 'lab'], required: true }, //[cite: 3]
+  major: { type: String, enum: ['CS','DMET','Both'] },
   groupNumber: { type: String, required: true, trim: true }, // e.g., "1" or "2"
   tutorialNumber: { type: String, trim: true },
   day: {
@@ -18,7 +19,7 @@ const slotSchema = new mongoose.Schema({
   instructor: { type: String, default: '' },
 });
 
-slotSchema.set('toJSON', { transform(_document, result) { delete result.major; if (result.componentType === 'lecture') delete result.tutorialNumber; return result; } });
+slotSchema.set('toJSON', { transform(_document, result) { if (result.componentType === 'lecture') delete result.tutorialNumber; return result; } });
 
 const courseOfferingSchema = new mongoose.Schema(
   {

@@ -1,3 +1,5 @@
+import User from '../models/User.js';
+import { normalizeSlotMajor, defaultSlotMajor, slotAllowsMajor } from '../utils/slotMajor.js';
 import { meetingsOverlap, tracksAttendTogether, sameTutorial, sameOfferingGroup } from '../utils/offeringTracks.js';
 import { exclusiveGroupConflict } from '../utils/templateGroupReservations.js';
 import { offeringSlotConflictError } from '../utils/offeringConflicts.js';
@@ -22,7 +24,7 @@ import ScheduleTemplate from '../models/ScheduleTemplate.js';
 import { validateOfferingSetup } from '../services/courseOfferingService.js';
 
 // Assignment counts are owned by scheduling; new slots always start at zero.
-export function capacitySlots(slots, existing = []) {
+export function capacitySlots(slots, existing = [], legacyMajor) {
   const fail = message => { const error = new Error(message); error.status = 400; throw error; };
   if (!Array.isArray(slots)) fail('Slots must be an array.');
   const seen = new Set();
@@ -37,8 +39,7 @@ export function capacitySlots(slots, existing = []) {
     if (!Number.isInteger(count) || count < 0) fail('Assigned student count must be a non-negative integer.');
     if (slot.maxCapacity < count) fail('Maximum capacity cannot be below assigned students.');
     const { major, ...details } = slot;
-    void major;
-    return { ...details, tutorialNumber: slot.componentType === 'lecture' ? undefined : slot.tutorialNumber?.trim(), assignedStudentCount: count, remainingCapacity: slot.maxCapacity - count };
+    return { ...details, major: normalizeSlotMajor(major ?? old?.major ?? (old ? legacyMajor : undefined)), tutorialNumber: slot.componentType === 'lecture' ? undefined : slot.tutorialNumber?.trim(), assignedStudentCount: count, remainingCapacity: slot.maxCapacity - count };
   });
   const removedAssignedSlot = existing.find(slot => slot.assignedStudentCount > 0 && !seen.has(String(slot._id)));
   if (removedAssignedSlot) fail(`Cannot remove ${removedAssignedSlot.componentType || 'slot'} group ${removedAssignedSlot.groupNumber || '?'} (${removedAssignedSlot._id}): ${removedAssignedSlot.assignedStudentCount} students are assigned. Move those assignments first.`);
@@ -176,7 +177,7 @@ export const updateCourseOffering = async (req, res) => {
     const setup = await validateOfferingSetup({ courseId: offering.course, termId: targetTermId,
       groups: eligibleMajorGroups !== undefined ? eligibleMajorGroups : selectedSemesters !== undefined || selectedMajors !== undefined ? undefined : offering.eligibleMajorGroups,
       selectedSemesters, selectedMajors,
-      season: req.body.season, academicYear: req.body.academicYear });
+      season: req.body.season, academicYear: req.body.academicYear, allowDeletedCourse: true });
     const effectiveMajorGroups = setup.eligibleMajorGroups;
     // Narrowing eligibility must not invalidate existing assignments or saved schedules.
     const covered = (groups, major, semester) => groups.some(group => Number(group.semester) === Number(semester) && (group.major === 'Both' || group.major === major));
@@ -192,18 +193,18 @@ export const updateCourseOffering = async (req, res) => {
       }
     }
     // Eligibility-only changes can introduce a group conflict without changing slot times.
-    const collisionSlots = slots === undefined ? originalSlots : capacitySlots(slots, offering.slots);
+    const collisionSlots = slots === undefined ? originalSlots : capacitySlots(slots, offering.slots, defaultSlotMajor(offering.eligibleMajorGroups));
     const groupConflict = await validateSlots(targetTerm._id, collisionSlots, id, effectiveMajorGroups);
     if (groupConflict) return res.status(400).json({ message: groupConflict });
     // Term-only updates retain their slots and must validate them in the destination.
     if (slots !== undefined || changingTerm) {
-      const effectiveSlots = slots === undefined ? originalSlots : capacitySlots(slots, offering.slots);
+      const effectiveSlots = slots === undefined ? capacitySlots(originalSlots, originalSlots, defaultSlotMajor(offering.eligibleMajorGroups)) : capacitySlots(slots, offering.slots, defaultSlotMajor(offering.eligibleMajorGroups));
       validateSlotComponents(setup.course, effectiveSlots);
         for (const slot of effectiveSlots) {
         const message = offeringSlotDetailsError(slot, setup.course, effectiveMajorGroups, true);
         if (message) return res.status(400).json({ message });
       }
-      const snapshotFields = ['componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'];
+      const snapshotFields = ['major', 'componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'];
       for (const old of originalSlots) {
         const next = effectiveSlots.find(slot => String(slot._id) === String(old._id));
         if (next && next.major === old.major && snapshotFields.every(field => (next[field] ?? '') === (old[field] ?? ''))) continue;
@@ -244,7 +245,11 @@ export const updateCourseOffering = async (req, res) => {
     // Submitted slots were validated before Mongoose generated IDs for new subdocuments.
     // Revalidating those IDs against the old snapshot would reject every newly added slot.
     // Metadata-only edits still validate the existing capacity counters here.
-    if (slots === undefined) offering.slots = capacitySlots(offering.slots.toObject(), originalSlots);
+    if (slots === undefined) offering.slots = capacitySlots(offering.slots.toObject(), originalSlots, defaultSlotMajor(offering.eligibleMajorGroups));
+    for (const slot of offering.slots) {
+      const message = offeringSlotDetailsError(slot, setup.course, effectiveMajorGroups);
+      if (message) return res.status(400).json({ message });
+    }
     await offering.validate();
     const session = await mongoose.startSession();
     let updated;
@@ -252,14 +257,18 @@ export const updateCourseOffering = async (req, res) => {
       await session.withTransaction(async () => {
         // Read and write dependent snapshots in the same transaction as the offering.
         const replacements = new Map(offering.slots.map(slot => [String(slot._id), slot]));
-        const fields = ['componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'];
+        const fields = ['major', 'componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'];
         for (const [Model, path] of [[Schedule, 'assignedSlots'], [ScheduleTemplate, 'slots']]) {
           const documents = await Model.find({ [`${path}.courseOffering`]: id }).session(session);
           for (const document of documents) {
             const before = document[path].toObject();
+            const referencedMajor = Model === ScheduleTemplate ? document.major : (await User.findById(document.student).select('major').session(session))?.major;
             const after = before.map(slot => {
               if (String(slot.courseOffering) !== id) return slot;
               const replacement = replacements.get(String(slot.slotId));
+              if (replacement && normalizeSlotMajor(replacement.major) !== (normalizeSlotMajor(slot.major) || 'Both') && (!referencedMajor || !slotAllowsMajor(replacement, referencedMajor))) {
+                const error = new Error('Cannot change slot major while it is referenced by an ineligible schedule or template. Move those references first.'); error.status = 409; throw error;
+              }
               if (!replacement) { const error = new Error('Cannot remove a referenced slot.'); error.status = 409; throw error; }
               if ((Model === ScheduleTemplate || document.scheduleType === 'Standard') && document.studyGroup && !sameOfferingGroup(replacement.groupNumber, document.studyGroup)) {
                 const error = new Error('Slot group must still match its referenced template or student schedule. Move references first.'); error.status = 409; throw error;
@@ -289,11 +298,11 @@ export const updateCourseOffering = async (req, res) => {
         }
         if (originalSlots.some(old => {
           const next = replacements.get(String(old._id));
-          return next && (next.groupNumber !== old.groupNumber || next.tutorialNumber !== old.tutorialNumber || next.componentType !== old.componentType);
+          return next && (next.groupNumber !== old.groupNumber || next.tutorialNumber !== old.tutorialNumber || next.componentType !== old.componentType || next.major !== old.major);
         })) {
-          const templates = await ScheduleTemplate.find({ 'slots.courseOffering': offering._id }).select('slots').session(session).lean();
+          const templates = await ScheduleTemplate.find({ 'slots.courseOffering': offering._id }).select('slots major').session(session).lean();
           for (const template of templates) {
-            const conflict = exclusiveGroupConflict(template.slots.filter(slot => String(slot.courseOffering) === id), templates.filter(other => String(other._id) !== String(template._id)));
+            const conflict = exclusiveGroupConflict(template.slots.filter(slot => String(slot.courseOffering) === id), templates.filter(other => String(other._id) !== String(template._id)), template.major);
             if (conflict) { const error = new Error(conflict); error.status = 409; throw error; }
           }
         }

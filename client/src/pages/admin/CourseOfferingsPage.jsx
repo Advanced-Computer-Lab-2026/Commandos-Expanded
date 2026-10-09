@@ -1,3 +1,7 @@
+import SlotTimeSelect from '../../components/admin/SlotTimeSelect';
+import { OFFERING_PERIODS as SLOTS } from '../../utils/offeringPeriods';
+import SlotMajorSelect from '../../components/admin/SlotMajorSelect';
+import { defaultSlotMajor } from '../../utils/slotMajor';
 import { offeringSlotConflictError } from '../../utils/offeringConflicts';
 import { offeringSlotDetailsError } from '../../utils/offeringValidation';
 import OfferingTable from '../../components/admin/OfferingTable';
@@ -12,13 +16,6 @@ import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/admin/Modal';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-const SLOTS = [
-  { label: '1st (8:15-9:45)' },
-  { label: '2nd (10:00-11:30)' },
-  { label: '3rd (11:45-1:15)' },
-  { label: '4th (1:45-3:15)' },
-  { label: '5th (3:45-5:15)' }
-];
 
 function getSlotIndex(startTime) {
   if (!startTime) return 0;
@@ -123,7 +120,7 @@ export default function CourseOfferingsPage() {
 
   const startSlotEdit = (offeringId, slotIdx, slot) => {
     setSlotEditor({ offeringId, slotIdx });
-    setSlotDraft({ ...slot });
+    setSlotDraft({ ...slot, major: slot.major || defaultSlotMajor(draftOfferings.find(item => item._id === offeringId)?.eligibleMajorGroups) });
   };
 
   const checkDraftConflicts = (offering, slots) => {
@@ -447,6 +444,7 @@ export default function CourseOfferingsPage() {
                                 slotIdentifier = `T${pad(item.slot.groupNumber)}`;
                               }
 
+                              slotIdentifier += ` / ${item.slot.major === 'CS' ? 'MET' : item.slot.major === 'DMET' ? 'DMET' : 'MET and DMET'}`;
                               if (item.slot.componentType !== 'lecture') slotIdentifier += ` / Tutorial ${item.slot.tutorialNumber || 'Not set'}`;
                               const isSelected = selectedSlots.has(`${item.offering._id}-${item.slotIdx}`);
 
@@ -520,11 +518,11 @@ function SlotEditDialog({ error, slot, offering, onChange, onSave, onClose }) {
         <label>Slot type<select required value={slot.componentType} onChange={event => onChange({ ...slot, componentType: event.target.value })}>
           {['lecture', 'tutorial', 'lab'].filter(type => offering?.course?.[type + 'Hours'] > 0).map(type => <option value={type} key={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
         </select></label>
+        <SlotMajorSelect groups={offering?.eligibleMajorGroups} value={slot.major} onChange={major => onChange({ ...slot, major })} />
         <label>Group number<input required value={slot.groupNumber || ''} onChange={event => onChange({ ...slot, groupNumber: event.target.value })} /></label>
         {slot.componentType !== 'lecture' && <label>Tutorial Number<input required value={slot.tutorialNumber || ''} onChange={event => onChange({ ...slot, tutorialNumber: event.target.value })} /></label>}
         <label>Day<select required value={slot.day} onChange={event => onChange({ ...slot, day: event.target.value })}>{[...DAYS].map(day => <option key={day}>{day}</option>)}</select></label>
-        <label>Start time<input required type="time" value={slot.startTime} onChange={event => onChange({ ...slot, startTime: event.target.value })} /></label>
-        <label>End time<input required type="time" value={slot.endTime} onChange={event => onChange({ ...slot, endTime: event.target.value })} /></label>
+        <SlotTimeSelect slot={slot} onChange={times => onChange({ ...slot, ...times })} />
         <label>Room<input required value={slot.room || ''} onChange={event => onChange({ ...slot, room: event.target.value })} /></label>
         <label>Instructor<input value={slot.instructor || ''} onChange={event => onChange({ ...slot, instructor: event.target.value })} /></label>
         <label>Maximum capacity<input required type="number" min={Math.max(1, slot.assignedStudentCount || 0)} value={slot.maxCapacity} onChange={event => onChange({ ...slot, maxCapacity: Number(event.target.value), remainingCapacity: Number(event.target.value) - (slot.assignedStudentCount || 0) })} /></label>

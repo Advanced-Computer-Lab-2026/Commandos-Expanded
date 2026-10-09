@@ -32,7 +32,7 @@ function completeReviewSchedule(schedule) {
 }
 
 // All lookups use the authenticated student and current term; callers cannot select another student.
-export async function loadMySchedule(user, processedOnly = false) {
+export async function loadMySchedule(user, processedOnly = false, registeredCoursesOnly = false) {
   if (!user?._id) throw new ApiError(401, 'Please sign in to continue.');
   if (!studentRoles.includes(user.role)) throw new ApiError(403, 'Only students can view their registered schedule.');
   const term = await AcademicTerm.findOne({ isCurrent: true })
@@ -49,7 +49,9 @@ export async function loadMySchedule(user, processedOnly = false) {
   const workflowStatus = workflowFor(user, schedule).workflowStatus;
   const visible = schedule.status === 'Processed' || (user.role === 'Advising Student'
     && schedule.scheduleType === 'Advising' && workflowStatus === 'Ready for Student Review' && completeReviewSchedule(schedule));
-  if (!visible) throw new ApiError(403, 'Your schedule is not yet available for student review.');
+  const coursesVisible = registeredCoursesOnly && user.role === 'Advising Student'
+    && schedule.scheduleType === 'Advising' && ['Draft', 'Reopened'].includes(workflowStatus);
+  if (!visible && !coursesVisible) throw new ApiError(403, 'Your schedule is not yet available for student review.');
   return { term, schedule };
 }
 
@@ -104,7 +106,7 @@ async function slotDetails(schedule) {
 }
 
 export async function getMyRegisteredCourses(user) {
-  return summarize(await loadMySchedule(user));
+  return summarize(await loadMySchedule(user, false, true));
 }
 
 export async function getMyRegisteredCourseSlots(user, courseId) {

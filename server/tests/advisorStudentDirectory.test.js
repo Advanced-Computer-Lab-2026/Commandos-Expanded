@@ -10,6 +10,7 @@ test('Req 50 lists all advising students by default and filters my students only
   const app = await startTestApp();
   try {
     const fixtures = await seed();
+    await User.updateOne({ _id: fixtures.alice._id }, { $set: { isAdvisingActive: true } });
     await User.updateOne({ _id: fixtures.sara._id }, { $set: { assignedAdvisor: fixtures.alice._id } });
     const other = await fixtures.makeUser({ fullName: 'Other Student', email: 'other@student.guc.edu.eg', role: 'Advising Student', assignedAdvisor: fixtures.bob._id });
     const unassigned = await fixtures.makeUser({ fullName: 'Unassigned Student', email: 'unassigned@student.guc.edu.eg', role: 'Advising Student' });
@@ -56,7 +57,8 @@ test('Req 50 lists all advising students by default and filters my students only
     assert.equal((await listStudents(fixtures.alice._id, { search: '.*' })).total, 0, 'search uses literal text');
     await User.updateOne({ _id: other._id }, { $set: { workflowStatus: 'Processed' } });
     await User.updateOne({ _id: unassigned._id }, { $set: { workflowStatus: 'Reopened' } });
-    assert.equal((await listStudents(fixtures.alice._id, { workflowStatus: 'Processed and Reopened' })).total, 2);
+    assert.equal((await listStudents(fixtures.alice._id, { workflowStatus: 'Processed' })).total, 1);
+    assert.equal((await listStudents(fixtures.alice._id, { workflowStatus: 'Reopened' })).total, 1);
     assert.equal((await listStudents(fixtures.alice._id, { pendingRequestType: category.value, advisorId: String(fixtures.bob._id) })).total, 0);
     await requests.updateMany({}, { $set: { status: 'Approved' } });
     assert.equal((await listStudents(fixtures.alice._id, { pendingRequestType: category.value })).total, 0);

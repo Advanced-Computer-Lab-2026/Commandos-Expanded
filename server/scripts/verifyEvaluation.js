@@ -24,7 +24,7 @@ try {
   assert.equal(courses.length, 75);
   const students = await withStudentWorkflows(users.filter(u => u.studentType));
   const advising = students.filter(u => u.role === 'Advising Student');
-  for (const [status, count] of [['Draft', 2], ['Ready for Student Review', 1], ['Processed and Reopened', 1], ['Not Started', 6]]) assert.equal(advising.filter(u => u.workflowStatus === status).length, count);
+  for (const [status, count] of [['Draft', 1], ['Ready for Student Review', 1], ['Processed', 1], ['Reopened', 1], ['Not Started', 6]]) assert.equal(advising.filter(u => u.workflowStatus === status).length, count);
   const coordinator = users.find(u => u.role === 'Coordinator');
   for (const u of users) assert.ok(await bcrypt.compare(DEVELOPMENT_PASSWORD, u.password), `Login password: ${u.email}`);
   for (const u of students) {
@@ -42,7 +42,9 @@ try {
         assert.ok(!passed.has(c.code), 'Completed courses must not be registered again');
       }
     }
-    if (u.role === 'Normal Student' || u.workflowStatus === 'Ready for Student Review') assert.ok((await loadMySchedule(u)).schedule);
+    if (u.role === 'Normal Student') { assert.equal(schedule, undefined); assert.equal(u.workflowStatus, null); assert.equal(u.blockingStep, 'Schedule not assigned'); }
+    if (['Processed', 'Ready for Student Review'].includes(u.workflowStatus)) assert.ok((await loadMySchedule(u)).schedule);
+    if (u.workflowStatus === 'Reopened') await assert.rejects(loadMySchedule(u), { status: 403 });
     if (u.role === 'Advising Student') {
       const history = await getAcademicHistory(String(u._id), coordinator);
       assert.ok(history.remaining.length > 0);

@@ -13,6 +13,7 @@ before(async () => {
 after(() => app.stop());
 beforeEach(async () => {
   f = await seed();
+  await User.updateOne({ _id: f.alice._id }, { $set: { isAdvisingActive: true } });
 });
 
 const detail = (id, user) => app.call('GET', `/student-details/${id}`, user);

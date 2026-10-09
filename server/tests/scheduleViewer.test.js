@@ -48,17 +48,23 @@ test('advising students cannot view drafts', async () => {
   setup(fixture({ status: 'Draft', scheduleType: 'Advising' }));
   await assert.rejects(viewSchedule(student, String(student), 'Advising Student'), { status: 403 });
 });
-test('combined Processed and Reopened workflow allows own advising timetable and registrations', async () => {
-  setup(fixture({ scheduleType: 'Advising', status: 'Reopened', selectedCourses: [{ course, courseCode: 'CS101', creditHours: 6 }] }));
-  const actor = { _id: student, role: 'Advising Student', workflowStatus: 'Processed and Reopened' };
-  assert.equal((await viewSchedule(student, String(student), actor.role)).status, 'Reopened');
+test('processed advising students can view their timetable and registrations', async () => {
+  setup(fixture({ scheduleType: 'Advising', status: 'Processed', selectedCourses: [{ course, courseCode: 'CS101', creditHours: 6 }] }));
+  const actor = { _id: student, role: 'Advising Student', workflowStatus: 'Processed' };
+  assert.equal((await viewSchedule(student, String(student), actor.role)).status, 'Processed');
   const registered = await getMyRegisteredCourses(actor);
   assert.equal(registered.totalRegisteredHours, 6);
-  assert.equal(registered.canExport, false);
-  await assert.rejects(getMyProcessedSchedule(actor), { status: 409 });
-  await assert.rejects(viewSchedule(other, String(student), actor.role), { status: 403 });
+  assert.equal(registered.canExport, true);
+  assert.ok(await getMyProcessedSchedule(actor));
 });
-test('combined advising status never grants a normal student access to a reopened schedule', async () => {
+test('reopened advising students cannot view their timetable or registrations', async () => {
+  setup(fixture({ scheduleType: 'Advising', status: 'Reopened' }));
+  const actor = { _id: student, role: 'Advising Student', workflowStatus: 'Reopened' };
+  await assert.rejects(viewSchedule(student, String(student), actor.role), { status: 403 });
+  await assert.rejects(getMyRegisteredCourses(actor), { status: 403 });
+  await assert.rejects(getMyProcessedSchedule(actor), { status: 409 });
+});
+test('normal students cannot view reopened schedules', async () => {
   setup(fixture({ status: 'Reopened' }));
   await assert.rejects(viewSchedule(student, String(student), 'Normal Student'), { status: 403 });
 });

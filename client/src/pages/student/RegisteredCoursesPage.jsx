@@ -48,7 +48,7 @@ export default function RegisteredCoursesPage() {
     {result.error && <div className="resource-state" role="alert"><p className="form-error">{result.error}</p><button type="button" className="secondary" onClick={reload}>Retry</button></div>}
     {data && <>
       <div className="info-strip" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16 }}>
-        <div><strong>{data.term?.name || 'No current academic term'}</strong><p>{data.schedule ? `Status: ${data.schedule.status}${data.schedule.studyGroup ? ` | Group: ${data.schedule.studyGroup}` : ''}` : 'No schedule is assigned for the current term.'}</p></div>
+        <div><strong>{data.term?.name || 'No current academic term'}</strong><p>{data.schedule ? `Status: ${data.schedule.status}${data.schedule.studyGroup ? ` | Group: ${data.schedule.studyGroup}` : ''}${data.schedule.tutorialNumber ? ` | Tutorial: ${data.schedule.tutorialNumber}` : ''}` : 'No schedule is assigned for the current term.'}</p></div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
         <div className="data-card" style={{ padding: 20 }}><p>Registered courses</p><strong style={{ fontSize: 26 }}>{data.courses.length}</strong></div>

@@ -1,7 +1,13 @@
+import { normalizeOfferingMajor } from '../utils/offeringValidation';
 import axiosClient from './axiosClient';
 
+// Preserve partial PUT semantics while using the scheduling model's canonical major.
+const offeringPayload = data => ({ ...data, ...(Array.isArray(data.slots) ? { slots: data.slots.map(({ major, ...slot }) => { void major; return { ...slot, tutorialNumber: slot.componentType === 'lecture' ? undefined : slot.tutorialNumber?.trim() }; }) } : {}), ...(Array.isArray(data.selectedMajors) ? { selectedMajors: data.selectedMajors.map(normalizeOfferingMajor) } : {}), ...(Array.isArray(data.eligibleMajorGroups) ? {
+  eligibleMajorGroups: data.eligibleMajorGroups.map(group => group && ({ ...group, major: normalizeOfferingMajor(group.major) })),
+} : {}) });
+
 export const createCourseOffering = async (data) => {
-  const response = await axiosClient.post('/course-offerings', data);
+  const response = await axiosClient.post('/course-offerings', offeringPayload(data));
   return response.data;
 };
 export const getCourseOfferingById = async (id) => {
@@ -15,7 +21,7 @@ export const getCourseOfferingsByTerm = async (termId) => {
 };
 
 export const updateCourseOffering = async (id, data) => {
-  const response = await axiosClient.put(`/course-offerings/${id}`, data);
+  const response = await axiosClient.put(`/course-offerings/${id}`, offeringPayload(data));
   return response.data;
 };
 

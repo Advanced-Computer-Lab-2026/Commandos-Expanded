@@ -89,8 +89,8 @@ export default function App() {
                 <Route path="students/:id" element={<StudentDetailPage />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
-                <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
+                  <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                   <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
                   <Route path="advisors" element={<AdvisorManagementPage />} />
                   <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />

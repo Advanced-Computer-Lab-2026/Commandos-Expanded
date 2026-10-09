@@ -31,6 +31,7 @@ const StudentSchedulePage = () => {
         {id && <Link to={`${base}/students/${id}`} className="secondary">Back to student details</Link>}
         <h1>{id ? 'Student Academic Schedule' : 'My Academic Schedule'}</h1>
         <p>Registered courses and time slots for the current term.</p>
+        <p>Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
         {user?.role === 'Normal Student' && (
           <button
             className="btn-primary"

@@ -1,5 +1,11 @@
+import { offeringSlotConflictError } from '../../utils/offeringConflicts';
+import { offeringSlotDetailsError } from '../../utils/offeringValidation';
+import OfferingTable from '../../components/admin/OfferingTable';
+import OfferingSlotListDrawer from '../../components/admin/OfferingSlotListDrawer';
+import DeleteOfferingDialog from '../../components/admin/DeleteOfferingDialog';
+import { offeringEligibilityError } from '../../utils/offeringValidation';
 import { useState, useEffect, useMemo } from 'react';
-import { Layers, Plus, Pencil, Trash2, Check } from 'lucide-react';
+import { Plus, Pencil, Trash2, Check } from 'lucide-react';
 import { getCourseOfferingsByTerm, deleteCourseOffering, updateCourseOffering } from '../../api/courseOfferingApi';
 import { listTerms } from '../../api/academicTermApi';
 import { useNavigate } from 'react-router-dom';
@@ -31,6 +37,9 @@ export default function CourseOfferingsPage() {
   const [selectedCourseId, setSelectedCourseId] = useState('');
   const [offerings, setOfferings] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [viewOffering, setViewOffering] = useState(null);
+  const [deleteOffering, setDeleteOffering] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -58,7 +67,7 @@ export default function CourseOfferingsPage() {
     if (!selectedTerm) return;
     setLoading(true);
     getCourseOfferingsByTerm(selectedTerm)
-      .then(data => setOfferings(data))
+      .then(data => { setOfferings(data); setViewOffering(current => current ? data.find(item => item._id === current._id) || null : null); })
       .catch(err => setError(err.response?.data?.message || err.message))
       .finally(() => setLoading(false));
   };
@@ -68,14 +77,16 @@ export default function CourseOfferingsPage() {
   }, [selectedTerm]);
 
   const handleDelete = async (offering) => {
-    if (!window.confirm(`Are you sure you want to delete the offering for ${offering.course.name}?`)) return;
+    setSaving(true);
+    setDeleteError('');
     try {
       await deleteCourseOffering(offering._id);
       setNotice('Course offering deleted.');
+      setDeleteOffering(null);
       loadOfferings();
     } catch (err) {
-      alert(err.response?.data?.message || 'Error deleting offering');
-    }
+      setDeleteError(err.response?.data?.message || 'Error deleting offering');
+    } finally { setSaving(false); }
   };
 
   const togglePublish = async (offeringId, currentStatus) => {
@@ -115,8 +126,19 @@ export default function CourseOfferingsPage() {
     setSlotDraft({ ...slot });
   };
 
+  const checkDraftConflicts = (offering, slots) => {
+    const external = offerings.filter(item => item._id !== offering._id).flatMap(item =>
+      (draftOfferings.find(draft => draft._id === item._id) || item).slots || []);
+    return offeringSlotConflictError(slots, external);
+  };
+
   const saveSlotEdit = event => {
     event.preventDefault();
+    const offering = draftOfferings.find(item => item._id === slotEditor.offeringId);
+    const message = offeringSlotDetailsError(slotDraft, offering.course, offering.eligibleMajorGroups) ||
+      checkDraftConflicts(offering, offering.slots.map((slot, index) => index === slotEditor.slotIdx ? slotDraft : slot));
+    if (message) { setError(message); return; }
+    setError('');
     setDraftOfferings(previous => previous.map(offering => offering._id !== slotEditor.offeringId ? offering : {
       ...offering,
       slots: offering.slots.map((slot, index) => index === slotEditor.slotIdx ? slotDraft : slot),
@@ -138,7 +160,7 @@ export default function CourseOfferingsPage() {
     
     const { offeringId, slotIdx } = JSON.parse(dataString);
     
-    setDraftOfferings(prev => prev.map(offering => {
+    const updated = draftOfferings.map(offering => {
       if (offering._id === offeringId) {
         const slots = [...(offering.slots || [])];
         if (slots[slotIdx]) {
@@ -159,7 +181,12 @@ export default function CourseOfferingsPage() {
         return { ...offering, slots };
       }
       return offering;
-    }));
+    });
+    const changed = updated.find(offering => offering._id === offeringId);
+    const conflict = changed && checkDraftConflicts(changed, changed.slots);
+    if (conflict) { setError(conflict); return; }
+    setError('');
+    setDraftOfferings(updated);
   };
 
   const handleDragOver = (e) => {
@@ -178,6 +205,10 @@ export default function CourseOfferingsPage() {
   };
 
   const handleDeleteSelected = () => {
+    if (draftOfferings.some(offering => offering.slots.some((slot, index) =>
+      selectedSlots.has(offering._id + '-' + index) && slot.assignedStudentCount > 0))) {
+      setError('Cannot delete a slot with assigned students. Move or remove their assignments first.'); return;
+    }
     if (!window.confirm(`Are you sure you want to delete all ${selectedSlots.size} selected items?`)) return;
     
     setDraftOfferings(prev => prev.map(offering => ({
@@ -188,6 +219,11 @@ export default function CourseOfferingsPage() {
   };
 
   const handleConfirmEdit = async () => {
+    for (const offering of draftOfferings) {
+      const message = offeringEligibilityError(offering.course, offering.term?.season || offering.season, offering.eligibleMajorGroups) ||
+        checkDraftConflicts(offering, offering.slots);
+      if (message) { setError(message); return; }
+    }
     setSaving(true);
     setError('');
     try {
@@ -216,7 +252,7 @@ export default function CourseOfferingsPage() {
       setIsEditMode(false);
       loadOfferings();
     } catch (err) {
-      setError(err.message || 'Error saving changes');
+      setError(err.response?.data?.message || err.message || 'Error saving changes');
     } finally {
       setSaving(false);
     }
@@ -302,6 +338,7 @@ export default function CourseOfferingsPage() {
             <button className="secondary" onClick={handleEditClick} disabled={!selectedTerm || !selectedCourseId}>
               <Pencil size={16} /> Edit Schedule
             </button>
+            <button className="secondary" onClick={loadOfferings} disabled={loading || saving}>Refresh offerings</button>
             <button className="primary" onClick={() => navigate('new')} disabled={!selectedTerm}>
               <Plus size={18} /> Add Course Offering
             </button>
@@ -358,13 +395,7 @@ export default function CourseOfferingsPage() {
           </div>
         </div>
 
-        {!loading && <div className="course-offering-summary-list">
-          {currentOfferings.filter(offering => !selectedCourseId || String(offering.course?._id || offering.course) === selectedCourseId).map(offering => <div className="course-offering-summary" key={offering._id}>
-            <div><strong>{offering.course?.code} · {offering.course?.name}</strong><p>{offering.term?.name || `${offering.academicYear || ''} ${offering.season || ''}`} · Instructors: {(offering.assignedInstructors || []).map(instructor => instructor.fullName || instructor.name || instructor).join(', ') || 'None assigned'}</p>
-              <p>Eligible groups: {(offering.eligibleMajorGroups || []).map(group => `${group.major} · Semester ${group.semester}`).join(', ') || 'All majors and semesters'} · {offering.slots?.length || 0} slots</p></div>
-            <span className={`offering-publication-status ${offering.isPublished ? 'published' : 'unpublished'}`}>{offering.isPublished ? 'Published' : 'Unpublished'}</span>
-          </div>)}
-        </div>}
+        {!loading && <OfferingTable offerings={currentOfferings.filter(offering => !selectedCourseId || String(offering.course?._id || offering.course) === selectedCourseId)} busy={saving || isEditMode} onView={setViewOffering} onEdit={offering => navigate('/admin/course-offerings/edit/' + offering._id)} onDelete={offering => { setDeleteError(''); setDeleteOffering(offering); }} onToggle={togglePublish} />}
 
         {loading && <p style={{ padding: '1.5rem', textAlign: 'center', color: '#8590a2' }}>Loading schedule...</p>}
         
@@ -406,16 +437,17 @@ export default function CourseOfferingsPage() {
                         >
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '200px', overflowY: 'auto' }}>
                             {items.map((item) => {
-                              let slotIdentifier = '';
+                              let slotIdentifier;
                               const pad = (str) => (str ? String(str).padStart(2, '0') : '00');
                               if (item.slot.componentType === 'lecture') {
                                 slotIdentifier = `L${pad(item.slot.groupNumber)}`;
                               } else if (item.slot.componentType === 'lab') {
-                                slotIdentifier = `P${pad(item.slot.tutorialNumber)}`;
+                                slotIdentifier = `P${pad(item.slot.groupNumber)}`;
                               } else {
-                                slotIdentifier = `T${pad(item.slot.tutorialNumber)}`;
+                                slotIdentifier = `T${pad(item.slot.groupNumber)}`;
                               }
 
+                              if (item.slot.componentType !== 'lecture') slotIdentifier += ` / Tutorial ${item.slot.tutorialNumber || 'Not set'}`;
                               const isSelected = selectedSlots.has(`${item.offering._id}-${item.slotIdx}`);
 
                               return (
@@ -443,7 +475,6 @@ export default function CourseOfferingsPage() {
                                   </div>
                                   <div style={{ color: '#182844', fontWeight: '600', marginBottom: '2px' }}>{item.offering.course.name}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>{item.offering.course.faculty} / Eligible: {(item.offering.eligibleMajorGroups || []).map(group => `${group.major} S${group.semester}`).join(', ') || 'All majors and semesters'}</div>
-                                  <div style={{ color: '#53627a', marginBottom: '2px' }}>Slot major: {item.slot.major || 'Inherited from offering'}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>{item.slot.componentType} · {item.slot.day} {item.slot.startTime}-{item.slot.endTime}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>Room: <strong>{item.slot.room}</strong> · Instructor: {item.slot.instructor || 'None'}</div>
                                   <div style={{ color: '#53627a', marginBottom: '2px' }}>Max: {item.slot.maxCapacity} · Assigned: {item.slot.assignedStudentCount || 0} · Remaining: {item.slot.remainingCapacity ?? (item.slot.maxCapacity - (item.slot.assignedStudentCount || 0))}</div>
@@ -475,12 +506,14 @@ export default function CourseOfferingsPage() {
           </div>
         )}
       </section>
-      {slotEditor && slotDraft && <SlotEditDialog slot={slotDraft} offering={draftOfferings.find(offering => offering._id === slotEditor.offeringId)} onChange={setSlotDraft} onSave={saveSlotEdit} onClose={() => { setSlotEditor(null); setSlotDraft(null); }} />}
+      {viewOffering && <OfferingSlotListDrawer onRefresh={loadOfferings} busy={loading} offering={viewOffering} onClose={() => setViewOffering(null)} />}
+      {deleteOffering && <DeleteOfferingDialog offering={deleteOffering} busy={saving} error={deleteError} onConfirm={handleDelete} onClose={() => setDeleteOffering(null)} />}
+      {slotEditor && slotDraft && <SlotEditDialog error={error} slot={slotDraft} offering={draftOfferings.find(offering => offering._id === slotEditor.offeringId)} onChange={setSlotDraft} onSave={saveSlotEdit} onClose={() => { setSlotEditor(null); setSlotDraft(null); }} />}
     </>
   );
 }
 
-function SlotEditDialog({ slot, offering, onChange, onSave, onClose }) {
+function SlotEditDialog({ error, slot, offering, onChange, onSave, onClose }) {
   return <Modal title="Edit schedule slot" subtitle={`${offering?.course?.code || 'Course'} · assigned students: ${slot.assignedStudentCount || 0}`} onClose={onClose}>
     <form onSubmit={onSave}>
       <fieldset disabled={false} className="form-grid">
@@ -488,7 +521,7 @@ function SlotEditDialog({ slot, offering, onChange, onSave, onClose }) {
           {['lecture', 'tutorial', 'lab'].filter(type => offering?.course?.[type + 'Hours'] > 0).map(type => <option value={type} key={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
         </select></label>
         <label>Group number<input required value={slot.groupNumber || ''} onChange={event => onChange({ ...slot, groupNumber: event.target.value })} /></label>
-        {slot.componentType !== 'lecture' && <label>Tutorial / lab number<input required value={slot.tutorialNumber || ''} onChange={event => onChange({ ...slot, tutorialNumber: event.target.value })} /></label>}
+        {slot.componentType !== 'lecture' && <label>Tutorial Number<input required value={slot.tutorialNumber || ''} onChange={event => onChange({ ...slot, tutorialNumber: event.target.value })} /></label>}
         <label>Day<select required value={slot.day} onChange={event => onChange({ ...slot, day: event.target.value })}>{[...DAYS].map(day => <option key={day}>{day}</option>)}</select></label>
         <label>Start time<input required type="time" value={slot.startTime} onChange={event => onChange({ ...slot, startTime: event.target.value })} /></label>
         <label>End time<input required type="time" value={slot.endTime} onChange={event => onChange({ ...slot, endTime: event.target.value })} /></label>
@@ -497,6 +530,7 @@ function SlotEditDialog({ slot, offering, onChange, onSave, onClose }) {
         <label>Maximum capacity<input required type="number" min={Math.max(1, slot.assignedStudentCount || 0)} value={slot.maxCapacity} onChange={event => onChange({ ...slot, maxCapacity: Number(event.target.value), remainingCapacity: Number(event.target.value) - (slot.assignedStudentCount || 0) })} /></label>
         <p className="help span-two">Assigned students: {slot.assignedStudentCount || 0} · Remaining capacity: {slot.maxCapacity - (slot.assignedStudentCount || 0)}</p>
       </fieldset>
+      {error && <p className="form-error" role="alert">{error}</p>}
       <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button type="submit" className="primary">Save slot</button></footer>
     </form>
   </Modal>;

@@ -11,7 +11,9 @@ import { importCourses } from '../services/courseCatalogueService.js';
 test('initial counts are validated and existing assignment counts cannot be forged or removed', () => {
   const old = [{ _id: 'existing', maxCapacity: 10, assignedStudentCount: 4 }];
   assert.throws(() => capacitySlots([{ maxCapacity: 10, assignedStudentCount: 99 }]));
-  assert.equal(capacitySlots([{ maxCapacity: 25, assignedStudentCount: 20 }])[0].remainingCapacity, 5);
+  assert.throws(() => capacitySlots([{ maxCapacity: 25, assignedStudentCount: 20 }]), { status: 400 });
+  assert.equal(capacitySlots([{ maxCapacity: 25, assignedStudentCount: 0 }])[0].remainingCapacity, 25);
+  assert.equal(capacitySlots([{ maxCapacity: 25 }])[0].assignedStudentCount, 0);
   const slot = capacitySlots([{ _id: 'existing', maxCapacity: 8, assignedStudentCount: 0 }], old)[0];
   assert.equal(slot.assignedStudentCount, 4);
   assert.equal(slot.remainingCapacity, 4);

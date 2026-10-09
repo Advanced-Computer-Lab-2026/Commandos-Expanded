@@ -11,6 +11,7 @@ const courseSchema = new mongoose.Schema(
     totalHours: { type: Number, required: true },
     courseType: { type: String, enum: ['core', 'elective', 'huma'], required: true }, //[cite: 3]
     faculty: { type: String, default: 'MET' },
+    facultyMajor: { type: String, trim: true, uppercase: true, enum: ['CS', 'CSEN', 'MET', 'DMET', 'BOTH', 'CSEN/DMET', 'MET/DMET', 'MET/CSEN', 'MET/CS'] },
     major: { type: String, enum: ['CS', 'DMET', 'Both', 'None'], default: 'Both' },
     recommendedSemester: { type: Number, min: 1, max: 10 },
     offeringSeason: { type: String, enum: ['Winter', 'Spring', 'Summer', 'Both', 'All'], required: true }, //[cite: 3]

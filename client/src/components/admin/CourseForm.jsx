@@ -26,7 +26,7 @@ export default function CourseForm({ course, title, save, onClose, onSuccess }) 
         <label>Faculty<input name="faculty" value={values.faculty} onChange={change} required /></label>
         <label>Major<select name="major" value={values.major} onChange={change}>{['CS', 'DMET', 'Both', 'None'].map(x => <option key={x}>{x}</option>)}</select></label>
         <label>Credit hours<input name="creditHours" type="number" min="0.5" step="0.5" value={values.creditHours} onChange={change} required /></label>
-        <label>Recommended semester<input name="recommendedSemester" type="number" min="1" max="8" step="1" value={values.recommendedSemester} onChange={change} required /></label>
+        <label>Recommended semester<input name="recommendedSemester" type="number" min="1" max="10" step="1" value={values.recommendedSemester} onChange={change} required /></label>
         <label>Offering season<select name="offeringSeason" value={values.offeringSeason} onChange={change}>{['Winter', 'Spring', 'Summer', 'Both', 'All'].map(x => <option key={x}>{x}</option>)}</select><small>Both = Winter and Spring. All includes Summer.</small></label>
         <div className="form-section span-two"><h3>Weekly contact hours</h3><p>Lecture + tutorial + lab = {total} total hours. This must equal Credit Hours.</p>{hoursMismatch && <p className="form-error" role="alert">Credit hours must equal the sum of lecture, tutorial and lab hours.</p>}</div>
         {['lectureHours', 'tutorialHours', 'labHours'].map((key, i) => <label key={key}>{['Lecture hours', 'Tutorial hours', 'Lab hours'][i]}<input name={key} type="number" min="0" step="0.5" value={values[key]} onChange={change} required /></label>)}

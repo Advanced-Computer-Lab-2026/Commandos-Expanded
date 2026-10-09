@@ -5,7 +5,7 @@ import { viewSchedule as viewService, listStudentSchedules as listService } from
 
 export const listStudentSchedules = asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json(await listService(req.query));
+  res.json(await listService(req.query, req.user.role));
 });
 
 export const getRegisteredCourses = asyncHandler(async (req, res) => {

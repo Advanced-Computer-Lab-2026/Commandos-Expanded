@@ -35,7 +35,8 @@ export default function CourseSlotDetailModal({ course, onClose }) {
             <h3>{component[0].toUpperCase() + component.slice(1)}</h3>
             {!slots.length && <p className="help">No assigned {component} slot.</p>}
             {slots.map(slot => <dl key={slot.id} style={{ display: 'grid', gridTemplateColumns: '100px minmax(0, 1fr)', gap: '8px 16px', padding: 16, background: '#f6f8fc', borderRadius: 8, overflowWrap: 'anywhere' }}>
-              <dt>Group</dt><dd style={{ margin: 0 }}>{slot.groupNumber || 'Not set'}</dd>
+              <dt>Lecture group</dt><dd style={{ margin: 0 }}>{slot.groupNumber || 'Not set'}</dd>
+              {slot.componentType !== 'lecture' && <><dt>{slot.componentType === 'lab' ? 'Lab number' : 'Tutorial number'}</dt><dd>{slot.tutorialNumber || 'Not set'}</dd></>}
               <dt>Day</dt><dd style={{ margin: 0 }}>{slot.day || 'Not set'}</dd>
               <dt>Time</dt><dd style={{ margin: 0 }}>{slot.startTime && slot.endTime ? `${slot.startTime} - ${slot.endTime}` : 'Not set'}</dd>
               <dt>Room</dt><dd style={{ margin: 0 }}>{slot.room || 'Not set'}</dd>

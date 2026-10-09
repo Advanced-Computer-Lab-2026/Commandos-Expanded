@@ -1,3 +1,4 @@
+import {hydrateScheduleNumbers} from './scheduleNumbers.js';
 import mongoose from 'mongoose';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Course from '../models/Course.js';
@@ -24,7 +25,7 @@ function completeReviewSchedule(schedule) {
     if (!item.course) return false;
     for (const component of components) {
       if (item.course[`${component}Hours`] > 0
-        && slots.filter(slot => referenceId(slot.course) === referenceId(item.course) && slot.componentType === component).length !== 1) return false;
+        && slots.filter(slot => referenceId(slot.course) === referenceId(item.course) && slot.componentType === component).length < 1) return false;
     }
   }
   return !slots.some((slot, index) => slots.slice(index + 1).some(other =>
@@ -39,10 +40,11 @@ export async function loadMySchedule(user, processedOnly = false, registeredCour
     .select('name academicYear season teachingStartDate teachingEndDate advisingDeadline normalStudentSwapDeadline').lean();
   if (!term) return { term: null, schedule: null };
   const schedule = await Schedule.findOne({ student: user._id, term: term._id })
-    .select('student term scheduleType status version studyGroup selectedCourses assignedSlots validationIssues processedAt updatedAt')
+    .select('student term scheduleType status version studyGroup tutorialNumber selectedCourses assignedSlots validationIssues processedAt updatedAt')
     .populate({ path: 'selectedCourses.course', model: Course, select: 'code name creditHours lectureHours tutorialHours labHours' })
     .populate({ path: 'student', model: User, select: 'fullName studentId' }).lean();
   if (!schedule) return { term, schedule: null };
+  await hydrateScheduleNumbers([schedule]);
   if (processedOnly && schedule.status !== 'Processed') {
     throw new ApiError(409, 'Your schedule must be processed before you can download or print it.');
   }
@@ -75,7 +77,7 @@ function summarize({ term, schedule }) {
     term: term ? { id: referenceId(term), name: term.name, academicYear: term.academicYear, season: term.season } : null,
     schedule: schedule ? {
       id: referenceId(schedule), status: schedule.status, scheduleType: schedule.scheduleType,
-      version: schedule.version, studyGroup: schedule.studyGroup || null,
+      version: schedule.version, studyGroup: schedule.studyGroup || null, tutorialNumber: schedule.tutorialNumber || null,
       processedAt: schedule.processedAt, updatedAt: schedule.updatedAt,
     } : null,
     courses,
@@ -98,7 +100,7 @@ async function slotDetails(schedule) {
       ? offering?.slots.find(item => referenceId(item) === referenceId(slot.slotId)) : null;
     return {
       id: referenceId(slot._id), slotId: referenceId(slot.slotId), courseId: referenceId(slot.course),
-      componentType: slot.componentType, groupNumber: slot.groupNumber || null,
+      componentType: slot.componentType, groupNumber: slot.groupNumber || null, tutorialNumber: slot.tutorialNumber || null,
       day: slot.day || null, startTime: slot.startTime || null, endTime: slot.endTime || null,
       room: slot.room || null, instructor: offeredSlot?.instructor || null,
     };

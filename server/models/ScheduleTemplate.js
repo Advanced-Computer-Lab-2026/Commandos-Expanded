@@ -15,6 +15,7 @@ const scheduleTemplateSchema = new mongoose.Schema(
         slotId: { type: mongoose.Schema.Types.ObjectId },
         componentType: { type: String, enum: ['lecture', 'tutorial', 'lab'] },
         groupNumber: String,
+        tutorialNumber: String,
         day: String,
         startTime: String,
         endTime: String,

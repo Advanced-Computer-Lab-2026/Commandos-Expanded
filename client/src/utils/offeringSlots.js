@@ -6,5 +6,8 @@ export function replaceEditedSlot(slots, edited) {
   if (!key || !slots.some(slot => slotKey(slot) === key)) {
     throw new Error('This slot was removed. Close the editor and select an existing slot.');
   }
-  return slots.map(slot => slotKey(slot) === key ? edited : slot);
+  return slots.map(slot => slotKey(slot) === key ? { ...edited,
+    assignedStudentCount: slot._id ? slot.assignedStudentCount || 0 : 0,
+    remainingCapacity: edited.maxCapacity - (slot._id ? slot.assignedStudentCount || 0 : 0),
+  } : slot);
 }

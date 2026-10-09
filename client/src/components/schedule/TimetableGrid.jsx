@@ -54,7 +54,8 @@ export default function TimetableGrid({ slots = [], showCourseName = false, show
                 }
               }}
             >
-              <strong>{slot.courseCode || slot.course?.code || 'Course'}</strong>{showCourseName && slot.courseName && <span>{slot.courseName}</span>}<span>{COMPONENT_LABELS[slot.componentType] || 'Session'}</span><span>{slot.room || 'Location pending'}</span><span>{slot.startTime}–{slot.endTime}</span>
+              <strong>{slot.courseCode || slot.course?.code || 'Course'}</strong>{showCourseName && slot.courseName && <span>{slot.courseName}</span>}<span>{COMPONENT_LABELS[slot.componentType] || 'Session'}</span><span>Lecture group {slot.groupNumber || 'Not set'}{slot.componentType !== 'lecture' && ` · ${slot.componentType === 'lab' ? 'Lab' : 'Tutorial'} ${slot.tutorialNumber || 'Not set'}`}</span>
+                  <span>{slot.room || 'Location pending'}</span><span>{slot.startTime}–{slot.endTime}</span>
             </div>)}
           </div>)}
         </div>
@@ -73,7 +74,8 @@ export default function TimetableGrid({ slots = [], showCourseName = false, show
             <div><dt>Day</dt><dd>{selectedSlot.day || 'Not set'}</dd></div>
             <div><dt>Time</dt><dd>{selectedSlot.startTime && selectedSlot.endTime ? `${selectedSlot.startTime} – ${selectedSlot.endTime}` : 'Not set'}</dd></div>
             <div><dt>Location</dt><dd>{selectedSlot.room || 'Not set'}</dd></div>
-            {selectedSlot.groupNumber && <div><dt>Group</dt><dd>{selectedSlot.groupNumber}</dd></div>}
+            {selectedSlot.groupNumber && <div><dt>Lecture group</dt><dd>{selectedSlot.groupNumber}</dd></div>}
+            {selectedSlot.componentType !== 'lecture' && <div><dt>{selectedSlot.componentType === 'lab' ? 'Lab number' : 'Tutorial number'}</dt><dd>{selectedSlot.tutorialNumber || 'Not set'}</dd></div>}
           </dl>
         </section>
       </div>}

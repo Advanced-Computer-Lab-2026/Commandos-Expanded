@@ -66,6 +66,7 @@ export default function StaffStudentSchedulesPage() {
             </div>
             <div className="staff-schedule-meta">
               <span className={`student-type-pill ${item.student?.studentType === 'Advising Student' ? 'advising' : ''}`}>{item.student?.studentType || 'Student'}</span>
+              <span>Group: {item.studyGroup || 'See timetable'}{item.tutorialNumber && ` · Tutorial/Lab: ${item.tutorialNumber}`}</span>
               <span className={`schedule-status-pill ${item.status === 'Processed' ? 'processed' : item.status === 'Ready for Student Review' ? 'ready' : ''}`}>{item.status}</span>
             </div>
             <Link className="staff-schedule-link" to={`${base}/students/${item.student?.id}/schedule`} aria-label={`View ${item.student?.fullName || 'student'} schedule`}>

@@ -1,3 +1,4 @@
+import { normalizeOfferingMajor } from '../utils/offeringValidation.js';
 import Course from '../models/Course.js';
 import CourseOffering from '../models/CourseOffering.js';
 import csv from 'csv-parser';
@@ -14,10 +15,15 @@ import SwapRequest from '../models/SwapRequest.js';
 import { ApiError } from '../utils/ApiError.js';
 import { objectId, bodyFields, text, enumeration, number, pagination, searchText, revision } from '../utils/adminValidation.js';
 
-const fields = ['code', 'name', 'creditHours', 'lectureHours', 'tutorialHours', 'labHours', 'totalHours', 'courseType', 'faculty', 'major', 'recommendedSemester', 'offeringSeason', 'prerequisites'];
+const fields = ['code', 'name', 'creditHours', 'lectureHours', 'tutorialHours', 'labHours', 'totalHours', 'courseType', 'faculty', 'facultyMajor', 'major', 'recommendedSemester', 'offeringSeason', 'prerequisites'];
 const populate = { path: 'prerequisites', select: 'code name' };
 export function validateCourse(data) {
-  const result = { ...data, code: text(data.code, 'Code').toUpperCase(), name: text(data.name, 'Name'), faculty: text(data.faculty ?? 'MET', 'Faculty'), major: data.major ?? 'Both' };
+  const result = { ...data, code: text(data.code, 'Code').toUpperCase(), name: text(data.name, 'Name'), faculty: text(data.faculty ?? 'MET', 'Faculty'), major: normalizeOfferingMajor(data.facultyMajor ?? data.major ?? 'Both') };
+  if (data.facultyMajor !== undefined) {
+    result.facultyMajor = text(data.facultyMajor, 'Faculty/major').toUpperCase();
+    enumeration(result.facultyMajor, Course.schema.path('facultyMajor').enumValues, 'facultyMajor');
+    if (data.major !== undefined && normalizeOfferingMajor(data.major) !== result.major) throw new ApiError(400, 'Major must match the faculty/major designation.');
+  }
   for (const field of ['courseType', 'major', 'offeringSeason']) enumeration(result[field], Course.schema.path(field).enumValues, field);
   number(result.creditHours, 'Credit hours', 0.5);
   for (const field of ['lectureHours', 'tutorialHours', 'labHours']) result[field] = number(data[field] ?? 0, field);
@@ -25,7 +31,7 @@ export function validateCourse(data) {
   if (result.creditHours !== result.totalHours) throw new ApiError(400, 'Credit hours must equal the sum of lecture, tutorial and lab hours.');
   if (data.totalHours !== undefined && data.totalHours !== result.totalHours) throw new ApiError(400, 'Total hours must equal lecture, tutorial and lab hours.');
   number(result.recommendedSemester, 'Recommended semester', 1, true);
-  if (result.recommendedSemester > 8) throw new ApiError(400, 'Recommended semester must be between 1 and 8.');
+  if (result.recommendedSemester > 10) throw new ApiError(400, 'Recommended semester must be between 1 and 10.');
   if (!Array.isArray(data.prerequisites ?? [])) throw new ApiError(400, 'Prerequisites must be an array of course IDs.');
   result.prerequisites = (data.prerequisites ?? []).map(id => objectId(String(id)));
   if (new Set(result.prerequisites.map(String)).size !== result.prerequisites.length) throw new ApiError(400, 'Duplicate prerequisites are not allowed.');
@@ -154,15 +160,15 @@ export async function importCourses(fileBuffer, { preview = false } = {}) {
       const rawCode = String(r.code || r.coursecode).trim();
       if (seenCodesInCsv.has(rawCode.toUpperCase())) throw new Error(`Duplicate course code '${rawCode}' found in the CSV file.`);
       seenCodesInCsv.add(rawCode.toUpperCase());
-      const facultyMajorStr = r.facultymajor || r.faculty || '';
       
       const data = {
         code: String(r.code || r.coursecode).trim(),
         name: r.name,
         creditHours: r.credithours ? Number(r.credithours) : undefined,
         courseType: r.coursetype,
-        faculty: facultyMajorStr.includes('/') ? facultyMajorStr.split('/')[0] : (r.faculty || 'MET'),
-        major: facultyMajorStr.includes('/') ? facultyMajorStr.split('/')[1] : (r.major || 'Both'),
+        faculty: r.faculty || 'MET',
+        major: normalizeOfferingMajor(r.facultymajor || r.major || 'Both'),
+        ...(r.facultymajor ? { facultyMajor: r.facultymajor.trim().toUpperCase() } : {}),
         recommendedSemester: r.recommendedsemester ? Number(r.recommendedsemester) : undefined,
         offeringSeason: r.offeringseason,
         prerequisites: (r.prerequisites || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean)

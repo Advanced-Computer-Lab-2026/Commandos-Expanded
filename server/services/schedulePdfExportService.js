@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit';
 import { ApiError } from '../utils/ApiError.js';
 
 const components = ['lecture', 'tutorial', 'lab'];
+const groupLabel = slot => `${slot.groupNumber || 'Not set'}${slot.componentType !== 'lecture' && slot.tutorialNumber ? ' / Tutorial ' + slot.tutorialNumber : ''}`;
 const label = value => value ? value[0].toUpperCase() + value.slice(1) : 'Not set';
 const escapeHtml = value => String(value ?? 'Not set').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -30,7 +31,7 @@ export function createSchedulePdf(data) {
       doc.moveDown(0.5).font('Helvetica').fontSize(11).fillColor('#24334c');
       doc.text(`${data.student.fullName} | Student ID: ${data.student.studentId || 'Not set'}`);
       doc.text(`Term: ${data.term.name} (${data.term.academicYear})`);
-      doc.text(`Study group: ${data.schedule.studyGroup || 'Not set'} | Version: ${data.schedule.version}`);
+      doc.text(`Study group: ${data.schedule.studyGroup || 'Not set'} | Tutorial: ${data.schedule.tutorialNumber || 'Not set'} | Version: ${data.schedule.version}`);
       doc.text(`Registered courses: ${data.courses.length} | Total registered credit hours: ${data.totalRegisteredHours}`);
       doc.moveDown();
       if (!data.courses.length) doc.text('No courses are registered in this processed schedule.');
@@ -40,7 +41,7 @@ export function createSchedulePdf(data) {
         const headers = ['Component', 'Group', 'Day', 'Time', 'Room', 'Instructor'];
         const rows = components.flatMap(component => {
           const slots = data.slots.filter(slot => slot.courseId === course.id && slot.componentType === component);
-          return slots.length ? slots.map(slot => [label(component), slot.groupNumber, slot.day, `${slot.startTime || '?'} - ${slot.endTime || '?'}`, slot.room, slot.instructor])
+          return slots.length ? slots.map(slot => [label(component), groupLabel(slot), slot.day, `${slot.startTime || '?'} - ${slot.endTime || '?'}`, slot.room, slot.instructor])
             : [[label(component), '', '', 'No assigned slot', '', '']];
         });
         const drawRow = (values, bold = false, shaded = false) => {
@@ -80,7 +81,7 @@ export function createSchedulePrintHtml(data) {
     const rows = components.flatMap(component => {
       const slots = data.slots.filter(slot => slot.courseId === course.id && slot.componentType === component);
       if (!slots.length) return [`<tr><td>${label(component)}</td><td colspan="5">No assigned slot</td></tr>`];
-      return slots.map(slot => `<tr><td>${label(component)}</td><td>${escapeHtml(slot.groupNumber)}</td><td>${escapeHtml(slot.day)}</td><td>${escapeHtml(slot.startTime)} - ${escapeHtml(slot.endTime)}</td><td>${escapeHtml(slot.room)}</td><td>${escapeHtml(slot.instructor)}</td></tr>`);
+      return slots.map(slot => `<tr><td>${label(component)}</td><td>${escapeHtml(groupLabel(slot))}</td><td>${escapeHtml(slot.day)}</td><td>${escapeHtml(slot.startTime)} - ${escapeHtml(slot.endTime)}</td><td>${escapeHtml(slot.room)}</td><td>${escapeHtml(slot.instructor)}</td></tr>`);
     }).join('');
     return `<section><h2>${escapeHtml(course.courseCode)} - ${escapeHtml(course.courseName)}</h2><p>Credit hours: ${course.creditHours}</p><table><thead><tr><th>Component</th><th>Group</th><th>Day</th><th>Time</th><th>Room</th><th>Instructor</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   }).join('');

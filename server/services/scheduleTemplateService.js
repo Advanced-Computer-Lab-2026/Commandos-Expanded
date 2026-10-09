@@ -231,7 +231,7 @@ async function hasAssignments(template, session) {
     ],
   }).session(session));
 }
-export async function updateTemplate(templateId, body) {
+export async function updateTemplate(templateId, body, actor) {
   objectId(templateId);
   const changes = bodyFields(body, [...fields, 'updatedAt']);
   const savedId = await templateTransaction(async session => {
@@ -245,13 +245,59 @@ export async function updateTemplate(templateId, body) {
     if ((identityChanged || (template.isPublished && !input.isPublished)) && await hasAssignments(template, session)) {
       throw new ApiError(409, 'An assigned group cannot be renamed, moved or unpublished while it has processed schedules.');
     }
+    const nextKeys = new Set(input.slots.map(slotKey));
+    const removed = template.slots.filter(slot => !nextKeys.has(slotKey(slot)));
+    for (const slot of removed) {
+      if (await Schedule.exists({ scheduleType: 'Standard', assignedSlots: { $elemMatch: { courseOffering: slot.courseOffering, slotId: slot.slotId } } }).session(session)) {
+        throw new ApiError(409, 'Cannot remove a slot assigned to a normal student. Reassign the student before removing it from the template.');
+      }
+    }
     await checkDuplicate(input, template._id, session);
     const built = await buildTemplate(input, session, template._id);
+    await syncTemplateSchedules(template, built, session, actor);
     template.set(built.values);
     await template.save({ session });
     return template._id;
   });
   return getTemplate(String(savedId));
+}
+
+async function syncTemplateSchedules(template, built, session, actor) {
+  const schedules = await Schedule.find({ term: template.term, scheduleType: 'Standard', status: 'Processed',
+    $or: [{ sourceTemplate: template._id }, { sourceTemplate: null }] }).session(session);
+  const nextKeys = new Set(built.values.slots.map(slotKey));
+  for (const schedule of schedules) {
+    const student = await User.findById(schedule.student).session(session);
+    if (student?.role !== 'Normal Student') continue;
+    if (!schedule.sourceTemplate && (!sameOfferingGroup(schedule.studyGroup, template.studyGroup)
+      || student.major !== template.major || student.currentSemester !== template.semester)) continue;
+    if (schedule.assignedSlots.some(slot => !nextKeys.has(slotKey(slot)))) {
+      throw new ApiError(409, 'Cannot remove a slot assigned to a normal student. Reassign the student before removing it from the template.');
+    }
+    let tutorialNumber = schedule.tutorialNumber;
+    if (!tutorialNumber) {
+      const numbers = [...new Set(schedule.assignedSlots.filter(slot => slot.componentType !== 'lecture').map(slot => slot.tutorialNumber).filter(Boolean))];
+      if (numbers.length === 1) tutorialNumber = numbers[0];
+      else if (built.values.slots.some(slot => slot.componentType !== 'lecture')) throw new ApiError(409, 'An assigned student has no identifiable tutorial track. Reassign the student before editing this template.');
+    }
+    const personalSlots = built.values.slots.filter(slot => slot.componentType === 'lecture' || sameTutorial(slot.tutorialNumber, tutorialNumber));
+    for (const course of built.courses) for (const component of ['tutorial', 'lab']) {
+      if (built.values.slots.some(slot => String(slot.course) === String(course._id) && slot.componentType === component)
+        && !personalSlots.some(slot => String(slot.course) === String(course._id) && slot.componentType === component)) {
+        throw new ApiError(409, 'The updated template has no matching tutorial/lab track for an assigned student.');
+      }
+    }
+    const selectedCourses = built.courses.map(course => ({ course: course._id, courseCode: course.code, courseName: course.name, creditHours: course.creditHours, isMandatory: course.courseType === 'core' }));
+    const total = selectedCourses.reduce((sum, course) => sum + course.creditHours, 0);
+    // Each student reads fresh capacities so allocations made earlier in this transaction are included.
+    await changeSeats(schedule.assignedSlots, personalSlots, new Map(), session);
+    schedule.set({ sourceTemplate: template._id, tutorialNumber, selectedCourses, assignedSlots: personalSlots,
+      totalRegisteredHours: total, extraCreditHours: Math.max(0, total - schedule.allowedCreditHours),
+      remainingCreditHours: Math.max(0, schedule.allowedCreditHours - total), version: schedule.version + 1 });
+    await schedule.save({ session });
+    if (actor) await ActivityLog.create([{ student: student._id, studentId: student.studentId || String(student._id), action: 'Schedule Updated', scheduleVersion: schedule.version,
+      staffMember: actor._id, staffFullName: actor.fullName, staffEmail: actor.email, staffRole: actor.role, metadata: { template: template._id } }], { session });
+  }
 }
 
 export async function listStudents(query) {

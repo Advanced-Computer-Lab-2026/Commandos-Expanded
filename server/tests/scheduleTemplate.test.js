@@ -233,20 +233,47 @@ describe('Req 29 — standard schedule template editing', () => {
     assert.ok(moved.body.slots.every(slot => slot.groupNumber === '15'));
   });
 
-  it('preserves processed snapshots after content edits and protects the assigned group identity and publication', async () => {
+  it('blocks removal of assigned slots, synchronizes additions and protects assigned group identity', async () => {
     const template = await createTemplate();
     assert.equal((await assign(template)).status, 200);
     const beforeSchedule = await Schedule.findOne({ student: f.alice._id }).lean();
     const beforeOffering = await CourseOffering.findById(f.offering._id).lean();
-    const edited = await request('/' + template._id, 'PATCH', { slots: refs(f.offering, 2), updatedAt: template.updatedAt });
-    assert.equal(edited.status, 200);
+    const rejected = await request('/' + template._id, 'PATCH', { slots: refs(f.offering, 2), updatedAt: template.updatedAt });
+    assert.equal(rejected.status, 409);
+    assert.match(rejected.body.message, /Cannot remove a slot assigned/);
     assert.deepEqual(await Schedule.findById(beforeSchedule._id).lean(), beforeSchedule);
     assert.deepEqual((await CourseOffering.findById(f.offering._id).lean()).slots, beforeOffering.slots);
+    assert.equal((await assign(template, f.bob)).status, 200);
+    const edited = await request('/' + template._id, 'PATCH', { slots: [...refs(), refs(f.offering, 2)[1]], updatedAt: template.updatedAt });
+    assert.equal(edited.status, 200, JSON.stringify(edited.body));
+    for (const student of [f.alice, f.bob]) {
+      const saved = await Schedule.findOne({ student: student._id }).lean();
+      assert.equal(saved.assignedSlots.length, 4);
+      assert.equal(saved.version, 2);
+      assert.equal(saved.totalRegisteredHours, f.course.creditHours);
+    }
+    assert.equal((await CourseOffering.findById(f.offering._id)).slots[2].assignedStudentCount, 2);
     for (const patch of [{ studyGroup: 'G99' }, { major: 'DMET' }, { semester: 5 }, { term: String(f.otherTerm._id) }, { isPublished: false }]) {
       assert.equal((await request('/' + template._id, 'PATCH', { ...patch, updatedAt: edited.body.updatedAt })).status, 409);
     }
     assert.equal((await assign(template, f.bob)).status, 409, 'an assignment using the old template revision is refused');
-    assert.equal(await Schedule.countDocuments({ student: f.bob._id }), 0);
+    assert.equal(await Schedule.countDocuments({ student: f.bob._id }), 1);
+  });
+
+  it('rolls back all template and schedule updates if a new slot cannot seat every assigned student', async () => {
+    const template = await createTemplate();
+    assert.equal((await assign(template, f.alice)).status, 200);
+    assert.equal((await assign(template, f.bob)).status, 200);
+    await CourseOffering.updateOne({ _id: f.extraOffering._id }, { $set: { 'slots.0.day': 'Saturday', 'slots.0.maxCapacity': 1, 'slots.0.remainingCapacity': 1 } });
+    const before = await Schedule.find().sort({ _id: 1 }).lean();
+    const beforeTemplate = (await request('/' + template._id)).body;
+    const added = { courseOffering: String(f.extraOffering._id), slotId: String(f.extraOffering.slots[0]._id) };
+    const failed = await request('/' + template._id, 'PATCH', { courseIds: [String(f.course._id), String(f.extraCourse._id)], slots: [...refs(), added], updatedAt: template.updatedAt });
+    assert.equal(failed.status, 409, JSON.stringify(failed.body));
+    assert.match(failed.body.message, /full/);
+    assert.deepEqual(await Schedule.find().sort({ _id: 1 }).lean(), before);
+    assert.equal((await CourseOffering.findById(f.extraOffering._id)).slots[0].assignedStudentCount, 0);
+    assert.deepEqual((await request('/' + template._id)).body, beforeTemplate);
   });
 
   it('protects historical processed groups without sourceTemplate after the student advances to another semester', async () => {

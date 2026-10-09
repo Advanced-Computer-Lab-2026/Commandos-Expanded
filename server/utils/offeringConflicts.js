@@ -1,10 +1,17 @@
-import { sameOfferingGroup, sameTutorial, tutorialGroupError } from './offeringTracks.js';
+import { sameOfferingGroup, sameTutorial, tutorialGroupError, tracksAttendTogether } from './offeringTracks.js';
+import { normalizeOfferingMajor } from './offeringValidation.js';
+
+export function sharedOfferingCohort(groups = [], otherGroups = []) {
+  return groups.find(a => otherGroups.some(b => Number(a.semester) === Number(b.semester)
+    && (normalizeOfferingMajor(a.major) === 'Both' || normalizeOfferingMajor(b.major) === 'Both'
+      || normalizeOfferingMajor(a.major) === normalizeOfferingMajor(b.major))));
+}
 // Shared rules: adjacent meetings are allowed; any partial overlap is a conflict.
 export function slotsOverlap(a, b) {
   return a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime;
 }
 
-export function offeringSlotConflictError(slots, externalSlots = []) {
+export function offeringSlotConflictError(slots, externalSlots = [], eligibleMajorGroups = []) {
   const ownershipError = tutorialGroupError(slots);
   if (ownershipError) return ownershipError;
   for (let i = 0; i < slots.length; i++) {
@@ -22,6 +29,10 @@ export function offeringSlotConflictError(slots, externalSlots = []) {
     }
     for (const b of externalSlots) {
       if (!slotsOverlap(a, b)) continue;
+      const cohort = sharedOfferingCohort(eligibleMajorGroups, b.eligibleMajorGroups);
+      if (cohort && sameOfferingGroup(a.groupNumber, b.groupNumber) && tracksAttendTogether(a, b)) {
+        return `Timetable conflict: Group ${a.groupNumber} has overlapping ${a.componentType} and ${b.componentType} meetings in semester ${cohort.semester}${b.courseCode ? ' with ' + b.courseCode : ''}.`;
+      }
       if (a.room && a.room === b.room) return 'Timetable conflict: room ' + a.room + ' is already occupied by another course.';
       if (a.instructor && a.instructor === b.instructor) return 'Timetable conflict: instructor ' + a.instructor + ' is already scheduled in another course.';
     }

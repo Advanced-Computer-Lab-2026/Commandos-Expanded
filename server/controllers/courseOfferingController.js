@@ -3,7 +3,7 @@ import { exclusiveGroupConflict } from '../utils/templateGroupReservations.js';
 import { offeringSlotConflictError } from '../utils/offeringConflicts.js';
 // Register the model used by offering instructor references for standalone route loading.
 import '../models/Instructors.js';
-import { offeringSlotDetailsError } from '../utils/offeringValidation.js';
+import { offeringSlotDetailsError, defaultOfferingGroups } from '../utils/offeringValidation.js';
 import mongoose from 'mongoose';
 import CourseOffering from '../models/CourseOffering.js';
 import AcademicTerm from '../models/AcademicTerm.js';
@@ -65,7 +65,7 @@ export const createCourseOffering = async (req, res) => {
 
     // Validate Slot Collisions
     if (slots && slots.length > 0) {
-      const conflict = await validateSlots(term, slots);
+      const conflict = await validateSlots(term, slots, null, effectiveMajorGroups);
       if (conflict) {
         return res.status(400).json({ message: conflict });
       }
@@ -126,21 +126,22 @@ export const getCourseOfferingById = async (req, res) => {
 };
 
 // Helper function to validate slot collisions
-async function validateSlots(termId, slots, excludeOfferingId = null) {
+async function validateSlots(termId, slots, excludeOfferingId = null, eligibleMajorGroups = []) {
   const query = { term: termId };
   if (excludeOfferingId) {
     query._id = { $ne: excludeOfferingId };
   }
-  const otherOfferings = await CourseOffering.find(query);
+  const otherOfferings = await CourseOffering.find(query).populate('course');
   
   const otherSlots = [];
   otherOfferings.forEach(off => {
     if (off.slots) {
-      off.slots.forEach(slot => otherSlots.push(slot));
+      off.slots.forEach(slot => otherSlots.push({ ...slot.toObject(), courseCode: off.course?.code,
+        eligibleMajorGroups: off.eligibleMajorGroups?.length ? off.eligibleMajorGroups : defaultOfferingGroups(off.course) }));
     }
   });
 
-  return offeringSlotConflictError(slots, otherSlots);
+  return offeringSlotConflictError(slots, otherSlots, eligibleMajorGroups);
 }
 
 // Req 25: update a course offering or one of its lecture, tutorial or lab slots
@@ -190,6 +191,10 @@ export const updateCourseOffering = async (req, res) => {
         return res.status(409).json({ message: 'Cannot remove eligible major/semester groups while students, schedules or schedule templates reference this offering. Move or remove those references first.' });
       }
     }
+    // Eligibility-only changes can introduce a group conflict without changing slot times.
+    const collisionSlots = slots === undefined ? originalSlots : capacitySlots(slots, offering.slots);
+    const groupConflict = await validateSlots(targetTerm._id, collisionSlots, id, effectiveMajorGroups);
+    if (groupConflict) return res.status(400).json({ message: groupConflict });
     // Term-only updates retain their slots and must validate them in the destination.
     if (slots !== undefined || changingTerm) {
       const effectiveSlots = slots === undefined ? originalSlots : capacitySlots(slots, offering.slots);
@@ -198,11 +203,6 @@ export const updateCourseOffering = async (req, res) => {
         const message = offeringSlotDetailsError(slot, setup.course, effectiveMajorGroups, true);
         if (message) return res.status(400).json({ message });
       }
-      const conflict = await validateSlots(targetTerm._id, effectiveSlots, id);
-      if (conflict) {
-        return res.status(400).json({ message: conflict });
-      }
-
       const snapshotFields = ['componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'];
       for (const old of originalSlots) {
         const next = effectiveSlots.find(slot => String(slot._id) === String(old._id));

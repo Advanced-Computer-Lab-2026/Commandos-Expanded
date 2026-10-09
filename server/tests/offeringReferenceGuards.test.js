@@ -18,7 +18,7 @@ test('offering edits preserve schedule/template references and validate term-onl
     const a = await AcademicTerm.create({ ...dates, name: 'Winter A' });
     const b = await AcademicTerm.create({ ...dates, name: 'Winter B' });
     const courses = await Promise.all(['C1', 'C2', 'C3', 'C4'].map(code => Course.create({ code, name: code, creditHours: 6, totalHours: 6, lectureHours: 2, tutorialHours: 2, labHours: 2, courseType: 'core', major: 'Both', recommendedSemester: 1, offeringSeason: 'Winter' })));
-    const make = (course, term, room) => CourseOffering.create({ course, term: term._id, academicYear: term.academicYear, season: term.season, eligibleMajorGroups: [{ major: 'Both', semester: 1 }], slots: [{ componentType: 'tutorial', groupNumber: '1', tutorialNumber: '1', day: 'Sunday', startTime: '08:30', endTime: '10:00', room, maxCapacity: 25, assignedStudentCount: 0, remainingCapacity: 25 }] });
+    const make = (course, term, room) => CourseOffering.create({ course, term: term._id, academicYear: term.academicYear, season: term.season, eligibleMajorGroups: [{ major: 'Both', semester: 1 }], slots: [{ componentType: 'tutorial', groupNumber: '1', tutorialNumber: String(course).slice(-6), day: 'Sunday', startTime: '08:30', endTime: '10:00', room, maxCapacity: 25, assignedStudentCount: 0, remainingCapacity: 25 }] });
     const run = async (offering, body, handler = updateCourseOffering) => {
       const res = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(data) { this.data = data; return this; } };
       await handler({ params: { id: offering.id }, body }, res);

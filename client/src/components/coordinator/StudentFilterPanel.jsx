@@ -1,7 +1,7 @@
 import { RotateCcw } from 'lucide-react';
 
 const normalStatuses = ['Schedule Assigned', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired'];
-const advisingStatuses = ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed and Reopened'];
+const advisingStatuses = ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'];
 const workflowStatuses = [...normalStatuses, ...advisingStatuses];
 const blockingSteps = ['Pending student review', 'Schedule incomplete', 'Pending swap request', 'Schedule not assigned'];
 const filterOptions = [

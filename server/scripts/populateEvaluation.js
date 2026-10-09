@@ -93,7 +93,7 @@ try {
     const major = ['Amr Sharaf', 'Youssef Omar'].includes(fullName) ? 'CS' : n % 2 ? 'DMET' : 'CS';
     const currentSemester = advising ? [3, 5, 7, 9, 1, 3, 5, 7, 9, 1][n] : [1, 3, 5, 7, 9][Math.floor(n / 2) % 5];
     const probation = advising && n < 2;
-    const workflowStatus = advising ? ['Draft', 'Draft', 'Ready for Student Review', 'Processed and Reopened'][n] || 'Not Started' : 'Schedule Assigned';
+    const workflowStatus = advising ? ['Draft', 'Draft', 'Ready for Student Review', 'Processed'][n] || 'Not Started' : 'Schedule Assigned';
     const academicResults = history(major, currentSemester, probation);
     const email = fullName === 'Amr Sharaf' ? 'amr.sharaf@student.guc.edu.eg' : fullName === 'Youssef Omar' ? 'youssef.salaheldin@student.guc.edu.eg' : `eval.${fullName.toLowerCase().replaceAll(' ', '.')}@student.guc.edu.eg`;
     const student = add('User', email, { fullName, email, password, role, studentType: role, isActive: true,
@@ -153,20 +153,21 @@ try {
     }
     const hours = current.reduce((sum, c) => sum + c.creditHours, 0);
     if (!advising) student.creditHourAllowance = Math.max(34, hours);
-    const reopened = student.workflowStatus === 'Processed and Reopened';
+    const reopened = student.workflowStatus === 'Reopened';
+    const processed = reopened || student.workflowStatus === 'Processed' || !advising;
     add('Schedule', student.studentId, { student: student._id, term: term._id, scheduleType: advising ? 'Advising' : 'Standard',
       status: reopened ? 'Reopened' : advising ? student.workflowStatus : 'Processed', version: reopened ? 2 : 1,
       sourceTemplate: template.document?._id || null, studyGroup: student.studyGroup,
       selectedCourses: current.map(c => ({ course: c._id, courseCode: c.code, courseName: c.name, creditHours: c.creditHours })),
       assignedSlots: template.slots, totalRegisteredHours: hours, allowedCreditHours: student.creditHourAllowance,
-      remainingCreditHours: student.creditHourAllowance - hours, processedAt: reopened || !advising ? now : null,
-      processedBy: reopened ? advisors[3]._id : !advising ? coordinator._id : null,
+      remainingCreditHours: student.creditHourAllowance - hours, processedAt: processed ? now : null,
+      processedBy: processed ? (advising ? advisors[3]._id : coordinator._id) : null,
       reopeningReason: reopened ? 'Evaluation scenario: processed schedule reopened for advisor revision.' : null });
     for (const ref of template.slots) {
       const slot = offerings.get(byCode.get(current.find(c => String(c._id) === String(ref.course)).code).code).slots.id(ref.slotId);
       slot.assignedStudentCount++; slot.remainingCapacity--;
     }
-    if (advising) for (const action of reopened ? ['Schedule Created', 'Schedule Processed', 'Schedule Reopened'] : student.workflowStatus === 'Ready for Student Review' ? ['Schedule Created', 'Marked Ready for Student Review'] : ['Schedule Created']) {
+    if (advising) for (const action of reopened ? ['Schedule Created', 'Schedule Processed', 'Schedule Reopened'] : student.workflowStatus === 'Processed' ? ['Schedule Created', 'Schedule Processed'] : student.workflowStatus === 'Ready for Student Review' ? ['Schedule Created', 'Marked Ready for Student Review'] : ['Schedule Created']) {
       const advisor = advisors.find(a => String(a._id) === String(student.assignedAdvisor));
       add('ActivityLog', `${student.studentId}:${action}`, { student: student._id, studentId: student.studentId, action, scheduleVersion: reopened ? 2 : 1,
         staffMember: advisor._id, staffFullName: advisor.fullName, staffEmail: advisor.email, staffRole: advisor.role,
@@ -191,7 +192,7 @@ try {
     const actual = await models.User.find({ role: { $in: ['Normal Student', 'Advising Student'] } }).lean();
     const workflows = await withStudentWorkflows(actual);
     const advising = workflows.filter(s => s.role === 'Advising Student');
-    for (const [status, count] of [['Draft', 2], ['Ready for Student Review', 1], ['Processed and Reopened', 1], ['Not Started', 6]]) assert.equal(advising.filter(s => s.workflowStatus === status).length, count);
+    for (const [status, count] of [['Draft', 2], ['Ready for Student Review', 1], ['Processed', 1], ['Not Started', 6]]) assert.equal(advising.filter(s => s.workflowStatus === status).length, count);
     for (const schedule of await models.Schedule.find().lean()) assert.equal(schedule.totalRegisteredHours, schedule.selectedCourses.reduce((sum, c) => sum + c.creditHours, 0));
     console.log('Verified evaluation users, workflow distribution, schedules and registered-credit totals.');
   }

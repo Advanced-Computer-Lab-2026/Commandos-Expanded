@@ -15,8 +15,8 @@ test('normal swap statuses and blockers follow the normal workflow', () => {
     assert.equal(result.blockingStep, state === 'Open' ? 'Pending swap request' : null);
   }
 });
-test('advising processing and reopening share a display/filter value; review and incomplete blockers are explicit', () => {
-  for (const state of ['Processed', 'Reopened', 'Processed and Reopened']) assert.equal(workflowFor({ role: 'Advising Student', workflowStatus: state }).workflowStatus, 'Processed and Reopened');
+test('advising processing and reopening have separate display/filter values; review and incomplete blockers are explicit', () => {
+  for (const state of ['Processed', 'Reopened']) assert.equal(workflowFor({ role: 'Advising Student', workflowStatus: state }).workflowStatus, state);
   assert.equal(workflowFor({ role: 'Advising Student', workflowStatus: 'Ready for Student Review' }).blockingStep, 'Pending student review');
   assert.equal(workflowFor({ role: 'Advising Student', workflowStatus: 'Draft' }).blockingStep, 'Schedule incomplete');
 });
@@ -28,7 +28,13 @@ test('current schedule actions override stale student snapshots and provide thei
   assert.equal(review.blockingStep, 'Pending student review');
   assert.equal(review.lastUpdate, updatedAt);
   for (const status of ['Processed', 'Reopened']) {
-    assert.equal(workflowFor(advising, { scheduleType: 'Advising', status }).workflowStatus, 'Processed and Reopened');
+    assert.equal(workflowFor(advising, { scheduleType: 'Advising', status }).workflowStatus, status);
   }
   assert.equal(workflowFor({ role: 'Normal Student', workflowStatus: 'Swap Withdrawn' }, { scheduleType: 'Standard', status: 'Draft' }).workflowStatus, 'Schedule Assigned');
+});
+
+test('missing normal schedule overrides old workflow and swap records', () => {
+  const result = workflowFor({ role: 'Normal Student', workflowStatus: 'Schedule Assigned' }, null, { status: 'Open' });
+  assert.equal(result.workflowStatus, null);
+  assert.equal(result.blockingStep, 'Schedule not assigned');
 });

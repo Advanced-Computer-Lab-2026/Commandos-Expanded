@@ -63,9 +63,8 @@ const userSchema = new mongoose.Schema(
         'Ready to Process',
         'Processed',
         'Reopened',
-        'Processed and Reopened',
       ],
-      default: 'Not Started',
+      default: function () { return this.role === 'Advising Student' ? 'Not Started' : undefined; },
     },
     blockingStep: { type: String, default: 'None' }, // Req 6, 122
     advisingReasons: [

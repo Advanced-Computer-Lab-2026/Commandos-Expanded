@@ -15,7 +15,7 @@ const workflowTones = {
   'Awaiting Payment Choice': 'orange',
   'Deferred to Next Installment': 'purple',
   'Ready to Process': 'blue',
-  'Processed and Reopened': 'green',
+  Processed: 'green', Reopened: 'red',
   Normal: 'green',
   Advising: 'yellow',
 };

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { listAdvisors } from '../../api/advisorManagementApi';
 import client from '../../api/axiosClient';
 
-const advisingStatuses = ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed and Reopened'];
+const advisingStatuses = ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'];
 
 export default function StudentFilters({ filters, setFilters, showAdvisorFilter = true, showSemesterFilter = true, showPendingRequestFilter = false, showMyStudents = true }) {
   const [requestTypes, setRequestTypes] = useState([]);

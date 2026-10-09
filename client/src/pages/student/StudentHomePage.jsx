@@ -144,7 +144,7 @@ export default function StudentHomePage() {
           {[
             ['Academic standing', student.academicStanding || '—'],
             ['Advisor', student.advisor?.fullName || 'Not assigned'],
-            ['Workflow', student.workflowStatus || 'Not Started'],
+            ['Workflow', student.workflowStatus || '—'],
             ['Registered hours', schedule?.totalRegisteredHours ?? '—'],
           ].map(([label, value]) => (
             <div key={label} style={panelStyle}>

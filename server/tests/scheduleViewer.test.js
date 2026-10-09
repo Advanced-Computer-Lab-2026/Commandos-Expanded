@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Schedule from '../models/Schedule.js';
 import User from '../models/User.js';
+import { getMyRegisteredCourses, getMyProcessedSchedule } from '../services/studentScheduleViewService.js';
 import { viewSchedule, findEligibleSwapGroups, listStudentSchedules } from '../services/findEligibleSwapGroupsService.js';
 
 const student = new mongoose.Types.ObjectId();
@@ -47,6 +48,26 @@ test('normal students cannot view drafts', async () => {
 test('advising students cannot view drafts', async () => {
   setup(fixture({ status: 'Draft', scheduleType: 'Advising' }));
   await assert.rejects(viewSchedule(student, String(student), 'Advising Student'), { status: 403 });
+});
+test('processed advising students can view their timetable and registrations', async () => {
+  setup(fixture({ scheduleType: 'Advising', status: 'Processed', selectedCourses: [{ course, courseCode: 'CS101', creditHours: 6 }] }));
+  const actor = { _id: student, role: 'Advising Student', workflowStatus: 'Processed' };
+  assert.equal((await viewSchedule(student, String(student), actor.role)).status, 'Processed');
+  const registered = await getMyRegisteredCourses(actor);
+  assert.equal(registered.totalRegisteredHours, 6);
+  assert.equal(registered.canExport, true);
+  assert.ok(await getMyProcessedSchedule(actor));
+});
+test('reopened advising students cannot view their timetable or registrations', async () => {
+  setup(fixture({ scheduleType: 'Advising', status: 'Reopened' }));
+  const actor = { _id: student, role: 'Advising Student', workflowStatus: 'Reopened' };
+  await assert.rejects(viewSchedule(student, String(student), actor.role), { status: 403 });
+  await assert.rejects(getMyRegisteredCourses(actor), { status: 403 });
+  await assert.rejects(getMyProcessedSchedule(actor), { status: 409 });
+});
+test('normal students cannot view reopened schedules', async () => {
+  setup(fixture({ status: 'Reopened' }));
+  await assert.rejects(viewSchedule(student, String(student), 'Normal Student'), { status: 403 });
 });
 test('swaps match the course-code set on published cohort templates before pagination', async () => {
  setup(fixture({studyGroup:'G1',tutorialNumber:'1'}));

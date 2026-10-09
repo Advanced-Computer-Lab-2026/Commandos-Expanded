@@ -1,10 +1,12 @@
-import { sameOfferingGroup, sameTutorial } from './offeringTracks.js';
+import { sameOfferingGroup, sameTutorial, tutorialGroupError } from './offeringTracks.js';
 // Shared rules: adjacent meetings are allowed; any partial overlap is a conflict.
 export function slotsOverlap(a, b) {
   return a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime;
 }
 
 export function offeringSlotConflictError(slots, externalSlots = []) {
+  const ownershipError = tutorialGroupError(slots);
+  if (ownershipError) return ownershipError;
   for (let i = 0; i < slots.length; i++) {
     const a = slots[i];
     for (const b of slots.slice(i + 1)) {

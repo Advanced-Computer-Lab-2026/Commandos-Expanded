@@ -241,7 +241,10 @@ export const updateCourseOffering = async (req, res) => {
     }
 
     // Assignment writes update timestamps too: reject any change since this read.
-    offering.slots = capacitySlots(offering.slots.toObject(), originalSlots);
+    // Submitted slots were validated before Mongoose generated IDs for new subdocuments.
+    // Revalidating those IDs against the old snapshot would reject every newly added slot.
+    // Metadata-only edits still validate the existing capacity counters here.
+    if (slots === undefined) offering.slots = capacitySlots(offering.slots.toObject(), originalSlots);
     await offering.validate();
     const session = await mongoose.startSession();
     let updated;

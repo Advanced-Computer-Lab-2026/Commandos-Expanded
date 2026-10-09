@@ -66,7 +66,7 @@ beforeEach(async () => {
     Course.create(courseInput('CSEN 302', { creditHours: 2, lectureHours: 2, tutorialHours: 0, labHours: 0, totalHours: 2 })),
   ]);
   const slot = (componentType, groupNumber, dayName, startTime, endTime) => ({
-    componentType, groupNumber, tutorialNumber: componentType === 'lecture' ? undefined : '1', day: dayName, startTime, endTime, room: 'C7.101', maxCapacity: 2, assignedStudentCount: 0, remainingCapacity: 2,
+    componentType, groupNumber, tutorialNumber: componentType === 'lecture' ? undefined : groupNumber === '15' ? '11' : '1', day: dayName, startTime, endTime, room: 'C7.101', maxCapacity: 2, assignedStudentCount: 0, remainingCapacity: 2,
   });
   const offeringInput = (courseId, termId, slots) => ({
     course: courseId, term: termId, academicYear: '2026/2027', season: 'Winter',
@@ -110,7 +110,7 @@ async function createTemplate(patch = {}) {
   return result.body;
 }
 const assign = (template, student = f.alice, previous = {}) => request('/' + template._id + '/students/' + student._id, 'PUT', {
-  updatedAt: template.updatedAt, expectedGroup: null, expectedVersion: 0, tutorialNumber: '1', ...previous,
+  updatedAt: template.updatedAt, expectedGroup: null, expectedVersion: 0, tutorialNumber: ['G15','15'].includes(template.studyGroup) ? '11' : '1', ...previous,
 });
 const cohortQuery = (term = f.term) => '?term=' + term._id + '&major=CS&semester=3';
 const capacity = async (index, fields) => CourseOffering.updateOne({ _id: f.offering._id }, { $set: Object.fromEntries(Object.entries(fields).map(([key, value]) => ['slots.' + index + '.' + key, value])) });
@@ -618,7 +618,7 @@ it('swap destinations include another tutorial in the same group and another gro
  await createTemplate({studyGroup:'G20',term:String(f.otherTerm._id),slots:refs(f.otherOffering)});
  assert.equal((await assign(template)).status,200);
  let result=await findEligibleSwapGroups(f.alice._id);
- assert.deepEqual(result.items.map(item=>[item.studyGroup,item.tutorialNumber]),[['G14','10'],['G15','1']]);
+ assert.deepEqual(result.items.map(item=>[item.studyGroup,item.tutorialNumber]),[['G14','10'],['G15','11']]);
  assert.ok(result.items.every(item=>item.assignedSlots.length===3));
  assert.ok(result.items[0].assignedSlots.filter(slot=>slot.componentType!=='lecture').every(slot=>slot.tutorialNumber==='10'));
  // Changing a catalogue slot without refreshing a template excludes stale destinations.

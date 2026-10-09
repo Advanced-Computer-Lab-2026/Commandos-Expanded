@@ -1,3 +1,4 @@
+import { offeringSlotConflictError } from '../../utils/offeringConflicts';
 import { offeringSlotDetailsError } from '../../utils/offeringValidation';
 import { offeringEligibilityError, defaultOfferingGroups } from '../../utils/offeringValidation';
 import EligibilityGroupEditor from './EligibilityGroupEditor';
@@ -77,6 +78,8 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
     if (message) { setError(message); return; }
     const slotError = formData.slots.map(slot => offeringSlotDetailsError(slot, course, formData.eligibleMajorGroups)).find(Boolean);
     if (slotError) { setError(slotError); return; }
+    const conflict = offeringSlotConflictError(formData.slots);
+    if (conflict) { setError(conflict); return; }
     setLoading(true);
     
     try {

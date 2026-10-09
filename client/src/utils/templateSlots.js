@@ -1,4 +1,4 @@
-import { tracksAttendTogether } from './offeringTracks.js';
+import { tracksAttendTogether, sameOfferingGroup } from './offeringTracks.js';
 const refId = value => typeof value === 'object' && value !== null ? value._id : value;
 export const templateSelectionKey = (course, component) => refId(course) + ':' + component;
 export const templateReferenceKey = reference => reference.courseOffering + ':' + reference.slotId;
@@ -29,4 +29,8 @@ export function templateMeetingError(meetings) {
     }
   }
   return null;
+}
+
+export function offeringSlotsForTemplateGroup(offerings, groupNumber) {
+  return offerings.map(offering => ({ ...offering, slots: (offering.slots || []).filter(slot => sameOfferingGroup(slot.groupNumber, groupNumber)) }));
 }

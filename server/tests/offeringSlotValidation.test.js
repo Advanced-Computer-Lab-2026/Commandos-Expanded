@@ -36,7 +36,12 @@ test('slot edits preserve personalized assignments, capacities and template iden
     const term=await AcademicTerm.create({name:'Slot term',isCurrent:true,academicYear:'2026/2027',season:'Winter',termStartDate:new Date(now-day),termEndDate:new Date(now+60*day),teachingStartDate:new Date(now),teachingEndDate:new Date(now+59*day),advisingDeadline:new Date(now+30*day),normalStudentSwapDeadline:new Date(now+30*day)});
     const course=await Course.create({code:'EDPT201',name:'Common',creditHours:6,totalHours:6,lectureHours:2,tutorialHours:2,labHours:2,courseType:'core',major:'Both',recommendedSemester:1,offeringSeason:'Winter'});
     const run=async(handler,body,id)=>{const res={statusCode:200,status(code){this.statusCode=code;return this;},json(data){this.data=data;return this;}};await handler({body,params:{id}},res);return res;};
-    const created=await run(createCourseOffering,{course:course.id,term:term.id,isPublished:true,slots:['lecture','tutorial','lab'].map((type,index)=>({...slot(type,index),major:'DMET'}))});
+    const initialSlots=['lecture','tutorial','lab'].map((type,index)=>({...slot(type,index),major:'DMET'}));
+    const invalidCreate=await run(createCourseOffering,{course:course.id,term:term.id,isPublished:true,slots:[...initialSlots,{...slot('lab',2),groupNumber:'2',day:'Monday'}]});
+    assert.equal(invalidCreate.statusCode,400);
+    assert.match(invalidCreate.data.message,/already belongs to group 1/);
+    assert.equal(await CourseOffering.countDocuments(),0);
+    const created=await run(createCourseOffering,{course:course.id,term:term.id,isPublished:true,slots:initialSlots});
     assert.equal(created.statusCode,201,JSON.stringify(created.data));
     let stored=await CourseOffering.collection.findOne({_id:created.data._id});
     assert.ok(stored.slots.every(item=>!('major' in item)&&(item.componentType==='lecture'?!item.tutorialNumber:item.tutorialNumber==='10')));
@@ -65,10 +70,39 @@ test('slot edits preserve personalized assignments, capacities and template iden
     assert.equal((await ScheduleTemplate.findById(template._id)).studyGroup,'1');
     for (const patch of [{groupNumber:'2'}, {tutorialNumber:'11'}]) {
       const changed=stored.slots.map((item,index)=>index===1?{...item,...patch}:item);
-      assert.equal((await run(updateCourseOffering,{slots:changed},saved.id)).statusCode,409);
+      assert.equal((await run(updateCourseOffering,{slots:changed},saved.id)).statusCode,patch.groupNumber ? 400 : 409);
       assert.equal((await Schedule.findOne({student:student._id})).assignedSlots.find(item=>item.componentType==='tutorial').tutorialNumber,'10');
     }
     assert.equal((await run(updateCourseOffering,{slots:stored.slots.map(item=>({...item,maxCapacity:0}))},saved.id)).statusCode,400);
     assert.equal((await run(updateCourseOffering,{slots:[]},saved.id)).statusCode,400);
+    const newSlots=['lecture','tutorial','lab'].map((type,index)=>({...slot(type,index),groupNumber:'2',tutorialNumber:type==='lecture'?undefined:'27',day:['Monday','Tuesday','Wednesday'][index]}));
+    const added=await run(updateCourseOffering,{slots:[...stored.slots,...newSlots]},saved.id);
+    assert.equal(added.statusCode,200,JSON.stringify(added.data));
+    const withNewSlots=await CourseOffering.findById(saved.id);
+    assert.equal(withNewSlots.slots.length,6);
+    assert.deepEqual(withNewSlots.slots.slice(0,3).map(item=>[String(item._id),item.assignedStudentCount]),stored.slots.map(item=>[String(item._id),1]));
+    assert.ok(withNewSlots.slots.slice(3).every(item=>item._id && item.assignedStudentCount===0 && item.remainingCapacity===10));
+    assert.deepEqual(withNewSlots.slots.slice(3).map(item=>item.tutorialNumber),[undefined,'27','27']);
+    const addedIds=withNewSlots.slots.slice(3).map(item=>String(item._id));
+    const resized=await run(updateCourseOffering,{slots:withNewSlots.slots.map(item=>({...item.toObject(),maxCapacity:15}))},saved.id);
+    assert.equal(resized.statusCode,200,JSON.stringify(resized.data));
+    assert.deepEqual(resized.data.slots.slice(3).map(item=>String(item._id)),addedIds,'new server-generated IDs become stable persisted slot IDs');
+    const beforeForgery=await CourseOffering.findById(saved.id).lean();
+    for(const componentType of ['tutorial','lab']){
+      const reused=await run(updateCourseOffering,{slots:[...beforeForgery.slots,{...slot(componentType,1),groupNumber:'3',tutorialNumber:'27',day:'Thursday'}]},saved.id);
+      assert.equal(reused.statusCode,400,JSON.stringify(reused.data));
+      assert.match(reused.data.message,/already belongs to group 2/);
+      assert.deepEqual(await CourseOffering.findById(saved.id).lean(),beforeForgery);
+    }
+    const moved=await run(updateCourseOffering,{slots:beforeForgery.slots.map(item=>item.componentType==='tutorial' && item.groupNumber==='2'?{...item,groupNumber:'3'}:item)},saved.id);
+    assert.equal(moved.statusCode,400,JSON.stringify(moved.data));
+    assert.match(moved.data.message,/already belongs/);
+    assert.deepEqual(await CourseOffering.findById(saved.id).lean(),beforeForgery);
+
+    const forged=await run(updateCourseOffering,{slots:[...beforeForgery.slots,{...newSlots[0],_id:String(new mongoose.Types.ObjectId())}]},saved.id);
+    assert.equal(forged.statusCode,400);
+    assert.match(forged.data.message,/Unknown slot ID/);
+    assert.deepEqual(await CourseOffering.findById(saved.id).lean(),beforeForgery);
+
   } finally {await mongoose.disconnect();await db.stop();}
 });

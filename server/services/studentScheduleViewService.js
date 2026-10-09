@@ -5,6 +5,7 @@ import CourseOffering from '../models/CourseOffering.js';
 import Schedule from '../models/Schedule.js';
 import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
+import { workflowFor } from './studentWorkflow.js';
 
 const studentRoles = ['Normal Student', 'Advising Student'];
 const components = ['lecture', 'tutorial', 'lab'];
@@ -45,9 +46,10 @@ export async function loadMySchedule(user, processedOnly = false) {
   if (processedOnly && schedule.status !== 'Processed') {
     throw new ApiError(409, 'Your schedule must be processed before you can download or print it.');
   }
+  const workflowStatus = workflowFor(user, schedule).workflowStatus;
   const visible = schedule.status === 'Processed' || (user.role === 'Advising Student'
-    && schedule.scheduleType === 'Advising' && schedule.status === 'Ready for Student Review'
-    && completeReviewSchedule(schedule));
+    && schedule.scheduleType === 'Advising' && (workflowStatus === 'Processed and Reopened'
+      || (workflowStatus === 'Ready for Student Review' && completeReviewSchedule(schedule))));
   if (!visible) throw new ApiError(403, 'Your schedule is not yet available for student review.');
   return { term, schedule };
 }

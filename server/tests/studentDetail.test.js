@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { startTestApp, seed } from './helpers/testApp.js';
 import User from '../models/User.js';
 import ActivityLog from '../models/ActivityLog.js';
+import { blockingStatuses } from '../services/studentWorkflow.js';
 
 let app;
 let f;
@@ -51,14 +52,14 @@ describe('student directory navigation data', () => {
   it('filters the directory by all saved student workflow and account fields', async () => {
     await User.updateOne({ _id: f.sara._id }, {
       assignedAdvisor: f.alice._id, major: 'CS', currentSemester: 7,
-      academicStanding: 'Probation', workflowStatus: 'Draft', blockingStep: 'Schedule incomplete', isActive: false,
+      academicStanding: 'Probation', workflowStatus: 'Draft', blockingStep: 'Awaiting Draft Completion', isActive: false,
     });
-    const match = await app.call('GET', '/student-details?studentType=Advising%20Student&advisor=' + f.alice._id + '&major=CS&semester=7&standing=Probation&status=Draft&blockingStep=Schedule%20incomplete&accountStatus=Inactive', f.admin);
+    const match = await app.call('GET', '/student-details?studentType=Advising%20Student&advisor=' + f.alice._id + '&major=CS&semester=7&standing=Probation&status=Draft&blockingStep=Awaiting%20Draft%20Completion&accountStatus=Inactive', f.admin);
     assert.equal(match.status, 200);
     assert.equal(match.body.total, 1);
     assert.equal(match.body.items[0]._id, String(f.sara._id));
     assert.equal(match.body.items[0].workflowStatus, 'Draft');
-    assert.equal(match.body.items[0].blockingStep, 'Schedule incomplete');
+    assert.equal(match.body.items[0].blockingStep, 'Awaiting Draft Completion');
     const searchAndNoBlock = await app.call('GET', '/student-details?search=64-12345&blockingStep=None', f.coord);
     assert.equal(searchAndNoBlock.body.total, 0);
     assert.equal((await app.call('GET', '/student-details?advisor=bad-id', f.coord)).status, 400);
@@ -68,6 +69,21 @@ describe('student directory navigation data', () => {
     assert.equal((await app.call('GET','/student-details',f.alice)).status,403);
     assert.equal((await app.call('GET','/student-details',f.nour)).status,403);
     assert.equal((await app.call('GET','/student-details')).status,401);
+  });
+  it('accepts only the requested blocking statuses for administrators and coordinators', async () => {
+    for (const actor of [f.admin, f.coord]) {
+      for (const blocking of blockingStatuses) {
+        const result = await app.call('GET', '/student-details?blockingStep=' + encodeURIComponent(blocking), actor);
+        assert.equal(result.status, 200, blocking);
+      }
+      for (const obsolete of ['Pending student review', 'Schedule incomplete', 'Pending swap request', 'Schedule not assigned']) {
+        assert.equal((await app.call('GET', '/student-details?blockingStep=' + encodeURIComponent(obsolete), actor)).status, 400);
+      }
+      await User.updateOne({ _id: f.sara._id }, { workflowStatus: 'Processed' });
+      const unblocked = await app.call('GET', '/student-details?blockingStep=None', actor);
+      assert.equal(unblocked.body.total, 1);
+      assert.equal(unblocked.body.items[0]._id, String(f.sara._id));
+    }
   });
 });
 

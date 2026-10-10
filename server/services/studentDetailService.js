@@ -63,7 +63,7 @@ export async function listStudents(query) {
 
     const requestedStatus = query.status || query.workflowStatus;
     const status = requestedStatus ? enumeration(requestedStatus, [...normalStatuses, ...advisingStatuses], 'workflow status') : '';
-    const blocking = query.blockingStep ? enumeration(query.blockingStep, [...blockingStatuses, 'None'], 'blocking status') : '';
+    const blocking = query.blockingStep ? enumeration(query.blockingStep, blockingStatuses, 'blocking status') : '';
     // 9. Advising Reason (Your Feature: Req 52)
     if (query.advisingReason && query.advisingReason !== 'All Reasons') {
       filter.advisingReasons = query.advisingReason;

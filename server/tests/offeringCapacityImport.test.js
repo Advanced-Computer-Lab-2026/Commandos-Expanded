@@ -38,8 +38,8 @@ test('isolated offering updates and CSV preview/import preserve data', { timeout
     await assert.rejects(importCourses(Buffer.from('code,name\nINVALID')), /Invalid CSV/);
     await assert.rejects(importCourses(csv(['CS1', ' cs1 ']), { preview: true }), /Validation failed/);
     await importCourses(csv(['CS1']));
-    await assert.rejects(importCourses(csv(['CS2', 'CS1'])), /Validation failed/);
-    assert.equal(await Course.countDocuments(), 1);
+    assert.deepEqual(await importCourses(csv(['CS2', 'CS1'])), { success: true, count: 2, created: 1, updated: 1 });
+    assert.equal(await Course.countDocuments(), 2);
     const termData = { academicYear: '2026/2027', season: 'Winter', termStartDate: new Date(), termEndDate: new Date(), teachingStartDate: new Date(), teachingEndDate: new Date(), advisingDeadline: new Date(), normalStudentSwapDeadline: new Date() };
     const term = await AcademicTerm.create({ ...termData, name: 'Winter1' });
     const term2 = await AcademicTerm.create({ ...termData, name: 'Winter2' });

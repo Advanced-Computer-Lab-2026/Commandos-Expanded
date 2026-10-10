@@ -291,7 +291,10 @@ test('academicResults retain deleted course details for both ID and cached-code 
     const course = await Course.create({ ...f.course.toObject(), _id: new mongoose.Types.ObjectId(), code: 'DELETED' + index });
     await User.updateOne({ _id: f.student._id }, { academicResults: [{ ...(reference.byId ? { course: course._id } : {}), courseCode: course.code,
       grade: 'F', academicYear: '2025/2026', season: 'Winter', creditHours: 6, outcome: 'Failed' }] });
-    await deleteCourse(String(course._id), { updatedAt: course.updatedAt.toISOString() });
+    await assert.rejects(deleteCourse(String(course._id), { updatedAt: course.updatedAt.toISOString() }), { status: 409 });
+    assert.equal((await Course.findById(course._id)).isDeleted, false);
+    // Preserve coverage for history referencing records deleted before the guard existed.
+    await Course.collection.updateOne({ _id: course._id }, { $set: { isDeleted: true, deletedAt: new Date() } });
     assert.equal((await Course.findById(course._id)).isDeleted, true);
     const history = await call('/academic-history/me', f.student);
     assert.equal(history.status, 200, JSON.stringify(history.data));

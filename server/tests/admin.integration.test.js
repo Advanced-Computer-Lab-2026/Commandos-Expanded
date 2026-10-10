@@ -62,10 +62,15 @@ test('MongoDB API persistence, relationships, access control and deadline enforc
     assert.equal((await request('/course-catalogue?search=' + tag + '&courseType=elective')).data.total, 0);
     assert.equal((await request('/course-catalogue/not-an-id')).status, 400);
     assert.equal((await request('/course-catalogue/' + 'a'.repeat(24))).status, 404);
+    const blockedDeletion = await request('/course-catalogue/' + first._id, 'DELETE');
+    assert.equal(blockedDeletion.status, 409);
+    assert.match(blockedDeletion.data.message, /prerequisites.*Remove those references first/);
+    result = await request('/course-catalogue/' + second._id, 'PATCH', { prerequisites: [], updatedAt: (await Course.findById(second._id)).updatedAt.toISOString() });
+    assert.equal(result.status, 200, JSON.stringify(result.data));
     assert.equal((await request('/course-catalogue/' + second._id, 'DELETE', { updatedAt: (await Course.findById(second._id)).updatedAt.toISOString() })).status, 204);
     assert.equal((await request('/course-catalogue/' + first._id, 'DELETE')).status, 204);
-    assert.equal((await Course.findById(first._id)).isDeleted, true);
-    assert.equal((await Course.findById(second._id)).isDeleted, true);
+    assert.equal(await Course.findById(first._id), null);
+    assert.equal(await Course.findById(second._id), null);
     assert.equal((await request('/course-catalogue?search=' + tag)).data.total, 0);
     // Use the models directly: deadlines must be enforced even without an HTTP handler.
     await assert.rejects(Schedule.create({ student: user._id, term: termId, scheduleType: 'Advising', allowedCreditHours: 34 }), { status: 409 });

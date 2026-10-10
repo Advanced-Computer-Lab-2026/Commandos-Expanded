@@ -37,9 +37,9 @@ export default function ImportCoursesModal({ onClose, onSuccess }) {
             <input type="file" accept=".csv" required onChange={e => { setFile(e.target.files[0]); setPreview(null); setErrors([]); }} disabled={loading} style={{ display: 'block', marginTop: '0.5rem' }} />
           </label>
           {preview && <div style={{ overflowX: 'auto', maxHeight: '300px' }}>
-            <p>{preview.count} courses validated. Confirm to add them to the catalogue.</p>
-            <table><thead><tr><th>Row</th><th>Code</th><th>Name</th><th>Credits</th><th>Semester / season</th><th>Prerequisites</th></tr></thead>
-              <tbody>{preview.items.map(course => <tr key={course.code}><td>{course.rowNum}</td><td>{course.code}</td><td>{course.name}</td><td>{course.creditHours}</td><td>{course.recommendedSemester} / {course.offeringSeason}</td><td>{course.prerequisiteCodes.join(', ') || 'None'}</td></tr>)}</tbody>
+            <p>{preview.count} courses validated: {preview.created} to create, {preview.updated} to update. Confirm to save these changes.</p>
+            <table><thead><tr><th>Row</th><th>Action</th><th>Code</th><th>Name</th><th>Credits</th><th>Semester / season</th><th>Prerequisites</th></tr></thead>
+              <tbody>{preview.items.map(course => <tr key={course.code}><td>{course.rowNum}</td><td>{course.action === 'update' ? 'Update' : 'Create'}</td><td>{course.code}</td><td>{course.name}</td><td>{course.creditHours}</td><td>{course.recommendedSemester} / {course.offeringSeason}</td><td>{course.prerequisiteCodes.join(', ') || 'None'}</td></tr>)}</tbody>
             </table>
           </div>}
           {errors.length > 0 && (

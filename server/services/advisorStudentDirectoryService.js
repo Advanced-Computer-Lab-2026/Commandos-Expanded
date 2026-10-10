@@ -26,7 +26,10 @@ export async function listStudents(advisorId, query) {
   }
 
   // Multi-filters
-  if (query.pendingRequestType) filter._id = { $in: await studentsWithPendingRequest(query.pendingRequestType) };
+  if (query.pendingRequestType) {
+    const studentIds = await studentsWithPendingRequest(query.pendingRequestType);
+    filter._id = query.pendingRequestType === 'None' ? { $nin: studentIds } : { $in: studentIds };
+  }
   if (query.major) filter.major = enumeration(query.major, ['CS', 'DMET'], 'major');
   if (query.academicStanding) filter.academicStanding = enumeration(query.academicStanding, ['Good Academic Standing', 'Probation'], 'academicStanding');
   const workflowStatus = query.workflowStatus ? enumeration(query.workflowStatus, advisingStatuses, 'workflow status') : '';

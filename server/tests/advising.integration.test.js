@@ -242,7 +242,7 @@ test('merged student details retain schedule workflow alongside canonical academ
     const result = await call(selected(''), actor);
     assert.equal(result.status, 200);
     assert.equal(result.data.student.workflowStatus, 'Ready for Student Review');
-    assert.equal(result.data.student.blockingStep, 'Pending student review');
+    assert.equal(result.data.student.blockingStep, 'Awaiting Student Review');
     assert.equal(result.data.student.lastUpdate, schedule.updatedAt.toISOString());
     assert.equal(result.data.student.completedCoursesCount, 1);
     assert.equal(result.data.student.failedCoursesCount, 0);

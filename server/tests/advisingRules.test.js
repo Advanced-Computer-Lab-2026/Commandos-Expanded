@@ -65,8 +65,8 @@ test('wallet refuses ambiguous ordering, missing refunds, invalid dates, and neg
 test('transcript own-only and staff role authorization is enforced independently of HTTP middleware', () => {
   assert.equal(transcriptTarget({ _id: id, role: 'Advising Student' }), id);
   assert.throws(() => transcriptTarget({ _id: id, role: 'Advising Student' }, other), { status: 403 });
-  for (const role of ['Advisor', 'Coordinator', 'Administrator']) assert.equal(transcriptTarget({ _id: id, role }, other), other);
-  for (const role of ['Normal Student']) assert.throws(() => transcriptTarget({ _id: id, role }, other), { status: 403 });
+  for (const role of ['Advisor', 'Coordinator']) assert.equal(transcriptTarget({ _id: id, role }, other), other);
+  for (const role of ['Normal Student', 'Administrator']) assert.throws(() => transcriptTarget({ _id: id, role }, other), { status: 403 });
   assert.throws(() => transcriptTarget(null, id), { status: 401 });
   assert.throws(() => transcriptTarget({ _id: id, role: 'Advisor' }, 'bad'), { status: 400 });
 });

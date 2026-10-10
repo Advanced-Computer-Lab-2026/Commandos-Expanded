@@ -118,7 +118,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
       )}
 
       </section>
-      {student.studentType === 'Advising Student' && ['Administrator', 'Coordinator'].includes(user.role) && <section aria-label="Student advising information"><h2>Student advising details</h2><StudentAdvisingInformation studentId={id} /></section>}
+      {student.studentType === 'Advising Student' && user.role === 'Coordinator' && <section aria-label="Student advising information"><h2>Student advising details</h2><StudentAdvisingInformation studentId={id} /></section>}
       {assigning && (
         <AssignAdvisorModal
           student={student}

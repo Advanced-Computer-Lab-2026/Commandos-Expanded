@@ -10,9 +10,13 @@ import DraftContext from '../../components/advising/DraftContext';
 import '../../components/advising/advising.css';
 
 export function StudentAdvisingInformation({ studentId }) {
-  return <div className="advising-content"><TermContext key={studentId} studentId={studentId} /><TranscriptPanel key={`transcript:${studentId}`} studentId={studentId} /></div>;
+  const { user } = useAuth();
+  if (!['Advisor', 'Coordinator'].includes(user.role)) return null;
+  return <div className="advising-content"><TermContext key={studentId} studentId={studentId} />{['Advisor', 'Coordinator'].includes(user.role) && <TranscriptPanel key={`transcript:${studentId}`} studentId={studentId} />}</div>;
 }
 function TermContext({ studentId }) {
+  const { user } = useAuth();
+  const canViewAdvisingRecords = ['Advisor', 'Coordinator'].includes(user.role);
   const resource = useAdvisingResource('/advising/terms');
   const [selection, setSelection] = useState('');
   const terms = resource.data?.terms ?? [];
@@ -22,9 +26,9 @@ function TermContext({ studentId }) {
     <ResourceState {...resource} retry={resource.reload} />
     {resource.data && (!terms.length ? <section className="data-card"><p>No academic terms are configured. The coordinator must configure a term before preferences or mandatory removals can be inspected.</p></section> : <>
       <section className="data-card"><label>Academic term for advising<select value={termId} onChange={event => setSelection(event.target.value)}>{terms.map(item => <option key={item._id} value={item._id}>{item.name} · {item.academicYear}{item.isCurrent ? ' (current)' : ''}</option>)}</select></label></section>
-      <MandatoryCoursesPanel studentId={studentId} termId={termId} />
-      <DraftContext studentId={studentId} termId={termId} />
-      <StudentPreferencesPanel key={`${studentId}:${termId}`} studentId={studentId} termId={termId} />
+      {canViewAdvisingRecords && <MandatoryCoursesPanel studentId={studentId} termId={termId} />}
+      {canViewAdvisingRecords && <DraftContext studentId={studentId} termId={termId} />}
+      {canViewAdvisingRecords && <StudentPreferencesPanel key={`${studentId}:${termId}`} studentId={studentId} termId={termId} />}
     </>)}
   </>;
 }

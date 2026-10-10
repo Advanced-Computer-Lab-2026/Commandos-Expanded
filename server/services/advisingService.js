@@ -86,13 +86,13 @@ export async function saveMyPreferences(actor, body, now = () => new Date()) {
 }
 
 export async function getStudentPreferences(actor, id, termId) {
-  requireActor(actor, staff);
+  requireActor(actor, ['Advisor', 'Coordinator']);
   await student(id);
   return preferencesFor(id, termId);
 }
 
 export async function getDraftContext(actor, id, termId) {
-  requireActor(actor, staff);
+  requireActor(actor, ['Advisor', 'Coordinator']);
   await student(id);
   const academicTerm = await term(termId);
   const schedule = await Schedule.findOne({ student: id, term: academicTerm._id, scheduleType: 'Advising' })
@@ -103,7 +103,7 @@ export async function getDraftContext(actor, id, termId) {
 }
 
 export async function getMandatoryCandidates(actor, id, termId) {
-  requireActor(actor, staff);
+  requireActor(actor, ['Advisor', 'Coordinator']);
   const target = await student(id, 'failedCourses unattendedCourses academicResults completedCourses');
   const academicTerm = await term(termId);
   const results = academicResults(target);

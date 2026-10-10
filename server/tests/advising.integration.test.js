@@ -150,7 +150,7 @@ test('Req 55 includes attempt-only years and deduplicates legacy results without
   }
   assert.equal((await call(`/advising/students/${f.student._id}/transcript?year=2024%2F2025`, f.other)).status, 403);
 });
-for (const role of ['advisor', 'coordinator', 'admin']) test(`Req 56 ${role} reads and downloads selected student annual transcript`, async () => {
+for (const role of ['advisor', 'coordinator']) test(`Req 56 ${role} reads and downloads selected student annual transcript`, async () => {
   await transcriptRows();
   assert.equal((await call(selected('/transcript?year=2025%2F2026'), f[role])).status, 200);
   assert.equal((await call(selected('/transcript.pdf?year=2025%2F2026'), f[role])).status, 200);
@@ -474,4 +474,11 @@ test('expired swap deadline preserves previews but rejects request creation/comp
   assert.equal((await SlotChangeRequest.findById(change._id)).status, 'Withdrawn');
   await AcademicTerm.updateOne({ _id: f.term._id }, { normalStudentSwapDeadline: new Date(Date.now() + 86400000) });
   assert.equal((await call('/eligible-swaps/eligible-swaps', f.normal)).data.availability.allowed, true);
+});
+
+test('Sprint 1 blocks administrators from Req 55, 56, 58 and 61 through direct API requests', async () => {
+  for (const suffix of ['transcript-years', 'transcript?year=2025%2F2026', 'transcript.pdf?year=2025%2F2026', 'preferences', 'mandatory-candidates', 'draft-context']) {
+    const response = await call(`/advising/students/${f.student._id}/${suffix}`, f.admin);
+    assert.equal(response.status, 403, suffix);
+  }
 });

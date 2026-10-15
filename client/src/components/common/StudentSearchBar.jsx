@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import { useId, useState } from 'react';
 
 export default function StudentSearchBar({ value, onChange }) {
+  const id = useId();
   const [searchBy, setSearchBy] = useState('fullName');
 
   const handleSearchChange = (newValue) => {
@@ -19,8 +20,10 @@ export default function StudentSearchBar({ value, onChange }) {
   };
 
   return (
-    <div style={{ marginBottom: '16px', display: 'flex', gap: '8px' }}>
+    <div className="student-search">
+      <label htmlFor={`${id}-type`}>Search by</label>
       <select
+        id={`${id}-type`}
         value={searchBy}
         onChange={(e) => handleSearchByChange(e.target.value)}
         style={{
@@ -37,8 +40,10 @@ export default function StudentSearchBar({ value, onChange }) {
         <option value="email">Email</option>
         <option value="studentId">Student ID</option>
       </select>
+      <label htmlFor={`${id}-query`}>Search students</label>
       <input
-        type="text"
+        id={`${id}-query`}
+        type="search"
         placeholder={`Search by ${searchBy === 'fullName' ? 'name' : searchBy === 'email' ? 'email' : 'student ID'}...`}
         value={value}
         onChange={(e) => handleSearchChange(e.target.value)}

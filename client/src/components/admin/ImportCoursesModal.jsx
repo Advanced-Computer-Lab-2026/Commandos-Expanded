@@ -29,7 +29,7 @@ export default function ImportCoursesModal({ onClose, onSuccess }) {
   }
 
   return (
-    <Modal title="Import courses" subtitle="Upload a CSV file to import courses" onClose={loading ? () => {} : onClose}>
+    <Modal title="Import courses" subtitle="Upload a CSV file, review the preview, then confirm to save." onClose={loading ? () => {} : onClose} busy={loading}>
       <form onSubmit={submit}>
         <div className="modal-body">
           <label style={{ display: 'block', marginBottom: '1rem' }}>
@@ -43,7 +43,7 @@ export default function ImportCoursesModal({ onClose, onSuccess }) {
             </table>
           </div>}
           {errors.length > 0 && (
-            <div className="error-alert" style={{ marginTop: '1rem', color: 'var(--danger)', background: 'rgba(255, 0, 0, 0.1)', padding: '1rem', borderRadius: '4px' }}>
+            <div className="form-error import-errors" role="alert">
               <strong style={{ display: 'block', marginBottom: '0.5rem' }}>Validation failed:</strong>
               <ul style={{ margin: 0, paddingLeft: '1.5rem', maxHeight: '200px', overflowY: 'auto' }}>
                 {errors.map((err, i) => <li key={i}>{err}</li>)}

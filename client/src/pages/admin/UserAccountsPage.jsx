@@ -55,7 +55,7 @@ export default function UserAccountsPage() {
           {result?.items.map(account => <tr key={account._id}>
             <td>{account.fullName}{account.studentId && <small className="account-student-id">{account.studentId}</small>}</td>
             <td>{account.email}</td><td>{account.role}</td><td><span className={`account-badge ${account.isActive ? 'active' : 'inactive'}`}>{account.isActive ? 'Active' : 'Inactive'}</span></td>
-            <td>{account._id === user._id ? <span className="help">Your account</span> : <button type="button" className={account.isActive ? 'danger' : 'secondary'} aria-label={`${account.isActive ? 'Deactivate' : 'Activate'} ${account.fullName}`} onClick={() => setSelected(account)}>{account.isActive ? 'Deactivate' : 'Activate'}</button>}</td>
+            <td>{account._id === user._id ? <span className="help">Your account</span> : <button type="button" className={account.isActive ? 'danger-outline compact-action' : 'secondary compact-action'} aria-label={`${account.isActive ? 'Deactivate' : 'Activate'} ${account.fullName}`} onClick={() => setSelected(account)}>{account.isActive ? 'Deactivate' : 'Activate'}</button>}</td>
           </tr>)}
         </tbody></table></div>}
       {!loading && !error && result && <Pagination data={result} page={query.page} onPage={page => setQuery(previous => ({ ...previous, page }))} />}

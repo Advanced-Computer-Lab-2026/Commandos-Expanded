@@ -26,4 +26,6 @@
 .advising-content .advising-filters .search-label { min-width:220px; }
 .advising-content .form-error { margin:16px 0!important; }
 .advising-content .actions { margin-top:20px; }
+.advising-content > .page-return { justify-self:start; margin-bottom:0; }
+.student-detail-actions { margin-bottom:24px; }
 @media(max-width:700px) { .advising-content > .data-card,.advising-content section > .data-card { padding:16px; } .advising-content .ranking li > div { align-items:flex-start; flex-direction:column; } .advising-content .detail-grid { grid-template-columns:1fr; } }

@@ -57,7 +57,7 @@ export default function StudentDirectoryTable({
     return (
       <div className="resource-state" role="status">
         <LoaderCircle size={24} aria-hidden="true" />
-        <span className="sr-only">Loading students</span>
+        <p>Loading students…</p>
       </div>
     );
   }
@@ -99,74 +99,54 @@ export default function StudentDirectoryTable({
     <div className="table-scroll">
       <table className="student-directory-table">
         <caption className="sr-only">Student directory roster</caption>
-        <colgroup>
-          <col style={{ width: '115px' }} /><col style={{ width: '170px' }} />
-          <col style={{ width: '220px' }} /><col style={{ width: '125px' }} />
-          <col style={{ width: '100px' }} /><col style={{ width: '125px' }} />
-          <col style={{ width: '175px' }} /><col style={{ width: '170px' }} />
-          <col style={{ width: '180px' }} /><col style={{ width: '165px' }} />
-          <col style={{ width: '125px' }} /><col style={{ width: '90px' }} />
-          <col style={{ width: '180px' }} />
-        </colgroup>
         <thead>
           <tr>
-            <th>Student ID</th>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Type</th>
-            <th>Major</th>
-            <th>Current Semester</th>
-            <th>Standing</th>
-            <th>Assigned Advisor</th>
-            <th>Workflow Status</th>
-            <th>Blocking Status</th>
-            <th>Last Update</th>
-            <th>Account</th>
-            <th>Actions</th>
+            <th scope="col">Student</th>
+            <th scope="col">Academic details</th>
+            <th scope="col">Assigned advisor</th>
+            <th scope="col">Workflow</th>
+            <th scope="col">Account / activity</th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
         <tbody>
-          {students.map((student, index) => {
+          {students.map((student) => {
             const standingTone = !student.academicStanding
               ? 'gray'
               : student.academicStanding.toLowerCase().includes('probation') ? 'gray' : 'green';
             const accountTone = student.isActive ? 'green' : 'red';
 
             return (
-              <tr
-                key={student._id}
-                style={{ backgroundColor: index % 2 ? '#fbfcff' : 'white' }}
-                onMouseEnter={event => { event.currentTarget.style.backgroundColor = '#f6f8fc'; }}
-                onMouseLeave={event => { event.currentTarget.style.backgroundColor = index % 2 ? '#fbfcff' : 'white'; }}
-              >
-                <td><strong>{student.studentId || '—'}</strong></td>
-                <td>{student.fullName || '—'}</td>
-                <td>{student.email || '—'}</td>
-                <td>{student.studentType ? student.studentType.replace(' Student', '') : '—'}</td>
-                <td>{student.major || 'Not set'}</td>
-                <td>{student.currentSemester ?? '—'}</td>
-                <td>
+              <tr key={student._id}>
+                <td data-label="Student">
+                  <strong>{student.fullName || '—'}</strong>
+                  <span className="cell-subtitle">ID: {student.studentId || '—'}</span>
+                  <span className="cell-subtitle">{student.email || '—'}</span>
+                </td>
+                <td data-label="Academic details">
+                  <strong>{student.major || 'Not set'} · Semester {student.currentSemester ?? '—'}</strong>
+                  <span className="cell-subtitle">{student.studentType ? student.studentType.replace(' Student', '') : '—'}</span>
                   <StatusBadge
                     value={!student.academicStanding ? '—' : student.academicStanding.toLowerCase().includes('probation') ? 'Probation' : 'Good'}
                     tone={standingTone}
                   />
                 </td>
-                <td><AdvisorCell advisor={student.assignedAdvisor} /></td>
-                <td>
+                <td data-label="Assigned advisor"><AdvisorCell advisor={student.assignedAdvisor} /></td>
+                <td data-label="Workflow">
                   <StatusBadge
                     value={student.workflowStatus}
                     tone={workflowTones[student.workflowStatus] || 'gray'}
                   />
+                  <span className="cell-subtitle">Blocking: {student.blockingStep === 'None' || !student.blockingStep ? 'None' : student.blockingStep}</span>
                 </td>
-                <td>{student.blockingStep === 'None' || !student.blockingStep ? 'None' : student.blockingStep}</td>
-                <td>{formatDate(student.lastUpdate || student.updatedAt)}</td>
-                <td>
+                <td data-label="Account / activity">
                   <StatusBadge
                     value={student.isActive ? 'Active' : 'Inactive'}
                     tone={accountTone}
                   />
+                  <span className="cell-subtitle">Updated: {formatDate(student.lastUpdate || student.updatedAt)}</span>
                 </td>
-                <td>
+                <td data-label="Actions">
                   <div className="student-directory-actions">
                     <Link className="text-button" to={`${basePath}/${student._id}`}>View profile</Link>
                     {showAcademicHistory && <Link className="text-button" to={`${basePath}/${student._id}/history`}>Academic History</Link>}

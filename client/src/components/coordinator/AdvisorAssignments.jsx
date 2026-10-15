@@ -12,15 +12,16 @@ export default function AdvisorAssignments() {
   const [notice, setNotice] = useState('');
   const resource = useResource(loadStudents, query);
 
-  return <section style={{ marginTop: 28 }} aria-labelledby="advisor-assignments-title">
-    <div className="page-heading"><div><h2 id="advisor-assignments-title">Student advisor assignments</h2><p>Assign or reassign an advisor while keeping the student's schedule, requests, plans and advisor history.</p></div></div>
+  return <section aria-labelledby="advisor-assignments-title">
+    <div className="page-heading"><div><p className="eyebrow">ADVISING MANAGEMENT</p><h1 id="advisor-assignments-title">Student advisor assignments</h1><p>Assign or reassign an advisor while keeping the student's schedule, requests, plans and advisor history.</p></div></div>
     {notice && <p role="status" className="success-message">{notice}</p>}
     <div className="data-card" style={{ padding: '24px' }}>
       <div className="toolbar" style={{ display: 'block', marginBottom: '24px' }}>
-        <label className="search-label" style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', maxWidth: '800px' }}>
+        <div className="search-label" style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', maxWidth: '800px' }}>
           <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>Search advising students</span>
-          <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
+          <div className="assignment-search-fields">
             <select
+              aria-label="Search advising students by"
               value={query.searchBy || 'fullName'}
               onChange={e => setQuery({ ...query, searchBy: e.target.value })}
               style={{
@@ -41,6 +42,7 @@ export default function AdvisorAssignments() {
               <option value="studentId">By Student ID</option>
             </select>
             <input
+              aria-label="Search advising students"
               type="search"
               placeholder={`Search by ${query.searchBy === 'fullName' ? 'name' : query.searchBy === 'email' ? 'email' : 'student ID'}...`}
               value={query.search}
@@ -56,7 +58,7 @@ export default function AdvisorAssignments() {
               }}
             />
           </div>
-        </label>
+        </div>
       </div>
       <ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No advising students found." retry={resource.reload} />
       {!resource.loading && !resource.error && resource.data?.items.length > 0 && <div className="table-scroll"><table>

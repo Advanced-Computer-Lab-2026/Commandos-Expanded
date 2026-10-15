@@ -42,8 +42,8 @@ export function AdvisorDashboard() {
 
   if (loading) {
     return (
-      <div className="resource-state">
-        <p>Loading advisor records from database…</p>
+      <div className="resource-state" role="status">
+        <p>Loading your advisor records…</p>
       </div>
     );
   }
@@ -52,7 +52,7 @@ export function AdvisorDashboard() {
     return (
       <div className="resource-state" role="alert">
         <p style={{ color: '#b91c1c', fontWeight: 600, fontSize: '15px' }}>
-          Cannot connect to the database. try again
+          Your advisor records could not be loaded. Please try again.
         </p>
         <button type="button" className="secondary" onClick={reload}>
           <RefreshCw size={15} /> Retry
@@ -67,13 +67,13 @@ export function AdvisorDashboard() {
         <div>
           <p className="eyebrow">ACADEMIC ADVISING</p>
           <h1>Welcome, {profile.fullName}</h1>
-          <p>Advising workspace and faculty roster management.</p>
+          <p>Student advising, academic records and schedules.</p>
         </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div className="page-actions">
           <Link to="/advisor/profile" className="secondary" style={{ textDecoration: 'none' }}>
             <User size={16} /> My Profile
           </Link>
-          <button type="button" className="secondary" onClick={reload} title="Refresh records">
+          <button type="button" className="secondary" onClick={reload} title="Refresh records" aria-label="Refresh advisor records">
             <RefreshCw size={16} />
           </button>
         </div>
@@ -84,44 +84,46 @@ export function AdvisorDashboard() {
         <div>
           <strong>Advising Account Active</strong>
           <p>
-            Connected to GUC account <strong>{profile.email}</strong>. Department: {profile.department || profile.faculty || 'Engineering'}.
+            Connected to GUC account <strong>{profile.email}</strong>. Department: {profile.department || profile.faculty || 'Not recorded'}.
           </p>
         </div>
       </div>
 
       {/* Database Profile Details */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+      <div className="summary-grid">
         <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>ROLE</small>
+          <small style={{ color: '#596579', fontWeight: 650, fontSize: '11px' }}>ROLE</small>
           <div style={{ fontSize: '20px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>{profile.role}</div>
         </div>
         <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>DEPARTMENT / FACULTY</small>
+          <small style={{ color: '#596579', fontWeight: 650, fontSize: '11px' }}>DEPARTMENT / FACULTY</small>
           <div style={{ fontSize: '20px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>
-            {profile.department || profile.faculty || 'Computer Science & Engineering'}
+            {profile.department || profile.faculty || 'Not recorded'}
           </div>
         </div>
         <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>ADVISING STATUS</small>
+          <small style={{ color: '#596579', fontWeight: 650, fontSize: '11px' }}>ADVISING STATUS</small>
           <div style={{ fontSize: '20px', fontWeight: 700, color: '#047857', marginTop: '6px' }}>Active Roster</div>
         </div>
       </div>
 
       {/* Action Card */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+      <section aria-label="Advising tools" className="quick-links">
+        <article className="data-card quick-link-card"><h3>Advising students</h3><p>Search the roster and open student preferences, academic history and advising details.</p><Link className="secondary" to="/advisor/advising-students">Open advising students</Link></article>
+        <article className="data-card quick-link-card"><h3>Student schedules</h3><p>View current-term timetables and course meeting details.</p><Link className="secondary" to="/advisor/student-schedules">View student schedules</Link></article>
         <div className="data-card" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
             <div className="brand-icon"><Clock size={20} /></div>
             <h3 style={{ margin: 0 }}>Advisor Profile</h3>
           </div>
           <p style={{ color: '#64748b', fontSize: '13px', marginBottom: '16px' }}>
-            View and manage your academic contact information, office hours, and profile settings.
+            View your university account and recorded academic contact information.
           </p>
           <Link to="/advisor/profile" className="secondary" style={{ textDecoration: 'none', display: 'inline-flex' }}>
-            Manage Profile
+            View profile
           </Link>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

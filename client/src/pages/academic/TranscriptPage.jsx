@@ -9,7 +9,7 @@ export default function TranscriptPage() {
     ? `${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${studentId}/history`
     : '/student/history';
   return <div className="advising-content">
-    <Link className="secondary" to={historyPath}>Back to academic history</Link>
+    <Link className="secondary page-return" to={historyPath}>Back to academic history</Link>
     <div className="page-heading"><div><p className="eyebrow">ACADEMIC RECORDS</p>
       <h1>{studentId ? 'Student transcript' : 'My transcript'}</h1>
       <p>Select an attended academic year and download its displayed results.</p>

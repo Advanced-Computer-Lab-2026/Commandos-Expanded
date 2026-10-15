@@ -42,7 +42,7 @@ export function StudentDashboard() {
 
   if (loading) {
     return (
-      <div className="resource-state">
+      <div className="resource-state" role="status">
         <p>Loading your student records…</p>
       </div>
     );
@@ -52,7 +52,7 @@ export function StudentDashboard() {
     return (
       <div className="resource-state" role="alert">
         <p style={{ color: '#b91c1c', fontWeight: 600, fontSize: '15px' }}>
-          Cannot connect to the database. try again
+          Your student records could not be loaded. Please try again.
         </p>
         <button type="button" className="secondary" onClick={reload}>
           <RefreshCw size={15} /> Retry
@@ -69,13 +69,13 @@ export function StudentDashboard() {
         <div>
           <p className="eyebrow">ACADEMIC WORKSPACE</p>
           <h1>Welcome, {profile.fullName}</h1>
-          <p>Semester overview, advising status, and registered courses.</p>
+          <p>Your academic overview and university scheduling tools.</p>
         </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div className="page-actions">
           <Link to="/student/profile" className="secondary" style={{ textDecoration: 'none' }}>
             <User size={16} /> View Profile
           </Link>
-          <button type="button" className="secondary" onClick={reload} title="Refresh records">
+          <button type="button" className="secondary" onClick={reload} title="Refresh records" aria-label="Refresh student records">
             <RefreshCw size={16} />
           </button>
         </div>
@@ -93,7 +93,7 @@ export function StudentDashboard() {
         {isProbation ? <AlertTriangle size={24} color="#b91c1c" /> : <CheckCircle2 size={24} color="#047857" />}
         <div>
           <strong>Academic Standing: {profile.academicStanding || 'Good Standing'}</strong>
-          <p style={{ color: isProbation ? '#7f1d1d' : '#6b82a4' }}>
+          <p style={{ color: isProbation ? '#7f1d1d' : '#53627a' }}>
             {isProbation
               ? 'You are on academic probation. Please coordinate with your assigned academic advisor before finalizing course registration.'
               : 'Your academic standing is in good order. You may register for your scheduled courses as per the academic calendar.'}
@@ -102,34 +102,43 @@ export function StudentDashboard() {
       </div>
 
       {/* Live Database Metrics */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+      <div className="summary-grid">
         <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>STUDENT ID</small>
+          <small style={{ color: '#596579', fontWeight: 650, fontSize: '11px' }}>STUDENT ID</small>
           <div style={{ fontSize: '20px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>
             {profile.studentId || '—'}
           </div>
         </div>
         <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>MAJOR</small>
+          <small style={{ color: '#596579', fontWeight: 650, fontSize: '11px' }}>MAJOR</small>
           <div style={{ fontSize: '20px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>
             {profile.major || 'Undeclared'}
           </div>
         </div>
         <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>CURRENT SEMESTER</small>
+          <small style={{ color: '#596579', fontWeight: 650, fontSize: '11px' }}>CURRENT SEMESTER</small>
           <div style={{ fontSize: '20px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>
             Semester {profile.currentSemester || '—'}
           </div>
         </div>
         <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>ASSIGNED ADVISOR</small>
+          <small style={{ color: '#596579', fontWeight: 650, fontSize: '11px' }}>ASSIGNED ADVISOR</small>
           <div style={{ fontSize: '18px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>
             {profile.assignedAdvisor?.fullName || 'Academic Office'}
           </div>
         </div>
       </div>
-
-
+      <section aria-labelledby="student-tools-title">
+        <h2 id="student-tools-title" style={{ marginBottom:16 }}>Scheduling tools</h2>
+        <div className="quick-links">
+          <article className="data-card quick-link-card"><h3>Registered courses</h3><p>Review your courses, credit hours and assigned lecture, tutorial and lab details.</p><Link className="secondary" to="/student/registered-courses">View registered courses</Link></article>
+          <article className="data-card quick-link-card"><h3>My schedule</h3><p>Open your current-term timetable and meeting details.</p><Link className="secondary" to="/student/schedule">View my schedule</Link></article>
+          {profile.role === 'Advising Student' && <>
+            <article className="data-card quick-link-card"><h3>Scheduling preferences</h3><p>Share your preferred days, times and groups with your advisor.</p><Link className="secondary" to="/student/preferences">View preferences</Link></article>
+            <article className="data-card quick-link-card"><h3>Academic history</h3><p>Review completed, current and remaining courses.</p><Link className="secondary" to="/student/history">View academic history</Link></article>
+          </>}
+        </div>
+      </section>
     </div>
   );
 }

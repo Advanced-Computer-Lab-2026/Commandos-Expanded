@@ -60,7 +60,7 @@ export default function StudentFilters({ filters, setFilters, showAdvisorFilter 
 
       {!showPendingRequestFilter && <div className="filter-group">
         <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>STANDING</label>
-        <select value={filters.academicStanding} onChange={(e) => updateFilter('academicStanding', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
+        <select aria-label="Academic standing" value={filters.academicStanding} onChange={(e) => updateFilter('academicStanding', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
           <option value="">All Standings</option>
           <option value="Good Academic Standing">Good Standing</option>
           <option value="Probation">Probation</option>
@@ -78,6 +78,7 @@ export default function StudentFilters({ filters, setFilters, showAdvisorFilter 
       {showSemesterFilter && <div className="filter-group">
         <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>SEMESTER</label>
         <input
+          aria-label="Current semester"
           type="number"
           min="1" max="10"
           value={filters.currentSemester}

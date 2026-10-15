@@ -304,9 +304,9 @@ export default function CourseOfferingsPage() {
         </div>
         
         {isEditMode ? (
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <div className="page-actions">
             {selectedSlots.size > 0 && (
-              <button className="danger" onClick={handleDeleteSelected}>
+              <button className="danger-outline" onClick={handleDeleteSelected}>
                 <Trash2 size={16}/> Delete {selectedSlots.size} selected items
               </button>
             )}
@@ -321,7 +321,7 @@ export default function CourseOfferingsPage() {
             </button>
           </div>
         ) : (
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div className="page-actions">
             {!selectedCourseId && (
               <button 
                 className="secondary" 
@@ -373,12 +373,13 @@ export default function CourseOfferingsPage() {
                   className="secondary icon-button" 
                   onClick={() => navigate(`/admin/course-offerings/edit/${uniqueCourses.find(c => c._id === selectedCourseId)?.offeringId}`)}
                   title="Edit Course Offering Details"
+                  aria-label="Edit course offering details"
                   style={{ padding: '10px' }}
                 >
                   <Pencil size={18} />
                 </button>
                 <button 
-                  className={uniqueCourses.find(c => c._id === selectedCourseId)?.isPublished ? "danger" : "primary"}
+                  className="secondary"
                   onClick={() => {
                     const c = uniqueCourses.find(c => c._id === selectedCourseId);
                     if(c) togglePublish(c.offeringId, c.isPublished);
@@ -394,11 +395,12 @@ export default function CourseOfferingsPage() {
 
         {!loading && <OfferingTable offerings={currentOfferings.filter(offering => !selectedCourseId || String(offering.course?._id || offering.course) === selectedCourseId)} busy={saving || isEditMode} onView={setViewOffering} onEdit={offering => navigate('/admin/course-offerings/edit/' + offering._id)} onDelete={offering => { setDeleteError(''); setDeleteOffering(offering); }} onToggle={togglePublish} />}
 
-        {loading && <p style={{ padding: '1.5rem', textAlign: 'center', color: '#8590a2' }}>Loading schedule...</p>}
+        {loading && <p style={{ padding: '1.5rem', textAlign: 'center', color: '#596579' }}>Loading schedule...</p>}
         
         {!loading && (
-          <div className="table-scroll" style={{ padding: '20px' }}>
-            <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: '1000px', border: '1px solid #e1e7ef' }}>
+          <div className="table-scroll offering-timetable-scroll">
+            <table className="offering-timetable" style={{ borderCollapse: 'collapse', width: '100%', border: '1px solid #e1e7ef' }}>
+              <caption className="sr-only">Course offerings by day and teaching period</caption>
               <thead>
                 <tr>
                   <th style={{ border: '1px solid #e1e7ef', padding: '12px', background: '#f8fafd', textAlign: 'center', width: '100px' }}>Day\Slot</th>
@@ -432,7 +434,7 @@ export default function CourseOfferingsPage() {
                             transition: 'background 0.2s'
                           }}
                         >
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '200px', overflowY: 'auto' }}>
+                          <div className="offering-slot-stack">
                             {items.map((item) => {
                               let slotIdentifier;
                               const pad = (str) => (str ? String(str).padStart(2, '0') : '00');
@@ -450,6 +452,7 @@ export default function CourseOfferingsPage() {
 
                               return (
                                 <div 
+                                  className="offering-slot-card"
                                   key={`${item.offering._id}-${item.slotIdx}`} 
                                   draggable={isEditMode}
                                   onDragStart={(e) => handleDragStart(e, item.offering._id, item.slotIdx)}
@@ -458,16 +461,15 @@ export default function CourseOfferingsPage() {
                                     background: isSelected ? '#fff4f5' : (item.slot.componentType === 'lecture' ? '#eaf2ff' : item.slot.componentType === 'tutorial' ? '#f3edfc' : '#e9f6f0'), 
                                     border: isSelected ? '1px solid #bd3341' : '1px solid #dce3ed', 
                                     borderRadius: '8px', 
-                                    fontSize: '11px',
                                     position: 'relative',
                                     cursor: isEditMode ? 'grab' : 'default',
                                     opacity: isEditMode ? 0.95 : 1
                                   }}
                                 >
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px' }}>
-                                    <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                                  <div className="offering-slot-heading">
+                                    <div className="offering-slot-course">
                                       <strong>{item.offering.course.code}</strong>
-                                      <span style={{ fontSize: '9px', padding: '1px 4px', background: item.offering.isPublished ? '#e4f6ed' : '#ffe4e6', borderRadius: '4px', color: item.offering.isPublished ? '#28764f' : '#e11d48', fontWeight: 'bold' }}>{item.offering.isPublished ? 'PUBLISHED' : 'UNPUBLISHED'}</span>
+                                      <span className="offering-slot-status" style={{ background: item.offering.isPublished ? '#e4f6ed' : '#ffe4e6', borderRadius: '4px', color: item.offering.isPublished ? '#28764f' : '#a93042', fontWeight: 'bold' }}>{item.offering.isPublished ? 'PUBLISHED' : 'UNPUBLISHED'}</span>
                                     </div>
                                     <span style={{ fontWeight: 'bold', color: '#2663dc' }}>{slotIdentifier}</span>
                                   </div>
@@ -481,6 +483,7 @@ export default function CourseOfferingsPage() {
                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '7px' }}>
                                       <button className="text-button" onClick={() => startSlotEdit(item.offering._id, item.slotIdx, item.slot)}><Pencil size={13} /> Edit slot</button>
                                       <input 
+                                        aria-label={`Select ${item.offering.course.code} ${item.slot.componentType} on ${item.slot.day} at ${item.slot.startTime} for deletion`}
                                         type="checkbox" 
                                         checked={isSelected}
                                         onChange={() => toggleSelection(item.offering._id, item.slotIdx)}

@@ -51,7 +51,7 @@ export default function StaffStudentSchedulesPage() {
         <span>{term.name || `${term.season || ''} ${term.academicYear || ''}`}</span>
       </div>}
       {error && <div className="staff-schedules-error" role="alert">{error}<button className="text-button" onClick={() => load(page || 1)}>Retry</button></div>}
-      {loading ? <div className="resource-state">Loading student schedules…</div> : !items.length && !error ? (
+      {loading ? <div className="resource-state" role="status">Loading student schedules…</div> : !items.length && !error ? (
         <section className="data-card resource-state">No schedules are available for the current term.</section>
       ) : <>
         <div className="staff-schedules-count">Showing {items.length} of {total} schedules</div>
@@ -75,7 +75,7 @@ export default function StaffStudentSchedulesPage() {
           </article>)}
         </div>
         {items.length < total && <div className="staff-schedules-more-wrap">
-          <button className="btn-primary" disabled={loadingMore} onClick={() => load(page + 1, true)}>
+          <button className="primary" disabled={loadingMore} onClick={() => load(page + 1, true)}>
             {loadingMore ? 'Loading…' : 'Load More Schedules'}
           </button>
         </div>}

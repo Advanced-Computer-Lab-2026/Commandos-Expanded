@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { getMyProfile } from '../../api/profileApi.js';
 import UserProfileCard from '../../components/profile/UserProfileCard.jsx';
+import { useAuth, homeForRole } from '../../context/authSession';
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
@@ -10,6 +11,7 @@ export default function ProfilePage() {
   const [dbError, setDbError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const reload = () => {
     setLoading(true);
@@ -53,7 +55,7 @@ export default function ProfilePage() {
 
   const handleBackNavigation = () => {
     if (!profile) {
-      navigate(-1);
+      navigate(homeForRole(user?.role));
       return;
     }
     switch (profile.role) {
@@ -71,29 +73,30 @@ export default function ProfilePage() {
         navigate('/admin/academic-terms');
         break;
       default:
-        navigate(-1);
+        navigate(homeForRole(user?.role));
     }
   };
 
   return (
     <div style={pageStyles.container}>
       <div style={pageStyles.topBar}>
-        <button onClick={handleBackNavigation} style={pageStyles.backButton}>
-          ← Back to Dashboard
+        <button type="button" className="secondary" onClick={handleBackNavigation}>
+          ← Back to workspace
         </button>
       </div>
+      <div className="page-heading"><div><p className="eyebrow">MY ACCOUNT</p><h1>My profile</h1><p>Your university account and academic information.</p></div></div>
 
       {loading && (
-        <div style={pageStyles.centerState}>
+        <div style={pageStyles.centerState} role="status">
           <div style={pageStyles.spinner}></div>
-          <p style={pageStyles.stateText}>Loading profile details from database…</p>
+          <p style={pageStyles.stateText}>Loading your profile…</p>
         </div>
       )}
 
       {dbError && !loading && (
         <div className="resource-state" role="alert">
           <p style={{ color: '#000000', fontWeight: 600, fontSize: '15px', marginBottom: '12px' }}>
-            Cannot connect to the database. try again
+            Your profile could not be loaded. Please try again.
           </p>
           <button type="button" className="secondary" onClick={reload}>
             <RefreshCw size={15} /> Retry
@@ -118,16 +121,6 @@ const pageStyles = {
   topBar: {
     maxWidth: '800px',
     margin: '0 auto 20px auto',
-  },
-  backButton: {
-    background: '#ffffff',
-    border: '1px solid #d1d5db',
-    borderRadius: '7px',
-    padding: '8px 16px',
-    fontSize: '13px',
-    fontWeight: '600',
-    color: '#000000',
-    cursor: 'pointer',
   },
   centerState: {
     textAlign: 'center',

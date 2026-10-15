@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { useState } from 'react';
+import Modal from '../admin/Modal';
 import './TimetableGrid.css';
 
 const COMPONENT_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
@@ -12,14 +12,6 @@ const minutes = time => {
 
 export default function TimetableGrid({ slots = [], showCourseName = false, showDaysOff = false }) {
   const [selectedSlot, setSelectedSlot] = useState(null);
-  useEffect(() => {
-    if (!selectedSlot) return undefined;
-    const closeOnEscape = event => {
-      if (event.key === 'Escape') setSelectedSlot(null);
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [selectedSlot]);
   const validSlots = slots.filter(slot => DAYS.includes(slot.day)
     && minutes(slot.startTime) !== null && minutes(slot.endTime) !== null
     && minutes(slot.endTime) > minutes(slot.startTime));
@@ -60,16 +52,13 @@ export default function TimetableGrid({ slots = [], showCourseName = false, show
           </div>)}
         </div>
       </div>
-      {selectedSlot && <div className="timetable-detail-backdrop" onMouseDown={event => {
-        if (event.target === event.currentTarget) setSelectedSlot(null);
-      }}>
-        <section className="timetable-detail" role="dialog" aria-modal="true" aria-labelledby="timetable-detail-title">
-          <button type="button" className="timetable-detail-close" aria-label="Close course details" title="Close" onClick={() => setSelectedSlot(null)}>
-            <X size={17} />
-          </button>
+      {selectedSlot && <Modal
+        title={selectedSlot.courseName || selectedSlot.course?.name || 'Course name unavailable'}
+        subtitle={selectedSlot.courseCode || selectedSlot.course?.code || 'Course'}
+        onClose={() => setSelectedSlot(null)} dismissOnBackdrop
+      >
+        <div className="timetable-detail">
           <p className="timetable-detail-eyebrow">{COMPONENT_LABELS[selectedSlot.componentType] || 'Session'}</p>
-          <h2 id="timetable-detail-title">{selectedSlot.courseName || selectedSlot.course?.name || 'Course name unavailable'}</h2>
-          <p className="timetable-detail-code">{selectedSlot.courseCode || selectedSlot.course?.code || 'Course'}</p>
           <dl>
             <div><dt>Day</dt><dd>{selectedSlot.day || 'Not set'}</dd></div>
             <div><dt>Time</dt><dd>{selectedSlot.startTime && selectedSlot.endTime ? `${selectedSlot.startTime} – ${selectedSlot.endTime}` : 'Not set'}</dd></div>
@@ -77,8 +66,8 @@ export default function TimetableGrid({ slots = [], showCourseName = false, show
             {selectedSlot.groupNumber && <div><dt>Lecture group</dt><dd>{selectedSlot.groupNumber}</dd></div>}
             {selectedSlot.componentType !== 'lecture' && <div><dt>{selectedSlot.componentType === 'lab' ? 'Lab number' : 'Tutorial number'}</dt><dd>{selectedSlot.tutorialNumber || 'Not set'}</dd></div>}
           </dl>
-        </section>
-      </div>}
+        </div>
+      </Modal>}
     </div>
   );
 }

@@ -59,6 +59,7 @@ export default function CoordinatorLayout() {
 
   return (
     <div className="admin-shell coordinator-shell">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <aside className="admin-sidebar">
         <NavLink to="/" className="brand">
           <span className="brand-icon">
@@ -299,7 +300,7 @@ export default function CoordinatorLayout() {
           </div>
         </header>
 
-        <main className="admin-main">
+        <main id="main-content" className="admin-main" tabIndex={-1}>
           <Outlet context={{ user }} />
         </main>
       </div>

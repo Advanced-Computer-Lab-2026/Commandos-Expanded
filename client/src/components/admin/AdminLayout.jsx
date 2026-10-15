@@ -8,6 +8,7 @@ export default function AdminLayout() {
 
   return (
     <div className="admin-shell">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <aside className="admin-sidebar">
         <NavLink to="/" className="brand">
           <span className="brand-icon">
@@ -122,7 +123,7 @@ export default function AdminLayout() {
           </div>
         </header>
 
-        <main className="admin-main">
+        <main id="main-content" className="admin-main" tabIndex={-1}>
           <Outlet context={{ user }} />
         </main>
       </div>

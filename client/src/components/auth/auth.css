@@ -1,4 +1,4 @@
 .session-actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:20px; }
-.login-help { font-size:12px; color:#53627a; }
+.login-help { font-size:13px; color:#53627a; }
 .reset-notice { padding: 12px; border-radius: 8px; background: #edf6ff; color: #244568; font-size: 14px; }
 .reset-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }

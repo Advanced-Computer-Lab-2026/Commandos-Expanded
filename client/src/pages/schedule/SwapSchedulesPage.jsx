@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getEligibleSwaps } from '../../api/viewStudentScheduleApi';
 import { useDeadline } from '../../hooks/useDeadline';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
@@ -41,12 +42,15 @@ const SwapSchedulesPage = () => {
     return () => { cancelled = true; };
   }, [page, revision]);
 
-  if (loading) return <div className="resource-state">Searching for eligible groups...</div>;
-  if (error) return <div className="resource-state" style={{ color: 'red' }}>{error}</div>;
+  const heading = <><Link className="secondary page-return" to="/student/schedule">Back to my schedule</Link><div className="page-heading"><div><p className="eyebrow">SCHEDULE OPTIONS</p><h1>Eligible groups</h1><p>Compare group timetables before choosing your next step.</p></div></div></>;
+  if (loading) return <div>{heading}<div className="resource-state state-card" role="status">Searching for eligible groups...</div></div>;
+  if (error) return <div>{heading}<div className="resource-state state-card" role="alert"><h2>Groups unavailable</h2><p>{error}</p><button className="secondary" onClick={() => { setLoading(true); setRevision(value => value + 1); }}>Try again</button></div></div>;
 
   return (
-    <div className="page-container" style={{ padding: '24px', display: 'flex', gap: '24px' }}>
-      <div style={{ width: '220px', flexShrink: 0, borderRight: '1px solid #ddd', paddingRight: '20px' }}>
+    <div className="page-container">
+      {heading}
+      <div className="swap-layout">
+      <section className="data-card swap-options" aria-label="Eligible groups and tutorials">
         {deadlineData && <div role="status">
           <p>Swap deadline: {new Date(deadlineData.term?.normalStudentSwapDeadline).toLocaleString()}</p>
           {closed && <p>Whole-schedule swaps are closed for this term. You can still preview group timetables.</p>}
@@ -56,29 +60,27 @@ const SwapSchedulesPage = () => {
         {eligibleGroups.length === 0 ? (
           <p>No groups found with matching subjects.</p>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div className="swap-group-list">
             {eligibleGroups.map((group) => (
               <button
                 key={group._id}
                 onClick={() => setSelectedSchedule(group)}
-                className="btn-secondary"
-                style={{ cursor: 'pointer', fontSize: '14px', fontWeight: 500, textAlign: 'left', padding: '12px',
-                  background: selectedSchedule === group ? '#eff6ff' : 'white',
-                  border: `1px solid ${selectedSchedule === group ? '#3b82f6' : '#ddd'}` }}
+                className="secondary"
+                aria-pressed={selectedSchedule === group}
               >
                 Group {group.studyGroup}{group.tutorialNumber && <> · Tutorial/Lab {group.tutorialNumber}</>}
               </button>
             ))}
           </div>
         )}
-        {total > 20 && <div>
-          <button disabled={page === 1} onClick={() => { setLoading(true); setSelectedSchedule(null); setPage(page - 1); }}>Previous</button>
+        {total > 20 && <div className="swap-pagination">
+          <button className="secondary" disabled={page === 1} onClick={() => { setLoading(true); setSelectedSchedule(null); setPage(page - 1); }}>Previous</button>
           <span> Page {page} </span>
-          <button disabled={page * 20 >= total} onClick={() => { setLoading(true); setSelectedSchedule(null); setPage(page + 1); }}>Next</button>
+          <button className="secondary" disabled={page * 20 >= total} onClick={() => { setLoading(true); setSelectedSchedule(null); setPage(page + 1); }}>Next</button>
         </div>}
-      </div>
+      </section>
 
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <section className="swap-preview" aria-label="Selected group timetable" aria-live="polite">
         {selectedSchedule ? (
           <div>
             <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px' }}>
@@ -87,10 +89,11 @@ const SwapSchedulesPage = () => {
             <TimetableGrid slots={selectedSchedule.assignedSlots} showDaysOff />
           </div>
         ) : (
-          <div className="resource-state" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px' }}>
+          <div className="resource-state state-card">
             Select a group and tutorial option to view its complete weekly schedule.
           </div>
         )}
+      </section>
       </div>
     </div>
   );

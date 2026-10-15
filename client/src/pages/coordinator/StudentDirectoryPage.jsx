@@ -48,17 +48,29 @@ return (
       <div>
         <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
         <h1>Students</h1>
-        <p>Select a student to view details and manage their advisor.</p>
+        <p>Find a student by name, email or ID, then open their profile for details.</p>
       </div>
     </div>
 
     <div className="staff-directory-layout">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <section className="data-card staff-directory-filter-card" aria-label="Student filters">
+        {advisorResource.error && <p className="form-error" role="alert">Unable to load advisor names. <button className="text-button" onClick={advisorResource.reload}>Retry</button></p>}
+        <StudentFilterPanel
+          filters={query}
+          advisors={advisorResource.data || []}
+          setFilters={(key, value) => setQuery(previous => ({ ...previous, [key]: value, page: 1, ...(key === 'studentType' ? { status: '', blockingStep: '' } : {}) }))}
+          onClear={() => setQuery(previous => ({ page: 1, search: previous.search, searchBy: previous.searchBy, studentType: '', advisor: '', major: '', semester: '', standing: '', status: '', blockingStep: '', accountStatus: '' }))}
+        />
+      </section>
+      <div className="directory-results">
+        <div className="data-card directory-search-panel">
         <StudentSearchBar
           value={query.search}
           onChange={handleSearchChange}
         />
+        </div>
         <section className="data-card">
+          <div className="results-heading"><h2>Student results</h2>{resource.data && <span>{resource.data.total} students found</span>}</div>
           <StudentDirectoryTable
             students={resource.data?.items || []}
             loading={resource.loading}
@@ -77,15 +89,6 @@ return (
           )}
         </section>
       </div>
-      <section className="data-card staff-directory-filter-card" aria-label="Student filters">
-        {advisorResource.error && <p className="form-error" role="alert">Unable to load advisor names. <button className="text-button" onClick={advisorResource.reload}>Retry</button></p>}
-        <StudentFilterPanel
-          filters={query}
-          advisors={advisorResource.data || []}
-          setFilters={(key, value) => setQuery(previous => ({ ...previous, [key]: value, page: 1, ...(key === 'studentType' ? { status: '', blockingStep: '' } : {}) }))}
-          onClear={() => setQuery(previous => ({ page: 1, search: previous.search, searchBy: previous.searchBy, studentType: '', advisor: '', major: '', semester: '', standing: '', status: '', blockingStep: '', accountStatus: '' }))}
-        />
-      </section>
     </div>
 
 

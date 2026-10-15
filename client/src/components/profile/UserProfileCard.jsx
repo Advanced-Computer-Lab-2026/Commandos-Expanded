@@ -16,7 +16,7 @@ export default function UserProfileCard({ profile }) {
   };
 
   return (
-    <div style={styles.card}>
+    <div className="profile-card" style={styles.card}>
       {/* Profile Header */}
       <div style={styles.header}>
         <div style={styles.avatar}>{getInitials(profile.fullName)}</div>
@@ -29,7 +29,7 @@ export default function UserProfileCard({ profile }) {
               style={{
                 ...styles.statusBadge,
                 backgroundColor: profile.isActive ? '#ecfdf5' : '#fef2f2',
-                color: '#000000',
+                color: '#24334c',
               }}
             >
               {profile.isActive ? 'Active Account' : 'Inactive Account'}
@@ -41,7 +41,7 @@ export default function UserProfileCard({ profile }) {
       <hr style={styles.divider} />
 
       {/* Profile Details Grid */}
-      <div style={styles.grid}>
+      <div className="profile-grid" style={styles.grid}>
         <div style={styles.fieldItem}>
           <span style={styles.fieldLabel}>Full Name</span>
           <span style={styles.fieldValue}>{profile.fullName}</span>
@@ -88,7 +88,7 @@ export default function UserProfileCard({ profile }) {
                 style={{
                   ...styles.standingBadge,
                   backgroundColor: isProbation ? '#fef2f2' : '#ecfdf5',
-                  color: '#000000',
+                  color: '#24334c',
                   borderColor: isProbation ? '#f87171' : '#6ee7b7',
                 }}
               >
@@ -116,7 +116,7 @@ export default function UserProfileCard({ profile }) {
                     )
                   </>
                 ) : (
-                  <span style={{ color: '#000000', fontStyle: 'italic' }}>
+                  <span style={{ color: '#24334c', fontStyle: 'italic' }}>
                     No Advisor Assigned
                   </span>
                 )}
@@ -138,8 +138,8 @@ const styles = {
     padding: '32px',
     maxWidth: '800px',
     margin: '0 auto',
-    fontFamily: 'system-ui, -apple-system, sans-serif',
-    color: '#000000',
+    fontFamily: 'inherit',
+    color: '#24334c',
   },
   header: {
     display: 'flex',
@@ -150,8 +150,8 @@ const styles = {
     width: '72px',
     height: '72px',
     borderRadius: '50%',
-    backgroundColor: '#e0e7ff',
-    color: '#000000',
+    backgroundColor: '#eaf1ff',
+    color: '#24334c',
     fontSize: '26px',
     fontWeight: 'bold',
     display: 'flex',
@@ -165,12 +165,12 @@ const styles = {
   fullName: {
     fontSize: '24px',
     fontWeight: '700',
-    color: '#000000',
+    color: '#24334c',
     margin: '0 0 4px 0',
   },
   email: {
     fontSize: '14px',
-    color: '#000000',
+    color: '#24334c',
     margin: '0 0 12px 0',
   },
   badgeRow: {
@@ -181,8 +181,8 @@ const styles = {
   roleBadge: {
     display: 'inline-block',
     padding: '4px 12px',
-    backgroundColor: '#e0e7ff',
-    color: '#000000',
+    backgroundColor: '#eaf1ff',
+    color: '#24334c',
     borderRadius: '9999px',
     fontSize: '12px',
     fontWeight: '600',
@@ -213,12 +213,12 @@ const styles = {
     fontSize: '12px',
     fontWeight: '600',
     textTransform: 'uppercase',
-    color: '#000000',
+    color: '#24334c',
     letterSpacing: '0.05em',
   },
   fieldValue: {
     fontSize: '15px',
-    color: '#000000',
+    color: '#24334c',
     fontWeight: '500',
   },
   standingBadge: {
@@ -234,14 +234,14 @@ const styles = {
     display: 'inline-block',
     padding: '4px 10px',
     backgroundColor: '#f3f4f6',
-    color: '#000000',
+    color: '#24334c',
     borderRadius: '6px',
     fontSize: '13px',
     fontWeight: '600',
     width: 'fit-content',
   },
   advisorLink: {
-    color: '#000000',
+    color: '#24334c',
     textDecoration: 'none',
   },
 };

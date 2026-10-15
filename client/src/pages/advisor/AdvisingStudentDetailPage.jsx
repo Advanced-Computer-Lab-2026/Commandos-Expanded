@@ -40,13 +40,15 @@ export default function AdvisingStudentDetailPage() {
   const resource = useAdvisingResource(`/advising/students/${encodeURIComponent(id)}`);
   const student = resource.data?.student;
   return <div className="advising-content student-details">
-    <Link className="secondary" to={`${base}/advising-students`}>Back to advising students</Link>
+    <Link className="secondary page-return" to={`${base}/advising-students`}>Back to advising students</Link>
     <ResourceState {...resource} retry={resource.reload} />
     {student && <>
+      <div className="page-heading"><div><p className="eyebrow">STUDENT ADVISING DETAILS</p><h1>{student.fullName}</h1><p>{student.studentId || 'Student ID not recorded'} · {student.email}</p></div></div>
+      <nav className="page-actions" aria-label="Student records">
       <Link className="secondary" to={`${base}/students/${id}/schedule`}>View student schedule</Link>
       <Link className="secondary" to={`${base}/students/${id}/history`}>View academic history</Link>
       <Link className="secondary" to={`${base}/students/${id}/transcript`}>View transcript</Link>
-      <div className="page-heading"><div><p className="eyebrow">STUDENT ADVISING DETAILS</p><h1>{student.fullName}</h1><p>{student.studentId || 'Student ID not recorded'} · {student.email}</p></div></div>
+      </nav>
       <section className="data-card"><dl className="detail-grid">
         {Object.entries({ Major: student.major, Faculty: student.faculty, Semester: student.currentSemester, GPA: student.gpa,
           'Academic standing': student.academicStanding, 'Assigned advisor': student.assignedAdvisor?.fullName,

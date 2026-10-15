@@ -33,11 +33,12 @@ export const input = {
   color: 'var(--text-h)',
   font: 'inherit',
 };
-export const actions = { display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 24, paddingTop:18, borderTop:'1px solid #e8edf4' };
+export const actions = { display: 'flex', flexWrap:'wrap', justifyContent: 'flex-end', gap: 10, marginTop: 20, paddingTop:18, borderTop:'1px solid #e8edf4' };
 export const button = {
-  padding: '10px 16px',
+  padding: '9px 16px',
+  minHeight:42,
   border: '1px solid var(--border)',
-  borderRadius: 6,
+  borderRadius: 7,
   background: 'transparent',
   color: 'var(--text-h)',
   cursor: 'pointer',

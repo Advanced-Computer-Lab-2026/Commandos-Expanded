@@ -22,33 +22,30 @@ const StudentSchedulePage = () => {
   }, [studentId]);
 
   const base = user?.role === 'Administrator' ? '/admin' : user?.role === 'Advisor' ? '/advisor' : '/coordinator';
-  if (error) return <div className="resource-state">{error}</div>;
-  if (!schedule) return <div className="resource-state">Loading your schedule…</div>;
 
   return (
-    <div className="page-container" style={{ padding: '24px' }}>
+    <div className="page-container">
+      <Link to={id ? `${base}/students/${id}` : '/student/dashboard'} className="secondary page-return">{id ? 'Back to student details' : 'Back to dashboard'}</Link>
       <div className="page-heading">
-        {id && <Link to={`${base}/students/${id}`} className="secondary">Back to student details</Link>}
-        <h1>{id ? 'Student Academic Schedule' : 'My Academic Schedule'}</h1>
+        <div>
+        <p className="eyebrow">ACADEMIC SCHEDULE</p>
+        <h1>{id ? 'Student academic schedule' : 'My academic schedule'}</h1>
         <p>Registered courses and time slots for the current term.</p>
-        <p>Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
-        {user?.role === 'Normal Student' && (
-          <button
-            className="btn-primary"
-            onClick={() => window.location.href = '/student/swap'}
-            style={{ marginTop: '12px' }}
-          >
-            View Eligible Groups for Swap
-          </button>
+        {schedule && <p>Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>}
+        </div>
+        {schedule && user?.role === 'Normal Student' && (
+          <Link className="primary" to="/student/swap">Preview eligible groups</Link>
         )}
       </div>
-      <div style={{ marginTop: '24px' }}>
+      {error ? <div className="resource-state state-card" role="alert"><h2>Schedule unavailable</h2><p>{error}</p><p>Return to your workspace to review the available student records.</p></div>
+        : !schedule ? <div className="resource-state state-card" role="status">Loading your schedule…</div>
+        : <div style={{ marginTop: '24px' }}>
         <TimetableGrid
           slots={schedule.assignedSlots}
           showCourseName={Boolean(id)}
           showDaysOff={Boolean(id && ['Processed', 'Ready for Student Review'].includes(schedule.status))}
         />
-      </div>
+      </div>}
     </div>
   );
 };

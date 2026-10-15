@@ -28,12 +28,19 @@ const filterOptions = [
 
 export default function StudentFilterPanel({ filters = {}, setFilters, advisors = [], onClear }) {
   return (
+    <div className="directory-filter-panel">
+      <div className="results-heading directory-filter-heading">
+        <div><h2>Filter students</h2><p>Combine filters to narrow your results.</p></div>
+        <button type="button" className="secondary student-filter-clear" onClick={onClear}>
+          <RotateCcw size={15} aria-hidden="true" /> Clear filters
+        </button>
+      </div>
     <div
       className="toolbar student-directory-filters"
     >
       {filterOptions.map(({ key, label, allLabel, options }) => (
         <label key={key}>
-          <span className="eyebrow">{label}</span>
+          <span className="filter-label">{label}</span>
           <select value={filters[key] || ''} onChange={event => setFilters(key, event.target.value)}>
             <option value="">{allLabel}</option>
             {(key === 'status' ? filters.studentType === 'Normal Student' ? normalStatuses : filters.studentType === 'Advising Student' ? advisingStatuses : workflowStatuses : options).map(option => {
@@ -45,16 +52,14 @@ export default function StudentFilterPanel({ filters = {}, setFilters, advisors 
         </label>
       ))}
       <label>
-        <span className="eyebrow">ASSIGNED ADVISOR</span>
+        <span className="filter-label">ASSIGNED ADVISOR</span>
         <select value={filters.advisor || ''} onChange={event => setFilters('advisor', event.target.value)}>
           <option value="">All assigned advisors</option>
           <option value="unassigned">Unassigned</option>
           {advisors.map(advisor => <option key={advisor.id || advisor._id} value={advisor.id || advisor._id}>{advisor.fullName || advisor.name}</option>)}
         </select>
       </label>
-      <button type="button" className="secondary student-filter-clear" onClick={onClear}>
-        <RotateCcw size={15} aria-hidden="true" /> Clear filters
-      </button>
+    </div>
     </div>
   );
 }

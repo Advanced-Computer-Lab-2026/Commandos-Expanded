@@ -25,6 +25,12 @@
 .badge.red { background:#fff0f1; color:#a93042; }
 .badge.purple { background:#f2edfc; color:#7654a4; }
 .badge.gray { background:#eef1f5; color:#68768a; }
+
+/* Graduation Plan Status Badges */
+.badge.private-draft { background:#eef1f5; color:#68768a; font-weight:500; }
+.badge.submitted { background:#d6e4f0; color:#2b6cb7; font-weight:500; }
+.badge.accepted { background:#e8f5e9; color:#2e7d32; font-weight:500; }
+.badge.rejected { background:#fce4ec; color:#c2185b; font-weight:500; }
 .admin-shell .table-scroll table { color:#111827; }
 .admin-shell .table-scroll td { color:#202a3a; }
 .admin-shell .table-scroll td strong { color:#111827; }

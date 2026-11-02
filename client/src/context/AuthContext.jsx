@@ -43,8 +43,10 @@ export default function AuthProvider({ children }) {
 
   useEffect(() => {
     if (session.status !== 'loading' || !session.token) return;
+
     const controller = new AbortController();
     const startedAt = generation.current;
+
     currentUser(controller.signal).then(user => {
       if (controller.signal.aborted || startedAt !== generation.current) return;
       if (!Object.hasOwn(roleDestinations, user.role)) return logout('This account role is unavailable.');

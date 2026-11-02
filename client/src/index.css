@@ -54,6 +54,11 @@ body {
   margin: 0;
 }
 
+/* Spinner animation */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 #root {
   width: 1126px;
   max-width: 100%;

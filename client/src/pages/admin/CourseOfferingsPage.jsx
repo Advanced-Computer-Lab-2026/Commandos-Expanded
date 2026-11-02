@@ -9,11 +9,14 @@ import OfferingSlotListDrawer from '../../components/admin/OfferingSlotListDrawe
 import DeleteOfferingDialog from '../../components/admin/DeleteOfferingDialog';
 import { offeringEligibilityError } from '../../utils/offeringValidation';
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Pencil, Trash2, Check } from 'lucide-react';
+import { Plus, Pencil, Trash2, Check, Copy } from 'lucide-react';
 import { getCourseOfferingsByTerm, deleteCourseOffering, updateCourseOffering } from '../../api/courseOfferingApi';
 import { listTerms } from '../../api/academicTermApi';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/admin/Modal';
+import DuplicateTermModal from './DuplicateTermModal';
+import { replicateTerm } from '../../api/termReplicationApi';
+import { errorMessage } from '../../api/errorMessage';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
@@ -47,6 +50,7 @@ export default function CourseOfferingsPage() {
   const [slotEditor, setSlotEditor] = useState(null);
   const [slotDraft, setSlotDraft] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [showDuplicateModal, setShowDuplicateModal] = useState(false);
 
   useEffect(() => {
     listTerms({ limit: 100 })
@@ -64,7 +68,22 @@ export default function CourseOfferingsPage() {
     if (!selectedTerm) return;
     setLoading(true);
     getCourseOfferingsByTerm(selectedTerm)
-      .then(data => { setOfferings(data); setViewOffering(current => current ? data.find(item => item._id === current._id) || null : null); })
+      .then(data => {
+        // Normalize data: handle both { items: [...] } and [...] formats
+        const offeringsData = Array.isArray(data) ? data : (data?.items || []);
+        setOfferings(offeringsData);
+        // Preserve the currently viewed offering if it still exists in the new data
+        setViewOffering(current => {
+          if (!current) return null;
+          // Handle case where current is an offering object with _id
+          const currentId = current._id || current;
+          if (typeof currentId === 'string') {
+            return offeringsData.find(item => item._id === currentId) || null;
+          }
+          // current is an object, try to find by _id
+          return offeringsData.find(item => item._id === current._id) || null;
+        });
+      })
       .catch(err => setError(err.response?.data?.message || err.message))
       .finally(() => setLoading(false));
   };
@@ -255,6 +274,31 @@ export default function CourseOfferingsPage() {
     }
   };
 
+  const handleDuplicateOfferings = async () => {
+    if (!selectedTerm) {
+      setError('Please select an academic term first.');
+      return;
+    }
+    setShowDuplicateModal(true);
+  };
+
+  const handleDuplicateTermSuccess = (result) => {
+    if (result && result.copied > 0) {
+      setNotice('Term replication completed successfully.');
+      loadOfferings();
+    }
+    if (result && result.skipped > 0) {
+      setNotice('Some offerings were skipped (already exist in target term).');
+    }
+    if (result && result.conflicted > 0) {
+      setNotice('Some offerings had conflicts and were saved as drafts for review.');
+    }
+    if (!result || (result.copied === 0 && result.skipped === 0 && result.conflicted === 0)) {
+      setNotice('No offerings were replicated.');
+    }
+    setShowDuplicateModal(false);
+  };
+
   const currentOfferings = isEditMode ? draftOfferings : offerings;
 
   const uniqueCourses = useMemo(() => {
@@ -336,6 +380,9 @@ export default function CourseOfferingsPage() {
               <Pencil size={16} /> Edit Schedule
             </button>
             <button className="secondary" onClick={loadOfferings} disabled={loading || saving}>Refresh offerings</button>
+            <button className="secondary" onClick={() => setShowDuplicateModal(true)} disabled={loading || saving}>
+              <Copy size={16} /> Duplicate Offerings
+            </button>
             <button className="primary" onClick={() => navigate('new')} disabled={!selectedTerm}>
               <Plus size={18} /> Add Course Offering
             </button>
@@ -506,6 +553,7 @@ export default function CourseOfferingsPage() {
       </section>
       {viewOffering && <OfferingSlotListDrawer onRefresh={loadOfferings} busy={loading} offering={viewOffering} onClose={() => setViewOffering(null)} />}
       {deleteOffering && <DeleteOfferingDialog offering={deleteOffering} busy={saving} error={deleteError} onConfirm={handleDelete} onClose={() => setDeleteOffering(null)} />}
+      {showDuplicateModal && <DuplicateTermModal onClose={() => setShowDuplicateModal(false)} onSuccess={handleDuplicateTermSuccess} />}
       {slotEditor && slotDraft && <SlotEditDialog error={error} slot={slotDraft} offering={draftOfferings.find(offering => offering._id === slotEditor.offeringId)} onChange={setSlotDraft} onSave={saveSlotEdit} onClose={() => { setSlotEditor(null); setSlotDraft(null); }} />}
     </>
   );

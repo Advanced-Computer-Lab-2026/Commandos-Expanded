@@ -146,7 +146,9 @@ export default function App() {
                 </Route>
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="schedule" element={<StudentSchedulePage />} />
-                <Route path="swap" element={<SwapSchedulesPage />} />
+                <Route element={<ProtectedRoute roles={['Normal Student']} />}>
+                  <Route path="swap" element={<SwapSchedulesPage />} />
+                </Route>
               </Route>
             </Route>
 

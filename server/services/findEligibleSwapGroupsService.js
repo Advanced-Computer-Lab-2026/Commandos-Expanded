@@ -111,5 +111,5 @@ export async function findEligibleSwapGroups(userId, query = {}) {
   }));
   const destinations = currentTemplates.flatMap(template => standardScheduleDestinations(template, schedule))
     .sort((a,b)=>a.studyGroup.localeCompare(b.studyGroup,undefined,{numeric:true}) || String(a.tutorialNumber??'').localeCompare(String(b.tutorialNumber??''),undefined,{numeric:true}));
-  return { term, availability: deadlineAvailability(term, 'swap'), items: destinations.slice((page-1)*limit,page*limit).map(formatSchedule), total: destinations.length, page, limit };
+  return { term, availability: deadlineAvailability(term, 'swap'), currentSchedule: formatSchedule(schedule), items: destinations.slice((page-1)*limit,page*limit).map(formatSchedule), total: destinations.length, page, limit };
 }

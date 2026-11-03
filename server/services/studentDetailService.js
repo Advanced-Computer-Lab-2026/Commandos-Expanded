@@ -1,11 +1,11 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
-import Course from '../models/Course.js';
 import ActivityLog from '../models/ActivityLog.js';
-import { withStudentWorkflows, normalStatuses, advisingStatuses, blockingStatuses } from './studentWorkflow.js';
+import AcademicTerm from '../models/AcademicTerm.js';
+import Schedule from '../models/Schedule.js';
+import SwapRequest from '../models/SwapRequest.js';
 import { ApiError } from '../utils/ApiError.js';
 import { pagination, searchText, enumeration } from '../utils/adminValidation.js';
-import { academicResults, completedResults, mandatoryCourseState } from '../utils/academicRecords.js';
 
 const STUDENT_ROLES = ['Normal Student', 'Advising Student'];
 
@@ -61,19 +61,45 @@ export async function listStudents(query) {
       filter.isActive = enumeration(query.accountStatus, ['Active', 'Inactive'], 'accountStatus') === 'Active';
     }
 
-    const requestedStatus = query.status || query.workflowStatus;
-    const status = requestedStatus ? enumeration(requestedStatus, [...normalStatuses, ...advisingStatuses], 'workflow status') : '';
-    const blocking = query.blockingStep ? enumeration(query.blockingStep, blockingStatuses, 'blocking status') : '';
+    // 7. Workflow Status (Merge: Support a wider range of statuses)
+    const statusValue = query.status || query.workflowStatus;
+    if (statusValue) {
+      enumeration(statusValue, [
+        'Schedule Assigned', 'Not Started', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired',
+        'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice',
+        'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened',
+      ], 'workflow status');
+    }
+
+    // Blocking steps are derived with workflow status below.
     // 9. Advising Reason (Your Feature: Req 52)
     if (query.advisingReason && query.advisingReason !== 'All Reasons') {
       filter.advisingReasons = query.advisingReason;
     }
 
 
-  const candidates = await User.find(filter).select('_id fullName email studentId role major currentSemester academicStanding isActive workflowStatus blockingStep assignedAdvisor updatedAt').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1}).lean();
-  const items = (await withStudentWorkflows(candidates)).filter(student => (!status || student.workflowStatus === status) && (!blocking || (blocking === 'None' ? !student.blockingStep : student.blockingStep === blocking)));
-  return {items: items.slice((page - 1) * limit, page * limit).map(student => ({ ...student, studentType: student.role, lastUpdate: student.lastUpdate })),total: items.length,page,limit};
+  const computedFilter = Boolean(statusValue || query.blockingStep);
+  const [items,total,currentTerm] = await Promise.all([
+    User.find(filter).select('_id fullName email studentId role major currentSemester academicStanding isActive workflowStatus blockingStep assignedAdvisor updatedAt').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1})
+      .skip(computedFilter ? 0 : (page-1)*limit).limit(computedFilter ? 0 : limit).lean(),
+    User.countDocuments(filter),
+    AcademicTerm.findOne({ isCurrent: true }).select('_id').lean(),
+  ]);
+  let enriched = await Promise.all(items.map(async student => {
+    const workflow = await currentWorkflow(student, currentTerm?._id);
+    return { ...student, studentType: student.role, workflowStatus: workflow.status,
+      blockingStep: workflow.blockingStep, lastUpdate: workflow.lastUpdate };
+  }));
+  if (statusValue) enriched = enriched.filter(student => student.workflowStatus === statusValue);
+  if (query.blockingStep) enriched = enriched.filter(student => student.blockingStep === query.blockingStep);
+  if (computedFilter) {
+    const matchedTotal = enriched.length;
+    enriched = enriched.slice((page - 1) * limit, page * limit);
+    return { items: enriched, total: matchedTotal, page, limit };
+  }
+  return {items: enriched,total,page,limit};
 }
+
 /* Req 9 — full detail of one GUC student, opened from the directory search/filter results. */
 export async function getStudentDetail(studentId) {
   if (!mongoose.isValidObjectId(studentId)) throw new ApiError(400, 'Invalid student id');
@@ -90,11 +116,9 @@ export async function getStudentDetail(studentId) {
       .lean(),
   ]);
   if (!student) throw new ApiError(404, 'Student not found');
-  const codes = [...new Set([...(student.academicResults ?? []), ...(student.completedCourses ?? [])]
-    .filter(row => !row.course).map(row => row.courseCode).filter(Boolean))];
-  const academicCourses = codes.length ? await Course.find({ code: { $in: codes } }).select('code name creditHours').lean() : [];
+  const currentTerm = await AcademicTerm.findOne({ isCurrent: true }).select('_id').lean();
+  const workflow = await currentWorkflow(student, currentTerm?._id);
 
-  const [workflow] = await withStudentWorkflows([student.toObject()]);
   return {
     id: student._id,
     fullName: student.fullName,
@@ -111,13 +135,13 @@ export async function getStudentDetail(studentId) {
     assignedAdvisor: student.assignedAdvisor
       ? { id: student.assignedAdvisor._id, fullName: student.assignedAdvisor.fullName, email: student.assignedAdvisor.email }
       : null,
-    workflowStatus: workflow.workflowStatus,
+    workflowStatus: workflow.status,
     blockingStep: workflow.blockingStep,
     advisingReasons: student.advisingReasons,
     creditHourAllowance: student.creditHourAllowance,
     bachelorProjectEligibility: student.bachelorProjectEligibility,
-    completedCoursesCount: completedResults(academicResults(student, academicCourses)).length,
-    failedCoursesCount: mandatoryCourseState(student, academicCourses).failedCourses.length,
+    completedCoursesCount: student.completedCourses.length,
+    failedCoursesCount: student.failedCourses.length,
     lastUpdate: workflow.lastUpdate,
     recentActivity,
   };

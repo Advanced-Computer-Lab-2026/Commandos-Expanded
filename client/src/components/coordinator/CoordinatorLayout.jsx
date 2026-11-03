@@ -127,6 +127,11 @@ export default function CoordinatorLayout() {
                 Schedule templates
               </NavLink>
 
+              <NavLink to="/coordinator/graduation-plans">
+                <GraduationCap size={19} />
+                Submitted Graduation Plans
+              </NavLink>
+
               {/* Yassin Sprint 1 - Req 53 / 58 / 61 */}
             </>
           )}
@@ -147,6 +152,11 @@ export default function CoordinatorLayout() {
               <NavLink to="/advisor/advising-students">
                 <Users size={19} />
                 Advising students
+              </NavLink>
+
+              <NavLink to="/advisor/graduation-plans">
+                <GraduationCap size={19} />
+                My Graduation Plans
               </NavLink>
             </>
           )}
@@ -191,6 +201,7 @@ export default function CoordinatorLayout() {
                 <BookOpen size={19} />
                 Wallet
               </NavLink>
+
             </>
           )}
 

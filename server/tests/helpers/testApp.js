@@ -1,12 +1,13 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet, MongoMemoryServer } from 'mongodb-memory-server';
 import advisorManagementRoutes from '../../routes/advisorManagementRoutes.js';
 import advisorStudentDirectoryRoutes from '../../routes/advisorStudentDirectoryRoutes.js';
 import studentDetailRoutes from '../../routes/studentDetailRoutes.js';
 import userRoutes from '../../routes/userRoutes.js';
 import academicHistoryRoutes from '../../routes/academicHistoryRoutes.js';
+import termReplicationRoutes from '../../routes/termReplicationRoutes.js';
 import User from '../../models/User.js';
 import Schedule from '../../models/Schedule.js';
 import AcademicTerm from '../../models/AcademicTerm.js';
@@ -15,8 +16,10 @@ process.env.JWT_SECRET = 'test-secret';
 process.env.SMTP_USER = 'test'; // real transport is created but every test mocks sendMail, so nothing is sent
 
 /* Boots the advisor + student-detail routers against an in-memory MongoDB, mirroring server.js. */
-export async function startTestApp() {
-  const mongod = await MongoMemoryServer.create();
+export async function startTestApp({ replicaSet = false } = {}) {
+  const mongod = replicaSet
+    ? await MongoMemoryReplSet.create({ replSet: { count: 1 } })
+    : await MongoMemoryServer.create();
   await mongoose.connect(mongod.getUri());
   await Promise.all([User.init(), Schedule.init()]); // make sure indexes exist before the tests run
 
@@ -25,6 +28,7 @@ export async function startTestApp() {
   app.use('/api/student-details', studentDetailRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/academic-history', academicHistoryRoutes);
+  app.use('/api/term-replication', termReplicationRoutes);
   app.use('/api/advisors', advisorManagementRoutes);
   app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
   app.use((err, req, res, next) => {

@@ -1,7 +1,11 @@
 import { Router } from 'express';
 import { auth } from '../middleware/auth.js';
 import { role } from '../middleware/roles.js';
-import { replicateTermController } from '../controllers/termReplicationController.js';
+import {
+  previewTermReplicationController,
+  replicateTermController,
+  termReplicationOptionsController,
+} from '../controllers/termReplicationController.js';
 
 const router = Router();
 
@@ -9,6 +13,8 @@ const router = Router();
 router.use(auth);
 router.use(role('Administrator'));
 
+router.get('/options', termReplicationOptionsController);
+router.post('/preview', previewTermReplicationController);
 router.post('/replicate', replicateTermController);
 
 export default router;

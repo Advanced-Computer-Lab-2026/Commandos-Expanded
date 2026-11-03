@@ -1,194 +1,231 @@
-﻿import { useState, useEffect } from 'react';
-import { Loader2, Copy } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Copy, Loader2 } from 'lucide-react';
 import Modal from '../../components/admin/Modal';
-import { useSubmission } from '../../components/admin/adminHooks';
-import { listTerms } from '../../api/academicTermApi';
-import { replicateTerm } from '../../api/termReplicationApi';
+import { getTermReplicationOptions, previewTermReplication, replicateTerm } from '../../api/termReplicationApi';
 import { errorMessage } from '../../api/errorMessage';
 
-/**
- * DuplicateTermModal
- *
- * Allows an Administrator to replicate all course offerings from a source
- * academic term (identified by academicYear + season) into an existing target term.
- *
- * Design matches the existing Sprint 1 admin UI: Modal dialog, form-grid fields,
- * .primary/.secondary buttons, .form-error notifications, loading states.
- */
 export default function DuplicateTermModal({ onClose, onSuccess }) {
-  const [sourceAcademicYear, setSourceAcademicYear] = useState('');
-  const [sourceSeason, setSourceSeason] = useState('Winter');
-  const [targetTermId, setTargetTermId] = useState('');
-  const [targetTermName, setTargetTermName] = useState('');
-  const [years, setYears] = useState([]);
   const [terms, setTerms] = useState([]);
+  const [sourceAcademicYear, setSourceAcademicYear] = useState('');
+  const [sourceSeason, setSourceSeason] = useState('');
+  const [targetTermId, setTargetTermId] = useState('');
+  const [preview, setPreview] = useState(null);
   const [loadingTerms, setLoadingTerms] = useState(true);
-  const [notice, setNotice] = useState('');
+  const [previewing, setPreviewing] = useState(false);
+  const [replicating, setReplicating] = useState(false);
   const [error, setError] = useState('');
 
-  const { busy, submit } = useSubmission(onSuccess);
-
-  // Load all terms to populate source years and target term options.
   useEffect(() => {
     let cancelled = false;
-    listTerms({ limit: 100 })
-      .then((data) => {
-        if (cancelled) return;
-        const terms = data.items || [];
-        const distinctYears = [...new Set(terms.map((t) => t.academicYear))].sort();
-        setYears(distinctYears);
-        setTerms(terms);
-        if (terms.length > 0 && !sourceAcademicYear) {
-          setSourceAcademicYear(distinctYears[0]);
-        }
-        if (terms.length > 0 && !targetTermId) {
-          setTargetTermId(terms[0]._id);
-          setTargetTermName(terms[0].name);
-        }
-        setLoadingTerms(false);
+    getTermReplicationOptions()
+      .then(({ terms: availableTerms = [] }) => {
+        if (!cancelled) setTerms(availableTerms);
       })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(errorMessage(err));
-          setLoadingTerms(false);
-        }
+      .catch((requestError) => {
+        if (!cancelled) setError(errorMessage(requestError));
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingTerms(false);
       });
+
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const years = useMemo(
+    () => [...new Set(terms.map(term => term.academicYear))].sort().reverse(),
+    [terms],
+  );
+  const seasons = useMemo(
+    () => [...new Set(terms.filter(term => term.academicYear === sourceAcademicYear).map(term => term.season))],
+    [terms, sourceAcademicYear],
+  );
+  const targetTerms = useMemo(
+    () => terms.filter(term => String(term._id) !== String(
+      terms.find(candidate => candidate.academicYear === sourceAcademicYear && candidate.season === sourceSeason)?._id ?? '',
+    )),
+    [terms, sourceAcademicYear, sourceSeason],
+  );
+  const selectedTarget = terms.find(term => String(term._id) === String(targetTermId));
+  const sourceTerm = terms.find(term => term.academicYear === sourceAcademicYear && term.season === sourceSeason);
+  const busy = loadingTerms || previewing || replicating;
+
+  const changeSourceYear = (value) => {
+    setSourceAcademicYear(value);
+    setSourceSeason('');
+    setPreview(null);
     setError('');
-    setNotice('');
+  };
 
-    if (!sourceAcademicYear) {
-      setError('Please select a source academic year.');
+  const changeSourceSeason = (value) => {
+    setSourceSeason(value);
+    setPreview(null);
+    setError('');
+  };
+
+  const changeTarget = (value) => {
+    setTargetTermId(value);
+    setPreview(null);
+    setError('');
+  };
+
+  const selection = { sourceAcademicYear, sourceSeason, targetTermId };
+
+  const handlePreview = async (event) => {
+    event.preventDefault();
+    setError('');
+    setPreview(null);
+    if (!sourceAcademicYear || !sourceSeason || !targetTermId) {
+      setError('Select a source academic year, source season and target academic term.');
       return;
     }
-
-    if (!sourceSeason) {
-      setError('Please select a source season.');
-      return;
-    }
-
-    if (!targetTermId) {
-      setError('Please select a target academic term.');
-      return;
-    }
-
-    // Resolve source term by academic year + season to validate it differs from target.
-    const sourceTerm = terms.find((t) => t.academicYear === sourceAcademicYear && t.season === sourceSeason);
-    if (!sourceTerm) {
-      setError('No academic term found for ' + sourceSeason + ' ' + sourceAcademicYear + '.');
-      return;
-    }
-    
-
-    if (String(sourceTerm._id) === String(targetTermId)) {
+    if (sourceTerm && String(sourceTerm._id) === String(targetTermId)) {
       setError('Source and target terms must be different.');
       return;
     }
 
+    setPreviewing(true);
     try {
-      setBusy(true);
-      setError('');
-      const result = await submit(() =>
-        replicateTerm({ sourceAcademicYear, sourceSeason, targetTermId })
-      );
-
-      if (result && result.copied > 0) {
-        setNotice('Replication complete: ' + result.copied + ' offering(s) copied to ' + targetTermName + '.');
-      } else if (result && result.skipped > 0) {
-        setNotice('Replication complete: ' + result.skipped + ' offering(s) already existed in the target term and were skipped.');
-      } else if (result && result.conflicted > 0) {
-        setNotice('Replication complete: ' + result.conflicted + ' offering(s) had conflicts and were not copied.');
-      } else {
-        setNotice('No offerings were replicated.');
-      }
-
-      if (result && result.results && result.results.length > 0) {
-        const details = result.results.map((r) => {
-          if (r.action === 'copied') return 'Copied: ' + (r.targetId ? 'course' : 'unknown');
-          if (r.action === 'skipped') return 'Skipped: ' + r.message;
-          return 'Conflict: ' + r.message;
-        });
-        setNotice((n) => n + ' Details: ' + details.join('; '));
-      }
-
-      onSuccess?.(result);
-    } catch (err) {
-      setError(errorMessage(err));
+      setPreview(await previewTermReplication(selection));
+    } catch (requestError) {
+      setError(errorMessage(requestError));
     } finally {
-      setBusy(false);
+      setPreviewing(false);
     }
   };
 
-  const isLoading = busy || loadingTerms;
-
-  const renderNotice = () => {
-    if (notice) {
-      const isSuccess = notice.includes('complete') || notice.includes('copied') || notice.includes('skipped');
-      return <p role="status" className={isSuccess ? 'success-message' : 'info-message'}>{notice}</p>;
+  const handleReplicate = async () => {
+    setError('');
+    setReplicating(true);
+    try {
+      const result = await replicateTerm(selection);
+      onSuccess?.(result);
+    } catch (requestError) {
+      setError(errorMessage(requestError));
+    } finally {
+      setReplicating(false);
     }
-    return null;
   };
 
-  const renderError = () => (error ? <p className="form-error" role="alert">{error}</p> : null);
-
-  const renderTargetOption = (term) => (
-    <option key={term._id} value={term._id}>
-      {term.name} ({term.academicYear} {term.season})
-    </option>
-  );
+  const statusLabel = (action) => ({
+    copied: 'Ready to copy',
+    skipped: 'Will be skipped',
+    conflicted: 'Conflict detected',
+  }[action] ?? action);
 
   return (
-    <Modal title="Duplicate course offerings to another term" subtitle="Copy all eligible course offerings from a source term into an existing target term. Enrolled students, assigned-student counts, publication status and activity history are never copied." busy={isLoading} onClose={onClose}>
-      <form onSubmit={handleSubmit}>
-        <fieldset disabled={isLoading} className="form-grid">
+    <Modal
+      title="Duplicate course offerings to another term"
+      subtitle="Review the source and target terms, then preview all copies and conflicts before confirming."
+      busy={busy}
+      onClose={onClose}
+    >
+      <form onSubmit={handlePreview}>
+        <fieldset disabled={busy} className="form-grid">
           <label>
             Source academic year
-            <select value={sourceAcademicYear} onChange={(e) => setSourceAcademicYear(e.target.value)} required>
+            <select
+              value={sourceAcademicYear}
+              onChange={event => changeSourceYear(event.target.value)}
+              required
+            >
               <option value="">Select year...</option>
-              {years.map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
+              {years.map(year => <option key={year} value={year}>{year}</option>)}
             </select>
           </label>
 
           <label>
             Source season
-            <select value={sourceSeason} onChange={(e) => setSourceSeason(e.target.value)}>
-              <option value="Winter">Winter</option>
-              <option value="Spring">Spring</option>
-              <option value="Summer">Summer</option>
+            <select
+              value={sourceSeason}
+              onChange={event => changeSourceSeason(event.target.value)}
+              required
+              disabled={!sourceAcademicYear}
+            >
+              <option value="">Select season...</option>
+              {seasons.map(season => <option key={season} value={season}>{season}</option>)}
             </select>
           </label>
 
-          <label>
+          <label className="span-two">
             Target academic term
-            <select value={targetTermId} onChange={(e) => {
-              setTargetTermId(e.target.value);
-            }} required>
+            <select
+              value={targetTermId}
+              onChange={event => changeTarget(event.target.value)}
+              required
+            >
               <option value="">Select target term...</option>
-              {terms.map(renderTargetOption)}
+              {targetTerms.map(term => (
+                <option key={term._id} value={term._id}>
+                  {term.name} ({term.academicYear} {term.season})
+                </option>
+              ))}
             </select>
           </label>
         </fieldset>
 
-        {renderError()}
-        {renderNotice()}
+        {!loadingTerms && terms.length === 0 && !error && (
+          <p className="page-note">No valid academic terms are available for replication.</p>
+        )}
+        {error && <p className="form-error" role="alert">{error}</p>}
+
+        {preview && (
+          <section className="replication-preview" aria-live="polite">
+            <div className="replication-preview-heading">
+              <div>
+                <h3>Replication preview</h3>
+                <p>{preview.sourceTerm?.name} to {preview.targetTerm?.name ?? selectedTarget?.name}</p>
+              </div>
+              <CheckCircle2 size={20} aria-hidden="true" />
+            </div>
+            <div className="replication-preview-counts">
+              <div><strong>{preview.copied}</strong><span>conflict-free drafts to copy</span></div>
+              <div><strong>{preview.skipped}</strong><span>already exist and will be skipped</span></div>
+              <div className={preview.conflicted ? 'has-conflicts' : ''}>
+                <strong>{preview.conflicted}</strong><span>conflict drafts for review</span>
+              </div>
+            </div>
+            {preview.conflicted > 0 && (
+              <p className="replication-warning">
+                <AlertTriangle size={16} aria-hidden="true" />
+                Conflicted offerings will still be created unpublished for Administrator review.
+              </p>
+            )}
+            {preview.results?.length > 0 && (
+              <ul className="replication-preview-results">
+                {preview.results.map((item, index) => (
+                  <li key={item.sourceId ?? `${item.courseCode}-${index}`}>
+                    <span><strong>{item.courseCode || 'Course'}</strong>{item.courseName && ` · ${item.courseName}`}</span>
+                    <span className={`replication-result-status ${item.action}`}>{statusLabel(item.action)}</span>
+                    {item.conflicts?.length > 0 && <small>{item.conflicts.join(' and ')} conflict</small>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="replication-safety-note">
+              All new offerings remain unpublished. Student assignments, schedules, requests and activity history are not copied.
+            </p>
+          </section>
+        )}
 
         <footer className="modal-actions">
-          <button type="button" className="secondary" onClick={onClose} disabled={isLoading}>
+          <button type="button" className="secondary" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="submit" className="primary" disabled={isLoading}>
-            {isLoading ? <><Loader2 size={16} className="spin" /> Replicating...</> : <><Copy size={16} /> Duplicate offerings</>}
-          </button>
+          {!preview ? (
+            <button type="submit" className="primary" disabled={busy || terms.length === 0}>
+              {previewing
+                ? <><Loader2 size={16} className="spin" /> Preparing preview...</>
+                : <><Copy size={16} /> Preview replication</>}
+            </button>
+          ) : (
+            <button type="button" className="primary" onClick={handleReplicate} disabled={busy}>
+              {replicating
+                ? <><Loader2 size={16} className="spin" /> Replicating...</>
+                : <><Copy size={16} /> Confirm and replicate</>}
+            </button>
+          )}
         </footer>
       </form>
     </Modal>

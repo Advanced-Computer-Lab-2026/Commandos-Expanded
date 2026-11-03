@@ -8,8 +8,8 @@ import axiosClient from './axiosClient';
  * - Coordinator sees all submitted plans
  */
 
-export const getSubmittedPlans = () =>
-  axiosClient.get('/graduation-plans/submitted').then((res) => res.data);
+export const getSubmittedPlans = (signal) =>
+  axiosClient.get('/grad-plan-governance/submitted', { signal }).then((res) => res.data);
 
-export const getMySubmittedPlans = () =>
-  axiosClient.get('/graduation-plans/my-submitted').then((res) => res.data);
+export const getMySubmittedPlans = (signal) =>
+  axiosClient.get('/grad-plan-governance/my-submitted', { signal }).then((res) => res.data);

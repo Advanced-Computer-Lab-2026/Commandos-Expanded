@@ -1,0 +1,231 @@
+.graduation-plans-page .graduation-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.graduation-plans-page .graduation-stat {
+  display: flex;
+  min-height: 104px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  padding: 18px 20px;
+  border: 1px solid #e1e7ef;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 3px 12px #233c6810;
+}
+
+.graduation-plans-page .graduation-stat span {
+  color: #728099;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.graduation-plans-page .graduation-stat strong {
+  color: #182844;
+  font-size: 29px;
+  line-height: 1.1;
+}
+
+.graduation-card-heading {
+  padding: 21px 24px;
+  border-bottom: 1px solid #e9edf4;
+}
+
+.graduation-card-heading p {
+  margin-top: 4px !important;
+  color: #728099;
+  font-size: 12px;
+}
+
+.grad-plan-filter-card {
+  margin-bottom: 24px;
+}
+
+.grad-plan-search-card {
+  margin-bottom: 14px;
+}
+
+.grad-plan-search-form {
+  padding: 18px 22px;
+}
+
+.grad-plan-search-form > label {
+  display: block;
+  margin-bottom: 8px;
+  color: #53627a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.grad-plan-search-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.grad-plan-search-input {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #dce3ec;
+  border-radius: 6px;
+  background: #fff;
+  color: #71819a;
+  padding: 0 11px;
+}
+
+.grad-plan-search-input:focus-within {
+  outline: 2px solid #3778e5;
+  outline-offset: 2px;
+}
+
+.grad-plan-search-input input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #25344c;
+  padding: 10px 0;
+  font: 14px "Segoe UI", sans-serif;
+}
+
+.grad-plan-search-input input:focus-visible {
+  outline: 0;
+}
+
+.grad-plan-search-input input::placeholder {
+  color: #9aa5b6;
+}
+
+.grad-plan-search-controls > button {
+  flex-shrink: 0;
+}
+
+.grad-plan-filter-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  align-items: end;
+  gap: 14px;
+  padding: 20px 22px;
+}
+
+.grad-plan-filter-form label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  color: #53627a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.grad-plan-filter-form select,
+.grad-plan-filter-form input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #dce3ec;
+  border-radius: 6px;
+  background: #fff;
+  color: #25344c;
+  padding: 10px 11px;
+  font: 14px "Segoe UI", sans-serif;
+}
+
+.grad-plan-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.grad-plan-filter-actions .primary,
+.grad-plan-filter-actions .secondary {
+  padding: 10px 13px;
+}
+
+.grad-plan-filter-note,
+.grad-plan-filter-error {
+  padding: 0 22px 14px;
+  font-size: 12px;
+}
+
+.grad-plan-filter-note {
+  color: #728099;
+}
+
+.grad-plan-filter-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #a93042;
+}
+
+.graduation-plans-page .table-scroll th {
+  white-space: nowrap;
+}
+
+.graduation-plans-page .graduation-plans-table {
+  min-width: 1140px;
+  table-layout: fixed;
+}
+
+.graduation-plans-page .graduation-student-name-column { width: 17%; }
+.graduation-plans-page .graduation-student-id-column { width: 11%; }
+.graduation-plans-page .graduation-advisor-name-column { width: 17%; }
+.graduation-plans-page .graduation-advisor-email-column { width: 23%; }
+.graduation-plans-page .graduation-status-column { width: 11%; }
+.graduation-plans-page .graduation-terms-column { width: 8%; }
+.graduation-plans-page .graduation-submitted-column { width: 13%; }
+
+.graduation-plans-page .graduation-plans-table td:nth-child(2),
+.graduation-plans-page .graduation-plans-table td:nth-child(5),
+.graduation-plans-page .graduation-plans-table td:nth-child(6) {
+  white-space: nowrap;
+}
+
+.graduation-plans-page .graduation-plans-table td:nth-child(4) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.graduation-plans-page .badge {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.graduation-plans-page .resource-state .secondary {
+  margin-top: 12px;
+}
+
+@media (max-width: 700px) {
+  .graduation-card-heading {
+    padding: 18px 20px;
+  }
+
+  .grad-plan-filter-form {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 20px;
+  }
+
+  .grad-plan-search-form {
+    padding: 18px 20px;
+  }
+
+  .grad-plan-search-controls {
+    flex-wrap: wrap;
+  }
+
+  .grad-plan-search-input {
+    flex-basis: 100%;
+  }
+
+  .grad-plan-filter-actions {
+    align-items: stretch;
+  }
+}

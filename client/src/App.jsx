@@ -35,7 +35,6 @@ import AdvisingStudentDetailPage from './pages/advisor/AdvisingStudentDetailPage
 import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage';
 import TranscriptPage from './pages/academic/TranscriptPage';
 import AdvisorGraduationPlansPage from './pages/advisor/GraduationPlansPage';
-import CoordinatorGraduationPlansPage from './pages/coordinator/GraduationPlansPage';
 import WalletPage from './pages/student/WalletPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 
@@ -149,16 +148,6 @@ export default function App() {
                 <Route element={<ProtectedRoute roles={['Normal Student']} />}>
                   <Route path="swap" element={<SwapSchedulesPage />} />
                 </Route>
-              </Route>
-            </Route>
-
-{/* Coordinator Workspace */}
-            <Route element={<ProtectedRoute roles={['Coordinator', 'Administrator']} />}>
-              <Route path="/coordinator" element={<CoordinatorLayout />}>
-                <Route index element={<Navigate to="/dashboard" replace />} />
-                <Route path="graduation-plans" element={<CoordinatorGraduationPlansPage />} />
-                <Route path="students" element={<Navigate to="/coordinator/students" replace />} />
-                <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
               </Route>
             </Route>
 

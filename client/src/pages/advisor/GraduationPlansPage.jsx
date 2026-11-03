@@ -1,55 +1,96 @@
-import { useState, useEffect } from 'react';
-import { useResource } from '../../components/admin/adminHooks';
-import client from '../../api/axiosClient';
-import { useAuth } from '../../context/authSession';
-import { Table, TableRow, TableCell, TableHead } from '../../components/common/Table';
-import { Card, CardHeader, CardTitle, CardContent } from '../../components/common/Card';
-import { Spinner } from '../../components/common/Spinner';
+import { RefreshCw } from 'lucide-react';
+import { displayDate, useResource } from '../../components/admin/adminHooks';
+import { getMySubmittedPlans } from '../../api/gradPlanGovernanceApi';
+import './graduationPlans.css';
 
-const loadMySubmittedPlans = (signal) =>
-  client.get('/graduation-plans/my-submitted', { signal }).then((res) => res.data);
+const loadMySubmittedPlans = (_query, signal) => getMySubmittedPlans(signal);
+
+function termCount(plan) {
+  const count = plan.termsPlan?.length ?? 0;
+  return `${count} ${count === 1 ? 'term' : 'terms'}`;
+}
+
+function statusClass(status) {
+  return `badge ${status.toLowerCase().replaceAll(' ', '-')}`;
+}
 
 export default function AdvisorGraduationPlansPage() {
-  const { user } = useAuth();
-  const [resource] = useResource(loadMySubmittedPlans, {});
-  const plans = resource.data?.plans || [];
-  const loading = resource.loading;
-
-  if (loading) {
-    return <div><Spinner size="md" /> Loading...</div>;
-  }
-
-  const noPlans = !plans || plans.length === 0;
-
-  if (noPlans) {
-    return <div style={{ padding: '20px', textAlign: 'center' }}>No submitted plans found</div>;
-  }
+  const plansResource = useResource(loadMySubmittedPlans);
+  const plans = plansResource.data?.plans ?? [];
+  const submittedCount = plans.filter((plan) => plan.status !== 'Private Draft').length;
+  const draftCount = plans.filter((plan) => plan.status === 'Private Draft').length;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>My Submitted Graduation Plans</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHead>
-            <TableCell>Student</TableCell>
-            <TableCell>Plan Status</TableCell>
-            <TableCell>Terms</TableCell>
-            <TableCell>Submitted</TableCell>
-          </TableHead>
-          {plans.map((plan) => (
-            <Table key={plan._id} rowRole="plan">
-              <TableRow>
-                <TableCell>{plan.student?.fullName || 'Unknown'}</TableCell>
-                <TableCell><span className="status-badge">{plan.status}</span></TableCell>
-                <TableCell>{plan.termsPlan?.length > 0 ? plan.termsPlan.length + ' terms' : 'No terms'}</TableCell>
-                <TableCell>{plan.submittedAt ? new Date(plan.submittedAt).toLocaleDateString() : 'Not submitted'}</TableCell>
-              </TableRow>
-            </Table>
-          ))}
-        </Table>
-      </CardContent>
-    </Card>
+    <div className="graduation-plans-page">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">ACADEMIC ADVISING</p>
+          <h1>My Graduation Plans</h1>
+          <p>Review your submitted plans and private drafts.</p>
+        </div>
+        <button className="secondary" type="button" onClick={plansResource.reload} disabled={plansResource.loading}>
+          <RefreshCw size={16} /> Refresh
+        </button>
+      </div>
+
+      <section className="graduation-summary" aria-label="My graduation plan summary">
+        <article className="graduation-stat">
+          <span>Total plans</span>
+          <strong>{plans.length}</strong>
+        </article>
+        <article className="graduation-stat">
+          <span>Submitted</span>
+          <strong>{submittedCount}</strong>
+        </article>
+        <article className="graduation-stat">
+          <span>Private drafts</span>
+          <strong>{draftCount}</strong>
+        </article>
+      </section>
+
+      <section className="data-card">
+        <div className="graduation-card-heading">
+          <div>
+            <h2>My Graduation Plans</h2>
+            <p>Only plans assigned to your advisor account are shown.</p>
+          </div>
+        </div>
+
+        {plansResource.loading ? (
+          <div className="resource-state" role="status">Loading graduation plans…</div>
+        ) : plansResource.error ? (
+          <div className="resource-state" role="alert">
+            <p>{plansResource.error}</p>
+            <button type="button" className="secondary" onClick={plansResource.reload}>Retry</button>
+          </div>
+        ) : plans.length === 0 ? (
+          <div className="resource-state">No graduation plans found.</div>
+        ) : (
+          <div className="table-scroll">
+            <table>
+              <caption className="sr-only">Your submitted graduation plans and private drafts</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Student</th>
+                  <th scope="col">Plan status</th>
+                  <th scope="col">Terms</th>
+                  <th scope="col">Submitted</th>
+                </tr>
+              </thead>
+              <tbody>
+                {plans.map((plan) => (
+                  <tr key={plan._id}>
+                    <td>{plan.student?.fullName ?? 'Unknown student'}</td>
+                    <td><span className={statusClass(plan.status)}>{plan.status}</span></td>
+                    <td>{termCount(plan)}</td>
+                    <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

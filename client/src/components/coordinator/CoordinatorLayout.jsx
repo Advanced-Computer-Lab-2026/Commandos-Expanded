@@ -16,6 +16,7 @@ import {
   BookOpen,
   LogOut,
   User,
+  ClipboardList,
 } from 'lucide-react';
 
 export default function CoordinatorLayout() {
@@ -97,6 +98,10 @@ export default function CoordinatorLayout() {
                 <Users size={19} />
                 Students
               </NavLink>
+              <NavLink to="/coordinator/schedule-audit">
+                <ClipboardList size={19} />
+                Schedule audit history
+              </NavLink>
             </>
           )}
 
@@ -106,6 +111,10 @@ export default function CoordinatorLayout() {
               <NavLink to="/coordinator/student-schedules">
                 <CalendarDays size={19} />
                 View Student Schedules
+              </NavLink>
+              <NavLink to="/coordinator/schedule-audit">
+                <ClipboardList size={19} />
+                Schedule audit history
               </NavLink>
               <NavLink to="/coordinator/students">
                 <Users size={19} />

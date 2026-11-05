@@ -26,3 +26,12 @@ export const getMySubmittedPlans = (signal) =>
 
 export const getGraduationPlanAdvisors = (signal) =>
   axiosClient.get('/grad-plan-governance/advisors', { signal }).then((res) => res.data);
+
+export const decideGraduationPlan = (planId, decision, note) =>
+  axiosClient.post(`/grad-plan-governance/${planId}/decision`, { decision, note }).then((res) => res.data);
+
+export const resubmitGraduationPlan = (planId, termsPlan) =>
+  axiosClient.post(`/grad-plan-governance/${planId}/resubmit`, { termsPlan }).then((res) => res.data);
+
+export const getAdvisorResubmissionCourses = (signal) =>
+  axiosClient.get('/grad-plan-governance/resubmission-courses', { signal }).then((res) => res.data);

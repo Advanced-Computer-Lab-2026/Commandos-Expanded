@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import GraduationPlan from '../models/GraduationPlan.js';
+import Course from '../models/Course.js';
 import User from '../models/User.js';
 import { adminErrorHandler } from '../middleware/adminErrorHandler.js';
 import gradPlanGovernanceRoutes from '../routes/gradPlanGovernanceRoutes.js';
@@ -53,16 +54,22 @@ before(async () => {
   ]);
 
   const app = express();
+  app.use(express.json());
   app.use('/api/grad-plan-governance', gradPlanGovernanceRoutes);
   app.use(adminErrorHandler);
   server = await new Promise((resolve) => {
     const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
   });
   const baseUrl = `http://127.0.0.1:${server.address().port}/api/grad-plan-governance`;
-  request = async (path, user, filters = {}) => {
+  request = async (path, user, filters = {}, method = 'GET', body) => {
     const query = new URLSearchParams(filters);
     const response = await fetch(`${baseUrl}${path}${query.size ? `?${query}` : ''}`, {
-      headers: { Authorization: `Bearer ${tokenFor(user)}` },
+      method,
+      headers: {
+        Authorization: `Bearer ${tokenFor(user)}`,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
     });
     return { status: response.status, body: await response.json() };
   };
@@ -225,4 +232,148 @@ test('Req 110 coordinator and advisor access boundaries remain unchanged', async
 
   const coordinatorOwnResult = await request('/my-submitted', coordinator);
   assert.equal(coordinatorOwnResult.status, 403);
+});
+
+test('Coordinator decisions persist notes and audit data, return rejections privately, and permit advisor correction/resubmission', async () => {
+  const student = await User.findOne({ role: 'Advising Student', studentId: '64-12345' });
+  const acceptedPlan = await GraduationPlan.create({
+    student,
+    advisor,
+    status: 'Submitted',
+    submittedAt: new Date(),
+  });
+  const acceptance = await request(
+    `/${acceptedPlan.id}/decision`,
+    coordinator,
+    {},
+    'POST',
+    { decision: 'Accepted', note: 'The student can complete the remaining requirements within one year.' },
+  );
+  assert.equal(acceptance.status, 200);
+  assert.equal(acceptance.body.plan.status, 'Accepted');
+  assert.equal(acceptance.body.plan.coordinatorDecision, 'Accepted');
+  assert.equal(acceptance.body.plan.coordinatorNote, 'The student can complete the remaining requirements within one year.');
+  assert.equal(acceptance.body.plan.reviewedBy._id, coordinator.id);
+  assert.ok(acceptance.body.plan.reviewedAt);
+  assert.equal(acceptance.body.plan.decisionHistory.length, 1);
+  assert.equal(acceptance.body.plan.decisionHistory[0].decision, 'Accepted');
+  assert.equal((await request(`/${acceptedPlan.id}/decision`, coordinator, {}, 'POST', {
+    decision: 'Rejected',
+    note: 'Cannot decide twice.',
+  })).status, 409);
+
+  const course = await Course.create({
+    code: 'CSEN 999',
+    name: 'Governance Resubmission Test',
+    creditHours: 3,
+    totalHours: 3,
+    courseType: 'core',
+    major: 'CS',
+    faculty: 'MET',
+    recommendedSemester: 10,
+    offeringSeason: 'Winter',
+  });
+  const resubmissionCourses = await request('/resubmission-courses', advisor);
+  assert.equal(resubmissionCourses.status, 200);
+  assert.ok(resubmissionCourses.body.courses.some(item => item._id === String(course._id)));
+  assert.equal((await request('/resubmission-courses', coordinator)).status, 403);
+  const rejectedPlan = await GraduationPlan.create({
+    student,
+    advisor,
+    status: 'Submitted',
+    submittedAt: new Date(),
+    termsPlan: [{
+      termSeason: 'Winter',
+      academicYear: '2026/2027',
+      courses: [{
+        course: course._id,
+        courseCode: course.code,
+        creditHours: course.creditHours,
+      }],
+      totalCreditHours: course.creditHours,
+    }],
+  });
+  const rejection = await request(
+    `/${rejectedPlan.id}/decision`,
+    coordinator,
+    {},
+    'POST',
+    { decision: 'Rejected', note: 'Move this course to the next planned term.' },
+  );
+  assert.equal(rejection.status, 200);
+  assert.equal(rejection.body.plan.status, 'Private Draft');
+  assert.equal(rejection.body.plan.coordinatorDecision, 'Rejected');
+  assert.equal(rejection.body.plan.coordinatorNote, 'Move this course to the next planned term.');
+  assert.equal(rejection.body.plan.reviewedBy._id, coordinator.id);
+  assert.ok(rejection.body.plan.reviewedAt);
+  assert.equal(rejection.body.plan.decisionHistory[0].decision, 'Rejected');
+
+  const coordinatorPlans = await request('/submitted', coordinator);
+  assert.ok(coordinatorPlans.body.plans.every(plan => plan._id !== rejectedPlan.id));
+  const advisorPlans = await request('/my-submitted', advisor);
+  const visibleDraft = advisorPlans.body.plans.find(plan => plan._id === rejectedPlan.id);
+  assert.ok(visibleDraft);
+  assert.equal(visibleDraft.status, 'Private Draft');
+  assert.equal(visibleDraft.coordinatorNote, 'Move this course to the next planned term.');
+  assert.equal(visibleDraft.reviewedBy._id, coordinator.id);
+  const otherAdvisorPlans = await request('/my-submitted', otherAdvisor);
+  assert.ok(otherAdvisorPlans.body.plans.every(plan => plan._id !== rejectedPlan.id));
+
+  const unauthorizedDecision = await request(
+    `/${acceptedPlan.id}/decision`,
+    advisor,
+    {},
+    'POST',
+    { decision: 'Rejected', note: 'Not allowed.' },
+  );
+  assert.equal(unauthorizedDecision.status, 403);
+  const validCorrection = [{
+    termSeason: 'Winter',
+    academicYear: '2026/2027',
+    courses: [{ course: String(course._id) }],
+    totalCreditHours: course.creditHours,
+  }];
+  assert.equal((await request(`/${acceptedPlan.id}/resubmit`, advisor, {}, 'POST', { termsPlan: validCorrection })).status, 409);
+  assert.equal((await request(`/${acceptedPlan.id}/resubmit`, otherAdvisor, {}, 'POST', { termsPlan: validCorrection })).status, 404);
+
+  const resubmission = await request(
+    `/${rejectedPlan.id}/resubmit`,
+    advisor,
+    {},
+    'POST',
+    {
+      termsPlan: [{
+        termSeason: 'Spring',
+        academicYear: '2026/2027',
+        courses: [{ course: String(course._id), isExitExam: false }],
+        totalCreditHours: 0,
+      }],
+    },
+  );
+  assert.equal(resubmission.status, 200);
+  assert.equal(resubmission.body.plan.status, 'Submitted');
+  assert.equal(resubmission.body.plan.termsPlan[0].termSeason, 'Spring');
+  assert.equal(resubmission.body.plan.termsPlan[0].courses[0].courseCode, course.code);
+  assert.equal(resubmission.body.plan.termsPlan[0].courses[0].creditHours, course.creditHours);
+  assert.equal(resubmission.body.plan.termsPlan[0].totalCreditHours, course.creditHours);
+  assert.equal(resubmission.body.plan.coordinatorNote, 'Move this course to the next planned term.');
+  assert.equal(resubmission.body.plan.decisionHistory.length, 1);
+  assert.ok(resubmission.body.plan.submittedAt);
+
+  const resubmittedToCoordinator = await request('/submitted', coordinator);
+  assert.ok(resubmittedToCoordinator.body.plans.some(plan => plan._id === rejectedPlan.id));
+});
+
+test('Coordinator decision validation rejects missing notes, invalid decisions, malformed IDs and non-submitted plans', async () => {
+  const student = await User.findOne({ role: 'Advising Student', studentId: '64-12345' });
+  const draft = await GraduationPlan.create({ student, advisor, status: 'Private Draft' });
+  for (const [planId, body, expectedStatus] of [
+    [draft.id, { decision: 'Accepted', note: 'Valid note' }, 409],
+    [draft.id, { decision: 'Invalid', note: 'Valid note' }, 400],
+    [draft.id, { decision: 'Accepted', note: '  ' }, 400],
+    ['not-an-object-id', { decision: 'Accepted', note: 'Valid note' }, 400],
+  ]) {
+    const result = await request(`/${planId}/decision`, coordinator, {}, 'POST', body);
+    assert.equal(result.status, expectedStatus);
+  }
 });

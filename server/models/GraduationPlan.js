@@ -14,6 +14,13 @@ const graduationTermSchema = new mongoose.Schema({
   totalCreditHours: { type: Number, required: true },
 });
 
+const coordinatorDecisionSchema = new mongoose.Schema({
+  decision: { type: String, enum: ['Accepted', 'Rejected'], required: true },
+  note: { type: String, required: true },
+  reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  reviewedAt: { type: Date, required: true },
+});
+
 const graduationPlanSchema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -25,6 +32,8 @@ const graduationPlanSchema = new mongoose.Schema(
     }, // Req 106, 110, 113[cite: 3]
     termsPlan: [graduationTermSchema],
     coordinatorNote: { type: String, default: '' },
+    coordinatorDecision: { type: String, enum: ['Accepted', 'Rejected'], default: null },
+    decisionHistory: { type: [coordinatorDecisionSchema], default: [] },
     submittedAt: { type: Date, default: null },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     reviewedAt: { type: Date, default: null },

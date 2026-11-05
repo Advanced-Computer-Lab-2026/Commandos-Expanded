@@ -1,9 +1,7 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import ActivityLog from '../models/ActivityLog.js';
-import AcademicTerm from '../models/AcademicTerm.js';
-import Schedule from '../models/Schedule.js';
-import SwapRequest from '../models/SwapRequest.js';
+import { withStudentWorkflows } from './studentWorkflow.js';
 import { ApiError } from '../utils/ApiError.js';
 import { pagination, searchText, enumeration } from '../utils/adminValidation.js';
 
@@ -79,17 +77,12 @@ export async function listStudents(query) {
 
 
   const computedFilter = Boolean(statusValue || query.blockingStep);
-  const [items,total,currentTerm] = await Promise.all([
+  const [items,total] = await Promise.all([
     User.find(filter).select('_id fullName email studentId role major currentSemester academicStanding isActive workflowStatus blockingStep assignedAdvisor updatedAt').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1})
       .skip(computedFilter ? 0 : (page-1)*limit).limit(computedFilter ? 0 : limit).lean(),
     User.countDocuments(filter),
-    AcademicTerm.findOne({ isCurrent: true }).select('_id').lean(),
   ]);
-  let enriched = await Promise.all(items.map(async student => {
-    const workflow = await currentWorkflow(student, currentTerm?._id);
-    return { ...student, studentType: student.role, workflowStatus: workflow.status,
-      blockingStep: workflow.blockingStep, lastUpdate: workflow.lastUpdate };
-  }));
+  let enriched = await withStudentWorkflows(items);
   if (statusValue) enriched = enriched.filter(student => student.workflowStatus === statusValue);
   if (query.blockingStep) enriched = enriched.filter(student => student.blockingStep === query.blockingStep);
   if (computedFilter) {
@@ -116,8 +109,7 @@ export async function getStudentDetail(studentId) {
       .lean(),
   ]);
   if (!student) throw new ApiError(404, 'Student not found');
-  const currentTerm = await AcademicTerm.findOne({ isCurrent: true }).select('_id').lean();
-  const workflow = await currentWorkflow(student, currentTerm?._id);
+  const [studentWithWorkflow] = await withStudentWorkflows([student]);
 
   return {
     id: student._id,
@@ -135,14 +127,14 @@ export async function getStudentDetail(studentId) {
     assignedAdvisor: student.assignedAdvisor
       ? { id: student.assignedAdvisor._id, fullName: student.assignedAdvisor.fullName, email: student.assignedAdvisor.email }
       : null,
-    workflowStatus: workflow.status,
-    blockingStep: workflow.blockingStep,
+    workflowStatus: studentWithWorkflow.workflowStatus,
+    blockingStep: studentWithWorkflow.blockingStep,
     advisingReasons: student.advisingReasons,
     creditHourAllowance: student.creditHourAllowance,
     bachelorProjectEligibility: student.bachelorProjectEligibility,
     completedCoursesCount: student.completedCourses.length,
     failedCoursesCount: student.failedCourses.length,
-    lastUpdate: workflow.lastUpdate,
+    lastUpdate: studentWithWorkflow.lastUpdate,
     recentActivity,
   };
 }

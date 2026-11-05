@@ -314,6 +314,12 @@ describe('Req 30 — normal student cohort-group mapping', () => {
     assert.equal(log.scheduleVersion, 1);
     assert.equal(log.staffEmail, f.coordinator.email);
     assert.equal(log.metadata.newGroup, 'G14');
+    const auditResponse = await fetch(base.replace('/schedule-templates', '/schedule-audit'), {
+      headers: { Authorization: 'Bearer ' + jwt.sign({}, process.env.JWT_SECRET, { subject: String(f.coordinator._id) }) },
+    });
+    const auditHistory = await auditResponse.json();
+    assert.equal(auditResponse.status, 200);
+    assert.ok(auditHistory.items.some(entry => entry.action === 'Schedule Processed' && entry.relatedEntity.identifier === f.alice.studentId));
     const notification = await Notification.findOne({ recipientId: f.alice._id }).lean();
     assert.equal(notification.category, 'Schedule Processed');
     assert.equal(notification.actionLink, '/student/schedule');

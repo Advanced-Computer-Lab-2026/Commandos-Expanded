@@ -37,6 +37,7 @@ import TranscriptPage from './pages/academic/TranscriptPage';
 import AdvisorGraduationPlansPage from './pages/advisor/GraduationPlansPage';
 import WalletPage from './pages/student/WalletPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
+import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPage';
 
 function HomeRedirect() {
   const { status, user } = useAuth();
@@ -80,6 +81,7 @@ export default function App() {
                 <Route path="students/:id" element={<StudentDetailPage basePath="/admin/students" />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
+                <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
               </Route>
             </Route>
 
@@ -91,6 +93,7 @@ export default function App() {
                 <Route path="students/:id" element={<StudentDetailPage />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
+                <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
                   <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                   <Route path="students/:studentId/transcript" element={<TranscriptPage />} />

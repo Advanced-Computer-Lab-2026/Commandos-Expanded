@@ -2,6 +2,9 @@ import {
   getGraduationPlanAdvisors as loadGraduationPlanAdvisors,
   getMySubmittedPlans as loadMySubmittedPlans,
   getSubmittedPlans as loadSubmittedPlans,
+  decideGraduationPlan as saveGraduationPlanDecision,
+  getAdvisorResubmissionCourses as loadAdvisorResubmissionCourses,
+  resubmitGraduationPlan as saveGraduationPlanResubmission,
 } from '../services/gradPlanGovernanceService.js';
 import { ApiError } from '../utils/ApiError.js';
 
@@ -92,4 +95,36 @@ export const getMySubmittedPlans = async (req, res) => {
   res.json({ success: true, count: plans.length, plans });
 };
 
-export default { getGraduationPlanAdvisors, getSubmittedPlans, getMySubmittedPlans };
+export const decideGraduationPlan = async (req, res) => {
+  const { decision, note } = req.body ?? {};
+  const plan = await saveGraduationPlanDecision({
+    coordinator: req.user,
+    planId: req.params.planId,
+    decision,
+    note,
+  });
+  res.json({ success: true, plan });
+};
+
+export const resubmitGraduationPlan = async (req, res) => {
+  const plan = await saveGraduationPlanResubmission({
+    advisor: req.user,
+    planId: req.params.planId,
+    termsPlan: req.body?.termsPlan,
+  });
+  res.json({ success: true, plan });
+};
+
+export const getAdvisorResubmissionCourses = async (_req, res) => {
+  const courses = await loadAdvisorResubmissionCourses();
+  res.json({ success: true, count: courses.length, courses });
+};
+
+export default {
+  getGraduationPlanAdvisors,
+  getSubmittedPlans,
+  getMySubmittedPlans,
+  decideGraduationPlan,
+  resubmitGraduationPlan,
+  getAdvisorResubmissionCourses,
+};

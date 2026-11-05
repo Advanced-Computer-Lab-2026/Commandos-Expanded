@@ -4,6 +4,7 @@ import { displayDate, useResource } from '../../components/admin/adminHooks';
 import { getSubmittedPlans } from '../../api/gradPlanGovernanceApi';
 import GradPlanFilterPanel from '../../components/coordinator/GradPlanFilterPanel';
 import GradPlanSearchBar from '../../components/coordinator/GradPlanSearchBar';
+import PlanDecisionModal from '../../components/coordinator/PlanDecisionModal';
 import '../advisor/graduationPlans.css';
 
 const loadSubmittedPlans = (query, signal) => getSubmittedPlans(query, signal);
@@ -20,6 +21,8 @@ function statusClass(status) {
 export default function GradPlanReviewListPage() {
   const [filters, setFilters] = useState({});
   const [searchText, setSearchText] = useState('');
+  const [decisionPlan, setDecisionPlan] = useState(null);
+  const [notice, setNotice] = useState('');
   const plansResource = useResource(loadSubmittedPlans, filters);
   const plans = plansResource.data?.plans ?? [];
   const submittedCount = plans.filter((plan) => plan.status === 'Submitted').length;
@@ -63,6 +66,7 @@ export default function GradPlanReviewListPage() {
         loading={plansResource.loading}
       />
       <GradPlanFilterPanel filters={filters} onApply={applyFilters} loading={plansResource.loading} />
+      {notice && <p className="plan-decision-notice" role="status">{notice}</p>}
 
       <section className="graduation-summary" aria-label="Submitted graduation plan summary">
         <article className="graduation-stat">
@@ -116,6 +120,7 @@ export default function GradPlanReviewListPage() {
                 <col className="graduation-status-column" />
                 <col className="graduation-terms-column" />
                 <col className="graduation-submitted-column" />
+                <col className="graduation-action-column" />
               </colgroup>
               <thead>
                 <tr>
@@ -126,6 +131,7 @@ export default function GradPlanReviewListPage() {
                   <th scope="col">Status</th>
                   <th scope="col">Terms</th>
                   <th scope="col">Submitted Date</th>
+                  <th scope="col">Decision</th>
                 </tr>
               </thead>
               <tbody>
@@ -138,6 +144,20 @@ export default function GradPlanReviewListPage() {
                     <td><span className={statusClass(plan.status)}>{plan.status}</span></td>
                     <td>{termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
+                    <td>
+                      {plan.status === 'Submitted' ? (
+                        <button
+                          className="primary plan-review-button"
+                          type="button"
+                          onClick={() => {
+                            setNotice('');
+                            setDecisionPlan(plan);
+                          }}
+                        >
+                          Review
+                        </button>
+                      ) : <span aria-label="No action available">—</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -145,6 +165,20 @@ export default function GradPlanReviewListPage() {
           </div>
         )}
       </section>
+      {decisionPlan && (
+        <PlanDecisionModal
+          plan={decisionPlan}
+          onClose={() => setDecisionPlan(null)}
+          onSuccess={(updatedPlan) => {
+            setNotice(
+              updatedPlan.status === 'Accepted'
+                ? 'Graduation plan accepted successfully.'
+                : 'Graduation plan rejected and returned to the Advisor as a private draft.',
+            );
+            plansResource.reload();
+          }}
+        />
+      )}
     </div>
   );
 }

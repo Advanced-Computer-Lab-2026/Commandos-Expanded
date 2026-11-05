@@ -25,6 +25,7 @@ import financialRoutes from './routes/financialRoutes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import eligibleSwapRoutes from './routes/eligibleSwapRoutes.js';
 import termReplicationRoutes from './routes/termReplicationRoutes.js';
+import scheduleAuditRoutes from './routes/scheduleAuditRoutes.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -68,6 +69,7 @@ app.use('/api/student-schedule-view', studentScheduleViewRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/eligible-swaps', eligibleSwapRoutes);
 app.use('/api/term-replication', termReplicationRoutes);
+app.use('/api/schedule-audit', scheduleAuditRoutes);
 
 /* Yassin Sprint 1 */
 app.use('/api/advising', advisingRoutes);

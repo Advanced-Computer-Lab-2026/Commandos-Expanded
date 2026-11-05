@@ -14,6 +14,7 @@ import * as controller from '../controllers/gradPlanGovernanceController.js';
 const router = Router();
 
 router.get('/advisors', auth, role('Coordinator'), asyncHandler(controller.getGraduationPlanAdvisors));
+router.get('/resubmission-courses', auth, role('Advisor'), asyncHandler(controller.getAdvisorResubmissionCourses));
 
 // GET /api/grad-plan-governance/submitted
 // Coordinator sees all submitted plans and their statuses
@@ -23,5 +24,7 @@ router.get('/submitted', auth, role('Coordinator', 'Advisor'), asyncHandler(cont
 // GET /api/grad-plan-governance/my-submitted
 // Advisor sees their submitted plans (including reviewed statuses) and private drafts
 router.get('/my-submitted', auth, role('Advisor'), asyncHandler(controller.getMySubmittedPlans));
+router.post('/:planId/decision', auth, role('Coordinator'), asyncHandler(controller.decideGraduationPlan));
+router.post('/:planId/resubmit', auth, role('Advisor'), asyncHandler(controller.resubmitGraduationPlan));
 
 export default router;

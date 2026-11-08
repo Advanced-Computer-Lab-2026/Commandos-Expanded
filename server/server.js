@@ -1,7 +1,8 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+dotenv.config({ quiet: true });
+
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import connectDB from "./config/db.js";
 import authRoutes from './routes/authRoutes.js';
 import userAccountRoutes from './routes/userAccountRoutes.js';
@@ -24,15 +25,15 @@ import bachelorProjectRoutes from './routes/bachelorProjectRoutes.js';
 import financialRoutes from './routes/financialRoutes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import eligibleSwapRoutes from './routes/eligibleSwapRoutes.js';
-
-dotenv.config();
+import termReplicationRoutes from './routes/termReplicationRoutes.js';
+import scheduleAuditRoutes from './routes/scheduleAuditRoutes.js';
 
 const app = express();
 app.disable('x-powered-by');
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: process.env.CLIENT_URL,
     credentials: true,
   })
 );
@@ -60,12 +61,16 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/schedule-templates', scheduleTemplateRoutes);
 
 import userRoutes from './routes/userRoutes.js';
+import gradPlanGovernanceRoutes from './routes/gradPlanGovernanceRoutes.js';
 
 app.use('/api/users', userRoutes);
+app.use('/api/grad-plan-governance', gradPlanGovernanceRoutes);
 app.use('/api/course-offerings', courseOfferingRoutes);
 app.use('/api/student-schedule-view', studentScheduleViewRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/eligible-swaps', eligibleSwapRoutes);
+app.use('/api/term-replication', termReplicationRoutes);
+app.use('/api/schedule-audit', scheduleAuditRoutes);
 
 /* Yassin Sprint 1 */
 app.use('/api/advising', advisingRoutes);

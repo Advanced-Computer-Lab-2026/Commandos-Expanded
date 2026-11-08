@@ -340,7 +340,7 @@ for (const role of ['advisor', 'coordinator', 'normal', 'admin']) test(`student 
   assert.equal((await call('/advising/me/preferences', f[role], 'PUT', {})).status, 403);
 });
 test('Req 57 database-backed exact deadline boundary and abort if deadline passes during write', async () => {
-  const deadline = new Date('2026-10-10T12:00:00Z');
+  const deadline = new Date(Date.now() + 86400000);
   await AcademicTerm.updateOne({ _id: f.term._id }, { advisingDeadline: deadline });
   await saveMyPreferences(f.student, { optionalNote: 'Before' }, () => new Date(deadline.getTime() - 1));
   for (const delta of [0, 1]) await assert.rejects(saveMyPreferences(f.student, { optionalNote: 'Blocked' }, () => new Date(deadline.getTime() + delta)), { status: 409 });

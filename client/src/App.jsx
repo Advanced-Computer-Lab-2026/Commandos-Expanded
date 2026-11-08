@@ -16,6 +16,7 @@ import StudentDetailPage from './pages/coordinator/StudentDetailPage';
 import AdvisorManagementPage from './pages/coordinator/AdvisorManagementPage';
 import StudentAdvisorManagementPage from './pages/coordinator/StudentAdvisorManagementPage';
 import ScheduleTemplatesPage from './pages/coordinator/ScheduleTemplatesPage';
+import GradPlanReviewListPage from './pages/coordinator/GradPlanReviewListPage';
 
 import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
 import AdvisingStudentListPage from './pages/advisor/AdvisingStudentListPage';
@@ -34,8 +35,10 @@ import './components/auth/auth.css';
 import AdvisingStudentDetailPage from './pages/advisor/AdvisingStudentDetailPage';
 import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage';
 import TranscriptPage from './pages/academic/TranscriptPage';
+import AdvisorGraduationPlansPage from './pages/advisor/GraduationPlansPage';
 import WalletPage from './pages/student/WalletPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
+import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPage';
 
 function HomeRedirect() {
   const { status, user } = useAuth();
@@ -79,6 +82,7 @@ export default function App() {
                 <Route path="students/:id" element={<StudentDetailPage basePath="/admin/students" />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
+                <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
               </Route>
             </Route>
 
@@ -90,6 +94,7 @@ export default function App() {
                 <Route path="students/:id" element={<StudentDetailPage />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
+                <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
                   <Route path="mandatory-removal-requests" element={<MandatoryRemovalRequestsPage />} />
                   <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
@@ -99,6 +104,7 @@ export default function App() {
                   <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
                   <Route path="schedule-templates" element={<ScheduleTemplatesPage />} />
                   <Route path="advising-students" element={<Navigate to="/coordinator/students" replace />} />
+                  <Route path="graduation-plans" element={<GradPlanReviewListPage />} />
                   <Route path="advising-students/:id" element={<StudentDetailPage />} />
                 </Route>
                 <Route path="profile" element={<ProfilePage />} />
@@ -110,9 +116,10 @@ export default function App() {
               <Route path="/advisor" element={<CoordinatorLayout />}>
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<AdvisorDashboard />} />
-<Route path="advising-students" element={<AdvisingStudentListPage />} />
+                <Route path="advising-students" element={<AdvisingStudentListPage />} />
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
                 <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
+                <Route path="graduation-plans" element={<AdvisorGraduationPlansPage />} />
                 <Route path="students" element={<Navigate to="/advisor/advising-students" replace />} />
                 <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
@@ -145,10 +152,11 @@ export default function App() {
                 </Route>
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="schedule" element={<StudentSchedulePage />} />
-                <Route path="swap" element={<SwapSchedulesPage />} />
+                <Route element={<ProtectedRoute roles={['Normal Student']} />}>
+                  <Route path="swap" element={<SwapSchedulesPage />} />
+                </Route>
               </Route>
             </Route>
-
 
             <Route path="/account" element={<Navigate to="/profile" replace />} />
             <Route path="*" element={<HomeRedirect />} />

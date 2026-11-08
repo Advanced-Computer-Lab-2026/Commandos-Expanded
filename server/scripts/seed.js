@@ -15,7 +15,12 @@ const reportPath=process.argv.find(arg=>arg.startsWith('--report='))?.slice('--r
 try {
   if(process.env.NODE_ENV==='production')throw new Error('Development seeding is disabled in production.');
   if(!process.env.MONGO_URI)throw new Error('MONGO_URI is required in the existing server environment.');
-  const databaseInUri=new URL(process.env.MONGO_URI).pathname.replace(/^\//,'');
+  // Extract database name from MongoDB URI (e.g. mongodb://user:pass@host:port/dbname)
+  // MongoDB URIs are not valid HTTP URLs, so use regex fallback instead of new URL()
+  const mongoUri = process.env.MONGO_URI || '';
+  const dbNameMatch = mongoUri.match(/mongodb:\/\/[^\/]+\/([^?#]+)/i);
+  const databaseInUri = dbNameMatch ? dbNameMatch[1] : '';
+  if (!databaseInUri) throw new Error('Could not extract database name from MONGO_URI');
   if(['sample_mflix','admin','config','local'].includes(databaseInUri))throw new Error('Refusing to seed a sample or system database.');
   dns.setServers(['8.8.8.8','8.8.4.4']);
   const models=await loadModels();
@@ -34,9 +39,9 @@ try {
   console.log('Development login: dev.admin@guc.edu.eg (see server/scripts/SEED_DATA.md for development-only credentials).');
 } catch(error) {
   if(error.name==='ValidationError')console.error('Seed validation failed:',Object.entries(error.errors).map(([path,e])=>path+': '+e.kind).join(', '));
-  else if(['Error','AssertionError'].includes(error.name)&&!String(error.message).includes('mongodb'))console.error('Seed failed:',error.message);
+  else if(['Error','AssertionError'].includes(error.name)&&!String(error.message).includes('mongodb'))console.error('Seed failed:',error.name,'code:',error.code??'unavailable');
   else console.error('Seed failed:',error.name,'code:',error.code??'unavailable');
   process.exitCode=1;
 } finally {
   await mongoose.disconnect();
-}
+}

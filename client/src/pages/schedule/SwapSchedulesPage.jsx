@@ -1,99 +1,144 @@
-import { useEffect, useState } from 'react';
-import { getEligibleSwaps } from '../../api/viewStudentScheduleApi';
+import { useCallback, useEffect, useState } from 'react';
 import { useDeadline } from '../../hooks/useDeadline';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
+import { completeSwapRequest, getEligibleSwapRequests, getEligibleSwaps, getMySwapRequests, submitSwapRequest, withdrawSwapRequest } from '../../api/viewStudentScheduleApi';
 
 const SwapSchedulesPage = () => {
   const [revision, setRevision] = useState(0);
-  const [deadlineData, setDeadlineData] = useState(null);
-  const closed = useDeadline(deadlineData?.term?.normalStudentSwapDeadline, deadlineData?.availability);
+  const [data, setData] = useState(null);
   const [eligibleGroups, setEligibleGroups] = useState([]);
+  const [incoming, setIncoming] = useState([]);
+  const [mine, setMine] = useState([]);
   const [selectedSchedule, setSelectedSchedule] = useState(null);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
+  const [selectedGroups, setSelectedGroups] = useState([]);
+  const [busyId, setBusyId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const closed = useDeadline(data?.term?.normalStudentSwapDeadline, data?.availability);
+  const refresh = useCallback(() => setRevision(value => value + 1), []);
 
   useEffect(() => {
-    const refresh = () => { if (!document.hidden) setRevision(value => value + 1); };
-    window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', refresh);
-    const timer = setInterval(refresh, 30000);
-    return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); clearInterval(timer); };
-  }, []);
+    const refreshOnFocus = () => { if (!document.hidden) refresh(); };
+    window.addEventListener('focus', refreshOnFocus);
+    document.addEventListener('visibilitychange', refreshOnFocus);
+    const timer = setInterval(refreshOnFocus, 30000);
+    return () => { window.removeEventListener('focus', refreshOnFocus); document.removeEventListener('visibilitychange', refreshOnFocus); clearInterval(timer); };
+  }, [refresh]);
+
   useEffect(() => {
     let cancelled = false;
-    getEligibleSwaps(page)
-      .then(data => {
+    Promise.all([getEligibleSwaps(1, 100), getEligibleSwapRequests(), getMySwapRequests()])
+      .then(async ([firstGroupPage, requestData, mineData]) => {
+        const pageCount = Math.ceil(firstGroupPage.total / firstGroupPage.limit);
+        const remainingPages = await Promise.all(Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) => getEligibleSwaps(index + 2, 100)));
+        const groupData = { ...firstGroupPage, items: [
+          ...firstGroupPage.items,
+          ...remainingPages.flatMap(page => page.items),
+        ] };
         if (cancelled) return;
-        setError(null);
-        setDeadlineData(data);
-        setEligibleGroups(data.items);
-        setSelectedSchedule(previous => previous ? data.items.find(item => item._id === previous._id) || null : null);
-        setTotal(data.total);
-        setLoading(false);
+        setError(null); setData(groupData); setEligibleGroups(groupData.items);
+        setIncoming(requestData.items); setMine(mineData.items); setLoading(false);
+        setSelectedSchedule(previous => previous ? groupData.items.find(item => item._id === previous._id) || null : null);
       })
-      .catch(err => {
-        if (cancelled) return;
-        setError(err.response?.data?.message || "Failed to load eligible swaps");
-        setLoading(false);
-      });
+      .catch(err => { if (!cancelled) { setError(err.response?.data?.message || 'Failed to load swap options.'); setLoading(false); } });
     return () => { cancelled = true; };
-  }, [page, revision]);
+  }, [revision]);
 
-  if (loading) return <div className="resource-state">Searching for eligible groups...</div>;
-  if (error) return <div className="resource-state" style={{ color: 'red' }}>{error}</div>;
+  const act = async (id, action) => {
+    setBusyId(id); setError(null);
+    try { await action(id); setSelectedGroups([]); refresh(); }
+    catch (err) { setError(err.response?.data?.message || 'The swap request could not be updated.'); }
+    finally { setBusyId(null); }
+  };
+  const submit = async () => {
+    setBusyId('submit'); setError(null);
+    try { await submitSwapRequest(selectedGroups); setSelectedGroups([]); refresh(); }
+    catch (err) { setError(err.response?.data?.message || 'The swap request could not be submitted.'); }
+    finally { setBusyId(null); }
+  };
+  const activeRequest = mine.find(item => item.role === 'requester' && item.status === 'Open');
+  const groupNumbers = [...new Set(eligibleGroups.map(item => String(item.studyGroup)).filter(Boolean))];
 
-  return (
-    <div className="page-container" style={{ padding: '24px', display: 'flex', gap: '24px' }}>
-      <div style={{ width: '220px', flexShrink: 0, borderRight: '1px solid #ddd', paddingRight: '20px' }}>
-        {deadlineData && <div role="status">
-          <p>Swap deadline: {new Date(deadlineData.term?.normalStudentSwapDeadline).toLocaleString()}</p>
-          {closed && <p>Whole-schedule swaps are closed for this term. You can still preview group timetables.</p>}
-          <p>Options have exactly your registered subjects in this term. Other tutorials in your current group are included. Selecting an option only previews its timetable; it does not change your schedule.</p>
-        </div>}
-        <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px' }}>Eligible Groups and Tutorials</h2>
-        {eligibleGroups.length === 0 ? (
-          <p>No groups found with matching subjects.</p>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {eligibleGroups.map((group) => (
-              <button
-                key={group._id}
-                onClick={() => setSelectedSchedule(group)}
-                className="btn-secondary"
-                style={{ cursor: 'pointer', fontSize: '14px', fontWeight: 500, textAlign: 'left', padding: '12px',
-                  background: selectedSchedule === group ? '#eff6ff' : 'white',
-                  border: `1px solid ${selectedSchedule === group ? '#3b82f6' : '#ddd'}` }}
-              >
-                Group {group.studyGroup}{group.tutorialNumber && <> · Tutorial/Lab {group.tutorialNumber}</>}
-              </button>
-            ))}
-          </div>
-        )}
-        {total > 20 && <div>
-          <button disabled={page === 1} onClick={() => { setLoading(true); setSelectedSchedule(null); setPage(page - 1); }}>Previous</button>
-          <span> Page {page} </span>
-          <button disabled={page * 20 >= total} onClick={() => { setLoading(true); setSelectedSchedule(null); setPage(page + 1); }}>Next</button>
+  if (loading) return <div className="resource-state">Loading whole-schedule swap requests...</div>;
+  if (error && !data) return <div className="resource-state" role="alert">{error}</div>;
+
+  return <div className="page-container" style={{ padding: 24, display: 'grid', gap: 24 }}>
+    <header className="page-heading">
+      <h1>Whole-schedule swaps</h1>
+      <p>Request a move to another group or complete an anonymous request that matches your current group and registered courses.</p>
+      {data?.term && <p>Swap deadline: {new Date(data.term.normalStudentSwapDeadline).toLocaleString()}</p>}
+      {closed && <p role="status">The swap deadline has passed. Open requests are expired and swaps are closed.</p>}
+    </header>
+    {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
+
+    {data?.currentSchedule && <section aria-labelledby="current-schedule-heading" style={{ border: '1px solid #dce2ea', borderRadius: 10, padding: 20 }}>
+      <h2 id="current-schedule-heading">Your current processed schedule · Group {data.currentSchedule.studyGroup}</h2>
+      <p>This group and schedule are loaded from your processed record and cannot be edited here.</p>
+      <TimetableGrid slots={data.currentSchedule.assignedSlots} showDaysOff />
+    </section>}
+
+    <section aria-labelledby="new-swap-request-heading" style={{ border: '1px solid #dce2ea', borderRadius: 10, padding: 20 }}>
+      <h2 id="new-swap-request-heading">Request a different group</h2>
+      <p>Your current group and complete schedule come from your processed schedule and cannot be edited. Choose one or more groups you would accept.</p>
+      {activeRequest && <p role="status">You have an open request for groups {activeRequest.desiredGroups.join(', ')}. Withdraw it before submitting another.</p>}
+      {!groupNumbers.length ? <p>No eligible destination groups are available for your registered courses.</p> : <div style={{ display: 'grid', gap: 8 }}>
+        {groupNumbers.map(group => <label key={group} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <input type="checkbox" checked={selectedGroups.includes(group)} disabled={closed || Boolean(activeRequest) || busyId === 'submit'}
+            onChange={event => setSelectedGroups(previous => event.target.checked ? [...previous, group] : previous.filter(item => item !== group))} />
+          Group {group}
+        </label>)}
+      </div>}
+      <button type="button" className="btn-primary" style={{ marginTop: 14 }} disabled={closed || Boolean(activeRequest) || !selectedGroups.length || busyId === 'submit'} onClick={submit}>
+        {busyId === 'submit' ? 'Submitting…' : 'Submit swap request'}
+      </button>
+    </section>
+
+    <section aria-labelledby="open-swap-requests-heading" style={{ border: '1px solid #dce2ea', borderRadius: 10, padding: 20 }}>
+      <h2 id="open-swap-requests-heading">Requests you can complete</h2>
+      <p>Requesters are anonymous. Each request includes their full processed schedule and the groups they would accept.</p>
+      {!incoming.length ? <p>No open requests match your current group and registered courses.</p> : <div style={{ display: 'grid', gap: 16 }}>
+        {incoming.map(request => <article key={request.id} style={{ borderTop: '1px solid #e5eaf0', paddingTop: 14 }}>
+          <h3>Current group {request.requesterGroup} · wants {request.desiredGroups.join(', ')}</h3>
+          <p>Registered courses: {request.schedule.selectedCourses.map(course => course.courseCode).join(', ')}</p>
+          <TimetableGrid slots={request.schedule.assignedSlots} />
+          <button type="button" className="btn-primary" disabled={closed || busyId === request.id} onClick={() => act(request.id, completeSwapRequest)}>
+            {busyId === request.id ? 'Completing…' : `Move to group ${request.requesterGroup}`}
+          </button>
+        </article>)}
+      </div>}
+    </section>
+
+    <section aria-labelledby="my-swap-requests-heading" style={{ border: '1px solid #dce2ea', borderRadius: 10, padding: 20 }}>
+      <h2 id="my-swap-requests-heading">My swap requests</h2>
+      {!mine.length ? <p>You have no swap requests for the current term.</p> : <div style={{ display: 'grid', gap: 12 }}>
+        {mine.map(request => <article key={request.id} style={{ borderTop: '1px solid #e5eaf0', paddingTop: 12 }}>
+          <strong>{request.status}</strong>
+          <p>{request.status === 'Completed'
+            ? `Completed: group ${request.requesterGroup} exchanged with group ${request.responderGroup}`
+            : request.role === 'requester'
+              ? `Your group ${request.requesterGroup}; requested groups ${request.desiredGroups.join(', ')}`
+              : `You moved from group ${request.responderGroup} to group ${request.requesterGroup}`}</p>
+          {request.status === 'Open' && request.role === 'requester' && <button type="button" className="btn-secondary" disabled={busyId === request.id} onClick={() => act(request.id, withdrawSwapRequest)}>
+            {busyId === request.id ? 'Withdrawing…' : 'Withdraw request'}
+          </button>}
+        </article>)}
+      </div>}
+    </section>
+
+    <section aria-labelledby="eligible-groups-heading" style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 300px) minmax(0, 1fr)', gap: 20 }}>
+      <div>
+        <h2 id="eligible-groups-heading">Preview eligible schedules</h2>
+        <p>Previewing does not change your schedule or submit a request.</p>
+        {!eligibleGroups.length ? <p>No eligible schedules found.</p> : <div style={{ display: 'grid', gap: 8 }}>
+          {eligibleGroups.map(item => <button type="button" key={item._id} className="btn-secondary" onClick={() => setSelectedSchedule(item)}>
+            Group {item.studyGroup}{item.tutorialNumber ? ` · Tutorial/Lab ${item.tutorialNumber}` : ''}
+          </button>)}
         </div>}
       </div>
-
-      <div style={{ flex: 1, minWidth: 0 }}>
-        {selectedSchedule ? (
-          <div>
-            <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '16px' }}>
-              Schedule for Group {selectedSchedule.studyGroup || 'Unknown'}{selectedSchedule.tutorialNumber && <> · Tutorial/Lab {selectedSchedule.tutorialNumber}</>}
-            </h2>
-            <TimetableGrid slots={selectedSchedule.assignedSlots} showDaysOff />
-          </div>
-        ) : (
-          <div className="resource-state" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px' }}>
-            Select a group and tutorial option to view its complete weekly schedule.
-          </div>
-        )}
-      </div>
-    </div>
-  );
+      <div>{selectedSchedule ? <><h3>Group {selectedSchedule.studyGroup}{selectedSchedule.tutorialNumber ? ` · Tutorial/Lab ${selectedSchedule.tutorialNumber}` : ''}</h3><TimetableGrid slots={selectedSchedule.assignedSlots} showDaysOff /></>
+        : <p>Select an eligible schedule to preview its weekly timetable.</p>}</div>
+    </section>
+  </div>;
 };
 
 export default SwapSchedulesPage;

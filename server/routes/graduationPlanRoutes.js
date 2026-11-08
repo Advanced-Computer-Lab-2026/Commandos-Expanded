@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { auth } from '../middleware/auth.js';
 import { role } from '../middleware/roles.js';
-import asyncHandler from '../utils/asyncHandler.js';
 import * as controller from '../controllers/graduationPlanController.js';
 
 // Router for submitted graduation plans monitoring (Req 110)
@@ -10,14 +9,22 @@ import * as controller from '../controllers/graduationPlanController.js';
 // - Private drafts (status: 'Private Draft') are only visible to their creating Advisor
 
 const router = Router();
+router.use(auth, (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 // GET /api/graduation-plans/submitted
 // Coordinator sees all submitted plans
 // Advisor sees only plans they submitted
-router.get('/submitted', auth, asyncHandler(controller.getSubmittedPlans));
+router.get('/submitted', role('Advisor', 'Coordinator'), controller.getSubmittedPlans);
 
 // GET /api/graduation-plans/my-submitted
 // Advisor sees only plans they submitted
-router.get('/my-submitted', auth, asyncHandler(controller.getMySubmittedPlans));
+router.get('/my-submitted', role('Advisor'), controller.getMySubmittedPlans);
+
+router.get('/students/:studentId/context', role('Advisor'), controller.getBuilderContext);
+router.get('/drafts', role('Advisor'), controller.listDrafts);
+router.post('/drafts', role('Advisor'), controller.createDraft);
+router.get('/drafts/:planId', role('Advisor'), controller.getDraft);
+router.put('/drafts/:planId', role('Advisor'), controller.updateDraft);
+router.delete('/drafts/:planId', role('Advisor'), controller.deleteDraft);
 
 export default router;

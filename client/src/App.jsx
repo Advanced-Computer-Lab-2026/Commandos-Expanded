@@ -41,6 +41,7 @@ import GraduationPlanBuilderPage from './pages/advisor/GraduationPlanBuilderPage
 import WalletPage from './pages/student/WalletPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPage';
+import SlotChangeAdjudicationPage from './pages/staff/SlotChangeAdjudicationPage';
 
 function HomeRedirect() {
   const { status, user } = useAuth();
@@ -99,6 +100,7 @@ export default function App() {
                 <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
                   <Route path="mandatory-removal-requests" element={<MandatoryRemovalRequestsPage />} />
+                  <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                   <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
                   <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                   <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
@@ -119,6 +121,7 @@ export default function App() {
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<AdvisorDashboard />} />
                 <Route path="advising-students" element={<AdvisingStudentListPage />} />
+                <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
                 <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
                 <Route path="graduation-plans" element={<AdvisorGraduationPlansPage />} />

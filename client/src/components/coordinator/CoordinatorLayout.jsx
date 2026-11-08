@@ -140,6 +140,10 @@ export default function CoordinatorLayout() {
                 <BookOpen size={19} />
                 Mandatory course removal requests
               </NavLink>
+              <NavLink to="/coordinator/slot-changes">
+                <ClipboardList size={19} />
+                Slot-change requests
+              </NavLink>
               <NavLink to="/coordinator/graduation-plans">
                 <GraduationCap size={19} />
                 Submitted Graduation Plans
@@ -165,6 +169,11 @@ export default function CoordinatorLayout() {
               <NavLink to="/advisor/advising-students">
                 <Users size={19} />
                 Advising students
+              </NavLink>
+
+              <NavLink to="/advisor/slot-changes">
+                <ClipboardList size={19} />
+                Slot-change requests
               </NavLink>
 
               <NavLink to="/advisor/graduation-plans">

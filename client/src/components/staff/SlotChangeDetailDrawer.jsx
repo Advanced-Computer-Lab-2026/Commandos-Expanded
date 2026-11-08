@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { getSlotChangeRequest } from '../../api/slotChangeAdjudicationApi';
+import { getSlotChangeComparison, getSlotChangeRequest } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
+import SlotClashComparisonView from './SlotClashComparisonView';
 import { componentLabels, formatDateTime, formatSlot, statusClass } from './slotFormat';
 
 function Section({ title, children }) {
@@ -11,6 +12,7 @@ function Section({ title, children }) {
 /* Req 46: details of the request selected from the list. `onClose` must be a stable callback. */
 export default function SlotChangeDetailDrawer({ requestId, onClose }) {
   const [result, setResult] = useState({ requestId: null, data: null, error: '' });
+  const [comparisonResult, setComparisonResult] = useState({ requestId: null, data: null, error: '' });
   const [revision, setRevision] = useState(0);
   const closeButton = useRef(null);
 
@@ -24,6 +26,18 @@ export default function SlotChangeDetailDrawer({ requestId, onClose }) {
     return () => controller.abort();
   }, [requestId, revision]);
 
+  const pending = result.data?.request.status === 'Pending';
+  useEffect(() => {
+    if (!pending) return undefined;
+    const controller = new AbortController();
+    getSlotChangeComparison(requestId, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setComparisonResult({ requestId, data, error: '' }); })
+      .catch(error => {
+        if (!controller.signal.aborted) setComparisonResult({ requestId, data: null, error: errorMessage(error, 'Could not load the slot comparison.') });
+      });
+    return () => controller.abort();
+  }, [requestId, revision, pending]);
+
   useEffect(() => {
     const opener = document.activeElement;
     closeButton.current?.focus();
@@ -35,6 +49,7 @@ export default function SlotChangeDetailDrawer({ requestId, onClose }) {
   const loading = result.requestId !== requestId;
   const request = result.data?.request;
   const schedule = result.data?.schedule;
+  const comparisonLoading = pending && comparisonResult.requestId !== requestId;
 
   return <div className="sc-backdrop" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <aside className="sc-drawer" role="dialog" aria-modal="true" aria-labelledby="sc-drawer-title" aria-busy={loading}>
@@ -72,6 +87,14 @@ export default function SlotChangeDetailDrawer({ requestId, onClose }) {
         <Section title="Schedule">
           <p>{schedule ? `${schedule.status} · version ${schedule.version}` : 'Schedule unavailable'}</p>
         </Section>
+        {pending && <Section title="Compare with available slots">
+          {comparisonLoading && <p role="status">Loading comparison…</p>}
+          {!comparisonLoading && comparisonResult.error && <div role="alert">
+            <p className="form-error">{comparisonResult.error}</p>
+            <button type="button" className="secondary" onClick={() => setRevision(value => value + 1)}>Retry</button>
+          </div>}
+          {comparisonResult.data && comparisonResult.requestId === requestId && <SlotClashComparisonView comparison={comparisonResult.data} />}
+        </Section>}
         {request.status !== 'Pending' && <Section title="Outcome">
           {request.resolvedBy
             ? <p>{request.status} by {request.resolvedBy.fullName} ({request.resolvedBy.role}) on {formatDateTime(request.resolvedAt)}</p>

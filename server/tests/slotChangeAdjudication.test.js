@@ -1,6 +1,8 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { startSlotChangeApp, seedSlotChange } from './helpers/slotChangeApp.js';
+import CourseOffering from '../models/CourseOffering.js';
+import Schedule from '../models/Schedule.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
 
 let app;
@@ -162,5 +164,97 @@ describe('Req 46 — open the details of a selected request', () => {
     assert.equal((await app.call('GET', '/requests/64b7f0f0f0f0f0f0f0f0f0f0', f.coord)).status, 404);
     assert.equal((await app.call('GET', `/requests/${f.s1.request._id}`, f.s1.student)).status, 403);
     assert.equal((await app.call('GET', `/requests/${f.s1.request._id}`)).status, 401);
+  });
+});
+
+describe('Req 47 — compare the current slot with the alternatives', () => {
+  const compare = (user, request) => app.call('GET', `/requests/${request._id}/comparison`, user);
+  const byGroup = (res, number) => res.body.alternatives.find(item => item.tutorialNumber === number);
+
+  it('shows the current slot with its seats beside every other slot of the same type', async () => {
+    const res = await compare(f.advisorA, f.s1.request);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.stale, false);
+    assert.equal(res.body.course.code, 'CSEN 301');
+    assert.equal(res.body.schedule.version, 2);
+    assert.equal(res.body.current.tutorialNumber, 'T1');
+    assert.equal(res.body.current.day, 'Monday');
+    assert.deepEqual([res.body.current.maxCapacity, res.body.current.assignedStudentCount, res.body.current.remainingCapacity], [4, 3, 1]);
+    assert.deepEqual(res.body.alternatives.map(item => item.tutorialNumber), ['T2', 'T3', 'T4'], 'sorted by day, current slot and lectures excluded');
+  });
+
+  it('marks a slot with free seats and no clash as a valid replacement', async () => {
+    const t2 = byGroup(await compare(f.coord, f.s1.request), 'T2');
+    assert.equal(t2.eligible, true);
+    assert.equal(t2.hasSeats, true);
+    assert.equal(t2.remainingCapacity, 1);
+    assert.deepEqual(t2.clashes, []);
+    assert.deepEqual(t2.reasons, []);
+  });
+
+  it("flags a timetable clash with another course in the student's schedule", async () => {
+    const t3 = byGroup(await compare(f.coord, f.s1.request), 'T3');
+    assert.equal(t3.hasSeats, true);
+    assert.equal(t3.eligible, false);
+    assert.equal(t3.clashes.length, 1);
+    assert.equal(t3.clashes[0].courseCode, 'MATH 203');
+    assert.equal(t3.clashes[0].day, 'Wednesday');
+    assert.deepEqual(t3.reasons.map(reason => reason.code), ['clash']);
+  });
+
+  it('flags a full slot', async () => {
+    const t4 = byGroup(await compare(f.coord, f.s1.request), 'T4');
+    assert.equal(t4.hasSeats, false);
+    assert.equal(t4.eligible, false);
+    assert.deepEqual(t4.reasons.map(reason => reason.code), ['full']);
+  });
+
+  it('does not count the slot being replaced as a clash', async () => {
+    // Overlaps only the student's current tutorial (Monday 10:00-11:30), which would be vacated by the move.
+    await CourseOffering.updateOne({ _id: f.csenOffering._id }, { $push: { slots: {
+      componentType: 'tutorial', major: 'Both', groupNumber: '1', tutorialNumber: 'T5', day: 'Monday', startTime: '10:30', endTime: '12:00',
+      room: 'B205', maxCapacity: 5, assignedStudentCount: 0, remainingCapacity: 5 } } });
+    const t5 = byGroup(await compare(f.coord, f.s1.request), 'T5');
+    assert.equal(t5.eligible, true);
+    assert.deepEqual(t5.clashes, []);
+  });
+
+  it("excludes slots closed to the student's major, unpublished offerings and inconsistent capacities", async () => {
+    await CourseOffering.updateOne({ _id: f.csenOffering._id, 'slots._id': f.tutorial('T2')._id }, { $set: { 'slots.$.major': 'DMET' } });
+    await CourseOffering.updateOne({ _id: f.csenOffering._id, 'slots._id': f.tutorial('T3')._id }, { $set: { 'slots.$.remainingCapacity': 99 } });
+    const res = await compare(f.coord, f.s1.request);
+    assert.deepEqual(byGroup(res, 'T2').reasons.map(reason => reason.code), ['major']);
+    assert.ok(byGroup(res, 'T3').reasons.some(reason => reason.code === 'inconsistent'));
+    assert.equal(byGroup(res, 'T3').eligible, false);
+
+    await CourseOffering.updateOne({ _id: f.csenOffering._id }, { isPublished: false });
+    assert.ok((await compare(f.coord, f.s1.request)).body.alternatives.every(item => item.reasons.some(reason => reason.code === 'unpublished')));
+  });
+
+  it("reports a stale request when the student's assigned slot has changed since submission", async () => {
+    const schedule = await Schedule.findById(f.s1.schedule._id);
+    schedule.assignedSlots.find(slot => slot.componentType === 'tutorial').slotId = f.tutorial('T2')._id;
+    await schedule.save();
+    const res = await compare(f.coord, f.s1.request);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.stale, true);
+    assert.equal(res.body.current, null);
+    assert.deepEqual(res.body.alternatives, []);
+    assert.match(res.body.staleReason, /changed since this request was submitted/);
+  });
+
+  it('only compares pending requests', async () => {
+    await SlotChangeRequest.updateOne({ _id: f.s1.request._id }, { status: 'Withdrawn' });
+    const res = await compare(f.coord, f.s1.request);
+    assert.equal(res.status, 409);
+    assert.match(res.body.message, /already withdrawn/);
+  });
+
+  it('follows the same visibility rules as the list', async () => {
+    assert.equal((await compare(f.advisorA, f.s3.request)).status, 404, "another advisor's student");
+    assert.equal((await compare(f.coord, f.s4.request)).status, 200, 'coordinator sees unassigned students');
+    assert.equal((await compare(f.s1.student, f.s1.request)).status, 403);
+    assert.equal((await compare(null, f.s1.request)).status, 401);
+    assert.equal((await app.call('GET', '/requests/nope/comparison', f.coord)).status, 400);
   });
 });

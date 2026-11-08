@@ -29,3 +29,19 @@
 .sc-section { border-top: 1px solid #e9edf4; padding: 14px 0; }
 .sc-section h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .8px; text-transform: uppercase; color: #476b9b; }
 .sc-section p { margin: 4px 0; }
+
+.sc-compare { display: grid; gap: 14px; }
+.sc-compare__current { display: grid; gap: 3px; background: #f1f6ff; border: 1px solid #dfe9fc; border-radius: 9px; padding: 12px 14px; }
+.sc-compare__label { font-size: 11px; font-weight: 650; letter-spacing: .8px; text-transform: uppercase; color: #476b9b; }
+.sc-alt-list { display: grid; gap: 10px; }
+.admin-shell .sc-alt { flex-direction: row; align-items: flex-start; gap: 12px; border: 1px solid #e1e7ef; border-radius: 9px; padding: 12px 14px; font-weight: 400; cursor: default; }
+.sc-alt input[type=radio] { width: auto; margin-top: 4px; }
+.sc-alt--blocked { background: #fafbfd; }
+.sc-alt--selected { border-color: #2663dc; background: #f1f6ff; box-shadow: 0 0 0 3px #2663dc1a; }
+.sc-alt__body { display: grid; gap: 4px; min-width: 0; color: #25344c; font-size: 13px; }
+.sc-alt__flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.sc-flag { display: inline-block; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
+.sc-flag--ok { background: #e7f6ec; color: #1b6b3a; }
+.sc-flag--bad { background: #fdeaec; color: #a02432; }
+.sc-notice { border-radius: 9px; padding: 12px 14px; margin: 0; }
+.sc-notice--warning { background: #fff6e0; color: #6f4800; border: 1px solid #f2dba0; }

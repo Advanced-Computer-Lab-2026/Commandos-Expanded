@@ -12,3 +12,7 @@ export const getSlotChangeFilterOptions = signal =>
 /* Req 46: details of one selected request. */
 export const getSlotChangeRequest = (requestId, signal) =>
   client.get(`${basePath}/requests/${requestId}`, { signal }).then(response => response.data);
+
+/* Req 47: the student's current slot beside the available alternatives, seats and clashes. */
+export const getSlotChangeComparison = (requestId, signal) =>
+  client.get(`${basePath}/requests/${requestId}/comparison`, { signal }).then(response => response.data);

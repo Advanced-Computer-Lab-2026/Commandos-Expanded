@@ -65,7 +65,15 @@ export default function GradPlanReviewListPage() {
         onClear={() => applySearch('')}
         loading={plansResource.loading}
       />
-      <GradPlanFilterPanel filters={filters} onApply={applyFilters} loading={plansResource.loading} />
+      <GradPlanFilterPanel
+        filters={filters}
+        onApply={applyFilters}
+        onClear={() => {
+          setSearchText('');
+          setFilters({});
+        }}
+        loading={plansResource.loading}
+      />
       {notice && <p className="plan-decision-notice" role="status">{notice}</p>}
 
       <section className="graduation-summary" aria-label="Submitted graduation plan summary">

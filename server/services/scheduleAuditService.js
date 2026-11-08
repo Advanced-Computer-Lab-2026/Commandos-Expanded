@@ -1,9 +1,22 @@
 import ActivityLog from '../models/ActivityLog.js';
 import { ApiError } from '../utils/ApiError.js';
-import { enumeration, pagination } from '../utils/adminValidation.js';
+import { enumeration, pagination, searchText } from '../utils/adminValidation.js';
 
 const actions = ActivityLog.schema.path('action').enumValues;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const CSV_COLUMNS = [
+  ['Action', entry => entry.action],
+  ['Description', descriptionFor],
+  ['Student ID', entry => entry.studentId || entry.student?.studentId],
+  ['Student Name', entry => entry.student?.fullName],
+  ['Staff Name', entry => entry.staffFullName],
+  ['Staff Email', entry => entry.staffEmail],
+  ['Staff Role', entry => entry.staffRole],
+  ['Schedule Version', entry => entry.scheduleVersion],
+  ['Related Entity', () => 'Student'],
+  ['Action Date (UTC)', entry => entry.actionDate?.toISOString()],
+  ['Reopening Reason', entry => entry.reopeningReason],
+];
 
 function dateBoundary(value, label, endOfDay = false) {
   if (value === undefined || value === '') return null;
@@ -54,12 +67,18 @@ function presentEntry(entry) {
   };
 }
 
-export async function listScheduleAudit(query = {}) {
-  const { page, limit } = pagination(query);
+function buildFilter(query = {}) {
   const filter = {};
 
   if (query.action !== undefined && query.action !== '') {
     filter.action = enumeration(query.action, actions, 'action');
+  }
+
+  const search = searchText(query.search);
+  if (search) {
+    filter.$or = ['studentId', 'staffFullName', 'staffEmail'].map(field => ({
+      [field]: { $regex: search, $options: 'i' },
+    }));
   }
 
   const startDate = dateBoundary(query.startDate, 'start date');
@@ -74,13 +93,39 @@ export async function listScheduleAudit(query = {}) {
     };
   }
 
+  return filter;
+}
+
+function findScheduleAudit(filter) {
+  return ActivityLog.find(filter)
+    .sort({ actionDate: -1, _id: -1 })
+    .populate('student', 'fullName studentId')
+    .lean();
+}
+
+function csvCell(value) {
+  let text = value === null || value === undefined ? '' : String(value);
+  if (/^[\t\r\n ]*[=+\-@]/.test(text)) text = `'${text}`;
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+export async function exportScheduleAuditCsv(query = {}) {
+  const records = await findScheduleAudit(buildFilter(query));
+  const header = CSV_COLUMNS.map(([name]) => csvCell(name)).join(',');
+  const rows = records.map(record => CSV_COLUMNS
+    .map(([, value]) => csvCell(value(record)))
+    .join(','));
+  return `\uFEFF${[header, ...rows].join('\r\n')}\r\n`;
+}
+
+export async function listScheduleAudit(query = {}) {
+  const { page, limit } = pagination(query);
+  const filter = buildFilter(query);
+
   const [records, total] = await Promise.all([
-    ActivityLog.find(filter)
-      .sort({ actionDate: -1, _id: -1 })
+    findScheduleAudit(filter)
       .skip((page - 1) * limit)
-      .limit(limit)
-      .populate('student', 'fullName studentId')
-      .lean(),
+      .limit(limit),
     ActivityLog.countDocuments(filter),
   ]);
 

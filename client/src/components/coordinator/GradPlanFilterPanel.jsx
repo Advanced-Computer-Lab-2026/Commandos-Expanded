@@ -6,7 +6,7 @@ import { getGraduationPlanAdvisors } from '../../api/gradPlanGovernanceApi';
 const loadAdvisors = (_query, signal) => getGraduationPlanAdvisors(signal);
 const emptyFilters = { status: '', advisorId: '', from: '', to: '' };
 
-export default function GradPlanFilterPanel({ filters, onApply, loading }) {
+export default function GradPlanFilterPanel({ filters, onApply, onClear, loading }) {
   const [values, setValues] = useState(filters);
   const advisorsResource = useResource(loadAdvisors);
 
@@ -23,7 +23,7 @@ export default function GradPlanFilterPanel({ filters, onApply, loading }) {
 
   function clear() {
     setValues(emptyFilters);
-    onApply({});
+    onClear();
   }
 
   return (

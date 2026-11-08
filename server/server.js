@@ -27,6 +27,10 @@ import notificationRoutes from './routes/notification.routes.js';
 import eligibleSwapRoutes from './routes/eligibleSwapRoutes.js';
 import termReplicationRoutes from './routes/termReplicationRoutes.js';
 import scheduleAuditRoutes from './routes/scheduleAuditRoutes.js';
+import studentSlotChangeRoutes from './routes/studentSlotChangeRoutes.js';
+import graduationPlanRoutes from './routes/graduationPlanRoutes.js';
+
+
 
 const app = express();
 app.disable('x-powered-by');
@@ -59,6 +63,8 @@ app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
 app.use('/api/academic-history', academicHistoryRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/schedule-templates', scheduleTemplateRoutes);
+app.use('/api/student-slot-changes', studentSlotChangeRoutes);
+app.use('/api/graduation-plans', graduationPlanRoutes);
 
 import userRoutes from './routes/userRoutes.js';
 import gradPlanGovernanceRoutes from './routes/gradPlanGovernanceRoutes.js';

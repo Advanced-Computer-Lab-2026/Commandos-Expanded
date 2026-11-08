@@ -24,6 +24,7 @@ import AcademicHistoryPage from './pages/academic/AcademicHistoryPage';
 import StudentDashboard from './pages/student/StudentDashboard';
 import { AdvisingDraftSchedulePage, MandatoryRemovalRequestsPage } from './components/advisor/BachelorProjectSelectModal';
 import RegisteredCoursesPage from './pages/student/RegisteredCoursesPage';
+import RequestSlotChangePage from './pages/student/RequestSlotChangePage';
 import ProfilePage from './pages/profile/ProfilePage';
 import StudentSchedulePage from './pages/schedule/studentSchedules';
 import SwapSchedulesPage from './pages/schedule/SwapSchedulesPage';
@@ -36,6 +37,7 @@ import AdvisingStudentDetailPage from './pages/advisor/AdvisingStudentDetailPage
 import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage';
 import TranscriptPage from './pages/academic/TranscriptPage';
 import AdvisorGraduationPlansPage from './pages/advisor/GraduationPlansPage';
+import GraduationPlanBuilderPage from './pages/advisor/GraduationPlanBuilderPage';
 import WalletPage from './pages/student/WalletPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPage';
@@ -120,6 +122,7 @@ export default function App() {
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
                 <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
                 <Route path="graduation-plans" element={<AdvisorGraduationPlansPage />} />
+                <Route path="graduation-plans/drafts" element={<GraduationPlanBuilderPage />} />
                 <Route path="students" element={<Navigate to="/advisor/advising-students" replace />} />
                 <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
@@ -147,6 +150,7 @@ export default function App() {
                 <Route path="registered-courses" element={<RegisteredCoursesPage />} />
                 <Route element={<ProtectedRoute roles={['Advising Student']} />}>
                   <Route path="preferences" element={<SchedulingPreferencesPage />} />
+                  <Route path="request-slot-change" element={<RequestSlotChangePage />} />
                   <Route path="transcript" element={<TranscriptPage />} />
                   <Route path="wallet" element={<WalletPage />} />
                 </Route>

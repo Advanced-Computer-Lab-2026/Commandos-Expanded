@@ -1,5 +1,5 @@
 import GraduationPlan from '../models/GraduationPlan.js';
-import User from '../models/User.js';
+import * as drafts from '../services/graduationPlanService.js';
 import asyncHandler from '../utils/asyncHandler.js';
 
 // GET /api/graduation-plans/submitted
@@ -14,13 +14,13 @@ export const getSubmittedPlans = asyncHandler(async (req, res) => {
 
   if (user.role === 'Coordinator') {
     // Coordinator: all plans except Private Draft
-    query = { status: { $ne: 'Private Draft' } };
+    query = { status: { $in: ['Submitted', 'Accepted', 'Rejected'] } };
   } else if (user.role === 'Advisor') {
     // Advisor: only their submitted plans
     query = { status: 'Submitted', advisor: user._id };
   } else {
     // Administrator or others: no plans
-    query = { status: 'Submitted' };
+    return res.status(403).json({ message: 'Only advisors and coordinators can view submitted plans.' });
   }
 
   const plans = await GraduationPlan.find(query)
@@ -57,3 +57,23 @@ export const getMySubmittedPlans = asyncHandler(async (req, res) => {
 });
 
 export default { getSubmittedPlans, getMySubmittedPlans };
+
+export const getBuilderContext = asyncHandler(async (req, res) => {
+  res.json(await drafts.getGraduationPlanContext(req.user, req.params.studentId));
+});
+export const listDrafts = asyncHandler(async (req, res) => {
+  res.json(await drafts.listMyGraduationDrafts(req.user));
+});
+export const getDraft = asyncHandler(async (req, res) => {
+  res.json(await drafts.getMyGraduationDraft(req.user, req.params.planId));
+});
+export const createDraft = asyncHandler(async (req, res) => {
+  res.status(201).json(await drafts.createGraduationDraft(req.user, req.body));
+});
+export const updateDraft = asyncHandler(async (req, res) => {
+  res.json(await drafts.updateGraduationDraft(req.user, req.params.planId, req.body));
+});
+export const deleteDraft = asyncHandler(async (req, res) => {
+  await drafts.deleteGraduationDraft(req.user, req.params.planId, req.body);
+  res.status(204).end();
+});

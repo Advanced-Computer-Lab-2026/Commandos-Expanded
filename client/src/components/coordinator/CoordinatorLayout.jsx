@@ -127,6 +127,7 @@ export default function CoordinatorLayout() {
                 Schedule templates
               </NavLink>
 
+              <NavLink to="/coordinator/mandatory-removal-requests"><BookOpen size={19} />Mandatory course removal requests</NavLink>
               {/* Yassin Sprint 1 - Req 53 / 58 / 61 */}
             </>
           )}

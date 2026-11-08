@@ -20,6 +20,7 @@ import profileRoutes from './routes/profileRoutes.js';
 import courseOfferingRoutes from './routes/courseOfferingRoutes.js';
 import studentScheduleViewRoutes from './routes/studentScheduleViewRoutes.js';
 import advisingRoutes from './routes/advisingRoutes.js';
+import bachelorProjectRoutes from './routes/bachelorProjectRoutes.js';
 import financialRoutes from './routes/financialRoutes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import eligibleSwapRoutes from './routes/eligibleSwapRoutes.js';
@@ -68,6 +69,7 @@ app.use('/api/eligible-swaps', eligibleSwapRoutes);
 
 /* Yassin Sprint 1 */
 app.use('/api/advising', advisingRoutes);
+app.use('/api/bachelor-project', bachelorProjectRoutes);
 app.use('/api/financial', financialRoutes);
 
 app.use(adminErrorHandler);

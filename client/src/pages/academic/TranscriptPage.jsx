@@ -5,11 +5,11 @@ import TranscriptPanel from '../../components/advising/TranscriptPanel';
 export default function TranscriptPage() {
   const { studentId } = useParams();
   const { user } = useAuth();
-  const historyPath = studentId
-    ? `${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${studentId}/history`
+  const returnPath = studentId
+    ? `${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${studentId}`
     : '/student/history';
   return <div className="advising-content">
-    <Link className="secondary" to={historyPath}>Back to academic history</Link>
+    <Link className="secondary" to={returnPath}>{studentId ? 'Back to view profile' : 'Back to academic history'}</Link>
     <div className="page-heading"><div><p className="eyebrow">ACADEMIC RECORDS</p>
       <h1>{studentId ? 'Student transcript' : 'My transcript'}</h1>
       <p>Select an attended academic year and download its displayed results.</p>

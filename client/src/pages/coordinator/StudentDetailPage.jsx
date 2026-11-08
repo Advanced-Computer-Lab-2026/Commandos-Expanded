@@ -7,6 +7,7 @@ import StudentDetailHeader from '../../components/coordinator/StudentDetailHeade
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
 import { useAuth } from '../../context/authSession';
+import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
 import { StudentAdvisingInformation } from '../advisor/AdvisingStudentDetailPage';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');
@@ -118,6 +119,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
       )}
 
       </section>
+      {student.studentType === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) && <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={() => setReloadKey(key => key + 1)} />}
       {student.studentType === 'Advising Student' && user.role === 'Coordinator' && <section aria-label="Student advising information"><h2>Student advising details</h2><StudentAdvisingInformation studentId={id} /></section>}
       {assigning && (
         <AssignAdvisorModal

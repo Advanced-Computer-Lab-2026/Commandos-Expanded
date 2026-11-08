@@ -21,6 +21,7 @@ import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
 import AdvisingStudentListPage from './pages/advisor/AdvisingStudentListPage';
 import AcademicHistoryPage from './pages/academic/AcademicHistoryPage';
 import StudentDashboard from './pages/student/StudentDashboard';
+import { AdvisingDraftSchedulePage, MandatoryRemovalRequestsPage } from './components/advisor/BachelorProjectSelectModal';
 import RegisteredCoursesPage from './pages/student/RegisteredCoursesPage';
 import ProfilePage from './pages/profile/ProfilePage';
 import StudentSchedulePage from './pages/schedule/studentSchedules';
@@ -90,6 +91,8 @@ export default function App() {
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
+                  <Route path="mandatory-removal-requests" element={<MandatoryRemovalRequestsPage />} />
+                  <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
                   <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                   <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
                   <Route path="advisors" element={<AdvisorManagementPage />} />
@@ -109,6 +112,7 @@ export default function App() {
                 <Route path="dashboard" element={<AdvisorDashboard />} />
 <Route path="advising-students" element={<AdvisingStudentListPage />} />
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
+                <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
                 <Route path="students" element={<Navigate to="/advisor/advising-students" replace />} />
                 <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />

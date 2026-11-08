@@ -29,11 +29,13 @@ export default function AcademicHistoryPage() {
       <button
         type="button"
         className="secondary"
-        onClick={() => navigate(-1)}
+        onClick={() => studentId !== 'me' && ['Advisor', 'Coordinator'].includes(user.role)
+          ? navigate(`${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${studentId}`)
+          : navigate(-1)}
         style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', cursor: 'pointer' }}
       >
         <ArrowLeft size={16} />
-        Back
+        {studentId !== 'me' && ['Advisor', 'Coordinator'].includes(user.role) ? 'Back to view profile' : 'Back'}
       </button>
     </div>
     <div className="page-heading">

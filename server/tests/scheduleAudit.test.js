@@ -62,12 +62,20 @@ async function request(actor, query = '') {
   const response = await fetch(base + query, {
     headers: actor ? { Authorization: `Bearer ${jwt.sign({}, SECRET, { subject: String(actor._id) })}` } : {},
   });
-  return { status: response.status, body: await response.json(), headers: response.headers };
+  const contentType = response.headers.get('content-type') || '';
+  return {
+    status: response.status,
+    body: contentType.includes('application/json') ? await response.json() : await response.text(),
+    headers: response.headers,
+  };
 }
 
 test('schedule audit is limited to coordinators and administrators and returns stored action options', async () => {
   assert.equal((await request(null)).status, 401);
-  for (const actor of [users.advisor, users.student]) assert.equal((await request(actor)).status, 403);
+  for (const actor of [users.advisor, users.student]) {
+    assert.equal((await request(actor)).status, 403);
+    assert.equal((await request(actor, '/export')).status, 403);
+  }
 
   for (const actor of [users.coordinator, users.admin]) {
     const result = await request(actor);
@@ -103,6 +111,36 @@ test('action, start-date, end-date, combined filters and inclusive calendar-day 
   assert.match(combined.body.items[0].description, /G14/);
 });
 
+test('search finds partial student IDs, staff names and GUC emails', async () => {
+  const coordinator = users.coordinator;
+  for (const search of ['123', 'cora coord', 'CORA@GUC']) {
+    const result = await request(coordinator, `?search=${encodeURIComponent(search)}`);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.total, 4, search);
+    assert.ok(result.body.items.every(item =>
+      item.relatedEntity.identifier === '64-12345'
+      && item.user.email === 'cora@guc.edu.eg'
+    ), search);
+  }
+  assert.equal((await request(coordinator, '?search=not-found')).body.total, 0);
+});
+
+test('search combines with action and date filters and keeps pagination totals accurate', async () => {
+  const coordinator = users.coordinator;
+  const combined = await request(coordinator, '?search=123&action=Schedule%20Updated&startDate=2026-03-10&endDate=2026-03-10');
+  assert.equal(combined.body.total, 1);
+  assert.equal(combined.body.items[0].action, 'Schedule Updated');
+  assert.equal(combined.body.items[0].actionDate, '2026-03-10T23:59:59.999Z');
+
+  const first = await request(coordinator, '?search=cora&limit=2&page=1');
+  const second = await request(coordinator, '?search=cora&limit=2&page=2');
+  assert.equal(first.body.total, 4);
+  assert.equal(first.body.items.length, 2);
+  assert.equal(second.body.total, 4);
+  assert.equal(second.body.items.length, 2);
+  assert.ok(new Date(first.body.items[0].actionDate) > new Date(second.body.items[0].actionDate));
+});
+
 test('pagination returns accurate totals and sorts newest first', async () => {
   const first = await request(users.admin, '?page=1&limit=2');
   const second = await request(users.admin, '?page=2&limit=2');
@@ -118,6 +156,7 @@ test('pagination returns accurate totals and sorts newest first', async () => {
 test('invalid actions, dates, ranges and pagination are rejected', async () => {
   for (const query of [
     '?action=Not%20An%20Action',
+    '?search=' + 'x'.repeat(201),
     '?startDate=2026-02-30',
     '?endDate=March%2010',
     '?startDate=2026-03-11&endDate=2026-03-10',
@@ -126,4 +165,119 @@ test('invalid actions, dates, ranges and pagination are rejected', async () => {
   ]) {
     assert.equal((await request(users.coordinator, query)).status, 400, query);
   }
+});
+
+function parseCsv(csv) {
+  const text = csv.replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let quoted = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (quoted && character === '"' && text[index + 1] === '"') {
+      cell += '"';
+      index += 1;
+    } else if (character === '"') {
+      quoted = !quoted;
+    } else if (character === ',' && !quoted) {
+      row.push(cell);
+      cell = '';
+    } else if (character === '\r' && text[index + 1] === '\n' && !quoted) {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+      index += 1;
+    } else {
+      cell += character;
+    }
+  }
+
+  if (cell || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+test('CSV export respects action, date, and search filters without limiting results to the current page', async () => {
+  const queries = [
+    '?action=Schedule%20Updated',
+    '?startDate=2026-03-10',
+    '?endDate=2026-03-10',
+    '?search=123',
+    '?search=cora',
+    '?search=cora%40guc.edu.eg',
+    '?action=Schedule%20Updated&startDate=2026-03-10&endDate=2026-03-10&search=123',
+  ];
+
+  for (const query of queries) {
+    const [jsonResult, exportResult] = await Promise.all([
+      request(users.coordinator, query + '&page=1&limit=2'),
+      request(users.coordinator, `/export${query}&page=2&limit=1`),
+    ]);
+    assert.equal(exportResult.status, 200);
+    assert.match(exportResult.headers.get('content-type'), /text\/csv/);
+    assert.match(exportResult.headers.get('content-disposition'), /schedule-audit-history\.csv/);
+    const rows = parseCsv(exportResult.body);
+    assert.equal(rows.length - 1, jsonResult.body.total, query);
+    assert.equal(rows[0].length, 11, query);
+    assert.ok(rows.slice(1).every(row => !query.includes('action=') || row[0] === 'Schedule Updated'));
+
+    const displayedItems = [...jsonResult.body.items];
+    for (let page = 2; displayedItems.length < jsonResult.body.total; page += 1) {
+      const nextPage = await request(users.coordinator, `${query}&page=${page}&limit=2`);
+      displayedItems.push(...nextPage.body.items);
+    }
+    assert.deepEqual(rows.slice(1).map(row => [row[0], row[2], row[4], row[5], row[6], row[9]]),
+      displayedItems.map(item => [
+        item.action,
+        item.relatedEntity.identifier,
+        item.user.name,
+        item.user.email,
+        item.user.role,
+        item.actionDate,
+      ]), query);
+  }
+});
+
+test('CSV export safely escapes special text and returns a header for empty results', async () => {
+  await ActivityLog.updateOne(
+    { action: 'Schedule Updated' },
+    { $set: { staffFullName: '=HYPERLINK("https://example.test","open")', reopeningReason: 'Changed, "review"\ncontinued' } },
+  );
+  const exported = await request(users.admin, '/export');
+  assert.equal(exported.status, 200);
+  const rows = parseCsv(exported.body);
+  assert.equal(rows[0].length, 11);
+  const safeRow = rows.find(row => row[4].startsWith("'="));
+  assert.ok(safeRow);
+  assert.equal(safeRow[4], `'=HYPERLINK("https://example.test","open")`);
+  assert.equal(safeRow[10], 'Changed, "review"\ncontinued');
+
+  const empty = await request(users.admin, '/export?search=no-such-match');
+  const emptyRows = parseCsv(empty.body);
+  assert.equal(emptyRows.length, 1);
+  assert.equal(emptyRows[0][0], 'Action');
+});
+
+test('CSV export includes every matching MongoDB record for large result sets', async () => {
+  const entries = Array.from({ length: 225 }, (_, index) => ({
+    student: users.student._id,
+    studentId: users.student.studentId,
+    action: 'Schedule Updated',
+    scheduleVersion: index + 1,
+    staffMember: users.coordinator._id,
+    staffFullName: users.coordinator.fullName,
+    staffEmail: users.coordinator.email,
+    staffRole: users.coordinator.role,
+    actionDate: new Date(Date.UTC(2026, 0, 1) + index * 1000),
+  }));
+  await ActivityLog.insertMany(entries);
+
+  const result = await request(users.admin, '/export?action=Schedule%20Updated&search=123');
+  assert.equal(result.status, 200);
+  assert.equal(parseCsv(result.body).length - 1, 227);
 });

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Clock3, FileClock } from 'lucide-react';
 import { getScheduleAudit } from '../../api/scheduleAuditApi';
 import AuditHistoryFilters from '../../components/coordinator/AuditHistoryFilters';
+import AuditHistorySearchBar from '../../components/coordinator/AuditHistorySearchBar';
+import ExportAuditCsvButton from '../../components/coordinator/ExportAuditCsvButton';
 import { useAuth } from '../../context/authSession';
 import './scheduleAuditHistory.css';
 
@@ -17,6 +19,8 @@ function formatDate(value) {
 export default function ScheduleAuditHistoryPage() {
   const { user } = useAuth();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
@@ -26,7 +30,7 @@ export default function ScheduleAuditHistoryPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    getScheduleAudit({ ...appliedFilters, page, limit: PAGE_SIZE }, controller.signal)
+    getScheduleAudit({ ...appliedFilters, search: appliedSearch, page, limit: PAGE_SIZE }, controller.signal)
       .then(result => {
         setData(result);
         setError('');
@@ -40,7 +44,7 @@ export default function ScheduleAuditHistoryPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [appliedFilters, page, reloadKey]);
+  }, [appliedFilters, appliedSearch, page, reloadKey]);
 
   function updateFilter(key, value) {
     setFilters(current => ({ ...current, [key]: value }));
@@ -53,10 +57,20 @@ export default function ScheduleAuditHistoryPage() {
     setAppliedFilters({ ...filters });
   }
 
+  function applySearch(value) {
+    setLoading(true);
+    setError('');
+    setPage(1);
+    if (value === appliedSearch && page === 1) setReloadKey(current => current + 1);
+    setAppliedSearch(value);
+  }
+
   function clearFilters() {
     setLoading(true);
     setError('');
     setFilters({ ...EMPTY_FILTERS });
+    setSearch('');
+    setAppliedSearch('');
     setAppliedFilters({ ...EMPTY_FILTERS });
     setPage(1);
   }
@@ -83,6 +97,7 @@ export default function ScheduleAuditHistoryPage() {
           <h1>Schedule Audit History</h1>
           <p>Review recorded schedule activity, who performed it, and when it happened.</p>
         </div>
+        <ExportAuditCsvButton filters={{ ...appliedFilters, search: appliedSearch }} />
       </div>
 
       <section className="data-card audit-card">
@@ -93,6 +108,7 @@ export default function ScheduleAuditHistoryPage() {
             <p>Records are shown newest first. Date filters include the full selected days.</p>
           </div>
         </div>
+        <AuditHistorySearchBar value={search} onChange={setSearch} onSearch={applySearch} />
         <AuditHistoryFilters
           filters={filters}
           actions={data?.actions || []}

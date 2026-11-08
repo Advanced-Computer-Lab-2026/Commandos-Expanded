@@ -3,16 +3,18 @@ import { X } from 'lucide-react';
 import { getSlotChangeComparison, getSlotChangeRequest } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
 import SlotClashComparisonView from './SlotClashComparisonView';
+import SlotDecisionActions from './SlotDecisionActions';
 import { componentLabels, formatDateTime, formatSlot, statusClass } from './slotFormat';
 
 function Section({ title, children }) {
   return <section className="sc-section"><h3>{title}</h3>{children}</section>;
 }
 
-/* Req 46: details of the request selected from the list. `onClose` must be a stable callback. */
-export default function SlotChangeDetailDrawer({ requestId, onClose }) {
+/* Reqs 46-48: details, slot comparison and decision for the request selected from the list. `onClose` must be a stable callback. */
+export default function SlotChangeDetailDrawer({ requestId, onClose, onChanged }) {
   const [result, setResult] = useState({ requestId: null, data: null, error: '' });
   const [comparisonResult, setComparisonResult] = useState({ requestId: null, data: null, error: '' });
+  const [selectedSlotId, setSelectedSlotId] = useState('');
   const [revision, setRevision] = useState(0);
   const closeButton = useRef(null);
 
@@ -50,6 +52,9 @@ export default function SlotChangeDetailDrawer({ requestId, onClose }) {
   const request = result.data?.request;
   const schedule = result.data?.schedule;
   const comparisonLoading = pending && comparisonResult.requestId !== requestId;
+  const decision = result.data?.decision;
+  const comparison = comparisonResult.requestId === requestId ? comparisonResult.data : null;
+  const afterDecision = () => { setSelectedSlotId(''); setRevision(value => value + 1); onChanged?.(); };
 
   return <div className="sc-backdrop" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <aside className="sc-drawer" role="dialog" aria-modal="true" aria-labelledby="sc-drawer-title" aria-busy={loading}>
@@ -93,7 +98,12 @@ export default function SlotChangeDetailDrawer({ requestId, onClose }) {
             <p className="form-error">{comparisonResult.error}</p>
             <button type="button" className="secondary" onClick={() => setRevision(value => value + 1)}>Retry</button>
           </div>}
-          {comparisonResult.data && comparisonResult.requestId === requestId && <SlotClashComparisonView comparison={comparisonResult.data} />}
+          {comparison && <SlotClashComparisonView comparison={comparison} selectedSlotId={selectedSlotId}
+            onSelect={decision?.canApprove ? setSelectedSlotId : undefined} />}
+        </Section>}
+        {pending && decision && <Section title="Decision">
+          <SlotDecisionActions requestId={requestId} studentName={request.student?.fullName ?? 'the student'} schedule={schedule}
+            decision={decision} comparison={comparison} selectedSlotId={selectedSlotId} onDecided={afterDecision} />
         </Section>}
         {request.status !== 'Pending' && <Section title="Outcome">
           {request.resolvedBy

@@ -45,3 +45,11 @@
 .sc-flag--bad { background: #fdeaec; color: #a02432; }
 .sc-notice { border-radius: 9px; padding: 12px 14px; margin: 0; }
 .sc-notice--warning { background: #fff6e0; color: #6f4800; border: 1px solid #f2dba0; }
+
+.sc-decision { display: grid; gap: 12px; }
+.sc-decision textarea { width: 100%; border: 1px solid #dce3ec; border-radius: 6px; padding: 10px 11px; font: 14px "Segoe UI", sans-serif; color: #25344c; resize: vertical; }
+.sc-decision__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.sc-decision__confirm { border: 1px solid #dfe9fc; background: #f1f6ff; border-radius: 9px; padding: 14px; display: grid; gap: 12px; }
+.sc-decision__confirm p { margin: 0; }
+.sc-decision__error { display: grid; gap: 8px; justify-items: start; }
+.sc-decision button:disabled { opacity: .55; cursor: not-allowed; }

@@ -86,6 +86,6 @@ export default function SlotChangeAdjudicationPage() {
       </nav>}
     </div>
 
-    {selectedId && <SlotChangeDetailDrawer requestId={selectedId} onClose={closeDrawer} />}
+    {selectedId && <SlotChangeDetailDrawer requestId={selectedId} onClose={closeDrawer} onChanged={reload} />}
   </div>;
 }

@@ -23,6 +23,18 @@ export const getRequestDetails = asyncHandler(async (req, res) => {
   res.json(await adjudication.getRequestDetails(req.user, req.params.id));
 });
 
+/* POST /requests/:id/decision — Req 48 */
+export const decideRequest = asyncHandler(async (req, res) => {
+  fresh(res);
+  res.json(await adjudication.decideRequest(req.user, req.params.id, req.body));
+});
+
+/* POST /requests/:id/withdraw — Req 42 (the student's own request) */
+export const withdrawRequest = asyncHandler(async (req, res) => {
+  fresh(res);
+  res.json(await adjudication.withdrawRequest(req.user, req.params.id));
+});
+
 /* GET /requests/:id/comparison — Req 47 */
 export const getComparison = asyncHandler(async (req, res) => {
   fresh(res);

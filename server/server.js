@@ -28,6 +28,7 @@ import eligibleSwapRoutes from './routes/eligibleSwapRoutes.js';
 import termReplicationRoutes from './routes/termReplicationRoutes.js';
 import scheduleAuditRoutes from './routes/scheduleAuditRoutes.js';
 import studentSlotChangeRoutes from './routes/studentSlotChangeRoutes.js';
+import slotChangeAdjudicationRoutes from './routes/slotChangeAdjudicationRoutes.js';
 import graduationPlanRoutes from './routes/graduationPlanRoutes.js';
 
 
@@ -64,6 +65,7 @@ app.use('/api/academic-history', academicHistoryRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/schedule-templates', scheduleTemplateRoutes);
 app.use('/api/student-slot-changes', studentSlotChangeRoutes);
+app.use('/api/slot-change-adjudication', slotChangeAdjudicationRoutes);
 app.use('/api/graduation-plans', graduationPlanRoutes);
 
 import userRoutes from './routes/userRoutes.js';

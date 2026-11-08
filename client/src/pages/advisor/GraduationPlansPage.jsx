@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { displayDate, useResource } from '../../components/admin/adminHooks';
 import { getMySubmittedPlans } from '../../api/gradPlanGovernanceApi';
 import ResubmitGraduationPlanModal from '../../components/advisor/ResubmitGraduationPlanModal';
@@ -32,6 +33,7 @@ export default function AdvisorGraduationPlansPage() {
           <h1>My Graduation Plans</h1>
           <p>Review your submitted plans and private drafts.</p>
         </div>
+        <Link className="secondary" to="/advisor/graduation-plans/drafts">Create or edit private drafts</Link>
         <button className="secondary" type="button" onClick={plansResource.reload} disabled={plansResource.loading}>
           <RefreshCw size={16} /> Refresh
         </button>

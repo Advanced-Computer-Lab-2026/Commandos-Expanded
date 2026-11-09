@@ -91,7 +91,7 @@ export function mandatoryCandidates(student, courses, removals) {
   });
 }
 
-function cents(value) {
+export function cents(value) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0
     || Math.abs(value * 100 - Math.round(value * 100)) > 1e-6 || !Number.isSafeInteger(Math.round(value * 100))) {
     throw new ApiError(409, 'Wallet data contains an invalid amount.');

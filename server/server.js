@@ -38,8 +38,8 @@ import studentSlotChangeRoutes from './routes/studentSlotChangeRoutes.js';
 import slotChangeAdjudicationRoutes from './routes/slotChangeAdjudicationRoutes.js';
 import graduationPlanRoutes from './routes/graduationPlanRoutes.js';
 import exitExamRoutes from './routes/exitExamRoutes.js';
-
-
+import extraHoursWorkflowRoutes from './routes/extraHoursWorkflowRoutes.js';
+import advisingOverviewRoutes from './routes/advisingOverviewRoutes.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -95,6 +95,8 @@ app.use('/api/calendar', calendarRoutes);
 app.use('/api/advising', advisingRoutes);
 app.use('/api/bachelor-project', bachelorProjectRoutes);
 app.use('/api/financial', financialRoutes);
+app.use('/api/extra-hours', extraHoursWorkflowRoutes);
+app.use('/api/advising-overview', advisingOverviewRoutes);
 
 app.use(adminErrorHandler);
 

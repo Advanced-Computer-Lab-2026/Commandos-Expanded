@@ -11,6 +11,7 @@ import CourseOffering from '../models/CourseOffering.js';
 import Schedule from '../models/Schedule.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import FinancialRecord from '../models/FinancialRecord.js';
+import PaymentAttempt from '../models/PaymentAttempt.js';
 import Notification from '../models/Notification.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
 import { seedSlotChange } from './helpers/slotChangeApp.js';
@@ -312,6 +313,35 @@ test('91 approved sandbox card creates a paid receipt and notification', async (
   assert.equal(await FinancialRecord.countDocuments({ request: request._id, recordType: 'Payment Receipt' }), 1);
   assert.equal((await Notification.findOne()).category, 'Payment Confirmation');
   assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
+});
+test('91 sandbox reset releases its reserved draft seat and keeps the base allowance', async () => {
+  const offering = await CourseOffering.findOne({ course: course._id, term: term._id });
+  offering.slots.push({ componentType: 'lecture', major: 'Both', groupNumber: '1',
+    day: 'Thursday', startTime: '12:00', endTime: '13:30', room: 'L1', maxCapacity: 50,
+    assignedStudentCount: 2, remainingCapacity: 48 });
+  await offering.save();
+  const request = await approved();
+  assert.equal((await sandboxPayment(request)).status, 200);
+  // A draft edit may reserve the slot and normalize the saved allowance to the base.
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { 'assignedSlots.0.capacityReserved': true, allowedCreditHours: 30 } });
+  await User.updateOne({ _id: student._id }, { $set: { creditHourAllowance: 30 } });
+  await CourseOffering.updateOne({ _id: offering._id }, { $inc: {
+    'slots.0.assignedStudentCount': 1, 'slots.0.remainingCapacity': -1,
+  } });
+  const response = await http(student, financial(request, 'reset-sandbox'), 'POST');
+  assert.equal(response.status, 200, JSON.stringify(response.body));
+  assert.equal(response.body.settlementStatus, 'Awaiting Payment Choice');
+  const saved = await Schedule.findById(schedule._id);
+  assert.equal(saved.assignedSlots.length, 0);
+  assert.equal(saved.selectedCourses.length, 0);
+  const [slot] = (await CourseOffering.findById(offering._id)).slots;
+  assert.deepEqual([slot.assignedStudentCount, slot.remainingCapacity], [2, 48]);
+  assert.equal(saved.allowedCreditHours, 30);
+  assert.equal(saved.remainingCreditHours, 30);
+  const owner = await User.findById(student._id);
+  assert.equal(owner.creditHourAllowance, 30);
+  assert.equal(owner.walletBalance, 10000);
+  assert.equal(await PaymentAttempt.countDocuments({ request: request._id }), 1);
 });
 test('102 a sandbox payment refunds into the wallet and releases a reserved draft seat', async () => {
   const offering = await CourseOffering.findOne({ course: course._id, term: term._id });

@@ -12,6 +12,8 @@ import Course from '../models/Course.js';
 import CourseOffering from '../models/CourseOffering.js';
 import { ApiError } from '../utils/ApiError.js';
 import { requireActor, referenceId, validateId } from '../utils/advisingRules.js';
+import { creditAllowance } from './bachelorProjectService.js';
+import { releaseReservedExtraHoursSeats } from './extraHoursReversalService.js';
 
 const money = value => Math.round(Number(value) * 100);
 const reference = prefix => `${prefix}-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
@@ -281,19 +283,30 @@ export async function resetMySandboxPayment(actor, requestId) {
       if (schedule.totalRegisteredHours < request.totalRequestedHours || schedule.allowedCreditHours < request.totalRequestedHours) {
         throw new ApiError(409, 'The current schedule totals do not allow a safe sandbox reset.');
       }
+      const student = await User.findOne({ _id: studentId, role: 'Advising Student' })
+        .select('creditHourAllowance currentSemester gpa academicStanding').session(session);
+      if (!student || !Number.isFinite(student.creditHourAllowance)) {
+        throw new ApiError(409, 'The advising student account changed; the sandbox payment was not reset.');
+      }
+      const base = creditAllowance(student);
+      // Draft edits may already have restored the stored allowance to its base.
+      const withoutSandboxHours = allowance =>
+        allowance <= base ? allowance : Math.max(base, allowance - request.totalRequestedHours);
       const courseIds = new Set(appliedCourses.map(item => String(item.course)));
+      await releaseReservedExtraHoursSeats(schedule, courseIds, session);
       schedule.selectedCourses = schedule.selectedCourses.filter(item => String(item.extraHoursRequest) !== String(request._id));
       schedule.assignedSlots = schedule.assignedSlots.filter(item => !courseIds.has(String(item.course)));
       schedule.totalRegisteredHours -= request.totalRequestedHours;
-      schedule.allowedCreditHours -= request.totalRequestedHours;
+      schedule.allowedCreditHours = withoutSandboxHours(schedule.allowedCreditHours);
       schedule.extraCreditHours = Math.max(0, schedule.totalRegisteredHours - schedule.allowedCreditHours);
       schedule.remainingCreditHours = Math.max(0, schedule.allowedCreditHours - schedule.totalRegisteredHours);
       schedule.version += 1;
       await schedule.save({ session });
-      const updated = await User.updateOne({ _id: studentId, role: 'Advising Student', creditHourAllowance: { $gte: request.totalRequestedHours } },
-        { $inc: { creditHourAllowance: -request.totalRequestedHours }, $set: { workflowStatus: 'Awaiting Payment Choice', blockingStep: 'Awaiting Payment Choice' } },
+      const updated = await User.updateOne({ _id: studentId, role: 'Advising Student' },
+        { $set: { creditHourAllowance: withoutSandboxHours(student.creditHourAllowance),
+          workflowStatus: 'Awaiting Payment Choice', blockingStep: 'Awaiting Payment Choice' } },
         { session, runValidators: true });
-      if (updated.modifiedCount !== 1) throw new ApiError(409, 'The advising student account changed; the sandbox payment was not reset.');
+      if (updated.matchedCount !== 1) throw new ApiError(409, 'The advising student account changed; the sandbox payment was not reset.');
     } else {
       await User.updateOne({ _id: studentId, role: 'Advising Student' },
         { $set: { workflowStatus: 'Awaiting Payment Choice', blockingStep: 'Awaiting Payment Choice' } }, { session });

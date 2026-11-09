@@ -14,11 +14,28 @@ const ExtraHoursRequestsPage = () => {
     studentId: '',
     advisorId: '',
     decision: '',
+    settlementOption: '',
     settlementStatus: '',
   });
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [filterOptions, setFilterOptions] = useState(null);
+  const [reviewLoading, setReviewLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.fetchExtraHoursFilterOptions().then(data => { if (!cancelled) setFilterOptions(data); })
+      .catch(failure => { if (!cancelled) setError(failure.response?.data?.message || 'Could not load request filters.'); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const openRequest = async request => {
+    setReviewLoading(true); setError('');
+    try { setSelectedRequest(await api.fetchRequestDetails(request._id)); }
+    catch (failure) { setError(failure.response?.data?.message || 'Could not load request eligibility.'); }
+    finally { setReviewLoading(false); }
+  };
 
   const updateStudentFilter = useCallback(studentId => {
     setFilters(previous => previous.studentId === studentId ? previous : { ...previous, studentId });
@@ -74,12 +91,14 @@ const ExtraHoursRequestsPage = () => {
         <ExtraHoursSearchBar value={studentSearch} onChange={setStudentSearch} onSearch={updateStudentFilter} />
         <ExtraHoursFilterPanel
           filters={filters}
+          options={filterOptions}
           onFilterChange={newFilters => {
             setFilters(newFilters);
             if (!newFilters.studentId) setStudentSearch('');
           }}
         />
       </section>
+      {reviewLoading && <p role="status">Checking current request eligibility…</p>}
 
       <section className="eh-results-card" aria-label="Extra-hours request results" aria-busy={loading}>
         <div className="eh-results-heading">
@@ -98,7 +117,7 @@ const ExtraHoursRequestsPage = () => {
         ) : loading ? (
           <div className="eh-loading-state" role="status"><span className="eh-spinner" /> Loading requests…</div>
         ) : (
-          <ExtraHoursRequestsTable requests={requests} onSelectRequest={setSelectedRequest} />
+          <ExtraHoursRequestsTable requests={requests} onSelectRequest={openRequest} />
         )}
       </section>
 

@@ -22,6 +22,7 @@ function completeReviewSchedule(schedule) {
     || !days.includes(slot.day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.startTime)
     || !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.endTime) || slot.startTime >= slot.endTime)) return false;
   for (const item of schedule.selectedCourses) {
+    if (item.isBachelorProject) continue; // Registration-only projects have no weekly slot components.
     if (!item.course) return false;
     for (const component of components) {
       if (item.course[`${component}Hours`] > 0
@@ -51,7 +52,7 @@ export async function loadMySchedule(user, processedOnly = false, registeredCour
   const workflowStatus = workflowFor(user, schedule).workflowStatus;
   const visible = schedule.status === 'Processed' || (user.role === 'Advising Student'
     && schedule.scheduleType === 'Advising' && workflowStatus === 'Ready for Student Review' && completeReviewSchedule(schedule));
-  const coursesVisible = user.role === 'Advising Student'
+  const coursesVisible = registeredCoursesOnly && user.role === 'Advising Student'
     && schedule.scheduleType === 'Advising' && ['Draft', 'Reopened'].includes(workflowStatus);
   if (!visible && !coursesVisible) throw new ApiError(403, 'Your schedule is not yet available for student review.');
   return { term, schedule };

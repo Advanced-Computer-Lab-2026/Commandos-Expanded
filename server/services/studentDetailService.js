@@ -6,6 +6,7 @@ import { withStudentWorkflows, normalStatuses, advisingStatuses, blockingStatuse
 import { ApiError } from '../utils/ApiError.js';
 import { pagination, searchText, enumeration } from '../utils/adminValidation.js';
 import { academicResults, completedResults, mandatoryCourseState } from '../utils/academicRecords.js';
+import { getStudentOverview } from './advisingOverviewService.js';
 
 const STUDENT_ROLES = ['Normal Student', 'Advising Student'];
 
@@ -112,6 +113,7 @@ export async function getStudentDetail(studentId) {
     .filter(row => !row.course).map(row => row.courseCode).filter(Boolean))];
   const academicCourses = codes.length ? await Course.find({ code: { $in: codes } }).select('code name creditHours').lean() : [];
   const [studentWithWorkflow] = await withStudentWorkflows([student.toObject()]);
+  const overview = student.role === 'Advising Student' ? await getStudentOverview(String(student._id)) : null;
 
   return {
     id: student._id,
@@ -124,16 +126,16 @@ export async function getStudentDetail(studentId) {
     currentSemester: student.currentSemester,
     studyGroup: student.studyGroup,
     gpa: student.gpa,
-    academicStanding: student.academicStanding,
+    academicStanding: overview?.academicStanding ?? student.academicStanding,
     accountStatus: student.isActive ? 'Active' : 'Inactive',
     assignedAdvisor: student.assignedAdvisor
       ? { id: student.assignedAdvisor._id, fullName: student.assignedAdvisor.fullName, email: student.assignedAdvisor.email }
       : null,
-    workflowStatus: studentWithWorkflow.workflowStatus,
-    blockingStep: studentWithWorkflow.blockingStep,
-    advisingReasons: student.advisingReasons,
-    creditHourAllowance: student.creditHourAllowance,
-    bachelorProjectEligibility: student.bachelorProjectEligibility,
+    workflowStatus: overview?.workflowStatus ?? studentWithWorkflow.workflowStatus,
+    blockingStep: overview?.blockingStep ?? studentWithWorkflow.blockingStep,
+    advisingReasons: overview?.advisingReasons ?? student.advisingReasons,
+    creditHourAllowance: overview?.calculatedAllowance ?? student.creditHourAllowance,
+    bachelorProjectEligibility: overview?.bachelorProjectEligible ?? student.bachelorProjectEligibility,
     completedCoursesCount: completedResults(academicResults(student, academicCourses)).length,
     failedCoursesCount: mandatoryCourseState(student, academicCourses).failedCourses.length,
     lastUpdate: studentWithWorkflow.lastUpdate,

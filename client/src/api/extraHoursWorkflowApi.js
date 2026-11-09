@@ -18,6 +18,10 @@ export const fetchExtraHoursRequests = async (filters) => {
   const response = await axiosClient.get(`${API_BASE_URL}/requests`, { params: filters });
   return response.data;
 };
+export const fetchExtraHoursFilterOptions = async () => {
+  const response = await axiosClient.get(`${API_BASE_URL}/requests/filter-options`);
+  return response.data;
+};
 
 export const decideExtraHoursRequest = async (id, decisionData) => {
   const response = await axiosClient.patch(`${API_BASE_URL}/requests/${id}/decide`, decisionData);

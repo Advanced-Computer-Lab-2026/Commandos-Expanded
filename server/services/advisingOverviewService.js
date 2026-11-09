@@ -1,67 +1,57 @@
 import User from '../models/User.js';
 import Course from '../models/Course.js';
-
-/**
- * Calculates the credit hour allowance based on semester and probation status.
- * @param {Object} student - The user document.
- * @returns {Number} - Calculated allowance.
- */
-function calculateAllowance(student) {
-  const sem = student.currentSemester || 1;
-  let allowance;
-
-  if (sem >= 3 && sem <= 4) allowance = 34;
-  else if (sem >= 5 && sem <= 6) allowance = 30;
-  else if (sem === 7) allowance = 28;
-  else if (sem >= 8) allowance = 24;
-  else allowance = 34; // Default for semesters 1-2
-
-  if (student.academicStanding === 'Probation') {
-    // Probation students receive 25% less hours, rounded up.
-    allowance = Math.ceil(allowance * 0.75);
-  }
-
-  return allowance;
-}
-
-/**
- * Checks Bachelor Project eligibility.
- * @param {Object} student - The user document.
- * @returns {Boolean}
- */
-function checkBPEligibility(student) {
-  // Requirements: Completion of semesters 1-6 and all English courses including RPW.
-  // A student with only one or two failed courses from semesters 1-6 remains eligible if English/RPW are complete.
-
-  const results = student.academicResults || [];
-  const failedSem1to6 = results.filter(r => r.outcome === 'Failed' && r.semester <= 6); // Note: academicResults might not have semester, check model
-
-  // Since the model provided doesn't have semester in academicResults,
-  // we'll assume for now that we check completedCourses or similar.
-  // In a real scenario, we'd filter by the term the course was taken.
-
-  const failedCount = results.filter(r => r.outcome === 'Failed').length;
-  const englishCourses = results.filter(r => r.courseCode.includes('ENGL') || r.courseCode.includes('RPW'));
-  const allEnglishPassed = englishCourses.length > 0 && englishCourses.every(r => r.outcome === 'Passed');
-
-  return (failedCount <= 2 && allEnglishPassed);
-}
+import AcademicTerm from '../models/AcademicTerm.js';
+import Schedule from '../models/Schedule.js';
+import SlotChangeRequest from '../models/SlotChangeRequest.js';
+import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
+import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
+import { ApiError } from '../utils/ApiError.js';
+import { validateId } from '../utils/advisingRules.js';
+import { academicResults, mandatoryCourseState } from '../utils/academicRecords.js';
+import { bachelorEligibility, creditAllowance, isProbation } from './bachelorProjectService.js';
+import { deriveWorkflow } from './workflowDashboardService.js';
 
 export async function getStudentOverview(studentId) {
-  const student = await User.findById(studentId);
-  if (!student) throw new Error('Student not found');
-
-  const allowance = calculateAllowance(student);
-  const bpEligible = checkBPEligibility(student);
-  const reasons = student.advisingReasons || [];
+  validateId(studentId);
+  const student = await User.findOne({ _id: studentId, role: 'Advising Student' }).lean();
+  if (!student) throw new ApiError(404, 'Advising student not found.');
+  const [courses, term] = await Promise.all([
+    Course.find({ isDeleted: { $ne: true } }).lean(), AcademicTerm.findOne({ isCurrent: true }).select('_id').lean(),
+  ]);
+  const eligibility = bachelorEligibility(student, courses);
+  const reasons = new Set((student.advisingReasons || []).filter(reason => reason !== 'Probation'));
+  if (isProbation(student)) reasons.add('Probation');
+  if (!['CS', 'DMET'].includes(student.major)) reasons.add('Undeclared CS or DMET major');
+  const state = mandatoryCourseState(student, courses);
+  if (state.unattendedCourses.length) reasons.add('Unattended courses');
+  const failures = new Map();
+  for (const result of academicResults(student, courses).filter(row => row.outcome === 'Failed')) {
+    const key = `${result.academicYear}:${result.season}`;
+    if (!failures.has(key)) failures.set(key, new Set());
+    failures.get(key).add(result.courseId || result.courseCode);
+  }
+  if ([...failures.values()].some(values => values.size > 2)) reasons.add('More than two failed courses in a season');
+  const scope = { student: studentId, term: term?._id };
+  const [schedule, slots, extras, removals] = term ? await Promise.all([
+    Schedule.findOne(scope).lean(), SlotChangeRequest.find(scope).lean(),
+    ExtraHoursRequest.find(scope).lean(), MandatoryRemovalRequest.find(scope).lean(),
+  ]) : [null, [], [], []];
+  const workflow = deriveWorkflow(student, schedule, [
+    ...slots.map(request => ({ ...request, type: 'Slot Change' })),
+    ...extras.map(request => ({ ...request, type: 'Extra Hours', status: request.coordinatorDecision })),
+    ...removals.map(request => ({ ...request, type: 'Mandatory Removal' })),
+  ]);
 
   return {
     studentId: student._id,
     fullName: student.fullName,
     currentSemester: student.currentSemester,
-    academicStanding: student.academicStanding,
-    advisingReasons: reasons,
-    calculatedAllowance: allowance,
-    bachelorProjectEligible: bpEligible,
+    academicStanding: isProbation(student) ? 'Probation' : 'Good Academic Standing',
+    advisingReasons: [...reasons],
+    calculatedAllowance: creditAllowance(student),
+    bachelorProjectEligible: eligibility.eligible,
+    bachelorProjectAssessment: eligibility,
+    scheduleStatus: schedule?.status || 'Not Started',
+    workflowStatus: workflow.status, blockingStep: workflow.blockingStep,
   };
 }

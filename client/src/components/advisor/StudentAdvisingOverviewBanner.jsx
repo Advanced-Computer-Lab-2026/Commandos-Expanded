@@ -1,4 +1,3 @@
-import React from 'react';
 
 const StudentAdvisingOverviewBanner = ({ data }) => {
   if (!data) return null;
@@ -37,6 +36,8 @@ const StudentAdvisingOverviewBanner = ({ data }) => {
             <span className="label">BP Eligible:</span>
             <span className="value">{bachelorProjectEligible ? '✅ Yes' : '❌ No'}</span>
           </div>
+          <div className="banner-item"><span className="label">Workflow status:</span><span className="value">{data.workflowStatus}</span></div>
+          <div className="banner-item"><span className="label">Blocking step:</span><span className="value">{data.blockingStep}</span></div>
         </div>
 
         {advisingReasons && advisingReasons.length > 0 && (
@@ -50,6 +51,7 @@ const StudentAdvisingOverviewBanner = ({ data }) => {
           </div>
         )}
       </div>
+      {data.bachelorProjectAssessment?.reason && <p>{data.bachelorProjectAssessment.reason}</p>}
       <style jsx>{`
         .advising-banner {
           padding: 1.5rem;

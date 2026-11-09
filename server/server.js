@@ -1,4 +1,10 @@
 import dotenv from 'dotenv';
+import Notification from './models/Notification.js';
+import ProbationEmailDelivery from './models/ProbationEmailDelivery.js';
+import CalendarConnection from './models/CalendarConnection.js';
+import CalendarOAuthState from './models/CalendarOAuthState.js';
+import calendarRoutes from './routes/calendarRoutes.js';
+import { startNotificationJobs } from './services/notificationJobsService.js';
 dotenv.config({ quiet: true });
 
 import express from 'express';
@@ -27,10 +33,13 @@ import notificationRoutes from './routes/notification.routes.js';
 import eligibleSwapRoutes from './routes/eligibleSwapRoutes.js';
 import termReplicationRoutes from './routes/termReplicationRoutes.js';
 import scheduleAuditRoutes from './routes/scheduleAuditRoutes.js';
+import workflowDashboardRoutes from './routes/workflowDashboardRoutes.js';
 import studentSlotChangeRoutes from './routes/studentSlotChangeRoutes.js';
+import slotChangeAdjudicationRoutes from './routes/slotChangeAdjudicationRoutes.js';
 import graduationPlanRoutes from './routes/graduationPlanRoutes.js';
-
-
+import exitExamRoutes from './routes/exitExamRoutes.js';
+import extraHoursWorkflowRoutes from './routes/extraHoursWorkflowRoutes.js';
+import advisingOverviewRoutes from './routes/advisingOverviewRoutes.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -64,7 +73,9 @@ app.use('/api/academic-history', academicHistoryRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/schedule-templates', scheduleTemplateRoutes);
 app.use('/api/student-slot-changes', studentSlotChangeRoutes);
+app.use('/api/slot-change-adjudication', slotChangeAdjudicationRoutes);
 app.use('/api/graduation-plans', graduationPlanRoutes);
+app.use('/api/exit-exams', exitExamRoutes);
 
 import userRoutes from './routes/userRoutes.js';
 import gradPlanGovernanceRoutes from './routes/gradPlanGovernanceRoutes.js';
@@ -77,11 +88,15 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/eligible-swaps', eligibleSwapRoutes);
 app.use('/api/term-replication', termReplicationRoutes);
 app.use('/api/schedule-audit', scheduleAuditRoutes);
+app.use('/api/workflow-dashboard', workflowDashboardRoutes);
+app.use('/api/calendar', calendarRoutes);
 
 /* Yassin Sprint 1 */
 app.use('/api/advising', advisingRoutes);
 app.use('/api/bachelor-project', bachelorProjectRoutes);
 app.use('/api/financial', financialRoutes);
+app.use('/api/extra-hours', extraHoursWorkflowRoutes);
+app.use('/api/advising-overview', advisingOverviewRoutes);
 
 app.use(adminErrorHandler);
 
@@ -94,6 +109,9 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   await connectDB();
+
+  await Promise.all([Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init()]);
+  startNotificationJobs();
 
   app.listen(PORT, () => {
     console.log(`Backend running on port ${PORT}`);

@@ -17,6 +17,7 @@ import AdvisorManagementPage from './pages/coordinator/AdvisorManagementPage';
 import StudentAdvisorManagementPage from './pages/coordinator/StudentAdvisorManagementPage';
 import ScheduleTemplatesPage from './pages/coordinator/ScheduleTemplatesPage';
 import GradPlanReviewListPage from './pages/coordinator/GradPlanReviewListPage';
+import ExtraHoursRequestsPage from './pages/coordinator/ExtraHoursRequestsPage';
 
 import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
 import AdvisingStudentListPage from './pages/advisor/AdvisingStudentListPage';
@@ -38,9 +39,15 @@ import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage
 import TranscriptPage from './pages/academic/TranscriptPage';
 import AdvisorGraduationPlansPage from './pages/advisor/GraduationPlansPage';
 import GraduationPlanBuilderPage from './pages/advisor/GraduationPlanBuilderPage';
+import { ExitExamReviewPage } from './pages/coordinator/ExitExamDecisionModal';
+import AcceptedGradPlanPage from './pages/student/AcceptedGradPlanPage';
 import WalletPage from './pages/student/WalletPage';
+import ExtraHoursSettlementPage from './pages/student/ExtraHoursSettlementPage';
+import CalendarConnectionPage from './pages/student/CalendarConnectionPage';
+import PendingWorkPage from './pages/coordinator/PendingWorkPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPage';
+import SlotChangeAdjudicationPage from './pages/staff/SlotChangeAdjudicationPage';
 
 function HomeRedirect() {
   const { status, user } = useAuth();
@@ -98,7 +105,10 @@ export default function App() {
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
+                  <Route path="extra-hours-requests" element={<ExtraHoursRequestsPage />} />
+                  <Route path="pending-work" element={<PendingWorkPage />} />
                   <Route path="mandatory-removal-requests" element={<MandatoryRemovalRequestsPage />} />
+                  <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                   <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
                   <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                   <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
@@ -107,6 +117,7 @@ export default function App() {
                   <Route path="schedule-templates" element={<ScheduleTemplatesPage />} />
                   <Route path="advising-students" element={<Navigate to="/coordinator/students" replace />} />
                   <Route path="graduation-plans" element={<GradPlanReviewListPage />} />
+                <Route path="exit-exams" element={<ExitExamReviewPage />} />
                   <Route path="advising-students/:id" element={<StudentDetailPage />} />
                 </Route>
                 <Route path="profile" element={<ProfilePage />} />
@@ -119,6 +130,7 @@ export default function App() {
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<AdvisorDashboard />} />
                 <Route path="advising-students" element={<AdvisingStudentListPage />} />
+                <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
                 <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
                 <Route path="graduation-plans" element={<AdvisorGraduationPlansPage />} />
@@ -148,11 +160,14 @@ export default function App() {
                   <Route path="history" element={<AcademicHistoryPage />} />
                 </Route>
                 <Route path="registered-courses" element={<RegisteredCoursesPage />} />
+                <Route path="calendar" element={<CalendarConnectionPage />} />
                 <Route element={<ProtectedRoute roles={['Advising Student']} />}>
                   <Route path="preferences" element={<SchedulingPreferencesPage />} />
                   <Route path="request-slot-change" element={<RequestSlotChangePage />} />
+                  <Route path="graduation-plan" element={<AcceptedGradPlanPage />} />
                   <Route path="transcript" element={<TranscriptPage />} />
                   <Route path="wallet" element={<WalletPage />} />
+                  <Route path="extra-hours-payment" element={<ExtraHoursSettlementPage />} />
                 </Route>
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="schedule" element={<StudentSchedulePage />} />

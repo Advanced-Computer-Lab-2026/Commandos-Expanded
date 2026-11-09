@@ -90,6 +90,8 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         canAssignAdvisor={permissions.canAssignAdvisor}
         onAssignAdvisor={() => setAssigning(true)}
       />
+      {(student.studentType || student.role) === 'Advising Student' && ['Coordinator','Administrator'].includes(user.role) &&
+        <Link className="secondary" to={`/coordinator/schedule-audit?studentId=${id}`}>Schedule processing history</Link>}
       {notice && <p className="success-message" role="status">{notice}</p>}
       {user.role === 'Administrator' && <section className="data-card account-access" aria-label="Account access">
         <div><h2>Account access</h2><p>Current status: {student.accountStatus}. Records and advisor assignments are preserved.</p></div>

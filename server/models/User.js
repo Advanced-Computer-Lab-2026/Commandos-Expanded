@@ -39,6 +39,7 @@ const userSchema = new mongoose.Schema(
       default: 'Good Academic Standing',
     },
     consecutiveProbationCount: { type: Number, default: 0 }, // Req 118: warning on 2 consecutive
+    probationAssessmentTerm: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', default: null },
     assignedAdvisor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }, // Req 14, 15
     studyGroup: { type: String }, // e.g. "G14"
 
@@ -119,8 +120,8 @@ const userSchema = new mongoose.Schema(
     sessionVersion: { type: Number, default: 0, select: false },
     calendarSync: {
       provider: { type: String, enum: ['Google', 'Outlook', null], default: null },
-      accessToken: String,
-      refreshToken: String,
+      accessToken: { type: String, select: false }, // Legacy only; new connections use encrypted CalendarConnection credentials.
+      refreshToken: { type: String, select: false },
       lastSyncedAt: Date,
     }, // Req 116[cite: 3]
   },

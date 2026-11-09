@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { notifyCoordinators } from './coordinatorNotificationService.js';
 import User from '../models/User.js';
 import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
@@ -951,8 +952,9 @@ export async function requestMandatoryRemoval(actor, studentId, body) {
     }
     if (input.reasonCategory === 'Restricted Course Pair' && !/^(CSEN|MATH|PHYS)/.test(norm(candidate.code))) throw new ApiError(409, 'Restricted-pair requests apply to CS, Math or Physics courses. Identify the restricted pair in the reason.');
     await lockStudentAndTerm(ctx, session);
-    await MandatoryRemovalRequest.create([{ student: ctx.student._id, advisor: actor._id, course: courseId, term: ctx.term._id,
+    const [removal] = await MandatoryRemovalRequest.create([{ student: ctx.student._id, advisor: actor._id, course: courseId, term: ctx.term._id,
       reasonCategory: input.reasonCategory, reasonDetails: reason, status: 'Pending' }], { session });
+    await notifyCoordinators({ type: 'mandatoryRemoval', requestId: removal._id, studentId: ctx.student._id, session });
     ctx.schedule.version++;
     await ctx.schedule.save({ session });
     await audit(actor, ctx.student, ctx.schedule, 'Schedule Updated', session); editable(ctx);

@@ -3,9 +3,12 @@ import { after, before, test } from 'node:test';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import Notification from '../models/Notification.js';
 import GraduationPlan from '../models/GraduationPlan.js';
 import Course from '../models/Course.js';
+import AcademicTerm from '../models/AcademicTerm.js';
+import CourseOffering from '../models/CourseOffering.js';
 import User from '../models/User.js';
 import { adminErrorHandler } from '../middleware/adminErrorHandler.js';
 import gradPlanGovernanceRoutes from '../routes/gradPlanGovernanceRoutes.js';
@@ -28,8 +31,9 @@ function tokenFor(user) {
 }
 
 before(async () => {
-  database = await MongoMemoryServer.create();
+  database = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(database.getUri());
+  await Notification.init();
 
   [coordinator, advisor, otherAdvisor] = await Promise.all([
     createUser('Test Coordinator', 'coordinator@guc.edu.eg', 'Coordinator'),
@@ -42,6 +46,7 @@ before(async () => {
     role: 'Advising Student',
     password: 'test-password',
     studentId: '64-12345',
+    major: 'CS',
   });
 
   await GraduationPlan.create([
@@ -235,6 +240,11 @@ test('Req 110 coordinator and advisor access boundaries remain unchanged', async
 });
 
 test('Coordinator decisions persist notes and audit data, return rejections privately, and permit advisor correction/resubmission', async () => {
+  // Req 107 now revalidates resubmission using the same live academic context
+  // as initial submission. Provide a valid current term instead of bypassing it.
+  await AcademicTerm.create({ name: 'Current Winter', season: 'Winter', academicYear: '2026/2027', isCurrent: true,
+    termStartDate: '2026-09-01', termEndDate: '2027-02-01', teachingStartDate: '2026-09-15', teachingEndDate: '2027-01-15',
+    advisingDeadline: '2027-01-01', normalStudentSwapDeadline: '2027-01-01' });
   const student = await User.findOne({ role: 'Advising Student', studentId: '64-12345' });
   const acceptedPlan = await GraduationPlan.create({
     student,
@@ -271,9 +281,13 @@ test('Coordinator decisions persist notes and audit data, return rejections priv
     major: 'CS',
     faculty: 'MET',
     recommendedSemester: 10,
-    offeringSeason: 'Winter',
+    offeringSeason: 'Both',
   });
   const resubmissionCourses = await request('/resubmission-courses', advisor);
+  const spring = await AcademicTerm.create({ name: 'Next Spring', season: 'Spring', academicYear: '2026/2027',
+    termStartDate: '2027-02-01', termEndDate: '2027-06-01', teachingStartDate: '2027-02-15', teachingEndDate: '2027-05-15',
+    advisingDeadline: '2027-02-01', normalStudentSwapDeadline: '2027-02-01' });
+  await CourseOffering.create({ course: course._id, term: spring._id, academicYear: spring.academicYear, season: spring.season, isPublished: true });
   assert.equal(resubmissionCourses.status, 200);
   assert.ok(resubmissionCourses.body.courses.some(item => item._id === String(course._id)));
   assert.equal((await request('/resubmission-courses', coordinator)).status, 403);
@@ -356,7 +370,8 @@ test('Coordinator decisions persist notes and audit data, return rejections priv
   assert.equal(resubmission.body.plan.termsPlan[0].courses[0].courseCode, course.code);
   assert.equal(resubmission.body.plan.termsPlan[0].courses[0].creditHours, course.creditHours);
   assert.equal(resubmission.body.plan.termsPlan[0].totalCreditHours, course.creditHours);
-  assert.equal(resubmission.body.plan.coordinatorNote, 'Move this course to the next planned term.');
+  assert.equal(resubmission.body.plan.coordinatorNote, '');
+  assert.equal(resubmission.body.plan.decisionHistory[0].note, 'Move this course to the next planned term.');
   assert.equal(resubmission.body.plan.decisionHistory.length, 1);
   assert.ok(resubmission.body.plan.submittedAt);
 

@@ -23,7 +23,8 @@ export default function PlanTermAssignmentGrid({ context, termsPlan, onChange, d
         const index = existing ? context.terms.findIndex(term => keyOf(term) === keyOf(existing)) : -1;
         const planned = existing?.courses.find(item => String(item.course?._id ?? item.course) === course.id);
         return <tr key={course.id}>
-          <td><strong>{course.code}</strong><p>{course.name}</p></td><td>{course.creditHours} / {course.offeringSeason}</td>
+          <td><strong>{course.code}</strong><p>{course.name}</p></td><td>{course.creditHours} / {course.offeringSeason}
+            {course.availableTerms?.length === 0 && <p>No published offering in the next three terms.</p>}</td>
           <td>{course.prerequisiteCodes.join(', ') || 'None'}</td>
           <td><select aria-label={`Term for ${course.code}`} value={index < 0 ? '' : String(index)} onChange={event => assign(course.id, event.target.value)}>
             <option value="">Unassigned</option>{context.terms.map((term, i) => <option key={keyOf(term)} value={i}>{term.termSeason} {term.academicYear}</option>)}
@@ -35,8 +36,9 @@ export default function PlanTermAssignmentGrid({ context, termsPlan, onChange, d
     </table></div>}
     <div className="info-strip">{context.terms.map(term => {
       const planned = termsPlan.find(item => keyOf(item) === keyOf(term));
-      const total = (planned?.courses || []).reduce((sum, item) => sum + (byId.get(String(item.course?._id ?? item.course))?.creditHours || 0), 0);
-      return <p key={keyOf(term)}>{term.termSeason} {term.academicYear}: <strong>{total} / {term.creditHourLimit} credit hours</strong></p>;
+      const total = (planned?.courses || []).filter(item => !item.isExitExam).reduce((sum, item) => sum + (byId.get(String(item.course?._id ?? item.course))?.creditHours || 0), 0);
+      const examHours = (planned?.courses || []).filter(item => item.isExitExam).reduce((sum, item) => sum + (byId.get(String(item.course?._id ?? item.course))?.creditHours || 0), 0);
+      return <p key={keyOf(term)}>{term.termSeason} {term.academicYear}: <strong>{total} / {term.creditHourLimit} taught credit hours</strong>{examHours > 0 && ` | ${examHours} approved exit-exam credits`}</p>;
     })}</div>
   </fieldset>;
 }

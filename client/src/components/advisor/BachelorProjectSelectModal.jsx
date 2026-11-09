@@ -6,6 +6,7 @@ import ResourceState from '../admin/ResourceState';
 import Modal from '../admin/Modal';
 import TimetableGrid from '../schedule/TimetableGrid';
 import StudentPreferencesPanel from '../advising/StudentPreferencesPanel';
+import MandatoryCoursesPanel from '../advising/MandatoryCoursesPanel';
 import { getBachelorProjectContext, createOpenDraft, addBachelorProjectToDraft, getDraftCourseSelection, addDraftCourses, removeDraftCourse, getDraftCourseSlots, assignDraftSlots, changeDraftSlot, removeDraftSlot, requestMandatoryRemoval, getMandatoryRemovalRequests, reviewMandatoryRemoval } from '../../api/bachelorProjectApi';
 import { errorMessage } from '../../api/errorMessage';
 
@@ -215,6 +216,9 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     {!editable && <p>This schedule is {data.schedule.status}. Reopen it through the schedule workflow before editing.</p>}
     {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} />}
     {user.role === 'Advisor' && data.courseSelection && <MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} />}
+    <div style={{ marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
+      <MandatoryCoursesPanel studentId={studentId} termId={data.term?.id} />
+    </div>
     {selectedCourseForSlots && (
       <CourseSlotsModal
         studentId={studentId}
@@ -228,8 +232,8 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
         }}
       />
     )}
-
   </section>;
+
 }
 
 export function AdvisingDraftSchedulePage() {

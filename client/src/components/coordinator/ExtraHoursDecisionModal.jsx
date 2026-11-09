@@ -1,0 +1,147 @@
+import React, { useState } from 'react';
+import { Check, Clock3, CreditCard, X } from 'lucide-react';
+
+function formatDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat(undefined, {
+    day: 'numeric', month: 'long', year: 'numeric',
+  }).format(date);
+}
+
+const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
+  const [decision, setDecision] = useState('');
+  const [note, setNote] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const courses = request.requestedCourses ?? [];
+  const canAdjudicate = request.coordinatorDecision === 'Pending';
+
+  const handleSubmit = async event => {
+    event.preventDefault();
+    if (!decision || !note.trim()) {
+      setError('Choose a decision and add a response note before submitting.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      await onDecide(request._id, { decision, note: note.trim() });
+      onClose();
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || 'Could not save the decision. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="eh-modal-backdrop" onMouseDown={event => event.target === event.currentTarget && !loading && onClose()}>
+      <section className="eh-decision-modal" role="dialog" aria-modal="true" aria-labelledby="eh-modal-title" aria-describedby="eh-modal-description">
+        <header className="eh-modal-header">
+          <div>
+            <p className="eh-eyebrow">COORDINATOR REVIEW</p>
+            <h2 id="eh-modal-title">{canAdjudicate ? 'Review extra-hours request' : 'Extra-hours request details'}</h2>
+            <p id="eh-modal-description">{canAdjudicate ? 'Check the course breakdown and record your decision.' : 'View the submitted application and its recorded outcome.'}</p>
+          </div>
+          <button type="button" className="eh-icon-button" onClick={onClose} disabled={loading} aria-label="Close review">
+            <X size={19} />
+          </button>
+        </header>
+
+        <div className="eh-modal-content">
+          <section className="eh-request-person" aria-label="Request information">
+            <div>
+              <span>Student</span>
+              <strong>{request.student?.fullName || 'Unknown student'}</strong>
+              {request.student?.studentId && <small>{request.student.studentId}</small>}
+            </div>
+            <div>
+              <span>Requesting Advisor</span>
+              <strong>{request.advisor?.fullName || 'Unknown Advisor'}</strong>
+            </div>
+            <div>
+              <span>Submitted</span>
+              <strong>{formatDate(request.createdAt)}</strong>
+            </div>
+          </section>
+
+          <section className="eh-request-summary" aria-label="Request totals">
+            <div><Clock3 size={17} /><span>Requested hours</span><strong>{request.totalRequestedHours ?? 0}h</strong></div>
+            <div><CreditCard size={17} /><span>Total cost</span><strong>{Number(request.totalCost || 0).toLocaleString()} EGP</strong></div>
+          </section>
+
+          <section className="eh-course-section">
+            <div className="eh-section-heading">
+              <div><h3>Requested courses</h3><p>Review the requested hours and itemized charge.</p></div>
+              <span className="eh-course-count">{courses.length} {courses.length === 1 ? 'course' : 'courses'}</span>
+            </div>
+            <div className="eh-course-table-wrap">
+              <table className="eh-course-table">
+                <thead><tr><th>Course</th><th>Type</th><th>Hours</th><th>Rate / hour</th><th>Subtotal</th></tr></thead>
+                <tbody>
+                  {courses.map((course, index) => (
+                    <tr key={course.course?._id || course.courseCode || index}>
+                      <td><strong>{course.courseCode || 'Course'}</strong>{course.courseName && <small>{course.courseName}</small>}</td>
+                      <td><span className={`eh-course-type ${course.isRepeated ? 'eh-course-repeat' : ''}`}>{course.isRepeated ? 'Repeated' : 'New'}</span></td>
+                      <td>{course.creditHours ?? 0}h</td>
+                      <td>{Number(course.pricePerHour ?? 0).toLocaleString()} EGP</td>
+                      <td><strong>{Number(course.subtotal ?? 0).toLocaleString()} EGP</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot><tr><td colSpan="4">Total requested</td><td>{Number(request.totalCost || 0).toLocaleString()} EGP</td></tr></tfoot>
+              </table>
+            </div>
+          </section>
+
+          {canAdjudicate ? <form id="eh-decision-form" onSubmit={handleSubmit}>
+            <fieldset className="eh-decision-fieldset">
+              <legend>Coordinator decision</legend>
+              <div className="eh-decision-options">
+                <label className={`eh-decision-option eh-decision-approve-option ${decision === 'Approved' ? 'is-selected eh-option-approve' : ''}`}>
+                  <input type="radio" name="decision" value="Approved" checked={decision === 'Approved'} onChange={() => setDecision('Approved')} />
+                  <span className="eh-option-icon"><Check size={17} /></span>
+                  <span className="eh-decision-copy"><strong>Approve request</strong><small>Allow the student to proceed to payment.</small></span>
+                  {decision === 'Approved' && <span className="eh-selection-state">Selected</span>}
+                </label>
+                <label className={`eh-decision-option eh-decision-reject-option ${decision === 'Rejected' ? 'is-selected eh-option-reject' : ''}`}>
+                  <input type="radio" name="decision" value="Rejected" checked={decision === 'Rejected'} onChange={() => setDecision('Rejected')} />
+                  <span className="eh-option-icon"><X size={17} /></span>
+                  <span className="eh-decision-copy"><strong>Reject request</strong><small>Decline the request and explain why.</small></span>
+                  {decision === 'Rejected' && <span className="eh-selection-state">Selected</span>}
+                </label>
+              </div>
+            </fieldset>
+
+            <label className="eh-note-label" htmlFor="eh-decision-note">Response note <span>Required</span></label>
+            <textarea id="eh-decision-note" value={note} onChange={event => setNote(event.target.value)} maxLength={1000} placeholder="Add the reason for your decision…" rows={3} />
+            <div className="eh-note-hint"><span>This note will be included with the decision.</span><span>{note.length}/1000</span></div>
+          </form> : (
+            <section className="eh-recorded-outcome" aria-label="Recorded decision details">
+              <div className="eh-recorded-heading"><h3>Recorded outcome</h3><span className={`eh-status eh-decision-${String(request.coordinatorDecision || '').toLowerCase()}`}>{request.coordinatorDecision || 'Not reviewed'}</span></div>
+              <dl className="eh-outcome-grid">
+                <div><dt>Settlement status</dt><dd>{request.settlementStatus || '—'}</dd></div>
+                <div><dt>Reviewed by</dt><dd>{request.reviewedBy?.fullName || '—'}</dd></div>
+                <div><dt>Reviewed on</dt><dd>{formatDate(request.reviewedAt)}</dd></div>
+              </dl>
+              <div className="eh-response-note"><span>Coordinator response note</span><p>{request.coordinatorResponseNote?.trim() || 'No response note was recorded.'}</p></div>
+            </section>
+          )}
+        </div>
+
+        {error && <p className="eh-modal-error" role="alert">{error}</p>}
+        <footer className="eh-modal-footer">
+          {canAdjudicate ? <>
+            <button type="button" className="eh-button eh-button-secondary" onClick={onClose} disabled={loading}>Cancel</button>
+            <button type="submit" form="eh-decision-form" className="eh-button eh-button-primary" disabled={loading || !decision || !note.trim()}>
+              {loading ? 'Saving decision…' : 'Submit decision'}
+            </button>
+          </> : <button type="button" className="eh-button eh-button-primary" onClick={onClose}>Done</button>}
+        </footer>
+      </section>
+    </div>
+  );
+};
+
+export default ExtraHoursDecisionModal;

@@ -11,6 +11,9 @@ import termReplicationRoutes from '../../routes/termReplicationRoutes.js';
 import User from '../../models/User.js';
 import Schedule from '../../models/Schedule.js';
 import AcademicTerm from '../../models/AcademicTerm.js';
+import notificationRoutes from '../../routes/notification.routes.js';
+import Notification from '../../models/Notification.js';
+import ActivityLog from '../../models/ActivityLog.js';
 
 process.env.JWT_SECRET = 'test-secret';
 process.env.SMTP_USER = 'test'; // real transport is created but every test mocks sendMail, so nothing is sent
@@ -21,7 +24,7 @@ export async function startTestApp({ replicaSet = false } = {}) {
     ? await MongoMemoryReplSet.create({ replSet: { count: 1 } })
     : await MongoMemoryServer.create();
   await mongoose.connect(mongod.getUri());
-  await Promise.all([User.init(), Schedule.init()]); // make sure indexes exist before the tests run
+  await Promise.all([User.init(), Schedule.init(), Notification.init(), ActivityLog.init()]); // initialize before transactional writes
 
   const app = express();
   app.use(express.json());
@@ -30,6 +33,7 @@ export async function startTestApp({ replicaSet = false } = {}) {
   app.use('/api/academic-history', academicHistoryRoutes);
   app.use('/api/term-replication', termReplicationRoutes);
   app.use('/api/advisors', advisorManagementRoutes);
+  app.use('/api/notifications', notificationRoutes);
   app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
   app.use((err, req, res, next) => {
     const status = err.status || 500;

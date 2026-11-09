@@ -1,0 +1,45 @@
+.student-extra-hours-section { display: grid; gap: 14px; margin-top: 28px; }
+.student-extra-hours-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.student-extra-hours-heading .eyebrow { margin-bottom: 5px; }
+.student-extra-hours-heading h2 { margin: 0 0 4px; color: #182844; font-size: 21px; font-weight: 700; }
+.student-extra-hours-heading p:not(.eyebrow) { color: #718099; font-size: 13px; }
+.student-extra-hours-heading > span { flex: 0 0 auto; border-radius: 20px; padding: 5px 10px; color: #526681; background: #eef2f8; font-size: 11px; font-weight: 650; }
+.student-extra-hours-message, .student-extra-hours-error { border: 1px solid #e3e9f1; border-radius: 9px; padding: 15px 17px; color: #687992; background: #fff; font-size: 13px; }
+.student-extra-hours-error { border-color: #f1cbd0; color: #963f4a; background: #fff5f5; }
+.student-extra-hours-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 620px), 1fr)); gap: 16px; }
+.approved-extra-hours-card { overflow: hidden; border: 1px solid #dfe6ef; border-radius: 11px; background: #fff; box-shadow: 0 4px 14px #1c35500b; color: #33445e; }
+.approved-extra-hours-header { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid #e9edf3; }
+.approved-extra-hours-icon { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 10px; color: #27714c; background: #e5f5eb; }
+.approved-extra-hours-title { min-width: 0; flex: 1; }
+.approved-extra-hours-title h3 { margin: 0 0 3px; color: #263a57; font-size: 15px; font-weight: 700; }
+.approved-extra-hours-title p { color: #74839a; font-size: 12px; }
+.approved-extra-hours-status { max-width: 220px; flex: 0 0 auto; border-radius: 6px; padding: 5px 8px; font-size: 10px; font-weight: 700; line-height: 1.35; text-align: center; }
+.approved-extra-hours-status.is-awaiting-payment { color: #895f13; background: #fff3d4; }
+.approved-extra-hours-status.is-settled { color: #326346; background: #e9f5ed; }
+.approved-extra-hours-table-wrap { overflow-x: auto; padding: 0 18px; }
+.approved-extra-hours-table { width: 100%; min-width: 520px; border-collapse: collapse; text-align: left; }
+.approved-extra-hours-table th { padding: 10px 8px; border-bottom: 1px solid #e7ecf3; color: #7c8aa0; background: #fff; font-size: 10px; font-weight: 750; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; }
+.approved-extra-hours-table td { padding: 12px 8px; border-bottom: 1px solid #edf0f5; color: #52627b; font-size: 12px; white-space: nowrap; }
+.approved-extra-hours-table tbody tr:last-child td { border-bottom: 1px solid #e7ecf3; }
+.approved-extra-hours-table td:first-child { white-space: normal; }
+.approved-extra-hours-table td:first-child strong { color: #2e405b; }
+.approved-extra-hours-table td:first-child small { display: block; margin-top: 2px; color: #7b899e; font-size: 11px; }
+.approved-extra-hours-repeat { display: table; margin-top: 4px; border-radius: 4px; padding: 2px 6px; color: #755398; background: #f2ecf9; font-size: 10px; font-weight: 650; }
+.approved-extra-hours-table tfoot td { border: 0; color: #33465f; background: #fafbfd; font-weight: 700; }
+.approved-extra-hours-table tfoot td:first-child { text-align: right; }
+.approved-extra-hours-actions { display: grid; gap: 12px; margin-top: 2px; border-top: 1px solid #e9edf3; padding: 13px 18px 16px; }
+.approved-extra-hours-actions > span { display: inline-flex; align-items: center; gap: 7px; color: #6e7e95; font-size: 11px; }
+.approved-extra-hours-actions > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.approved-extra-hours-pay, .approved-extra-hours-defer { min-height: 36px; border: 1px solid #2663dc; border-radius: 7px; padding: 8px 12px; color: #fff; background: #2663dc; font: 650 12px "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+.approved-extra-hours-pay:hover:not(:disabled) { background: #1d4fb8; }
+.approved-extra-hours-defer { border-color: #d8e0eb; color: #40536f; background: #fff; }
+.approved-extra-hours-defer:hover:not(:disabled) { border-color: #bdcbe0; background: #f7f9fc; }
+.approved-extra-hours-pay:disabled, .approved-extra-hours-defer:disabled { opacity: .55; cursor: not-allowed; }
+.approved-extra-hours-confirmation { display: flex; align-items: center; gap: 7px; margin: 0; border-top: 1px solid #e9edf3; padding: 13px 18px; color: #33704d; background: #fbfdfb; font-size: 12px; font-weight: 650; }
+@media (max-width: 650px) {
+  .student-extra-hours-heading { align-items: flex-start; flex-direction: column; }
+  .approved-extra-hours-header { align-items: flex-start; flex-wrap: wrap; }
+  .approved-extra-hours-status { max-width: none; margin-left: 50px; }
+  .approved-extra-hours-table-wrap { padding: 0 10px; }
+  .approved-extra-hours-actions { padding-right: 12px; padding-left: 12px; }
+}

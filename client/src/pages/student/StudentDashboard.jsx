@@ -2,12 +2,21 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyProfile } from '../../api/profileApi';
 import { AlertTriangle, CheckCircle2, User, RefreshCw } from 'lucide-react';
+import { useAuth } from '../../context/authSession';
+import { fetchExtraHoursRequests, settleExtraHoursRequest } from '../../api/extraHoursWorkflowApi';
+import ApprovedExtraHoursCostCard from '../../components/student/ApprovedExtraHoursCostCard';
+import '../../components/student/approvedExtraHours.css';
 
 export function StudentDashboard() {
+  const { user } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [extraHoursRequests, setExtraHoursRequests] = useState([]);
+  const [extraHoursLoading, setExtraHoursLoading] = useState(false);
+  const [extraHoursError, setExtraHoursError] = useState('');
+  const [settlingRequestId, setSettlingRequestId] = useState('');
 
   const reload = () => {
     setLoading(true);
@@ -39,6 +48,40 @@ export function StudentDashboard() {
       cancelled = true;
     };
   }, [reloadKey]);
+
+  useEffect(() => {
+    if (user?.role !== 'Advising Student') {
+      setExtraHoursRequests([]);
+      return undefined;
+    }
+    let cancelled = false;
+    setExtraHoursLoading(true);
+    setExtraHoursError('');
+    fetchExtraHoursRequests({})
+      .then(requests => {
+        if (!cancelled) setExtraHoursRequests(requests.filter(request => request.coordinatorDecision === 'Approved'));
+      })
+      .catch(err => {
+        if (!cancelled) setExtraHoursError(err.response?.data?.message || 'Could not load approved extra-hours requests.');
+      })
+      .finally(() => {
+        if (!cancelled) setExtraHoursLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [user?.role, reloadKey]);
+
+  const handleExtraHoursSettlement = async (requestId, option) => {
+    setSettlingRequestId(requestId);
+    setExtraHoursError('');
+    try {
+      const updated = await settleExtraHoursRequest(requestId, { option });
+      setExtraHoursRequests(previous => previous.map(request => request._id === requestId ? { ...request, ...updated } : request));
+    } catch (err) {
+      setExtraHoursError(err.response?.data?.message || 'Could not settle this extra-hours request.');
+    } finally {
+      setSettlingRequestId('');
+    }
+  };
 
   if (loading) {
     return (
@@ -128,6 +171,34 @@ export function StudentDashboard() {
           </div>
         </div>
       </div>
+
+      {user?.role === 'Advising Student' && (
+        <section className="student-extra-hours-section" aria-labelledby="student-extra-hours-heading">
+          <div className="student-extra-hours-heading">
+            <div>
+              <p className="eyebrow">COORDINATOR APPROVALS</p>
+              <h2 id="student-extra-hours-heading">Approved extra hours</h2>
+              <p>Review the course-by-course charges and settle approved requests.</p>
+            </div>
+            {extraHoursRequests.length > 0 && <span>{extraHoursRequests.length} {extraHoursRequests.length === 1 ? 'request' : 'requests'}</span>}
+          </div>
+          {extraHoursLoading ? <p className="student-extra-hours-message" role="status">Loading your approved requests…</p> : null}
+          {extraHoursError && <p className="student-extra-hours-error" role="alert">{extraHoursError}</p>}
+          {!extraHoursLoading && !extraHoursError && extraHoursRequests.length === 0 && (
+            <p className="student-extra-hours-message">No Coordinator-approved extra-hours requests yet.</p>
+          )}
+          <div className="student-extra-hours-list">
+            {extraHoursRequests.map(request => (
+              <ApprovedExtraHoursCostCard
+                key={request._id}
+                request={request}
+                busy={settlingRequestId === request._id}
+                onSettle={option => handleExtraHoursSettlement(request._id, option)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
 
     </div>

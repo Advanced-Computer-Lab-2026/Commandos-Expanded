@@ -24,6 +24,7 @@ const financialRecordSchema = new mongoose.Schema(
       default: 'Completed',
     }, // Req 98, 102[cite: 3]
     paymentMethod: { type: String },
+    confirmationDate: { type: Date },
     reversalReason: { type: String, default: null },
     reversedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     reversedAt: { type: Date, default: null },

@@ -34,6 +34,7 @@ import AdvisingStudentDetailPage from './pages/advisor/AdvisingStudentDetailPage
 import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage';
 import TranscriptPage from './pages/academic/TranscriptPage';
 import WalletPage from './pages/student/WalletPage';
+import ExtraHoursSettlementPage from './pages/student/ExtraHoursSettlementPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 
 function HomeRedirect() {
@@ -138,6 +139,7 @@ export default function App() {
                   <Route path="preferences" element={<SchedulingPreferencesPage />} />
                   <Route path="transcript" element={<TranscriptPage />} />
                   <Route path="wallet" element={<WalletPage />} />
+                  <Route path="extra-hours-payment" element={<ExtraHoursSettlementPage />} />
                 </Route>
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="schedule" element={<StudentSchedulePage />} />

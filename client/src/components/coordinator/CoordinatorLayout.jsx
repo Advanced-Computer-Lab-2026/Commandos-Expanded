@@ -191,6 +191,10 @@ export default function CoordinatorLayout() {
                 <BookOpen size={19} />
                 Wallet
               </NavLink>
+              <NavLink to="/student/extra-hours-payment">
+                <BookOpen size={19} />
+                Extra-hours payment
+              </NavLink>
             </>
           )}
 

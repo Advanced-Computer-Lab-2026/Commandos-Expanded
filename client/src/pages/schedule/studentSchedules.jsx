@@ -43,6 +43,19 @@ const StudentSchedulePage = () => {
         )}
       </div>
       <div style={{ marginTop: '24px' }}>
+        {user?.role === 'Advising Student' && schedule.scheduleType === 'Advising' && (
+          <section className="data-card" style={{ marginBottom: 20 }} aria-labelledby="registered-schedule-courses">
+            <h2 id="registered-schedule-courses">Courses in this advising schedule</h2>
+            {!schedule.selectedCourses?.length ? <p>No courses are listed in this schedule yet.</p> : <div className="table-scroll"><table>
+              <thead><tr><th>Course</th><th>Name</th><th>Credit hours</th></tr></thead>
+              <tbody>{schedule.selectedCourses.map((course, index) => <tr key={`${course.courseCode || course.course}-${index}`}>
+                <td>{course.courseCode || course.course?.code || 'Course'}</td>
+                <td>{course.courseName || course.course?.name || 'Name unavailable'}</td>
+                <td>{course.creditHours ?? course.course?.creditHours ?? '—'}</td>
+              </tr>)}</tbody>
+            </table></div>}
+          </section>
+        )}
         <TimetableGrid
           slots={schedule.assignedSlots}
           showCourseName={Boolean(id)}

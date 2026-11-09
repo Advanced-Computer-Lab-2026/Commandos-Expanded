@@ -1,0 +1,480 @@
+.extra-hours-settlement-page {
+  --eh-ink: #28345e;
+  --eh-muted: #59678a;
+  --eh-border: #d9d8f2;
+  --eh-lilac: #f0edff;
+  --eh-blue: #e9f2ff;
+  max-width: 1120px;
+  margin: 0 auto;
+  gap: 24px;
+  color: var(--eh-ink);
+}
+
+.extra-hours-settlement-page .eh-page-heading {
+  align-items: center;
+  padding: 25px 28px;
+  border: 1px solid #d9d8f2;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #f1edff 0%, #eef5ff 100%);
+}
+
+.extra-hours-settlement-page .eh-page-heading h1 {
+  margin: 5px 0 8px;
+  color: #25345f;
+  font-size: clamp(25px, 3vw, 32px);
+  letter-spacing: -0.6px;
+}
+
+.extra-hours-settlement-page .eh-page-heading p:last-child {
+  max-width: 680px;
+  color: #526181;
+  line-height: 1.55;
+}
+
+.extra-hours-settlement-page .eh-kicker {
+  margin: 0 0 7px;
+  color: #6255a5;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.15px;
+}
+
+.extra-hours-settlement-page .eh-request-card,
+.extra-hours-settlement-page .eh-history-card {
+  padding: 24px;
+  border: 1px solid var(--eh-border);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 7px 20px #32376612;
+}
+
+.extra-hours-settlement-page .eh-request-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #eeedf8;
+}
+
+.extra-hours-settlement-page .eh-request-title {
+  margin: 0 0 7px;
+  color: var(--eh-ink);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.extra-hours-settlement-page .eh-summary {
+  margin: 0;
+  color: var(--eh-muted);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.extra-hours-settlement-page .eh-summary span {
+  margin: 0 5px;
+  color: #978fc1;
+}
+
+.extra-hours-settlement-page .eh-status {
+  flex: 0 0 auto;
+  max-width: 220px;
+  padding: 8px 12px;
+  border: 1px solid #d2ccef;
+  border-radius: 999px;
+  background: #eeeaff;
+  color: #4d408f;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.extra-hours-settlement-page .eh-status-paid,
+.extra-hours-settlement-page .eh-status-deferred-to-next-installment {
+  border-color: #c1e4d6;
+  background: #e5f6ee;
+  color: #176346;
+}
+
+.extra-hours-settlement-page .eh-status-failed,
+.extra-hours-settlement-page .eh-status-cancelled {
+  border-color: #edcaca;
+  background: #fff0ef;
+  color: #8a333d;
+}
+
+.extra-hours-settlement-page .eh-course-list {
+  display: grid;
+  gap: 9px;
+  margin: 17px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extra-hours-settlement-page .eh-course-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  border: 1px solid #dce5f6;
+  border-radius: 10px;
+  background: #f4f8ff;
+  color: #4e5f80;
+  font-size: 13px;
+}
+
+.extra-hours-settlement-page .eh-course-list strong {
+  color: #2f416b;
+  font-size: 14px;
+}
+
+.extra-hours-settlement-page .eh-coordinator-note {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 18px;
+  padding: 12px 15px;
+  border-left: 3px solid #9e8fe0;
+  border-radius: 0 8px 8px 0;
+  background: #f5f2ff;
+  color: #514a75;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.extra-hours-settlement-page .eh-coordinator-note strong {
+  color: #433a78;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.extra-hours-settlement-page .eh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.extra-hours-settlement-page .eh-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.extra-hours-settlement-page .eh-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.extra-hours-settlement-page .eh-button:focus-visible {
+  outline: 3px solid #9488df;
+  outline-offset: 2px;
+}
+
+.extra-hours-settlement-page .eh-button:disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+
+.extra-hours-settlement-page .eh-button-primary {
+  border-color: #4857a3;
+  background: #4d5dac;
+  color: #fff;
+  box-shadow: 0 3px 8px #35468428;
+}
+
+.extra-hours-settlement-page .eh-button-primary:hover:not(:disabled) {
+  background: #3e4f9d;
+  box-shadow: 0 5px 12px #35468435;
+}
+
+.extra-hours-settlement-page .eh-button-secondary {
+  border-color: #c9c7e9;
+  background: #f2f0ff;
+  color: #443d7c;
+}
+
+.extra-hours-settlement-page .eh-button-secondary:hover:not(:disabled) {
+  border-color: #aaa2db;
+  background: #e9e5ff;
+}
+
+.extra-hours-settlement-page .eh-payment-panel {
+  display: grid;
+  gap: 13px;
+  margin-top: 17px;
+  padding: 18px;
+  border: 1px solid #d8d2f0;
+  border-radius: 12px;
+  background: linear-gradient(130deg, #f6f3ff 0%, #f0f6ff 100%);
+}
+
+.extra-hours-settlement-page .eh-payment-panel p {
+  margin: 0;
+  color: #4f5d7d;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.extra-hours-settlement-page .eh-payment-panel label {
+  display: grid;
+  gap: 7px;
+  color: #3c496a;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.extra-hours-settlement-page .eh-payment-panel select {
+  width: 100%;
+  max-width: 420px;
+  padding: 10px 12px;
+  border: 1px solid #c8cbe7;
+  border-radius: 8px;
+  background: white;
+  color: #303d63;
+  font: inherit;
+}
+
+.eh-checkout-backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 24px;
+  background: #20244780;
+  backdrop-filter: blur(3px);
+}
+
+.eh-checkout {
+  width: min(100%, 520px);
+  padding: 26px;
+  border: 1px solid #d8d4ef;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 24px 70px #161b3f40;
+  color: #303d63;
+}
+
+.eh-checkout-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #eeedf8;
+}
+
+.eh-checkout-heading h2 {
+  margin: 0;
+  color: #28345e;
+  font-size: 22px;
+}
+
+.eh-checkout-heading > span {
+  color: #3e4e93;
+  font-size: 20px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.eh-checkout-notice {
+  margin: 16px 0 13px;
+  color: #526181;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.eh-test-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-bottom: 17px;
+}
+
+.eh-test-cards > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #dad7f1;
+  border-radius: 9px;
+  background: #f5f3ff;
+}
+
+.eh-test-cards strong {
+  color: #4a447c;
+  font-size: 11px;
+}
+
+.eh-test-cards code {
+  color: #293765;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.eh-checkout-form {
+  display: grid;
+  gap: 13px;
+}
+
+.eh-checkout-form label {
+  display: grid;
+  gap: 6px;
+  color: #3e4a6c;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.eh-checkout-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #c9cbe4;
+  border-radius: 8px;
+  background: #fff;
+  color: #28345e;
+  font: inherit;
+  font-weight: 500;
+}
+
+.eh-checkout-form input:focus-visible {
+  outline: 3px solid #b9b0ef;
+  border-color: #7569bd;
+  outline-offset: 1px;
+}
+
+.eh-checkout-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.eh-checkout-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #efc4c4;
+  border-radius: 8px;
+  background: #fff1f0;
+  color: #8b303a;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.extra-hours-settlement-page .eh-button-cancel {
+  border-color: #cbd0e2;
+  background: #f5f6fa;
+  color: #485473;
+}
+
+.extra-hours-settlement-page .eh-button-cancel:hover:not(:disabled) {
+  border-color: #aeb6cc;
+  background: #eceef5;
+}
+
+.eh-checkout-footnote {
+  margin: 14px 0 0;
+  color: #77819a;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.extra-hours-settlement-page .eh-documents {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #eeedf8;
+}
+
+.extra-hours-settlement-page .eh-documents h3 {
+  margin: 0 0 10px;
+  color: #34436c;
+  font-size: 14px;
+}
+
+.extra-hours-settlement-page .eh-documents ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extra-hours-settlement-page .eh-documents li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #536181;
+  font-size: 13px;
+}
+
+.extra-hours-settlement-page .eh-history-card .section-title {
+  color: var(--eh-ink);
+  font-size: 19px;
+}
+
+.extra-hours-settlement-page .eh-history-card .table-scroll {
+  overflow-x: auto;
+  border: 1px solid #e2e3f2;
+  border-radius: 10px;
+}
+
+.extra-hours-settlement-page .eh-history-card table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #39496e;
+  font-size: 12px;
+  text-align: left;
+}
+
+.extra-hours-settlement-page .eh-history-card th {
+  padding: 12px 14px;
+  background: #efedff;
+  color: #443f78;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.extra-hours-settlement-page .eh-history-card td {
+  padding: 13px 14px;
+  border-top: 1px solid #ececf5;
+  color: #465575;
+  white-space: nowrap;
+}
+
+.extra-hours-settlement-page .eh-history-card tbody tr:nth-child(even) {
+  background: #fafaff;
+}
+
+.extra-hours-settlement-page .eh-history-card tbody tr:hover {
+  background: #f2f5ff;
+}
+
+@media (max-width: 700px) {
+  .extra-hours-settlement-page .eh-page-heading { align-items: flex-start; padding: 20px; }
+  .extra-hours-settlement-page .eh-request-card,
+  .extra-hours-settlement-page .eh-history-card { padding: 17px; }
+  .extra-hours-settlement-page .eh-request-header { flex-direction: column; }
+  .extra-hours-settlement-page .eh-course-list li { grid-template-columns: 1fr auto; gap: 8px; }
+  .extra-hours-settlement-page .eh-course-list li strong { grid-column: 1 / -1; }
+  .eh-checkout-backdrop { align-items: start; padding: 12px; }
+  .eh-checkout { margin: auto 0; padding: 19px; }
+  .eh-test-cards { grid-template-columns: 1fr; }
+}

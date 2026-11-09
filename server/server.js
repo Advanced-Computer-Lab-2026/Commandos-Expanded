@@ -1,4 +1,7 @@
 import dotenv from 'dotenv';
+import Notification from './models/Notification.js';
+import ProbationEmailDelivery from './models/ProbationEmailDelivery.js';
+import { startNotificationJobs } from './services/notificationJobsService.js';
 dotenv.config({ quiet: true });
 
 import express from 'express';
@@ -98,6 +101,9 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   await connectDB();
+
+  await Promise.all([Notification.init(), ProbationEmailDelivery.init()]);
+  startNotificationJobs();
 
   app.listen(PORT, () => {
     console.log(`Backend running on port ${PORT}`);

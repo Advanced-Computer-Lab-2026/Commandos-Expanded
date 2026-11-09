@@ -1,4 +1,4 @@
-import { test, before, beforeEach, after } from 'node:test';
+import { test, before, beforeEach, after, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
@@ -10,6 +10,7 @@ import CourseOffering from '../models/CourseOffering.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import GraduationPlan from '../models/GraduationPlan.js';
 import ExitExamRequest from '../models/ExitExamRequest.js';
+import Notification from '../models/Notification.js';
 import { createGraduationDraft, getGraduationPlanContext, submitGraduationPlan, updateGraduationDraft, deleteGraduationDraft, getMyAcceptedGraduationPlans } from '../services/graduationPlanService.js';
 import { getRequestContext, createExitExamRequest, decideExitExamRequest, listExitExamRequests, listMyExitExamRequests } from '../services/exitExamService.js';
 import { decideGraduationPlan, resubmitGraduationPlan, getSubmittedPlans } from '../services/gradPlanGovernanceService.js';
@@ -24,11 +25,13 @@ const emptyDraft = () => createGraduationDraft(advisor, { studentId: id(student)
 before(async () => {
   database = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(database.getUri());
+  await Notification.init();
   process.env.JWT_SECRET = 'isolated-graduation-workflow-test';
   server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
 });
 beforeEach(async () => {
+  await Notification.deleteMany({});
   await Promise.all([User.deleteMany({}), Course.deleteMany({}), CourseOffering.deleteMany({}), AcademicTerm.deleteMany({}), GraduationPlan.deleteMany({}), ExitExamRequest.deleteMany({})]);
   const user = (name, role) => User.create({ fullName: name, role, password: 'test-only',
     email: `${name.toLowerCase()}@${role === 'Advising Student' ? 'student.' : ''}guc.edu.eg` });
@@ -44,6 +47,7 @@ beforeEach(async () => {
     advisingDeadline: '2028-01-01', normalStudentSwapDeadline: '2028-01-01' });
   await CourseOffering.create({ course: course._id, term: future._id, academicYear: future.academicYear, season: future.season, isPublished: true });
 });
+afterEach(() => mock.restoreAll());
 after(async () => {
   if (server) await new Promise(resolve => server.close(resolve));
   await mongoose.disconnect();
@@ -90,11 +94,15 @@ test('108 persists authenticated creator and Pending status', async () => {
   const { request } = await createExitExamRequest(advisor, requestBody());
   assert.equal(request.status, 'Pending'); assert.equal(id(request.advisor), id(advisor));
   assert.equal(request.reasonWhyCannotBeRepeated, reason);
+  const notice = await Notification.findOne({ recipientId: coordinator._id, category: 'Exit Exam' });
+  assert.equal(notice.actionLink, '/coordinator/exit-exams');
+  assert.match(notice.eventKey, new RegExp(id(request)));
 });
 test('108 concurrent requests across advisors cannot create duplicates', async () => {
   const results = await Promise.allSettled([createExitExamRequest(advisor, requestBody()), createExitExamRequest(other, requestBody())]);
   assert.equal(results.filter(item => item.status === 'fulfilled').length, 1);
   assert.equal(await ExitExamRequest.countDocuments(), 1);
+  assert.equal(await Notification.countDocuments({ category: 'Exit Exam' }), 1);
 });
 test('109 approval persists note, coordinator identity and decision date', async () => {
   const { request } = await approvedRequest();
@@ -131,6 +139,22 @@ test('107 approved-only unassigned course is represented as an exit exam on subm
   assert.equal(result.plan.status, 'Submitted'); assert.ok(result.plan.submittedAt);
   assert.equal(result.plan.termsPlan[0].courses[0].isExitExam, true);
   assert.equal(result.plan.termsPlan[0].totalCreditHours, 4);
+  const notice = await Notification.findOne({ recipientId: coordinator._id, category: 'Graduation Plan' });
+  assert.equal(notice.actionLink, '/coordinator/graduation-plans');
+  assert.match(notice.eventKey, new RegExp(id(plan)));
+});
+
+test('120 notification failure rolls back an exit-exam submission', async () => {
+  mock.method(Notification, 'updateOne', async () => { throw new Error('Injected notification failure'); });
+  await assert.rejects(createExitExamRequest(advisor, requestBody()), /Injected notification failure/);
+  assert.equal(await ExitExamRequest.countDocuments(), 0);
+});
+test('120 notification failure leaves a graduation plan as a private draft', async () => {
+  await approvedRequest(); const { plan } = await emptyDraft();
+  mock.method(Notification, 'updateOne', async () => { throw new Error('Injected notification failure'); });
+  await assert.rejects(submitGraduationPlan(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString() }), /Injected notification failure/);
+  assert.equal((await GraduationPlan.findById(plan._id)).status, 'Private Draft');
+  assert.equal(await Notification.countDocuments({ category: 'Graduation Plan' }), 0);
 });
 test('107 pending/rejected exam requests cannot satisfy incomplete plan', async () => {
   const { request } = await createExitExamRequest(advisor, requestBody()); const { plan } = await emptyDraft();
@@ -177,6 +201,7 @@ test('107 ownership, revision, and repeat-submission guards', async () => {
   await assert.rejects(submitGraduationPlan(advisor, id(plan), { updatedAt: new Date(0).toISOString() }), { status: 409 });
   const results = await Promise.allSettled([1, 2].map(() => submitGraduationPlan(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString() })));
   assert.equal(results.filter(item => item.status === 'fulfilled').length, 1);
+  assert.equal(await Notification.countDocuments({ category: 'Graduation Plan' }), 1);
 });
 test('107 legacy resubmit uses same validator and cannot bypass missing courses', async () => {
   const { plan } = await emptyDraft();
@@ -191,6 +216,7 @@ test('113 rejection then 107 resubmission preserves decision history', async () 
   const rejected = await decideGraduationPlan({ coordinator, planId: id(plan), decision: 'Rejected', note: 'Please resubmit.' });
   const resubmitted = await submitGraduationPlan(advisor, id(plan), { updatedAt: rejected.updatedAt.toISOString() });
   assert.equal(resubmitted.plan.decisionHistory.length, 1); assert.equal(resubmitted.plan.coordinatorDecision, null);
+  assert.equal(await Notification.countDocuments({ category: 'Graduation Plan', recipientId: coordinator._id }), 2);
 });
 test('request lists respect ownership and coordinator visibility', async () => {
   await createExitExamRequest(advisor, requestBody());

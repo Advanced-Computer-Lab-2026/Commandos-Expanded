@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import { notifyCoordinators } from './coordinatorNotificationService.js';
 import Course from '../models/Course.js';
 import ExitExamRequest from '../models/ExitExamRequest.js';
 import { getExitExamEligibility } from './graduationPlanService.js';
@@ -8,7 +9,7 @@ import { ApiError } from '../utils/ApiError.js';
 /* Req 109 writes the existing shared approval fields consumed by 103/107.
  * Req 115 can read these same records scoped to student=authenticated user id;
  * private graduation drafts are never returned by exit-exam endpoints.
- * Req 120 notifications can be dispatched after commit using the returned request.
+ * Req 120 notifications are written inside the request transaction.
  */
 export async function getRequestContext(actor, studentId) {
   requireActor(actor, ['Advisor', 'Coordinator']);
@@ -41,6 +42,7 @@ export async function createExitExamRequest(actor, body) {
     if (exists) throw new ApiError(409, 'A pending or approved exit-exam request already exists for this course.');
     const [request] = await ExitExamRequest.create([{ student: body.studentId, advisor: actor._id, course: body.courseId,
       reasonWhyCannotBeRepeated: reason, status: 'Pending' }], { session });
+    await notifyCoordinators({ type: 'exitExam', requestId: request._id, studentId: body.studentId, session });
     return { request };
   });
 }

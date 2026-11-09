@@ -67,7 +67,7 @@ function publicSchedule(schedule, courses = []) {
     assignedSlots: schedule.assignedSlots.map(slot => {
       const selected = schedule.selectedCourses.find(row => ref(row.course) === ref(slot.course));
       const course = courses.find(row => ref(row) === ref(slot.course));
-      return { _id: slot._id, slotId: slot.slotId, course: slot.course, componentType: slot.componentType,
+      return { _id: slot._id, slotId: slot.slotId, courseOffering: slot.courseOffering, course: slot.course, componentType: slot.componentType,
         groupNumber: slot.groupNumber, tutorialNumber: slot.tutorialNumber, day: slot.day, startTime: slot.startTime,
         endTime: slot.endTime, room: slot.room, courseCode: selected?.courseCode || course?.code,
         courseName: selected?.courseName || course?.name };
@@ -425,6 +425,478 @@ export async function addDraftCourses(actor, studentId, body) {
     editable(ctx);
   });
   return getDraftCourseSelection(actor, studentId);
+}
+
+export async function removeDraftCourse(actor, studentId, courseIdParam, body) {
+  staff(actor);
+  const input = bodyFields(body, ['expectedVersion']);
+  if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) {
+    throw new ApiError(400, 'The current draft version is required.');
+  }
+  const targetId = ref(objectId(courseIdParam));
+  await User.db.transaction(async session => {
+    const ctx = await context(actor, studentId, session);
+    editable(ctx);
+    requireCourseDraft(ctx);
+    if (!['Draft', 'Reopened'].includes(ctx.schedule.status)) {
+      throw new ApiError(409, 'Only an open draft or reopened schedule can be edited.');
+    }
+    if (ctx.schedule.version !== input.expectedVersion) {
+      throw new ApiError(409, 'The draft changed. Refresh before modifying courses.');
+    }
+    const rules = await draftCourseRules(ctx, session);
+    const targetCourse = ctx.courses.find(c => ref(c) === targetId);
+    const courseIndex = ctx.schedule.selectedCourses.findIndex(row => {
+      if (isProject(row)) return false;
+      return ref(row.course) === targetId || ref(row._id) === targetId || (targetCourse && norm(row.courseCode) === norm(targetCourse.code));
+    });
+    if (courseIndex === -1) {
+      throw new ApiError(404, 'This course is not registered in the draft schedule.');
+    }
+    const selectedRow = ctx.schedule.selectedCourses[courseIndex];
+    if (selectedRow.isMandatory || (rules.reasons.has(ref(selectedRow.course)) && !rules.removedIds.has(ref(selectedRow.course)))) {
+      throw new ApiError(409, 'Mandatory courses cannot be removed directly. Use the mandatory-course removal request flow.');
+    }
+
+    const courseRefId = ref(selectedRow.course) || (targetCourse ? ref(targetCourse) : targetId);
+    const courseCodeNorm = norm(selectedRow.courseCode || targetCourse?.code);
+    const matchesSlot = slot => ref(slot.course) === courseRefId || norm(slot.courseCode) === courseCodeNorm;
+    const removedSlots = ctx.schedule.assignedSlots.filter(matchesSlot);
+    const seen = new Set();
+    for (const slot of removedSlots) {
+      const key = ref(slot.courseOffering) + ':' + ref(slot.slotId);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const offering = await CourseOffering.findOne({ _id: slot.courseOffering, term: ctx.term._id }).session(session);
+      const stored = offering?.slots.id(slot.slotId);
+      if (stored && Number.isInteger(stored.assignedStudentCount) && stored.assignedStudentCount >= 1) {
+        const released = await CourseOffering.updateOne(
+          {
+            _id: offering._id,
+            __v: offering.__v,
+            slots: { $elemMatch: { _id: stored._id, assignedStudentCount: stored.assignedStudentCount, remainingCapacity: stored.remainingCapacity } }
+          },
+          { $inc: { 'slots.$.assignedStudentCount': -1, 'slots.$.remainingCapacity': 1, __v: 1 } },
+          { session }
+        );
+        if (released.modifiedCount !== 1) {
+          throw new ApiError(409, 'The slot changed. Refresh before removing the course.');
+        }
+      }
+    }
+
+    ctx.schedule.selectedCourses.splice(courseIndex, 1);
+    ctx.schedule.assignedSlots = ctx.schedule.assignedSlots.filter(slot => !matchesSlot(slot));
+
+    const total = registeredHours(ctx.schedule.selectedCourses);
+    ctx.schedule.totalRegisteredHours = total;
+    ctx.schedule.allowedCreditHours = rules.budget.baseAllowance;
+    ctx.schedule.extraCreditHours = hours(Math.max(0, total - rules.budget.baseAllowance));
+    ctx.schedule.remainingCreditHours = hours(Math.max(0, rules.budget.allowedHours - total));
+    if (ctx.schedule.status === 'Ready for Student Review') {
+      ctx.schedule.status = 'Draft';
+    }
+    ctx.schedule.version++;
+    await ctx.schedule.save({ session });
+    await audit(actor, ctx.student, ctx.schedule, 'Schedule Updated', session);
+    editable(ctx);
+  });
+  return getDraftCourseSelection(actor, studentId);
+}
+
+export function slotsOverlap(a, b) {
+  return a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime;
+}
+
+export async function getDraftCourseSlots(actor, studentId, courseIdParam) {
+  staff(actor);
+  const targetId = ref(objectId(courseIdParam));
+  const ctx = await context(actor, studentId);
+  requireCourseDraft(ctx);
+  const course = ctx.courses.find(c => ref(c) === targetId || norm(c.code) === norm(courseIdParam));
+  if (!course) throw new ApiError(404, 'Course not found in catalogue.');
+  if (isProject(course)) throw new ApiError(400, 'The bachelor project does not have weekly timetable slots.');
+
+  const selectedRow = ctx.schedule?.selectedCourses.find(row => !isProject(row) && (ref(row.course) === ref(course) || norm(row.courseCode) === norm(course.code)));
+  if (!selectedRow) throw new ApiError(404, 'This course is not registered in the draft schedule.');
+
+  const offering = await CourseOffering.findOne({ course: course._id, term: ctx.term._id, isPublished: true }).lean();
+  if (!offering) {
+    return {
+      course: {
+        id: ref(course),
+        code: course.code,
+        name: course.name,
+        lectureHours: course.lectureHours || 0,
+        tutorialHours: course.tutorialHours || 0,
+        labHours: course.labHours || 0,
+      },
+      offeringId: null,
+      isPublished: false,
+      slots: [],
+      assignedSlots: []
+    };
+  }
+
+  const assignedSlotIds = new Set((ctx.schedule?.assignedSlots || []).map(s => ref(s.slotId)));
+  const assignedForCourse = (ctx.schedule?.assignedSlots || []).filter(s => ref(s.course) === ref(course));
+
+  const slots = offering.slots.map(slot => {
+    const isAssigned = assignedSlotIds.has(ref(slot._id));
+    const clash = !isAssigned && (ctx.schedule?.assignedSlots || []).find(existing =>
+      ref(existing.slotId) !== ref(slot._id) && slotsOverlap(existing, slot)
+    );
+    return {
+      id: ref(slot._id),
+      slotId: ref(slot._id),
+      courseOfferingId: ref(offering._id),
+      componentType: slot.componentType,
+      major: slot.major,
+      groupNumber: slot.groupNumber,
+      tutorialNumber: slot.tutorialNumber,
+      day: slot.day,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      room: slot.room,
+      instructor: slot.instructor || '',
+      maxCapacity: slot.maxCapacity,
+      assignedStudentCount: slot.assignedStudentCount,
+      remainingCapacity: slot.remainingCapacity,
+      isAssigned,
+      isFull: slot.remainingCapacity <= 0,
+      clash: clash ? {
+        courseCode: clash.courseCode || ctx.courses.find(c => ref(c) === ref(clash.course))?.code || 'Another course',
+        componentType: clash.componentType,
+        day: clash.day,
+        startTime: clash.startTime,
+        endTime: clash.endTime
+      } : null
+    };
+  });
+
+  return {
+    course: {
+      id: ref(course),
+      code: course.code,
+      name: course.name,
+      lectureHours: course.lectureHours || 0,
+      tutorialHours: course.tutorialHours || 0,
+      labHours: course.labHours || 0,
+    },
+    offeringId: ref(offering._id),
+    isPublished: true,
+    slots,
+    assignedSlots: assignedForCourse.map(s => ({
+      _id: ref(s._id),
+      slotId: ref(s.slotId),
+      componentType: s.componentType,
+      groupNumber: s.groupNumber,
+      tutorialNumber: s.tutorialNumber,
+      day: s.day,
+      startTime: s.startTime,
+      endTime: s.endTime,
+      room: s.room
+    }))
+  };
+}
+
+export async function assignDraftSlots(actor, studentId, body) {
+  staff(actor);
+  const input = bodyFields(body, ['courseId', 'slotId', 'slotIds', 'expectedVersion']);
+  if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) {
+    throw new ApiError(400, 'The current draft version is required.');
+  }
+  const courseId = ref(objectId(input.courseId));
+  const slotIdsToAssign = input.slotIds ? input.slotIds.map(id => ref(objectId(id))) : [ref(objectId(input.slotId))];
+  if (!slotIdsToAssign.length) {
+    throw new ApiError(400, 'At least one slot must be selected.');
+  }
+
+  await User.db.transaction(async session => {
+    const ctx = await context(actor, studentId, session);
+    editable(ctx);
+    requireCourseDraft(ctx);
+    if (!['Draft', 'Reopened'].includes(ctx.schedule.status)) {
+      throw new ApiError(409, 'Only an open draft or reopened schedule can be edited.');
+    }
+    if (ctx.schedule.version !== input.expectedVersion) {
+      throw new ApiError(409, 'The draft changed. Refresh before assigning slots.');
+    }
+
+    const course = ctx.courses.find(c => ref(c) === courseId);
+    if (!course) throw new ApiError(404, 'Course not found.');
+    if (isProject(course)) throw new ApiError(400, 'The bachelor project does not have weekly timetable slots.');
+
+    const registered = ctx.schedule.selectedCourses.some(row => !isProject(row) && (ref(row.course) === courseId || norm(row.courseCode) === norm(course.code)));
+    if (!registered) throw new ApiError(409, 'The course must be registered in the draft schedule before assigning slots.');
+
+    const offering = await CourseOffering.findOne({ course: course._id, term: ctx.term._id, isPublished: true }).session(session);
+    if (!offering) throw new ApiError(409, 'No published offering is available for this course in the current term.');
+
+    const newlyAssigned = [];
+    for (const slotId of slotIdsToAssign) {
+      const offeringSlot = offering.slots.id(slotId);
+      if (!offeringSlot) throw new ApiError(404, 'Slot not found in course offering.');
+
+      if (ctx.schedule.assignedSlots.some(s => ref(s.slotId) === ref(offeringSlot._id))) {
+        throw new ApiError(409, `${offeringSlot.componentType} slot on ${offeringSlot.day} ${offeringSlot.startTime} is already assigned.`);
+      }
+
+      const existingComponentSlot = ctx.schedule.assignedSlots.find(s => ref(s.course) === courseId && s.componentType === offeringSlot.componentType);
+      if (existingComponentSlot) {
+        throw new ApiError(409, `A ${offeringSlot.componentType} slot is already assigned for ${course.code}. Use change slot to switch to a different slot.`);
+      }
+
+      for (const existing of ctx.schedule.assignedSlots) {
+        if (slotsOverlap(existing, offeringSlot)) {
+          const clashName = existing.courseCode || ctx.courses.find(c => ref(c) === ref(existing.course))?.code || 'Another course';
+          throw new ApiError(409, `Timetable clash: ${course.code} ${offeringSlot.componentType} (${offeringSlot.day} ${offeringSlot.startTime}–${offeringSlot.endTime}) overlaps with assigned ${clashName} ${existing.componentType} (${existing.day} ${existing.startTime}–${existing.endTime}).`);
+        }
+      }
+
+      for (const earlier of newlyAssigned) {
+        if (slotsOverlap(earlier, offeringSlot)) {
+          throw new ApiError(409, `Timetable clash: ${offeringSlot.componentType} (${offeringSlot.day} ${offeringSlot.startTime}–${offeringSlot.endTime}) overlaps with ${earlier.componentType} (${earlier.day} ${earlier.startTime}–${earlier.endTime}).`);
+        }
+      }
+
+      const claimed = await CourseOffering.updateOne(
+        {
+          _id: offering._id,
+          slots: {
+            $elemMatch: {
+              _id: offeringSlot._id,
+              remainingCapacity: { $gt: 0 }
+            }
+          }
+        },
+        {
+          $inc: {
+            'slots.$.assignedStudentCount': 1,
+            'slots.$.remainingCapacity': -1,
+            __v: 1
+          }
+        },
+        { session }
+      );
+      if (claimed.modifiedCount !== 1) {
+        throw new ApiError(409, `The ${offeringSlot.componentType} slot in group ${offeringSlot.groupNumber} is full or has changed. Please refresh and select another slot.`);
+      }
+
+      const slotToAdd = {
+        course: course._id,
+        courseOffering: offering._id,
+        slotId: offeringSlot._id,
+        componentType: offeringSlot.componentType,
+        major: offeringSlot.major || 'Both',
+        groupNumber: offeringSlot.groupNumber,
+        tutorialNumber: offeringSlot.tutorialNumber,
+        day: offeringSlot.day,
+        startTime: offeringSlot.startTime,
+        endTime: offeringSlot.endTime,
+        room: offeringSlot.room
+      };
+      newlyAssigned.push(slotToAdd);
+      ctx.schedule.assignedSlots.push(slotToAdd);
+    }
+
+    if (ctx.schedule.status === 'Ready for Student Review') {
+      ctx.schedule.status = 'Draft';
+    }
+    ctx.schedule.version++;
+    await ctx.schedule.save({ session });
+    await audit(actor, ctx.student, ctx.schedule, 'Schedule Updated', session);
+    editable(ctx);
+  });
+
+  return getBachelorProjectContext(actor, studentId);
+}
+
+export async function changeDraftSlot(actor, studentId, slotIdParam, body) {
+  staff(actor);
+  const input = bodyFields(body, ['newSlotId', 'expectedVersion']);
+  if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) {
+    throw new ApiError(400, 'The current draft version is required.');
+  }
+  const targetAssignedId = ref(objectId(slotIdParam));
+  const newSlotId = ref(objectId(input.newSlotId));
+
+  await User.db.transaction(async session => {
+    const ctx = await context(actor, studentId, session);
+    editable(ctx);
+    requireCourseDraft(ctx);
+    if (!['Draft', 'Reopened'].includes(ctx.schedule.status)) {
+      throw new ApiError(409, 'Only an open draft or reopened schedule can be edited.');
+    }
+    if (ctx.schedule.version !== input.expectedVersion) {
+      throw new ApiError(409, 'The draft changed. Refresh before modifying slots.');
+    }
+
+    const slotIndex = ctx.schedule.assignedSlots.findIndex(s => ref(s._id) === targetAssignedId || ref(s.slotId) === targetAssignedId);
+    if (slotIndex === -1) {
+      throw new ApiError(404, 'Assigned slot not found in draft schedule.');
+    }
+    const oldSlot = ctx.schedule.assignedSlots[slotIndex];
+
+    if (ref(oldSlot.slotId) === newSlotId) {
+      throw new ApiError(400, 'The student is already assigned to this exact slot.');
+    }
+
+    const offering = await CourseOffering.findOne({
+      _id: oldSlot.courseOffering,
+      term: ctx.term._id,
+      isPublished: true
+    }).session(session);
+    if (!offering) throw new ApiError(404, 'Course offering not found or is unpublished.');
+
+    const newOfferingSlot = offering.slots.id(newSlotId);
+    if (!newOfferingSlot) throw new ApiError(404, 'The replacement slot was not found in this course offering.');
+
+    if (newOfferingSlot.componentType !== oldSlot.componentType) {
+      throw new ApiError(400, `Cannot replace a ${oldSlot.componentType} slot with a ${newOfferingSlot.componentType} slot.`);
+    }
+
+    for (let i = 0; i < ctx.schedule.assignedSlots.length; i++) {
+      if (i === slotIndex) continue;
+      const other = ctx.schedule.assignedSlots[i];
+      if (slotsOverlap(other, newOfferingSlot)) {
+        const clashName = other.courseCode || ctx.courses.find(c => ref(c) === ref(other.course))?.code || 'Another course';
+        throw new ApiError(409, `Timetable clash: New ${newOfferingSlot.componentType} (${newOfferingSlot.day} ${newOfferingSlot.startTime}–${newOfferingSlot.endTime}) overlaps with assigned ${clashName} ${other.componentType} (${other.day} ${other.startTime}–${other.endTime}).`);
+      }
+    }
+
+    const released = await CourseOffering.updateOne(
+      {
+        _id: offering._id,
+        slots: {
+          $elemMatch: {
+            _id: oldSlot.slotId,
+            assignedStudentCount: { $gt: 0 }
+          }
+        }
+      },
+      {
+        $inc: {
+          'slots.$.assignedStudentCount': -1,
+          'slots.$.remainingCapacity': 1,
+          __v: 1
+        }
+      },
+      { session }
+    );
+    if (released.modifiedCount !== 1) {
+      throw new ApiError(409, 'The original slot state has changed. Please refresh and retry.');
+    }
+
+    const claimed = await CourseOffering.updateOne(
+      {
+        _id: offering._id,
+        slots: {
+          $elemMatch: {
+            _id: newOfferingSlot._id,
+            remainingCapacity: { $gt: 0 }
+          }
+        }
+      },
+      {
+        $inc: {
+          'slots.$.assignedStudentCount': 1,
+          'slots.$.remainingCapacity': -1,
+          __v: 1
+        }
+      },
+      { session }
+    );
+    if (claimed.modifiedCount !== 1) {
+      throw new ApiError(409, `The new slot in group ${newOfferingSlot.groupNumber} is full or has changed. Please refresh and select another slot.`);
+    }
+
+    ctx.schedule.assignedSlots[slotIndex] = {
+      course: oldSlot.course,
+      courseOffering: offering._id,
+      slotId: newOfferingSlot._id,
+      componentType: newOfferingSlot.componentType,
+      major: newOfferingSlot.major || 'Both',
+      groupNumber: newOfferingSlot.groupNumber,
+      tutorialNumber: newOfferingSlot.tutorialNumber,
+      day: newOfferingSlot.day,
+      startTime: newOfferingSlot.startTime,
+      endTime: newOfferingSlot.endTime,
+      room: newOfferingSlot.room
+    };
+
+    if (ctx.schedule.status === 'Ready for Student Review') {
+      ctx.schedule.status = 'Draft';
+    }
+    ctx.schedule.version++;
+    await ctx.schedule.save({ session });
+    await audit(actor, ctx.student, ctx.schedule, 'Schedule Updated', session);
+    editable(ctx);
+  });
+
+  return getBachelorProjectContext(actor, studentId);
+}
+
+export async function removeDraftSlot(actor, studentId, slotIdParam, body) {
+  staff(actor);
+  const input = bodyFields(body, ['expectedVersion']);
+  if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) {
+    throw new ApiError(400, 'The current draft version is required.');
+  }
+  const targetAssignedId = ref(objectId(slotIdParam));
+
+  await User.db.transaction(async session => {
+    const ctx = await context(actor, studentId, session);
+    editable(ctx);
+    requireCourseDraft(ctx);
+    if (!['Draft', 'Reopened'].includes(ctx.schedule.status)) {
+      throw new ApiError(409, 'Only an open draft or reopened schedule can be edited.');
+    }
+    if (ctx.schedule.version !== input.expectedVersion) {
+      throw new ApiError(409, 'The draft changed. Refresh before modifying slots.');
+    }
+
+    const slotIndex = ctx.schedule.assignedSlots.findIndex(s => ref(s._id) === targetAssignedId || ref(s.slotId) === targetAssignedId);
+    if (slotIndex === -1) {
+      throw new ApiError(404, 'Assigned slot not found in draft schedule.');
+    }
+    const targetSlot = ctx.schedule.assignedSlots[slotIndex];
+
+    const released = await CourseOffering.updateOne(
+      {
+        _id: targetSlot.courseOffering,
+        slots: {
+          $elemMatch: {
+            _id: targetSlot.slotId,
+            assignedStudentCount: { $gt: 0 }
+          }
+        }
+      },
+      {
+        $inc: {
+          'slots.$.assignedStudentCount': -1,
+          'slots.$.remainingCapacity': 1,
+          __v: 1
+        }
+      },
+      { session }
+    );
+    if (released.modifiedCount !== 1) {
+      throw new ApiError(409, 'The slot state has changed. Please refresh and retry.');
+    }
+
+    ctx.schedule.assignedSlots.splice(slotIndex, 1);
+
+    if (ctx.schedule.status === 'Ready for Student Review') {
+      ctx.schedule.status = 'Draft';
+    }
+    ctx.schedule.version++;
+    await ctx.schedule.save({ session });
+    await audit(actor, ctx.student, ctx.schedule, 'Schedule Updated', session);
+    editable(ctx);
+  });
+
+  return getBachelorProjectContext(actor, studentId);
 }
 
 

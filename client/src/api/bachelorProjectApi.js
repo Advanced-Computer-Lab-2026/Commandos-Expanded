@@ -10,6 +10,17 @@ export const addBachelorProjectToDraft = (studentId, expectedVersion) =>
 export const getDraftCourseSelection = (studentId, signal) => client.get(path(studentId) + '/draft/courses', { signal }).then(r => r.data);
 export const addDraftCourses = (studentId, expectedVersion, phase, courseIds) =>
   client.post(path(studentId) + '/draft/courses', { expectedVersion, phase, courseIds }).then(r => r.data);
+export const removeDraftCourse = (studentId, courseId, expectedVersion) =>
+  client.delete(path(studentId) + '/draft/courses/' + encodeURIComponent(courseId), { data: { expectedVersion } }).then(r => r.data);
+
+export const getDraftCourseSlots = (studentId, courseId, signal) =>
+  client.get(path(studentId) + '/draft/courses/' + encodeURIComponent(courseId) + '/slots', { signal }).then(r => r.data);
+export const assignDraftSlots = (studentId, courseId, slotIds, expectedVersion) =>
+  client.post(path(studentId) + '/draft/slots', { courseId, slotIds: Array.isArray(slotIds) ? slotIds : [slotIds], expectedVersion }).then(r => r.data);
+export const changeDraftSlot = (studentId, slotId, newSlotId, expectedVersion) =>
+  client.put(path(studentId) + '/draft/slots/' + encodeURIComponent(slotId), { newSlotId, expectedVersion }).then(r => r.data);
+export const removeDraftSlot = (studentId, slotId, expectedVersion) =>
+  client.delete(path(studentId) + '/draft/slots/' + encodeURIComponent(slotId), { data: { expectedVersion } }).then(r => r.data);
 
 export const requestMandatoryRemoval = (studentId, body) => client.post(path(studentId) + '/draft/removal-requests', body).then(r => r.data);
 export const getMandatoryRemovalRequests = signal => client.get('/bachelor-project/removal-requests', { signal }).then(r => r.data);

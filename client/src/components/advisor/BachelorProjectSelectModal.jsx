@@ -11,6 +11,8 @@ import { getBachelorProjectContext, createOpenDraft, addBachelorProjectToDraft, 
 import { removeCourseFromDraft as removeDraftCourse, saveDraftSchedule } from '../../api/scheduleLifecycleApi';
 import RemoveCourseFromDraftButton from './RemoveCourseFromDraftButton';
 import SaveDraftScheduleButton from './SaveDraftScheduleButton';
+import { ScheduleLifecycleControls } from './ProcessScheduleButton';
+import DraftValidationErrorsAlert from './DraftValidationErrorsAlert';
 import { errorMessage } from '../../api/errorMessage';
 
 function useBachelorProject(studentId) {
@@ -141,6 +143,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     </div>
     {data.schedule && ['Draft', 'Reopened', 'Ready for Student Review'].includes(data.schedule.status) &&
       <DraftValidationErrorsAlert studentId={studentId} schedule={data.schedule} busy={resource.busy} />}
+    <ScheduleLifecycleControls studentId={studentId} schedule={data.schedule} busy={resource.busy} availability={data.availability} onChanged={() => { resource.reload(); onDraftChanged?.(); }} />
     {data.term && <p className="muted">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
     {data.selection.season && <p className="muted">Recorded Bachelor Project season: {data.selection.season}.</p>}
     {data.projectRegistration?.reason && <p role="status">{data.projectRegistration.reason}</p>}
@@ -324,6 +327,7 @@ export function AdvisingDraftSchedulePage() {
           onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />}
       </div>
 
+      <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability} onChanged={resource.reload} />
       {/* Credit Hours Summary Bar placed directly above the schedule */}
       <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} />
       {['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule.status) &&

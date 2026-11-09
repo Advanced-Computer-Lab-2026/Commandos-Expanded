@@ -41,6 +41,7 @@ import GraduationPlanBuilderPage from './pages/advisor/GraduationPlanBuilderPage
 import { ExitExamReviewPage } from './pages/coordinator/ExitExamDecisionModal';
 import AcceptedGradPlanPage from './pages/student/AcceptedGradPlanPage';
 import WalletPage from './pages/student/WalletPage';
+import ExtraHoursSettlementPage from './pages/student/ExtraHoursSettlementPage';
 import CalendarConnectionPage from './pages/student/CalendarConnectionPage';
 import PendingWorkPage from './pages/coordinator/PendingWorkPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
@@ -164,6 +165,7 @@ export default function App() {
                   <Route path="graduation-plan" element={<AcceptedGradPlanPage />} />
                   <Route path="transcript" element={<TranscriptPage />} />
                   <Route path="wallet" element={<WalletPage />} />
+                  <Route path="extra-hours-payment" element={<ExtraHoursSettlementPage />} />
                 </Route>
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="schedule" element={<StudentSchedulePage />} />

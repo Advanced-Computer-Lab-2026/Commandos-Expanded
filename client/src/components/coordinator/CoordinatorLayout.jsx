@@ -225,6 +225,10 @@ export default function CoordinatorLayout() {
                 <BookOpen size={19} />
                 Wallet
               </NavLink>
+              <NavLink to="/student/extra-hours-payment">
+                <BookOpen size={19} />
+                Extra-hours payment
+              </NavLink>
               <NavLink to="/student/graduation-plan">
                 <GraduationCap size={19} /> Graduation plan and exit exams
               </NavLink>

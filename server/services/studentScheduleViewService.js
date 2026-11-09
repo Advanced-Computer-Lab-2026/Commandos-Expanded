@@ -51,7 +51,7 @@ export async function loadMySchedule(user, processedOnly = false, registeredCour
   const workflowStatus = workflowFor(user, schedule).workflowStatus;
   const visible = schedule.status === 'Processed' || (user.role === 'Advising Student'
     && schedule.scheduleType === 'Advising' && workflowStatus === 'Ready for Student Review' && completeReviewSchedule(schedule));
-  const coursesVisible = registeredCoursesOnly && user.role === 'Advising Student'
+  const coursesVisible = user.role === 'Advising Student'
     && schedule.scheduleType === 'Advising' && ['Draft', 'Reopened'].includes(workflowStatus);
   if (!visible && !coursesVisible) throw new ApiError(403, 'Your schedule is not yet available for student review.');
   return { term, schedule };

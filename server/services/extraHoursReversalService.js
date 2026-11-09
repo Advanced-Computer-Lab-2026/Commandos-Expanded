@@ -61,6 +61,21 @@ export async function financialReversalAvailability(record) {
   return { action: blocked ? null : (paid ? 'refund' : 'cancel'), blocked: blocked ?? null };
 }
 
+export async function releaseReservedExtraHoursSeats(schedule, removedCourses, session) {
+  const released = new Set();
+  for (const slot of schedule.assignedSlots) {
+    if (!removedCourses.has(referenceId(slot.course)) || !slot.capacityReserved) continue;
+    const key = `${slot.courseOffering}:${slot.slotId}`;
+    if (released.has(key)) continue;
+    released.add(key);
+    const changed = await CourseOffering.updateOne({
+      _id: slot.courseOffering, term: schedule.term, course: slot.course,
+      slots: { $elemMatch: { _id: slot.slotId, assignedStudentCount: { $gt: 0 } } },
+    }, { $inc: { 'slots.$.assignedStudentCount': -1, 'slots.$.remainingCapacity': 1, __v: 1 } }, { session });
+    if (changed.modifiedCount !== 1) throw new ApiError(409, 'An assigned seat could not be released. No reversal was applied.');
+  }
+}
+
 async function revokeScheduleAdditions(request, schedule, student, term, session) {
   if (!request.isHoursActivated) return;
   const remaining = await ExtraHoursRequest.find({
@@ -85,18 +100,7 @@ async function revokeScheduleAdditions(request, schedule, student, term, session
     removedCourses.add(id);
     return false;
   });
-  const released = new Set();
-  for (const slot of schedule.assignedSlots) {
-    if (!removedCourses.has(referenceId(slot.course)) || !slot.capacityReserved) continue;
-    const key = `${slot.courseOffering}:${slot.slotId}`;
-    if (released.has(key)) continue;
-    released.add(key);
-    const changed = await CourseOffering.updateOne({
-      _id: slot.courseOffering, term: request.term, course: slot.course,
-      slots: { $elemMatch: { _id: slot.slotId, assignedStudentCount: { $gt: 0 } } },
-    }, { $inc: { 'slots.$.assignedStudentCount': -1, 'slots.$.remainingCapacity': 1, __v: 1 } }, { session });
-    if (changed.modifiedCount !== 1) throw new ApiError(409, 'An assigned seat could not be released. No reversal was applied.');
-  }
+  await releaseReservedExtraHoursSeats(schedule, removedCourses, session);
   schedule.assignedSlots = schedule.assignedSlots.filter(slot => !removedCourses.has(referenceId(slot.course)));
   const base = creditAllowance(student);
   const covered = Math.min(Math.max(0, 34 - base),

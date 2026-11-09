@@ -1,6 +1,5 @@
 import { test, before, beforeEach, after, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
@@ -12,7 +11,6 @@ import CourseOffering from '../models/CourseOffering.js';
 import Schedule from '../models/Schedule.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import FinancialRecord from '../models/FinancialRecord.js';
-import PaymentAttempt from '../models/PaymentAttempt.js';
 import Notification from '../models/Notification.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
 import { seedSlotChange } from './helpers/slotChangeApp.js';
@@ -20,7 +18,7 @@ import { deriveWorkflow, listWorkflowDashboard } from '../services/workflowDashb
 
 let database, server, base, advisor, otherAdvisor, coordinator, student, otherStudent, term, course, schedule;
 const id = value => String(value?._id ?? value);
-const savedSecret = process.env.JWT_SECRET, savedHmac = process.env.PAYMOB_HMAC_SECRET;
+const savedSecret = process.env.JWT_SECRET;
 const user = (name, role, fields = {}) => User.create({ fullName: name, email: `${name.toLowerCase()}@${role.includes('Student') ? 'student.' : ''}guc.edu.eg`, password: 'test-only', role, ...fields });
 before(async () => {
   database = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
@@ -32,7 +30,7 @@ before(async () => {
 });
 beforeEach(async () => {
   await Promise.all(Object.values(mongoose.connection.collections).map(collection => collection.deleteMany({})));
-  process.env.JWT_SECRET = 'integration-test-only'; process.env.PAYMOB_HMAC_SECRET = 'test-hmac-only';
+  process.env.JWT_SECRET = 'integration-test-only';
   advisor = await user('Advisor', 'Advisor', { isAdvisingActive: true });
   otherAdvisor = await user('OtherAdvisor', 'Advisor', { isAdvisingActive: true });
   coordinator = await user('Coordinator', 'Coordinator');
@@ -49,7 +47,6 @@ afterEach(() => mock.restoreAll());
 after(async () => {
   await new Promise(resolve => server.close(resolve)); await mongoose.disconnect(); await database.stop();
   if (savedSecret === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = savedSecret;
-  if (savedHmac === undefined) delete process.env.PAYMOB_HMAC_SECRET; else process.env.PAYMOB_HMAC_SECRET = savedHmac;
 });
 async function http(actor, path, method = 'GET', body) {
   const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(actor ? { Authorization: `Bearer ${jwt.sign({ id: id(actor) }, process.env.JWT_SECRET)}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -169,34 +166,6 @@ test('92 deferral creates a charge notice, not a paid receipt; repeated choice c
 test('92 notification failure rolls back deferral and course activation', async () => {
   const request = await approved(); failNotification();
   assert.equal((await http(student, financial(request, 'choice'), 'POST', { choice: 'Defer' })).status, 500); await assertUnsettled(request);
-});
-async function gateway(success = true) {
-  const request = await approved(); request.paymentChoice = 'Pay Now'; await request.save();
-  const attempt = await PaymentAttempt.create({ student: student._id, request: request._id, attemptNumber: 1, provider: 'Paymob', status: 'Pending', gatewayReference: 'TEST-ORDER', attemptedAt: new Date() });
-  const obj = { amount_cents: 240000, created_at: '2026-11-09T12:00:00Z', currency: 'EGP', error_occured: false, has_parent_transaction: false,
-    id: 12345, integration_id: 77, is_3d_secure: true, is_auth: false, is_capture: false, is_refunded: false, is_standalone_payment: true,
-    is_voided: false, order: { id: 456, merchant_order_id: 'TEST-ORDER' }, owner: 1, pending: false, source_data: { pan: '1234', sub_type: 'MasterCard', type: 'card' }, success };
-  const values = [obj.amount_cents, obj.created_at, obj.currency, obj.error_occured, obj.has_parent_transaction, obj.id, obj.integration_id, obj.is_3d_secure, obj.is_auth, obj.is_capture, obj.is_refunded, obj.is_standalone_payment, obj.is_voided, obj.order.id, obj.owner, obj.pending, obj.source_data.pan, obj.source_data.sub_type, obj.source_data.type, obj.success];
-  const hmac = createHmac('sha512', process.env.PAYMOB_HMAC_SECRET).update(values.map(String).join('')).digest('hex');
-  return { request, attempt, payload: { obj, hmac } };
-}
-test('91 signed gateway success creates one notice even when callback is delivered twice', async () => {
-  const { payload } = await gateway();
-  for (let i = 0; i < 2; i++) { const response = await http(null, '/api/financial/paymob/callback', 'POST', payload); assert.equal(response.status, 200, JSON.stringify(response.body)); }
-  assert.equal(await FinancialRecord.countDocuments(), 1); const notice = await Notification.findOne();
-  assert.equal(notice.category, 'Payment Confirmation'); assert.match(notice.message, /Paymob.*12345/); assert.equal(await Notification.countDocuments(), 1);
-});
-test('91 invalid signature and failed gateway callback send no payment confirmation', async () => {
-  const { payload } = await gateway(false);
-  assert.equal((await http(null, '/api/financial/paymob/callback', 'POST', { ...payload, hmac: '00' })).status, 401);
-  assert.equal((await http(null, '/api/financial/paymob/callback', 'POST', payload)).status, 200);
-  assert.equal(await Notification.countDocuments(), 0); assert.equal(await FinancialRecord.countDocuments(), 0);
-});
-test('91 gateway notification failure rolls back settlement and allows callback retry', async () => {
-  const { request, attempt, payload } = await gateway(); failNotification();
-  assert.equal((await http(null, '/api/financial/paymob/callback', 'POST', payload)).status, 500); await assertUnsettled(request);
-  assert.equal((await PaymentAttempt.findById(attempt._id)).status, 'Pending'); mock.restoreAll();
-  assert.equal((await http(null, '/api/financial/paymob/callback', 'POST', payload)).status, 200); assert.equal(await Notification.countDocuments(), 1);
 });
 test('legacy settlement endpoint uses authoritative wallet activation and notification path', async () => {
   const request = await approved();

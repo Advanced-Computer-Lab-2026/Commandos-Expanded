@@ -7,7 +7,6 @@ export const getMyFinancialHistory = signal => axiosClient.get('/financial/me/hi
 export const chooseExtraHoursSettlement = (id, choice) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/choice`, { choice }).then(response => response.data);
 export const payExtraHoursRequest = (id, method, details = {}) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/pay`, { method, ...details }).then(response => response.data);
 export const retryExtraHoursPayment = (id, details = {}) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/retry`, details).then(response => response.data);
-export const cancelExtraHoursPayment = id => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/cancel`).then(response => response.data);
 
 export async function downloadFinancialDocument(recordId) {
   try {

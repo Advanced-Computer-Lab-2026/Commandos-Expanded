@@ -1,26 +1,15 @@
-# Paymob test checkout setup
+# Extra-hours sandbox checkout
 
-Req 91 calls for a gateway sandbox and says the platform must not store card numbers, CVVs, or gateway passwords. Paymob's hosted checkout is the realistic way to test that flow: the student leaves the app to enter payment details on Paymob, then the backend trusts only Paymob's signed callback.
+The local sandbox is available while the React app runs in development mode. It needs no payment-provider credentials or callback URL. Choose a test card number in the checkout, enter a cardholder name, a future expiry date, and a three-digit CVC, then submit.
 
-## Configure test mode
+| Test card | Result |
+| --- | --- |
+| `4242 4242 4242 4242` | Approved |
+| `4000 0000 0000 9995` | Declined: insufficient funds |
+| `4000 0000 0000 0002` | Declined by issuer |
 
-1. Sign in to the Paymob Accept dashboard and switch its mode to **Test**.
-2. In **Settings → API Keys**, copy the Test Secret Key, Public Key, and HMAC Secret. In **Payment Integrations**, copy the Test card integration ID.
-3. Put these values in `server/.env`:
+The card fields remain in the browser. The API accepts only a predefined outcome and rejects card fields. Successful sandbox payments create a receipt marked as simulated and activate the approved courses, so the schedule and receipt flow can be exercised. No real money moves. Failed and cancelled attempts do not activate anything and can be retried.
 
-   ```dotenv
-   PAYMOB_SECRET_KEY=<test secret key>
-   PAYMOB_PUBLIC_KEY=<test public key>
-   PAYMOB_INTEGRATION_ID=<test card integration id>
-   PAYMOB_HMAC_SECRET=<test HMAC secret>
-   APP_URL=https://<public-api-host>
-   CLIENT_URL=http://localhost:5173
-   ```
+After a sandbox success, **Run another sandbox test** lets you exercise further outcomes on the same request. Each additional outcome creates its own attempt; each additional success creates another simulated receipt. The courses remain applied once, and the wallet is never debited.
 
-   `APP_URL` is the API origin, not the React app. Paymob must be able to reach `APP_URL/api/financial/paymob/callback`; localhost is not reachable from Paymob, so expose the local API using an HTTPS tunnel while testing. `CLIENT_URL` is where Paymob redirects the student's browser afterward.
-
-4. Restart the server and use an approved QA payment request. Choose **Pay now → Continue to payment gateway**. Paymob hosts the card form; the app receives the signed result, records the attempt, and activates the course only after a verified successful callback.
-
-Use Paymob's current test credentials and test payment data from its dashboard/docs. Do not substitute invented card numbers. Test credentials and integration IDs are mode-specific; live credentials are rejected by this app's test checkout. See [Paymob's credential guide](https://developers.paymob.com/paymob-docs/need-help/setup-guides/getting-integration-credentials) and [hosted checkout flow](https://developers.paymob.com/paymob-docs/integration-paths/apis).
-
-The app never receives or saves the card number or CVV. A test transaction does not charge a real card. Configure production payments separately only after the system is approved for live payments.
+The API disables sandbox outcomes when `NODE_ENV=production`. This local simulator models gateway responses; it does not contact or charge an external payment provider.

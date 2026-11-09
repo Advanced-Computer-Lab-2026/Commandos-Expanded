@@ -5,6 +5,8 @@ import PlanTermAssignmentGrid from '../../components/advisor/PlanTermAssignmentG
 import EditGradPlanModal from '../../components/advisor/EditGradPlanModal';
 import DeleteGradPlanDialog from '../../components/advisor/DeleteGradPlanDialog';
 import SavePrivateDraftButton from '../../components/advisor/SavePrivateDraftButton';
+import SubmitPlanButton from '../../components/advisor/SubmitPlanButton';
+import RequestExitExamModal from './RequestExitExamModal';
 import { getAdvisorStudents } from '../../api/advisorStudentDirectoryApi';
 import { createGraduationDraft, getGraduationPlanContext, listGraduationDrafts } from '../../api/graduationPlanApi';
 import '../../components/advising/advising.css';
@@ -15,6 +17,7 @@ export default function GraduationPlanBuilderPage() {
   const drafts = useResource(loadDrafts);
   const [search, setSearch] = useState(''), [submittedSearch, setSubmittedSearch] = useState('');
   const [searchRevision, setSearchRevision] = useState(0);
+  const [contextRevision, setContextRevision] = useState(0), [examStudent, setExamStudent] = useState('');
   const [students, setStudents] = useState({ items: [], loading: true, error: '' });
   const [studentId, setStudentId] = useState('');
   const [resource, setResource] = useState({ data: null, error: '' });
@@ -35,7 +38,7 @@ export default function GraduationPlanBuilderPage() {
       if (!controller.signal.aborted) setResource({ data, error: '' });
     }).catch(error => { if (!controller.signal.aborted) setResource({ data: null, error: error.response?.data?.message || 'Could not load planning information.' }); });
     return () => controller.abort();
-  }, [studentId]);
+  }, [studentId, contextRevision]);
 
   function selectStudent(value) { setStudentId(value); setResource({ data: null, error: '' }); setTerms([]); setNotice(''); }
   function changed(message) { setNotice(message); drafts.reload(); }
@@ -71,7 +74,8 @@ export default function GraduationPlanBuilderPage() {
       {studentId && !resource.data && !resource.error && <p role="status">Loading remaining courses and planning limits...</p>}
       {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
       {resource.data && <><PlanTermAssignmentGrid context={resource.data} termsPlan={terms} onChange={setTerms} disabled={busy} />
-        <SavePrivateDraftButton busy={busy} onSave={save} /></>}
+        <SavePrivateDraftButton busy={busy} onSave={save} />
+        <button type="button" className="secondary" disabled={busy} onClick={() => setExamStudent(studentId)}>Exit-exam eligibility and requests</button></>}
     </section>
     <section className="data-card" style={{ padding: 24, marginTop: 24 }}><h2>My private drafts</h2>
       <button type="button" className="secondary" onClick={drafts.reload} disabled={drafts.loading}>Refresh drafts</button>
@@ -83,10 +87,14 @@ export default function GraduationPlanBuilderPage() {
         <p>{plan.termsPlan.reduce((sum, term) => sum + term.courses.length, 0)} course assignments</p>
         {plan.coordinatorNote && <p>Coordinator feedback: {plan.coordinatorNote}</p>}
         <div className="actions"><button type="button" className="secondary" onClick={() => setEditing(plan)}>Edit</button>
-          <button type="button" className="danger" onClick={() => setDeleting(plan)}>Delete</button></div>
+          <button type="button" className="danger" onClick={() => setDeleting(plan)}>Delete</button>
+          <button type="button" className="secondary" onClick={() => setExamStudent(plan.student?._id)}>Exit-exam requests</button>
+          <SubmitPlanButton plan={plan} onSuccess={() => changed('Plan submitted. It is read-only while awaiting the coordinator decision.')} /></div>
       </article>)}
     </section>
     {editing && <EditGradPlanModal plan={editing} onClose={() => setEditing(null)} onSuccess={() => changed('Private draft updated.')} />}
     {deleting && <DeleteGradPlanDialog plan={deleting} onClose={() => setDeleting(null)} onSuccess={() => changed('Private draft deleted.')} />}
+    {examStudent && <RequestExitExamModal studentId={examStudent} onClose={() => { setExamStudent(''); setContextRevision(value => value + 1); }}
+      onSuccess={() => changed('Exit-exam request submitted for coordinator review.')} />}
   </div>;
 }

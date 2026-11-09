@@ -38,6 +38,7 @@ import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage
 import TranscriptPage from './pages/academic/TranscriptPage';
 import AdvisorGraduationPlansPage from './pages/advisor/GraduationPlansPage';
 import GraduationPlanBuilderPage from './pages/advisor/GraduationPlanBuilderPage';
+import { ExitExamReviewPage } from './pages/coordinator/ExitExamDecisionModal';
 import WalletPage from './pages/student/WalletPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPage';
@@ -109,6 +110,7 @@ export default function App() {
                   <Route path="schedule-templates" element={<ScheduleTemplatesPage />} />
                   <Route path="advising-students" element={<Navigate to="/coordinator/students" replace />} />
                   <Route path="graduation-plans" element={<GradPlanReviewListPage />} />
+                <Route path="exit-exams" element={<ExitExamReviewPage />} />
                   <Route path="advising-students/:id" element={<StudentDetailPage />} />
                 </Route>
                 <Route path="profile" element={<ProfilePage />} />

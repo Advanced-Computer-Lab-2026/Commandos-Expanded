@@ -30,6 +30,7 @@ import scheduleAuditRoutes from './routes/scheduleAuditRoutes.js';
 import studentSlotChangeRoutes from './routes/studentSlotChangeRoutes.js';
 import slotChangeAdjudicationRoutes from './routes/slotChangeAdjudicationRoutes.js';
 import graduationPlanRoutes from './routes/graduationPlanRoutes.js';
+import exitExamRoutes from './routes/exitExamRoutes.js';
 
 
 
@@ -67,6 +68,7 @@ app.use('/api/schedule-templates', scheduleTemplateRoutes);
 app.use('/api/student-slot-changes', studentSlotChangeRoutes);
 app.use('/api/slot-change-adjudication', slotChangeAdjudicationRoutes);
 app.use('/api/graduation-plans', graduationPlanRoutes);
+app.use('/api/exit-exams', exitExamRoutes);
 
 import userRoutes from './routes/userRoutes.js';
 import gradPlanGovernanceRoutes from './routes/gradPlanGovernanceRoutes.js';

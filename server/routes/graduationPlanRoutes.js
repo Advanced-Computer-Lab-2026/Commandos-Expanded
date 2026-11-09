@@ -26,5 +26,6 @@ router.post('/drafts', role('Advisor'), controller.createDraft);
 router.get('/drafts/:planId', role('Advisor'), controller.getDraft);
 router.put('/drafts/:planId', role('Advisor'), controller.updateDraft);
 router.delete('/drafts/:planId', role('Advisor'), controller.deleteDraft);
+router.post('/drafts/:planId/submit', role('Advisor'), controller.submitPlan);
 
 export default router;

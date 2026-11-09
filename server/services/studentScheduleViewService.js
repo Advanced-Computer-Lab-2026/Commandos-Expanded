@@ -22,6 +22,7 @@ function completeReviewSchedule(schedule) {
     || !days.includes(slot.day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.startTime)
     || !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.endTime) || slot.startTime >= slot.endTime)) return false;
   for (const item of schedule.selectedCourses) {
+    if (item.isBachelorProject) continue; // Registration-only projects have no weekly slot components.
     if (!item.course) return false;
     for (const component of components) {
       if (item.course[`${component}Hours`] > 0

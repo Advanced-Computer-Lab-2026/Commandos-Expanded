@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Clock3, FileClock } from 'lucide-react';
 import { getScheduleAudit } from '../../api/scheduleAuditApi';
 import AuditHistoryFilters from '../../components/coordinator/AuditHistoryFilters';
@@ -18,6 +19,9 @@ function formatDate(value) {
 
 export default function ScheduleAuditHistoryPage() {
   const { user } = useAuth();
+  const [params] = useSearchParams();
+  const studentId = params.get('studentId') || '';
+  const [historyType,setHistoryType] = useState('processing');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -30,7 +34,7 @@ export default function ScheduleAuditHistoryPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    getScheduleAudit({ ...appliedFilters, search: appliedSearch, page, limit: PAGE_SIZE }, controller.signal)
+    getScheduleAudit({ ...appliedFilters, search: appliedSearch, studentId, historyType, page, limit: PAGE_SIZE }, controller.signal)
       .then(result => {
         setData(result);
         setError('');
@@ -44,7 +48,7 @@ export default function ScheduleAuditHistoryPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [appliedFilters, appliedSearch, page, reloadKey]);
+  }, [appliedFilters, appliedSearch, page, reloadKey, studentId, historyType]);
 
   function updateFilter(key, value) {
     setFilters(current => ({ ...current, [key]: value }));
@@ -94,10 +98,11 @@ export default function ScheduleAuditHistoryPage() {
       <div className="page-heading">
         <div>
           <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
-          <h1>Schedule Audit History</h1>
+          <h1>{studentId ? 'Student processing history' : 'Schedule Audit History'}</h1>
           <p>Review recorded schedule activity, who performed it, and when it happened.</p>
+          {studentId && <Link to={`/coordinator/students/${studentId}`}>Back to student details</Link>}
         </div>
-        <ExportAuditCsvButton filters={{ ...appliedFilters, search: appliedSearch }} />
+        <ExportAuditCsvButton filters={{ ...appliedFilters, search: appliedSearch, studentId, historyType }} />
       </div>
 
       <section className="data-card audit-card">
@@ -108,6 +113,7 @@ export default function ScheduleAuditHistoryPage() {
             <p>Records are shown newest first. Date filters include the full selected days.</p>
           </div>
         </div>
+        <label>History view<select value={historyType} onChange={event=>{setHistoryType(event.target.value);setFilters(EMPTY_FILTERS);setAppliedFilters(EMPTY_FILTERS);setPage(1);setLoading(true);}}><option value="processing">Processing and reopening</option><option value="">All recorded activity</option></select></label>
         <AuditHistorySearchBar value={search} onChange={setSearch} onSearch={applySearch} />
         <AuditHistoryFilters
           filters={filters}
@@ -139,6 +145,8 @@ export default function ScheduleAuditHistoryPage() {
                 <thead>
                   <tr>
                     <th scope="col">Action</th>
+                    <th scope="col">Schedule version</th>
+                    <th scope="col">Reopening reason</th>
                     <th scope="col">Description</th>
                     <th scope="col">User</th>
                     <th scope="col">Role</th>
@@ -150,6 +158,8 @@ export default function ScheduleAuditHistoryPage() {
                   {data.items.map(item => (
                     <tr key={item.id}>
                       <td><span className="audit-action-badge">{item.action}</span></td>
+                      <td>{item.scheduleVersion ?? '—'}</td>
+                      <td>{item.reopeningReason || '—'}</td>
                       <td className="audit-description">{item.description}</td>
                       <td>
                         <strong>{item.user?.name || 'Unknown user'}</strong>

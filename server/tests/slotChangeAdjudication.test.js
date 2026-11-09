@@ -7,6 +7,7 @@ import ActivityLog from '../models/ActivityLog.js';
 import CourseOffering from '../models/CourseOffering.js';
 import Schedule from '../models/Schedule.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
+import Notification from '../models/Notification.js';
 
 let app;
 let f; // scenario from seedSlotChange()
@@ -295,6 +296,9 @@ describe('Req 48 — approve or reject a request', () => {
       const after = await snapshot(f);
       assert.deepEqual({ ...after, requests: 0 }, { ...before, requests: 0 });
       assert.equal(after.requests[String(f.s1.request._id)], 'Rejected');
+      const notice = await Notification.findOne({ recipientId: f.s1.student._id, category: 'Slot Change' });
+      assert.match(notice.message, /rejected/);
+      assert.equal(notice.actionLink, '/student/request-slot-change');
     });
 
     it('accepts a missing note, and still works after the advising deadline', async () => {
@@ -333,6 +337,9 @@ describe('Req 48 — approve or reject a request', () => {
       const tutorial = stored.assignedSlots.find(slot => slot.componentType === 'tutorial');
       assert.deepEqual([tutorial.day, tutorial.startTime, tutorial.endTime, tutorial.room, tutorial.tutorialNumber], ['Tuesday', '10:00', '11:30', 'B202', 'T2']);
       assert.equal(stored.assignedSlots.length, 3);
+      const notice = await Notification.findOne({ recipientId: f.s1.student._id, category: 'Slot Change' });
+      assert.match(notice.message, /approved/);
+      assert.equal(await Notification.countDocuments({ category: 'Slot Change' }), 1);
       assert.deepEqual(stored.assignedSlots.filter(slot => slot.componentType !== 'tutorial').map(slot => slot.day).sort(), ['Sunday', 'Wednesday']);
     });
 

@@ -1,7 +1,11 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import Notification from './models/Notification.js';
+import ProbationEmailDelivery from './models/ProbationEmailDelivery.js';
+import { startNotificationJobs } from './services/notificationJobsService.js';
+dotenv.config({ quiet: true });
+
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import connectDB from "./config/db.js";
 import authRoutes from './routes/authRoutes.js';
 import userAccountRoutes from './routes/userAccountRoutes.js';
@@ -20,18 +24,25 @@ import profileRoutes from './routes/profileRoutes.js';
 import courseOfferingRoutes from './routes/courseOfferingRoutes.js';
 import studentScheduleViewRoutes from './routes/studentScheduleViewRoutes.js';
 import advisingRoutes from './routes/advisingRoutes.js';
+import bachelorProjectRoutes from './routes/bachelorProjectRoutes.js';
 import financialRoutes from './routes/financialRoutes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import eligibleSwapRoutes from './routes/eligibleSwapRoutes.js';
+import termReplicationRoutes from './routes/termReplicationRoutes.js';
+import scheduleAuditRoutes from './routes/scheduleAuditRoutes.js';
+import studentSlotChangeRoutes from './routes/studentSlotChangeRoutes.js';
+import slotChangeAdjudicationRoutes from './routes/slotChangeAdjudicationRoutes.js';
+import graduationPlanRoutes from './routes/graduationPlanRoutes.js';
+import exitExamRoutes from './routes/exitExamRoutes.js';
 
-dotenv.config();
+
 
 const app = express();
 app.disable('x-powered-by');
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: process.env.CLIENT_URL,
     credentials: true,
   })
 );
@@ -57,17 +68,26 @@ app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
 app.use('/api/academic-history', academicHistoryRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/schedule-templates', scheduleTemplateRoutes);
+app.use('/api/student-slot-changes', studentSlotChangeRoutes);
+app.use('/api/slot-change-adjudication', slotChangeAdjudicationRoutes);
+app.use('/api/graduation-plans', graduationPlanRoutes);
+app.use('/api/exit-exams', exitExamRoutes);
 
 import userRoutes from './routes/userRoutes.js';
+import gradPlanGovernanceRoutes from './routes/gradPlanGovernanceRoutes.js';
 
 app.use('/api/users', userRoutes);
+app.use('/api/grad-plan-governance', gradPlanGovernanceRoutes);
 app.use('/api/course-offerings', courseOfferingRoutes);
 app.use('/api/student-schedule-view', studentScheduleViewRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/eligible-swaps', eligibleSwapRoutes);
+app.use('/api/term-replication', termReplicationRoutes);
+app.use('/api/schedule-audit', scheduleAuditRoutes);
 
 /* Yassin Sprint 1 */
 app.use('/api/advising', advisingRoutes);
+app.use('/api/bachelor-project', bachelorProjectRoutes);
 app.use('/api/financial', financialRoutes);
 
 app.use(adminErrorHandler);
@@ -81,6 +101,9 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   await connectDB();
+
+  await Promise.all([Notification.init(), ProbationEmailDelivery.init()]);
+  startNotificationJobs();
 
   app.listen(PORT, () => {
     console.log(`Backend running on port ${PORT}`);

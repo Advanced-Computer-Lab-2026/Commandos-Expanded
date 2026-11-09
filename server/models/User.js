@@ -39,6 +39,7 @@ const userSchema = new mongoose.Schema(
       default: 'Good Academic Standing',
     },
     consecutiveProbationCount: { type: Number, default: 0 }, // Req 118: warning on 2 consecutive
+    probationAssessmentTerm: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', default: null },
     assignedAdvisor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }, // Req 14, 15
     studyGroup: { type: String }, // e.g. "G14"
 

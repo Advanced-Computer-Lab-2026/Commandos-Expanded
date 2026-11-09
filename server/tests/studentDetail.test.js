@@ -32,6 +32,11 @@ describe('student directory navigation data', () => {
   it('searches names and IDs and filters student type',async()=>{
     const result=await app.call('GET','/student-details?search=64-12345&studentType=Advising%20Student',f.admin);
     assert.equal(result.status,200);assert.equal(result.body.total,1);assert.equal(result.body.items[0]._id,String(f.sara._id));
+    assert.equal(result.body.items[0].assignedAdvisor, null);
+    await User.updateOne({ _id: f.sara._id }, { assignedAdvisor: f.alice._id });
+    const assigned = await app.call('GET','/student-details?search=Sara&studentType=Advising%20Student',f.coord);
+    assert.equal(assigned.status,200);
+    assert.equal(assigned.body.items[0].assignedAdvisor.fullName,'Alice Advisor');
     assert.equal((await app.call('GET','/student-details?search=Sara&studentType=Normal%20Student',f.coord)).body.total,0);
     assert.equal((await app.call('GET','/student-details?studentType=Advisor',f.coord)).status,400);
   });

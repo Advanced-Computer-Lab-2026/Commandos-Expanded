@@ -61,8 +61,12 @@ export async function listStudents(query) {
       filter.isActive = enumeration(query.accountStatus, ['Active', 'Inactive'], 'accountStatus') === 'Active';
     }
 
-    const requestedStatus = query.status || query.workflowStatus;
-    const status = requestedStatus ? enumeration(requestedStatus, [...normalStatuses, ...advisingStatuses], 'workflow status') : '';
+    // 7. Workflow Status (Merge: Support a wider range of statuses)
+    const statusValue = query.status || query.workflowStatus;
+    if (statusValue) {
+      enumeration(statusValue, [...normalStatuses, ...advisingStatuses], 'workflow status');
+    }
+
     const blocking = query.blockingStep ? enumeration(query.blockingStep, blockingStatuses, 'blocking status') : '';
     // 9. Advising Reason (Your Feature: Req 52)
     if (query.advisingReason && query.advisingReason !== 'All Reasons') {
@@ -70,10 +74,24 @@ export async function listStudents(query) {
     }
 
 
-  const candidates = await User.find(filter).select('_id fullName email studentId role major currentSemester academicStanding isActive workflowStatus blockingStep assignedAdvisor updatedAt').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1}).lean();
-  const items = (await withStudentWorkflows(candidates)).filter(student => (!status || student.workflowStatus === status) && (!blocking || (blocking === 'None' ? !student.blockingStep : student.blockingStep === blocking)));
-  return {items: items.slice((page - 1) * limit, page * limit).map(student => ({ ...student, studentType: student.role, lastUpdate: student.lastUpdate })),total: items.length,page,limit};
+  const computedFilter = Boolean(statusValue || query.blockingStep);
+  const [items,total] = await Promise.all([
+    User.find(filter).select('_id fullName email studentId role major currentSemester academicStanding isActive workflowStatus blockingStep assignedAdvisor updatedAt').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1})
+      .skip(computedFilter ? 0 : (page-1)*limit).limit(computedFilter ? 0 : limit).lean(),
+    User.countDocuments(filter),
+  ]);
+  let enriched = await withStudentWorkflows(items);
+  if (statusValue) enriched = enriched.filter(student => student.workflowStatus === statusValue);
+  if (blocking) enriched = enriched.filter(student => blocking === 'None' ? !student.blockingStep : student.blockingStep === blocking);
+  enriched = enriched.map(student => ({ ...student, studentType: student.role }));
+  if (computedFilter) {
+    const matchedTotal = enriched.length;
+    enriched = enriched.slice((page - 1) * limit, page * limit);
+    return { items: enriched, total: matchedTotal, page, limit };
+  }
+  return {items: enriched,total,page,limit};
 }
+
 /* Req 9 — full detail of one GUC student, opened from the directory search/filter results. */
 export async function getStudentDetail(studentId) {
   if (!mongoose.isValidObjectId(studentId)) throw new ApiError(400, 'Invalid student id');
@@ -93,8 +111,8 @@ export async function getStudentDetail(studentId) {
   const codes = [...new Set([...(student.academicResults ?? []), ...(student.completedCourses ?? [])]
     .filter(row => !row.course).map(row => row.courseCode).filter(Boolean))];
   const academicCourses = codes.length ? await Course.find({ code: { $in: codes } }).select('code name creditHours').lean() : [];
+  const [studentWithWorkflow] = await withStudentWorkflows([student.toObject()]);
 
-  const [workflow] = await withStudentWorkflows([student.toObject()]);
   return {
     id: student._id,
     fullName: student.fullName,
@@ -111,14 +129,14 @@ export async function getStudentDetail(studentId) {
     assignedAdvisor: student.assignedAdvisor
       ? { id: student.assignedAdvisor._id, fullName: student.assignedAdvisor.fullName, email: student.assignedAdvisor.email }
       : null,
-    workflowStatus: workflow.workflowStatus,
-    blockingStep: workflow.blockingStep,
+    workflowStatus: studentWithWorkflow.workflowStatus,
+    blockingStep: studentWithWorkflow.blockingStep,
     advisingReasons: student.advisingReasons,
     creditHourAllowance: student.creditHourAllowance,
     bachelorProjectEligibility: student.bachelorProjectEligibility,
     completedCoursesCount: completedResults(academicResults(student, academicCourses)).length,
     failedCoursesCount: mandatoryCourseState(student, academicCourses).failedCourses.length,
-    lastUpdate: workflow.lastUpdate,
+    lastUpdate: studentWithWorkflow.lastUpdate,
     recentActivity,
   };
 }

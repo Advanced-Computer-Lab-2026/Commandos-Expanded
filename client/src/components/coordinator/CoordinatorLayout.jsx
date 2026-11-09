@@ -16,6 +16,7 @@ import {
   BookOpen,
   LogOut,
   User,
+  ClipboardList,
 } from 'lucide-react';
 
 export default function CoordinatorLayout() {
@@ -97,6 +98,10 @@ export default function CoordinatorLayout() {
                 <Users size={19} />
                 Students
               </NavLink>
+              <NavLink to="/coordinator/schedule-audit">
+                <ClipboardList size={19} />
+                Schedule audit history
+              </NavLink>
             </>
           )}
 
@@ -106,6 +111,10 @@ export default function CoordinatorLayout() {
               <NavLink to="/coordinator/student-schedules">
                 <CalendarDays size={19} />
                 View Student Schedules
+              </NavLink>
+              <NavLink to="/coordinator/schedule-audit">
+                <ClipboardList size={19} />
+                Schedule audit history
               </NavLink>
               <NavLink to="/coordinator/students">
                 <Users size={19} />
@@ -125,6 +134,19 @@ export default function CoordinatorLayout() {
               <NavLink to="/coordinator/schedule-templates">
                 <CalendarDays size={19} />
                 Schedule templates
+              </NavLink>
+
+              <NavLink to="/coordinator/mandatory-removal-requests">
+                <BookOpen size={19} />
+                Mandatory course removal requests
+              </NavLink>
+              <NavLink to="/coordinator/slot-changes">
+                <ClipboardList size={19} />
+                Slot-change requests
+              </NavLink>
+              <NavLink to="/coordinator/graduation-plans">
+                <GraduationCap size={19} />
+                Submitted Graduation Plans
               </NavLink>
 
               {/* Yassin Sprint 1 - Req 53 / 58 / 61 */}
@@ -147,6 +169,16 @@ export default function CoordinatorLayout() {
               <NavLink to="/advisor/advising-students">
                 <Users size={19} />
                 Advising students
+              </NavLink>
+
+              <NavLink to="/advisor/slot-changes">
+                <ClipboardList size={19} />
+                Slot-change requests
+              </NavLink>
+
+              <NavLink to="/advisor/graduation-plans">
+                <GraduationCap size={19} />
+                My Graduation Plans
               </NavLink>
             </>
           )}
@@ -195,6 +227,10 @@ export default function CoordinatorLayout() {
                 <BookOpen size={19} />
                 Extra-hours payment
               </NavLink>
+              <NavLink to="/student/graduation-plan">
+                <GraduationCap size={19} /> Graduation plan and exit exams
+              </NavLink>
+
             </>
           )}
 

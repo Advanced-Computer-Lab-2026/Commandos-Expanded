@@ -1,0 +1,9 @@
+@echo off
+cd C:\projects\acl_project\Commandos-Expanded\server
+set NODE_ENV=development
+set JWT_SECRET=commandos-expanded-secret-key-2026
+set MONGO_URI=mongodb://admin:admin123@127.0.0.1:27017/guc-scheduler
+set PORT=5000
+set CLIENT_URL=http://localhost:5173
+set VITE_API_URL=http://localhost:5000
+node server.js

@@ -1,0 +1,55 @@
+/* Styles for the slot-change adjudication pages. Prefixed sc- so nothing here can leak into shared pages. */
+.sc-page { display: grid; gap: 4px; }
+.sc-results { display: grid; gap: 16px; min-width: 0; }
+
+.sc-search { display: flex; flex-direction: row !important; align-items: center; gap: 10px !important; background: #fff; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 12px; color: #728099; }
+.sc-search:focus-within { border-color: #2663dc; box-shadow: 0 0 0 3px #2663dc22; }
+.admin-shell .sc-search input { border: 0; box-shadow: none; padding: 11px 0; outline: none; }
+
+.sc-filters { display: flex; align-items: flex-end; gap: 16px; padding: 18px 20px; flex-wrap: wrap; }
+.sc-filters__grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; min-width: 0; }
+
+.sc-table th { text-align: left; }
+.sc-table td { vertical-align: top; }
+.sc-row--selected { background: #f1f6ff; }
+.sc-empty { padding: 28px 22px; text-align: center; color: #728099; }
+.sc-pagination { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; color: #52617a; }
+
+.sc-status { display: inline-block; border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+.sc-status--pending { background: #fff6e0; color: #8a5a00; border-color: #f2dba0; }
+.sc-status--approved { background: #e7f6ec; color: #1b6b3a; border-color: #b9e2c7; }
+.sc-status--rejected { background: #fdeaec; color: #a02432; border-color: #f2bcc2; }
+.sc-status--withdrawn { background: #eef1f6; color: #52617a; border-color: #d5dce8; }
+
+.sc-backdrop { position: fixed; inset: 0; background: #0f1a2e66; display: flex; justify-content: flex-end; z-index: 1000; }
+.sc-drawer { background: #fff; color: #25344c; width: min(560px, 100%); height: 100%; overflow-y: auto; padding: 26px 28px 36px; box-shadow: -10px 0 30px #0f1a2e33; display: flex; flex-direction: column; gap: 18px; }
+.sc-drawer__header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.sc-drawer__header h2 { margin: 2px 0 8px; font-size: 21px; }
+.sc-drawer__body { display: grid; gap: 4px; }
+.sc-section { border-top: 1px solid #e9edf4; padding: 14px 0; }
+.sc-section h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .8px; text-transform: uppercase; color: #476b9b; }
+.sc-section p { margin: 4px 0; }
+
+.sc-compare { display: grid; gap: 14px; }
+.sc-compare__current { display: grid; gap: 3px; background: #f1f6ff; border: 1px solid #dfe9fc; border-radius: 9px; padding: 12px 14px; }
+.sc-compare__label { font-size: 11px; font-weight: 650; letter-spacing: .8px; text-transform: uppercase; color: #476b9b; }
+.sc-alt-list { display: grid; gap: 10px; }
+.admin-shell .sc-alt { flex-direction: row; align-items: flex-start; gap: 12px; border: 1px solid #e1e7ef; border-radius: 9px; padding: 12px 14px; font-weight: 400; cursor: default; }
+.sc-alt input[type=radio] { width: auto; margin-top: 4px; }
+.sc-alt--blocked { background: #fafbfd; }
+.sc-alt--selected { border-color: #2663dc; background: #f1f6ff; box-shadow: 0 0 0 3px #2663dc1a; }
+.sc-alt__body { display: grid; gap: 4px; min-width: 0; color: #25344c; font-size: 13px; }
+.sc-alt__flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.sc-flag { display: inline-block; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
+.sc-flag--ok { background: #e7f6ec; color: #1b6b3a; }
+.sc-flag--bad { background: #fdeaec; color: #a02432; }
+.sc-notice { border-radius: 9px; padding: 12px 14px; margin: 0; }
+.sc-notice--warning { background: #fff6e0; color: #6f4800; border: 1px solid #f2dba0; }
+
+.sc-decision { display: grid; gap: 12px; }
+.sc-decision textarea { width: 100%; border: 1px solid #dce3ec; border-radius: 6px; padding: 10px 11px; font: 14px "Segoe UI", sans-serif; color: #25344c; resize: vertical; }
+.sc-decision__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.sc-decision__confirm { border: 1px solid #dfe9fc; background: #f1f6ff; border-radius: 9px; padding: 14px; display: grid; gap: 12px; }
+.sc-decision__confirm p { margin: 0; }
+.sc-decision__error { display: grid; gap: 8px; justify-items: start; }
+.sc-decision button:disabled { opacity: .55; cursor: not-allowed; }

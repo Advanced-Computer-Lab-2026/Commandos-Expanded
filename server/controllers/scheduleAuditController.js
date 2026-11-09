@@ -1,14 +1,13 @@
 import { exportScheduleAuditCsv, listScheduleAudit } from '../services/scheduleAuditService.js';
 
 function auditFilters(query) {
-  const { action, endDate, search, startDate } = query;
-  return { action, endDate, search, startDate };
+  const { action, endDate, search, startDate, studentId, historyType } = query;
+  return { action, endDate, search, startDate, studentId, historyType };
 }
 
 export async function getScheduleAudit(req, res) {
   res.set('Cache-Control', 'no-store');
-  const { action, endDate, limit, page, search, startDate } = req.query;
-  return res.json(await listScheduleAudit({ action, endDate, limit, page, search, startDate }));
+  return res.json(await listScheduleAudit({ ...auditFilters(req.query), limit: req.query.limit, page: req.query.page }));
 }
 
 export async function exportScheduleAudit(req, res) {

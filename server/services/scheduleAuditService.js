@@ -1,6 +1,7 @@
 import ActivityLog from '../models/ActivityLog.js';
+import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
-import { enumeration, pagination, searchText } from '../utils/adminValidation.js';
+import { enumeration, pagination, searchText, objectId } from '../utils/adminValidation.js';
 
 const actions = ActivityLog.schema.path('action').enumValues;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -53,6 +54,8 @@ function presentEntry(entry) {
     id: String(entry._id),
     action: entry.action,
     description: descriptionFor(entry),
+    scheduleVersion: entry.scheduleVersion,
+    reopeningReason: entry.reopeningReason || null,
     user: {
       name: entry.staffFullName,
       email: entry.staffEmail,
@@ -67,11 +70,20 @@ function presentEntry(entry) {
   };
 }
 
-function buildFilter(query = {}) {
+async function buildFilter(query = {}) {
   const filter = {};
+
+  if (query.historyType) enumeration(query.historyType, ['processing'], 'history type');
+  if (query.studentId || query.historyType === 'processing') {
+    const students = await User.find({ role: 'Advising Student', ...(query.studentId ? { _id: objectId(query.studentId) } : {}) }).select('_id').lean();
+    if (query.studentId && !students.length) throw new ApiError(404, 'Advising student not found.');
+    filter.student = { $in: students.map(s => s._id) };
+  }
+  if (query.historyType === 'processing') filter.action = { $in: ['Schedule Processed', 'Schedule Reopened'] };
 
   if (query.action !== undefined && query.action !== '') {
     filter.action = enumeration(query.action, actions, 'action');
+    if (query.historyType === 'processing' && !['Schedule Processed','Schedule Reopened'].includes(query.action)) throw new ApiError(400, 'Choose a processing or reopening action.');
   }
 
   const search = searchText(query.search);
@@ -110,7 +122,7 @@ function csvCell(value) {
 }
 
 export async function exportScheduleAuditCsv(query = {}) {
-  const records = await findScheduleAudit(buildFilter(query));
+  const records = await findScheduleAudit(await buildFilter(query));
   const header = CSV_COLUMNS.map(([name]) => csvCell(name)).join(',');
   const rows = records.map(record => CSV_COLUMNS
     .map(([, value]) => csvCell(value(record)))
@@ -120,7 +132,7 @@ export async function exportScheduleAuditCsv(query = {}) {
 
 export async function listScheduleAudit(query = {}) {
   const { page, limit } = pagination(query);
-  const filter = buildFilter(query);
+  const filter = await buildFilter(query);
 
   const [records, total] = await Promise.all([
     findScheduleAudit(filter)
@@ -134,6 +146,6 @@ export async function listScheduleAudit(query = {}) {
     total,
     page,
     limit,
-    actions: [...actions],
+    actions: query.historyType === 'processing' ? ['Schedule Processed', 'Schedule Reopened'] : [...actions],
   };
 }

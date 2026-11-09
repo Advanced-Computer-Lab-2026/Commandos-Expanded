@@ -3,7 +3,8 @@ import { after, before, test } from 'node:test';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import Notification from '../models/Notification.js';
 import GraduationPlan from '../models/GraduationPlan.js';
 import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
@@ -30,8 +31,9 @@ function tokenFor(user) {
 }
 
 before(async () => {
-  database = await MongoMemoryServer.create();
+  database = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(database.getUri());
+  await Notification.init();
 
   [coordinator, advisor, otherAdvisor] = await Promise.all([
     createUser('Test Coordinator', 'coordinator@guc.edu.eg', 'Coordinator'),

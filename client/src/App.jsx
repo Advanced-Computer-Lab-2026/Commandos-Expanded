@@ -41,6 +41,8 @@ import GraduationPlanBuilderPage from './pages/advisor/GraduationPlanBuilderPage
 import { ExitExamReviewPage } from './pages/coordinator/ExitExamDecisionModal';
 import AcceptedGradPlanPage from './pages/student/AcceptedGradPlanPage';
 import WalletPage from './pages/student/WalletPage';
+import CalendarConnectionPage from './pages/student/CalendarConnectionPage';
+import PendingWorkPage from './pages/coordinator/PendingWorkPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPage';
 import SlotChangeAdjudicationPage from './pages/staff/SlotChangeAdjudicationPage';
@@ -101,6 +103,7 @@ export default function App() {
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
+                  <Route path="pending-work" element={<PendingWorkPage />} />
                   <Route path="mandatory-removal-requests" element={<MandatoryRemovalRequestsPage />} />
                   <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                   <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
@@ -154,6 +157,7 @@ export default function App() {
                   <Route path="history" element={<AcademicHistoryPage />} />
                 </Route>
                 <Route path="registered-courses" element={<RegisteredCoursesPage />} />
+                <Route path="calendar" element={<CalendarConnectionPage />} />
                 <Route element={<ProtectedRoute roles={['Advising Student']} />}>
                   <Route path="preferences" element={<SchedulingPreferencesPage />} />
                   <Route path="request-slot-change" element={<RequestSlotChangePage />} />

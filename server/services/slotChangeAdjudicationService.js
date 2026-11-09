@@ -1,4 +1,5 @@
 import AcademicTerm from '../models/AcademicTerm.js';
+import { notifyStudent } from './studentNotificationService.js';
 import ActivityLog from '../models/ActivityLog.js';
 import CourseOffering from '../models/CourseOffering.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
@@ -210,11 +211,14 @@ export async function decideRequest(actor, requestId, body) {
   const note = optionalNote(input.responseNote);
 
   if (decision === 'Rejected') {
-    const { request } = await loadScopedRequest(actor, requestId);
-    const rejected = await SlotChangeRequest.findOneAndUpdate({ _id: request._id, status: 'Pending' },
-      { $set: { status: 'Rejected', responseNote: note, resolvedBy: actor._id, resolvedAt: new Date() } }, { returnDocument: 'after' });
-    if (!rejected) throw resolvedConflict;
-    return { request: await presentById(request._id) };
+    return SlotChangeRequest.db.transaction(async session => {
+      const { request } = await loadScopedRequest(actor, requestId, session);
+      const rejected = await SlotChangeRequest.findOneAndUpdate({ _id: request._id, status: 'Pending' },
+        { $set: { status: 'Rejected', responseNote: note, resolvedBy: actor._id, resolvedAt: new Date() } }, { returnDocument: 'after', session });
+      if (!rejected) throw resolvedConflict;
+      await notifyStudent({ studentId: request.student, event: 'slotDecision', sourceId: request._id, message: `Your slot-change request was rejected.${note ? ' '+note : ''}`, session });
+      return { request: present(await populateRequest(SlotChangeRequest.findById(request._id).session(session)).lean()) };
+    });
   }
 
   const replacementSlotId = objectId(input.replacementSlotId);
@@ -282,6 +286,8 @@ export async function decideRequest(actor, requestId, body) {
         from: { slotId: assigned.slotId, day: assigned.day, startTime: assigned.startTime, endTime: assigned.endTime, room: assigned.room, groupNumber: assigned.groupNumber },
         to: { slotId: candidate._id, ...meeting } },
     }], { session });
+    await notifyStudent({ studentId: request.student, event: 'slotDecision', sourceId: request._id,
+      message: `Your slot-change request was approved.${note ? ' '+note : ''}`, session });
     return request._id;
   });
   return { request: await presentById(approvedId) };

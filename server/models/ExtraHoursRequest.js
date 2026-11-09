@@ -19,6 +19,7 @@ const extraHoursRequestSchema = new mongoose.Schema(
     ],
     totalRequestedHours: { type: Number, required: true },
     totalCost: { type: Number, required: true },
+    eligibilitySnapshot: { type: mongoose.Schema.Types.Mixed, default: null },
 
     coordinatorDecision: {
       type: String,

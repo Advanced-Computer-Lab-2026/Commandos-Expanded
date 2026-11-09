@@ -231,7 +231,7 @@ test('83 transaction retry leaves exactly one request and coordinator notificati
 test('87 concurrent decisions commit one outcome and one student notice', async () => {
   const created = await submit(); await Notification.deleteMany({});
   const path = `/api/extra-hours/requests/${created.body._id}/decide`;
-  const results = await Promise.all(['Approved', 'Rejected'].map(decision => http(coordinator, path, 'PATCH', { decision })));
+  const results = await Promise.all(['Approved', 'Rejected'].map(decision => http(coordinator, path, 'PATCH', { decision, note: 'Reviewed for concurrency test' })));
   assert.deepEqual(results.map(result => result.status).sort(), [200, 400]);
   assert.equal(await Notification.countDocuments(), 1);
   const request = await ExtraHoursRequest.findById(created.body._id);
@@ -248,13 +248,13 @@ for (const decision of ['Approved', 'Rejected']) test(`87 ${decision} notifies o
 });
 test('87 notification failure rolls back decision', async () => {
   const created = await submit(); await Notification.deleteMany({}); failNotification();
-  assert.equal((await http(coordinator, `/api/extra-hours/requests/${created.body._id}/decide`, 'PATCH', { decision: 'Approved' })).status, 500);
+  assert.equal((await http(coordinator, `/api/extra-hours/requests/${created.body._id}/decide`, 'PATCH', { decision: 'Approved', note: 'Reviewed for rollback test' })).status, 500);
   assert.equal((await ExtraHoursRequest.findById(created.body._id)).coordinatorDecision, 'Pending');
 });
 test('87 decision racing advisor withdrawal cannot leave a stale decision notice', async () => {
   const created = await submit(); await Notification.deleteMany({});
   const path = `/api/extra-hours/requests/${created.body._id}`;
-  const results = await Promise.all([http(coordinator, `${path}/decide`, 'PATCH', { decision: 'Approved' }), http(advisor, `${path}/withdraw`, 'PATCH')]);
+  const results = await Promise.all([http(coordinator, `${path}/decide`, 'PATCH', { decision: 'Approved', note: 'Reviewed for concurrency test' }), http(advisor, `${path}/withdraw`, 'PATCH')]);
   assert.deepEqual(results.map(result => result.status).sort(), [200, 400]);
   const request = await ExtraHoursRequest.findById(created.body._id);
   assert.equal(await Notification.countDocuments(), request.coordinatorDecision === 'Approved' ? 1 : 0);

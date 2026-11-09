@@ -10,7 +10,7 @@ const minutes = time => {
   return hours * 60 + minute;
 };
 
-export default function TimetableGrid({ slots = [], showCourseName = false, showDaysOff = false }) {
+export default function TimetableGrid({ slots = [], showCourseName = false, showDaysOff = false, slotActions = null }) {
   const [selectedSlot, setSelectedSlot] = useState(null);
   useEffect(() => {
     if (!selectedSlot) return undefined;
@@ -77,6 +77,11 @@ export default function TimetableGrid({ slots = [], showCourseName = false, show
             {selectedSlot.groupNumber && <div><dt>Lecture group</dt><dd>{selectedSlot.groupNumber}</dd></div>}
             {selectedSlot.componentType !== 'lecture' && <div><dt>{selectedSlot.componentType === 'lab' ? 'Lab number' : 'Tutorial number'}</dt><dd>{selectedSlot.tutorialNumber || 'Not set'}</dd></div>}
           </dl>
+          {typeof slotActions === 'function' && (
+            <div style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {slotActions(selectedSlot, () => setSelectedSlot(null))}
+            </div>
+          )}
         </section>
       </div>}
     </div>

@@ -21,6 +21,22 @@ export const courseSelection = asyncHandler(async (req, res) => {
 export const addCourses = asyncHandler(async (req, res) => {
   res.json(await service.addDraftCourses(req.user, req.params.studentId, req.body));
 });
+export const removeCourse = asyncHandler(async (req, res) => {
+  res.json(await service.removeDraftCourse(req.user, req.params.studentId, req.params.courseId, req.body));
+});
+
+export const courseSlots = asyncHandler(async (req, res) => {
+  res.json(await service.getDraftCourseSlots(req.user, req.params.studentId, req.params.courseId));
+});
+export const assignSlots = asyncHandler(async (req, res) => {
+  res.json(await service.assignDraftSlots(req.user, req.params.studentId, req.body));
+});
+export const changeSlot = asyncHandler(async (req, res) => {
+  res.json(await service.changeDraftSlot(req.user, req.params.studentId, req.params.slotId, req.body));
+});
+export const removeSlot = asyncHandler(async (req, res) => {
+  res.json(await service.removeDraftSlot(req.user, req.params.studentId, req.params.slotId, req.body));
+});
 
 export const removalRequests = asyncHandler(async (req, res) => {
   res.json(await service.listMandatoryRemovalRequests(req.user));

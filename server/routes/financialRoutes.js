@@ -30,6 +30,7 @@ router.get('/me/history', asyncHandler(controller.myFinancialHistory));
 router.post('/me/extra-hours/:id/choice', asyncHandler(controller.chooseSettlement));
 router.post('/me/extra-hours/:id/pay', asyncHandler(controller.payExtraHoursRequest));
 router.post('/me/extra-hours/:id/retry', asyncHandler(controller.retryExtraHoursPayment));
+router.post('/me/extra-hours/:id/reset-sandbox', asyncHandler(controller.resetSandboxPayment));
 router.get('/me/documents/:recordId.pdf', asyncHandler(controller.downloadFinancialDocument));
 router.get('/me/documents/:recordId', asyncHandler(controller.financialDocument));
 export default router;

@@ -211,6 +211,13 @@
   background: #e9e5ff;
 }
 
+.extra-hours-settlement-page .eh-button-compact {
+  justify-self: start;
+  min-height: 34px;
+  padding: 6px 13px;
+  font-size: 12px;
+}
+
 .extra-hours-settlement-page .eh-payment-panel {
   display: grid;
   gap: 13px;

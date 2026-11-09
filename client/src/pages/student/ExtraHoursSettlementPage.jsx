@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { downloadFinancialDocument, getMyExtraHoursSettlements, getMyFinancialHistory, chooseExtraHoursSettlement, payExtraHoursRequest, retryExtraHoursPayment } from '../../api/advisingApi';
+import { downloadFinancialDocument, getMyExtraHoursSettlements, getMyFinancialHistory, chooseExtraHoursSettlement, payExtraHoursRequest, retryExtraHoursPayment, resetSandboxExtraHoursPayment } from '../../api/advisingApi';
 import '../../components/advising/advising.css';
 import './ExtraHoursSettlementPage.css';
 
@@ -99,6 +99,18 @@ export default function ExtraHoursSettlementPage() {
     }).catch(failure => setCheckoutError(failure.response?.data?.message || 'Could not cancel the test checkout.'))
       .finally(() => setBusy(''));
   };
+  const resetSandboxPayment = id => {
+    if (!window.confirm('Reset and reopen the sandbox checkout?')) return;
+    setBusy(id); setError(''); setCheckoutError('');
+    resetSandboxExtraHoursPayment(id).then(async () => {
+      setSimulationResult(''); setSimulationReference(''); setSandboxReplay(false); setCheckout(blankCheckout);
+      await reload();
+      setCheckoutRequestId(id);
+    }).catch(failure => {
+      const message = failure.response?.data?.message || 'Could not reset the sandbox payment.';
+      if (checkoutRequestId === id) setCheckoutError(message); else setError(message);
+    }).finally(() => setBusy(''));
+  };
   const activeRequest = requests.find(item => item.id === checkoutRequestId);
   return <div className="advising-content extra-hours-settlement-page">
     <div className="page-heading eh-page-heading"><div><p className="eyebrow">STUDENT WORKSPACE</p><h1>Extra-hours payment</h1>
@@ -109,7 +121,8 @@ export default function ExtraHoursSettlementPage() {
     {loading ? <p role="status">Loading approved requests…</p> : requests.length === 0 ? <section className="data-card"><p>No approved extra-hours requests are awaiting settlement.</p></section> : <div style={{ display: 'grid', gap: 16 }}>
       {requests.map(request => {
         const id = request.id;
-        const sandboxPaid = request.records?.some(record => record.recordType === 'Payment Receipt' && record.paymentMethod === 'Simulated test-card checkout');
+        const sandboxPaid = request.records?.some(record => record.recordType === 'Payment Receipt' && record.paymentMethod === 'Simulated test-card checkout' && record.status === 'Completed');
+        const hasSandboxAttempt = request.attempts?.some(attempt => attempt.provider === 'Sandbox Gateway');
         const waitingChoice = request.settlementStatus === 'Awaiting Payment Choice';
         const canChoose = waitingChoice && !request.paymentChoice;
         const pendingGateway = request.attempts?.some(attempt => attempt.status === 'Pending');
@@ -140,10 +153,12 @@ export default function ExtraHoursSettlementPage() {
           {canRetry && <div className="eh-payment-panel">
             <p role="status">The previous payment attempt was declined or cancelled. You can retry the sandbox card checkout.</p>
             {import.meta.env.DEV && <button type="button" className="eh-button eh-button-primary" disabled={busy === id} onClick={() => startSimulation(id)}>Try sandbox card again</button>}
+            {import.meta.env.DEV && hasSandboxAttempt && <button type="button" className="eh-button eh-button-secondary eh-button-compact" disabled={busy === id} onClick={() => resetSandboxPayment(id)} aria-label="Reset sandbox payment" title="Reset sandbox payment">Reset</button>}
           </div>}
           {sandboxPaid && import.meta.env.DEV && <div className="eh-payment-panel eh-sandbox-replay-panel">
             <p>This request was paid in sandbox mode. You can run more test outcomes; they won’t change your wallet or add the approved courses again.</p>
             <button type="button" className="eh-button eh-button-secondary" disabled={busy === id} onClick={() => startSimulation(id)}>Run another sandbox test</button>
+            <button type="button" className="eh-button eh-button-secondary eh-button-compact" disabled={busy === id} onClick={() => resetSandboxPayment(id)} aria-label="Reset sandbox payment" title="Reset sandbox payment">Reset</button>
           </div>}
           {request.attempts?.length > 0 && <details className="eh-attempt-history"><summary>Payment attempts ({request.attempts.length})</summary><ul>{request.attempts.map(attempt => <li key={attempt.id}><strong>{attempt.provider === 'Wallet' ? 'Wallet' : 'Sandbox gateway'}</strong> · {attempt.status === 'Completed' ? 'Approved' : attempt.status === 'Failed' ? 'Declined' : attempt.status}{attempt.transactionReference ? ` · ${attempt.transactionReference}` : ''}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul></details>}
           {request.records?.length > 0 && <div className="eh-documents"><h3>Payment documents</h3><ul>{request.records.map(record => ['Refunded', 'Cancelled'].includes(record.status)
@@ -174,6 +189,7 @@ export default function ExtraHoursSettlementPage() {
             {!simulationResult && <span className="eh-merchant-label">Test merchant</span>}
           </div>
           {simulationResult ? <div className={`eh-sandbox-result ${simulationResult === 'Approved' ? 'is-success' : simulationResult === 'Cancelled' ? 'is-cancelled' : 'is-failure'}`} role="status">
+            {checkoutError && <p className="eh-checkout-error" role="alert">{checkoutError}</p>}
             <div className="eh-result-icon" aria-hidden="true">{simulationResult === 'Approved' ? '✓' : simulationResult === 'Cancelled' ? '↩' : '×'}</div>
             <h3>{simulationResult === 'Approved' ? 'Payment successful' : simulationResult === 'Cancelled' ? 'Payment cancelled' : 'Payment didn’t go through'}</h3>
             <p className="eh-result-summary">{simulationResult === 'Approved' ? sandboxReplay
@@ -206,10 +222,12 @@ export default function ExtraHoursSettlementPage() {
             </div>}
             <div className="eh-result-actions">
               {simulationResult === 'Approved'
-                ? <button type="button" className="eh-button eh-button-primary" onClick={() => setCheckoutRequestId('')}>Back to advising</button>
+                ? <><button type="button" className="eh-button eh-button-primary" onClick={() => setCheckoutRequestId('')}>Back to advising</button>
+                  <button type="button" className="eh-button eh-button-secondary eh-button-compact" disabled={busy === checkoutRequestId} onClick={() => resetSandboxPayment(checkoutRequestId)}>Reset</button></>
                 : <>
                   <button type="button" className="eh-button eh-button-primary" onClick={() => { setSimulationResult(''); setSimulationReference(''); setCheckout(blankCheckout); setCheckoutError(''); }}>Try again</button>
                   <button type="button" className="eh-button eh-button-cancel" onClick={() => setCheckoutRequestId('')}>Back to request</button>
+                  {sandboxReplay && <button type="button" className="eh-button eh-button-secondary eh-button-compact" disabled={busy === checkoutRequestId} onClick={() => resetSandboxPayment(checkoutRequestId)}>Reset</button>}
                 </>}
             </div>
           </div> : <>

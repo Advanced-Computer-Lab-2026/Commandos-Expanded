@@ -1,0 +1,33 @@
+.student-schedule-courses-card {
+  min-width: 0;
+  padding: 20px 22px;
+  overflow: hidden;
+}
+
+.student-schedule-courses-card h2 {
+  margin: 0 0 14px;
+  color: #26364d;
+  font-size: 20px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.student-schedule-courses-card .table-scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.student-schedule-courses-card table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.student-schedule-courses-card th,
+.student-schedule-courses-card td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.student-schedule-courses-card th {
+  background: #f8fafc;
+}

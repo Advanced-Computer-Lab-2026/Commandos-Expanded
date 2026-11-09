@@ -6,3 +6,5 @@ export const createExitExamRequest = body => client.post(base, body).then(res =>
 export const getExitExamRequests = (params = {}, signal) => client.get(base, { params, signal }).then(res => res.data);
 export const decideExitExamRequest = (requestId, body) =>
   client.post(`${base}/${encodeURIComponent(requestId)}/decision`, body).then(res => res.data);
+export const getMyExitExamRequests = (page = 1, signal) =>
+  client.get(`${base}/mine`, { params: { page }, signal }).then(res => res.data);

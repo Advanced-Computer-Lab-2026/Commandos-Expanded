@@ -80,3 +80,6 @@ export const deleteDraft = asyncHandler(async (req, res) => {
 export const submitPlan = asyncHandler(async (req, res) => {
   res.json(await drafts.submitGraduationPlan(req.user, req.params.planId, req.body));
 });
+export const getMyAcceptedPlans = asyncHandler(async (req, res) => {
+  res.json(await drafts.getMyAcceptedGraduationPlans(req.user, req.query));
+});

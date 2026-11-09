@@ -10,8 +10,8 @@ import CourseOffering from '../models/CourseOffering.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import GraduationPlan from '../models/GraduationPlan.js';
 import ExitExamRequest from '../models/ExitExamRequest.js';
-import { createGraduationDraft, getGraduationPlanContext, submitGraduationPlan, updateGraduationDraft, deleteGraduationDraft } from '../services/graduationPlanService.js';
-import { getRequestContext, createExitExamRequest, decideExitExamRequest, listExitExamRequests } from '../services/exitExamService.js';
+import { createGraduationDraft, getGraduationPlanContext, submitGraduationPlan, updateGraduationDraft, deleteGraduationDraft, getMyAcceptedGraduationPlans } from '../services/graduationPlanService.js';
+import { getRequestContext, createExitExamRequest, decideExitExamRequest, listExitExamRequests, listMyExitExamRequests } from '../services/exitExamService.js';
 import { decideGraduationPlan, resubmitGraduationPlan, getSubmittedPlans } from '../services/gradPlanGovernanceService.js';
 
 let database, server, advisor, other, coordinator, student, course;
@@ -213,4 +213,79 @@ test('mounted HTTP endpoints enforce roles, persist decisions and submit plans',
   const { plan } = await emptyDraft();
   const submitted = await http(advisor, `/graduation-plans/drafts/${plan._id}/submit`, 'POST', { updatedAt: plan.updatedAt.toISOString() });
   assert.equal(submitted.status, 200); assert.equal(submitted.data.plan.status, 'Submitted');
+});
+
+test('114 returns only own Accepted plans; query identities and statuses cannot expose drafts', async () => {
+  const records = await GraduationPlan.create(['Private Draft', 'Submitted', 'Rejected', 'Accepted'].map(status => ({
+    student: student._id, advisor: advisor._id, status, coordinatorNote: status,
+  })));
+  await GraduationPlan.create({ student: other._id, advisor: advisor._id, status: 'Accepted' });
+  const result = await getMyAcceptedGraduationPlans(student, { studentId: id(other), status: 'Private Draft' });
+  assert.equal(result.total, 1); assert.equal(result.plans[0].id, id(records[3]));
+  assert.equal(result.plans[0].status, 'Accepted'); assert.equal(result.plans[0].decisionHistory, undefined);
+});
+test('114 hides rejected plans returned to Private Draft', async () => {
+  const { plan } = await emptyDraft();
+  await GraduationPlan.updateOne({ _id: plan._id }, { $set: { status: 'Submitted' } });
+  await decideGraduationPlan({ coordinator, planId: id(plan), decision: 'Rejected', note: 'Correct privately.' });
+  assert.equal((await getMyAcceptedGraduationPlans(student)).total, 0);
+});
+test('108-109-107-113-114-115 workflow shares approvals and accepted plan data', async () => {
+  await approvedRequest(); const { plan } = await emptyDraft();
+  await submitGraduationPlan(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString() });
+  assert.equal((await getMyAcceptedGraduationPlans(student)).total, 0);
+  await decideGraduationPlan({ coordinator, planId: id(plan), decision: 'Accepted', note: 'Graduation within one year confirmed.' });
+  const accepted = (await getMyAcceptedGraduationPlans(student)).plans[0];
+  assert.equal(accepted.advisorName, advisor.fullName); assert.equal(accepted.coordinatorName, coordinator.fullName);
+  assert.equal(accepted.coordinatorNote, 'Graduation within one year confirmed.');
+  assert.ok(accepted.acceptedAt); assert.equal(accepted.termsPlan[0].courses[0].isExitExam, true);
+  assert.equal(accepted.termsPlan[0].courses[0].creditHours, 4);
+  assert.equal((await listMyExitExamRequests(student)).items[0].status, 'Approved');
+});
+test('114 retains frozen course codes and credits if referenced course is removed', async () => {
+  await GraduationPlan.create({ student: student._id, advisor: advisor._id, status: 'Accepted',
+    termsPlan: [{ termSeason: 'Spring', academicYear: '2026/2027', totalCreditHours: 4,
+      courses: [{ course: course._id, courseCode: 'SAVED101', creditHours: 4, isExitExam: true }] }] });
+  await Course.deleteOne({ _id: course._id });
+  const item = (await getMyAcceptedGraduationPlans(student)).plans[0].termsPlan[0].courses[0];
+  assert.equal(item.courseCode, 'SAVED101'); assert.equal(item.creditHours, 4); assert.equal(item.courseName, null);
+});
+test('115 exposes own Pending, Approved and Rejected requests and coordinator responses', async () => {
+  await ExitExamRequest.create(['Pending', 'Approved', 'Rejected'].map(status => ({ student: student._id, advisor: advisor._id,
+    course: course._id, status, reasonWhyCannotBeRepeated: reason, coordinatorResponseNote: status === 'Pending' ? '' : `${status} note`,
+    reviewedBy: status === 'Pending' ? null : coordinator._id, reviewedAt: status === 'Pending' ? null : new Date() })));
+  await ExitExamRequest.create({ student: other._id, advisor: advisor._id, course: course._id, reasonWhyCannotBeRepeated: 'Private to another student' });
+  const result = await listMyExitExamRequests(student, { studentId: id(other), status: 'Pending' });
+  assert.equal(result.total, 3);
+  assert.deepEqual(new Set(result.items.map(item => item.status)), new Set(['Pending', 'Approved', 'Rejected']));
+  assert.equal(result.items.find(item => item.status === 'Approved').coordinatorResponseNote, 'Approved note');
+  assert.equal(result.items.find(item => item.status === 'Rejected').reviewedBy.fullName, coordinator.fullName);
+});
+test('114/115 remain readable without a current term, schedule, or visible draft', async () => {
+  await GraduationPlan.create({ student: student._id, advisor: advisor._id, status: 'Accepted' });
+  await ExitExamRequest.create({ student: student._id, advisor: advisor._id, course: course._id, reasonWhyCannotBeRepeated: reason });
+  await AcademicTerm.deleteMany({});
+  assert.equal((await getMyAcceptedGraduationPlans(student)).total, 1);
+  assert.equal((await listMyExitExamRequests(student)).total, 1);
+});
+test('114/115 pagination is bounded and validated; empty histories are successful', async () => {
+  assert.equal((await getMyAcceptedGraduationPlans(student)).total, 0);
+  assert.equal((await listMyExitExamRequests(student)).total, 0);
+  for (const page of ['0', '-1', '1.5', ['1'], '9007199254740991']) {
+    await assert.rejects(getMyAcceptedGraduationPlans(student, { page }), { status: 400 });
+    await assert.rejects(listMyExitExamRequests(student, { page }), { status: 400 });
+  }
+  await GraduationPlan.insertMany(Array.from({ length: 21 }, () => ({ student: student._id, advisor: advisor._id, status: 'Accepted' })));
+  const first = await getMyAcceptedGraduationPlans(student);
+  const second = await getMyAcceptedGraduationPlans(student, { page: '2' });
+  assert.equal(first.plans.length, 20); assert.equal(second.plans.length, 1);
+  assert.ok(!first.plans.some(plan => plan.id === second.plans[0].id));
+});
+test('114/115 HTTP endpoints enforce student role and no-store responses', async () => {
+  const normal = await User.create({ fullName: 'Normal', role: 'Normal Student', email: 'normal@student.guc.edu.eg', password: 'test-only' });
+  for (const path of ['/graduation-plans/me/accepted', '/exit-exams/mine']) {
+    assert.equal((await http(null, path)).status, 401);
+    for (const actor of [advisor, coordinator, normal]) assert.equal((await http(actor, path)).status, 403);
+    const result = await http(student, path); assert.equal(result.status, 200); assert.equal(result.cache, 'no-store');
+  }
 });

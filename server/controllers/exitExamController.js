@@ -13,3 +13,6 @@ export const list = asyncHandler(async (req, res) => {
 export const decide = asyncHandler(async (req, res) => {
   res.json(await exams.decideExitExamRequest(req.user, req.params.requestId, req.body));
 });
+export const mine = asyncHandler(async (req, res) => {
+  res.json(await exams.listMyExitExamRequests(req.user, req.query));
+});

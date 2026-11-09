@@ -265,3 +265,37 @@ export async function submitGraduationPlan(actor, planId, body) {
   if (!plan) throw new ApiError(409, 'This draft changed or was already submitted. Reload before submitting.');
   return { plan };
 }
+
+// Req 114 reads the exact Accepted state written by gradPlanGovernanceService
+// (113). No deadline/current-term lookup and no private-draft or decision-history
+// fields are exposed. Future lifecycle changes must retain this ownership gate.
+export async function getMyAcceptedGraduationPlans(actor, query = {}) {
+  requireActor(actor, ['Advising Student']);
+  const page = query.page === undefined ? 1 : Number(query.page);
+  if ((query.page !== undefined && (typeof query.page !== 'string' || !/^[1-9]\d*$/.test(query.page)))
+    || !Number.isSafeInteger(page) || !Number.isSafeInteger((page - 1) * 20)) throw new ApiError(400, 'Invalid page.');
+  const filter = { student: actor._id, status: 'Accepted' };
+  const [records, total] = await Promise.all([
+    GraduationPlan.find(filter).select('advisor termsPlan coordinatorNote reviewedBy reviewedAt submittedAt updatedAt')
+      .populate({ path: 'advisor', model: User, select: 'fullName' })
+      .populate({ path: 'reviewedBy', model: User, select: 'fullName' })
+      .populate({ path: 'termsPlan.courses.course', model: Course, select: 'code name' })
+      .sort({ reviewedAt: -1, _id: -1 }).skip((page - 1) * 20).limit(20).lean(),
+    GraduationPlan.countDocuments(filter),
+  ]);
+  const plans = records.map(plan => ({
+    id: id(plan), status: 'Accepted', advisorName: plan.advisor?.fullName || null,
+    coordinatorName: plan.reviewedBy?.fullName || null, coordinatorNote: plan.coordinatorNote || '',
+    acceptedAt: plan.reviewedAt || null, submittedAt: plan.submittedAt || null,
+    termsPlan: (plan.termsPlan || []).map(term => ({
+      id: id(term), academicYear: term.academicYear, termSeason: term.termSeason,
+      totalCreditHours: Number.isFinite(term.totalCreditHours) ? term.totalCreditHours : null,
+      courses: (term.courses || []).map(course => ({
+        id: id(course), courseCode: course.courseCode || course.course?.code || 'Unavailable course',
+        courseName: course.course?.name || null, creditHours: Number.isFinite(course.creditHours) ? course.creditHours : null,
+        isExitExam: course.isExitExam === true,
+      })),
+    })).sort((a, b) => (a.academicYear || '').localeCompare(b.academicYear || '') || seasons.indexOf(a.termSeason) - seasons.indexOf(b.termSeason)),
+  }));
+  return { plans, total, page, limit: 20 };
+}

@@ -29,3 +29,5 @@ export const deleteGraduationDraft = (planId, updatedAt) =>
   axiosClient.delete(`${base}/drafts/${encodeURIComponent(planId)}`, { data: { updatedAt } });
 export const submitGraduationPlan = (planId, updatedAt) =>
   axiosClient.post(`${base}/drafts/${encodeURIComponent(planId)}/submit`, { updatedAt }).then(res => res.data);
+export const getMyAcceptedGraduationPlans = (page = 1, signal) =>
+  axiosClient.get(`${base}/me/accepted`, { params: { page }, signal }).then(res => res.data);

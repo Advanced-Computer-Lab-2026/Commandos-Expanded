@@ -19,6 +19,7 @@ router.get('/submitted', role('Advisor', 'Coordinator'), controller.getSubmitted
 // GET /api/graduation-plans/my-submitted
 // Advisor sees only plans they submitted
 router.get('/my-submitted', role('Advisor'), controller.getMySubmittedPlans);
+router.get('/me/accepted', role('Advising Student'), controller.getMyAcceptedPlans);
 
 router.get('/students/:studentId/context', role('Advisor'), controller.getBuilderContext);
 router.get('/drafts', role('Advisor'), controller.listDrafts);

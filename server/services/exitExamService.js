@@ -53,6 +53,18 @@ export async function listExitExamRequests(actor, query = {}) {
     if (!['Pending', 'Approved', 'Rejected'].includes(query.status)) throw new ApiError(400, 'Invalid request status.');
     filter.status = query.status;
   }
+  return requestPage(filter, query);
+}
+
+// Req 115: independent of schedule readiness or graduation-plan acceptance.
+// The authenticated student id always owns the filter; query identities cannot
+// select someone else's request. Uses the same fields written by 108/109.
+export async function listMyExitExamRequests(actor, query = {}) {
+  requireActor(actor, ['Advising Student']);
+  return requestPage({ student: actor._id }, query);
+}
+
+async function requestPage(filter, query) {
   const page = query.page === undefined ? 1 : Number(query.page);
   if ((query.page !== undefined && (typeof query.page !== 'string' || !/^[1-9]\d*$/.test(query.page)))
     || !Number.isSafeInteger(page) || !Number.isSafeInteger((page - 1) * 20)) throw new ApiError(400, 'Invalid page.');

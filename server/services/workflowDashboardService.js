@@ -8,6 +8,7 @@ import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import GraduationPlan from '../models/GraduationPlan.js';
 import ExitExamRequest from '../models/ExitExamRequest.js';
 import { pagination, enumeration, searchText, objectId } from '../utils/adminValidation.js';
+import { extraHoursBlocker, scheduleDisplayStatus } from '../utils/scheduleWorkflowRules.js';
 
 const id = value => String(value?._id ?? value ?? '');
 export function deriveWorkflow(student, schedule, requests = [], swap = null) {
@@ -19,14 +20,16 @@ export function deriveWorkflow(student, schedule, requests = [], swap = null) {
   }
   if (!schedule) return { status: 'Not Started', blockingStep: 'Awaiting Draft Creation' };
   if (schedule.status === 'Processed') return { status: 'Processed', blockingStep: 'None' };
-  if (schedule.validationIssues?.length) return { status: schedule.status, blockingStep: 'Schedule Validation Issue' };
+  const draftStatus = scheduleDisplayStatus(schedule);
+  if (schedule.validationIssues?.length) return { status: draftStatus, blockingStep: 'Schedule Validation Issue' };
   if (requests.some(r => r.type === 'Slot Change' && r.status === 'Pending')) return { status: 'Change Request Pending', blockingStep: 'Awaiting Slot-Change Decision' };
   if (requests.some(r => ['Extra Hours', 'Mandatory Removal'].includes(r.type) && r.status === 'Pending')) return { status: 'Pending Approval', blockingStep: 'Awaiting Coordinator Approval' };
   const extra = requests.filter(r => r.type === 'Extra Hours' && r.status === 'Approved');
-  if (extra.some(r => ['Awaiting Payment Choice', 'Failed'].includes(r.settlementStatus))) return { status: 'Awaiting Payment Choice', blockingStep: extra.some(r => r.settlementStatus === 'Failed' || r.paymentChoice === 'Pay Now') ? 'Awaiting Payment Completion' : 'Awaiting Payment Choice' };
+  if (extra.some(r => extraHoursBlocker(r) === 'inconsistent')) return { status: 'Pending Approval', blockingStep: 'Schedule Validation Issue' };
+  if (extra.some(r => ['choice', 'payment'].includes(extraHoursBlocker(r)))) return { status: 'Awaiting Payment Choice', blockingStep: extra.some(r => extraHoursBlocker(r) === 'payment') ? 'Awaiting Payment Completion' : 'Awaiting Payment Choice' };
   if (extra.some(r => r.settlementStatus === 'Deferred to Next Installment' && r.isHoursActivated)) return { status: 'Deferred to Next Installment', blockingStep: 'Awaiting Schedule Processing' };
-  if (schedule.status === 'Ready for Student Review' && extra.length && extra.every(r => r.settlementStatus === 'Paid' && r.isHoursActivated)) return { status: 'Ready to Process', blockingStep: 'Awaiting Schedule Processing' };
-  return { status: schedule.status, blockingStep: schedule.status === 'Ready for Student Review' ? 'Awaiting Student Review' : 'Awaiting Draft Completion' };
+  if (schedule.status === 'Ready for Student Review' && extra.length && extra.every(r => !extraHoursBlocker(r))) return { status: 'Ready to Process', blockingStep: 'Awaiting Schedule Processing' };
+  return { status: draftStatus, blockingStep: schedule.status === 'Ready for Student Review' ? 'Awaiting Student Review' : 'Awaiting Draft Completion' };
 }
 
 export async function listWorkflowDashboard(query = {}) {

@@ -343,6 +343,74 @@ test('91 sandbox reset releases its reserved draft seat and keeps the base allow
   assert.equal(owner.walletBalance, 10000);
   assert.equal(await PaymentAttempt.countDocuments({ request: request._id }), 1);
 });
+
+test('sandbox reset releases reserved seats once and restores the canonical hour budget', async () => {
+  const offering = await CourseOffering.findOne({ course: course._id, term: term._id });
+  offering.slots.push({ componentType: 'lecture', major: 'Both', groupNumber: '1', day: 'Thursday',
+    startTime: '12:00', endTime: '13:30', room: 'L1', maxCapacity: 50, assignedStudentCount: 2, remainingCapacity: 48 });
+  await offering.save();
+  const request = await approved(); assert.equal((await sandboxPayment(request)).status, 200);
+  const stored = await Schedule.findById(schedule._id);
+  stored.assignedSlots[0].capacityReserved = true;
+  // The draft builder stores the base allowance, not base plus approved extra.
+  stored.allowedCreditHours = 30; await stored.save();
+  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 200);
+  const reset = await Schedule.findById(schedule._id);
+  assert.equal(reset.allowedCreditHours, 30); assert.equal(reset.remainingCreditHours, 30);
+  assert.equal(reset.totalRegisteredHours, 0); assert.equal(reset.assignedSlots.length, 0);
+  assert.equal((await User.findById(student._id)).creditHourAllowance, 30);
+  assert.equal((await CourseOffering.findById(offering._id)).slots[0].assignedStudentCount, 1);
+  assert.equal((await CourseOffering.findById(offering._id)).slots[0].remainingCapacity, 49);
+  assert.equal((await FinancialRecord.findOne({ request: request._id })).status, 'Cancelled');
+  assert.equal(await Notification.countDocuments({ recipientId: student._id }), 0);
+  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 200);
+  assert.equal((await CourseOffering.findById(offering._id)).slots[0].assignedStudentCount, 1);
+  assert.equal((await sandboxPayment(request)).status, 200);
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
+});
+
+test('sandbox reset rolls back all changes if a reserved seat cannot be released', async () => {
+  const request = await approved(); await sandboxPayment(request);
+  await Schedule.updateOne({ _id: schedule._id }, { $push: { assignedSlots: {
+    course: course._id, courseOffering: new mongoose.Types.ObjectId(), slotId: new mongoose.Types.ObjectId(), componentType: 'lecture',
+    major: 'Both', groupNumber: '1', day: 'Thursday', startTime: '12:00', endTime: '13:30', room: 'L1', capacityReserved: true,
+  } } });
+  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 409);
+  assert.equal((await ExtraHoursRequest.findById(request._id)).settlementStatus, 'Paid');
+  assert.equal((await FinancialRecord.findOne({ request: request._id })).status, 'Completed');
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
+  assert.equal(await Notification.countDocuments({ recipientId: student._id }), 1);
+});
+
+test('sandbox reset cannot reset another student, a wallet payment or a processed/reopened schedule', async () => {
+  const request = await approved(); await sandboxPayment(request);
+  assert.equal((await http(otherStudent, financial(request, 'reset-sandbox'), 'POST')).status, 404);
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { processedAt: new Date(), reopeningReason: 'Reopened after processing' } });
+  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 409);
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { processedAt: null, reopeningReason: null } });
+  await FinancialRecord.updateOne({ request: request._id }, { $set: { paymentMethod: 'Student wallet' } });
+  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 409);
+});
+
+test('sandbox reset handles failed attempts and stays unavailable in production', async () => {
+  const request = await approved(); await sandboxPayment(request, 'declined');
+  const previous = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = 'production';
+    assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 404);
+  } finally { if (previous === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous; }
+  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 200);
+  assert.equal((await ExtraHoursRequest.findById(request._id)).isHoursActivated, false);
+});
+
+test('schedule-validation router is mounted, staff-scoped and rejects invalid ready transitions', async () => {
+  const path = `/api/schedule-validation/students/${student._id}/draft`;
+  assert.equal((await http(student, path)).status, 403);
+  const validation = await http(advisor, path); assert.equal(validation.status, 200, JSON.stringify(validation.body));
+  assert.equal(validation.body.valid, false);
+  assert.ok(validation.body.issues.some(issue => issue.code === 'EMPTY_SCHEDULE'));
+  assert.equal((await http(advisor, path + '/ready-for-review', 'POST', { expectedVersion: schedule.version })).status, 409);
+});
 test('102 a sandbox payment refunds into the wallet and releases a reserved draft seat', async () => {
   const offering = await CourseOffering.findOne({ course: course._id, term: term._id });
   offering.slots.push({ componentType: 'lecture', major: 'Both', groupNumber: '1',

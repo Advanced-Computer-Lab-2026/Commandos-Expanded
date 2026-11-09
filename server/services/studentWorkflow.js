@@ -1,6 +1,7 @@
 import AcademicTerm from '../models/AcademicTerm.js';
 import Schedule from '../models/Schedule.js';
 import SwapRequest from '../models/SwapRequest.js';
+import { scheduleDisplayStatus } from '../utils/scheduleWorkflowRules.js';
 
 export const normalStatuses = ['Schedule Assigned', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired'];
 export const advisingStatuses = ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'];
@@ -38,7 +39,7 @@ export function workflowFor(student, schedule, swap) {
     blockingStep = !schedule ? 'Awaiting Schedule Processing' : workflowStatus === 'Swap Request Open' ? 'Awaiting Swap Completion' : null;
   } else {
     const stored = student.workflowStatus;
-    const scheduled = schedule?.status;
+    const scheduled = scheduleDisplayStatus(schedule);
     workflowStatus = schedule?.scheduleType === 'Advising' ? scheduled : advisingStatuses.includes(stored) ? stored : scheduled || 'Not Started';
     lastUpdate = schedule?.updatedAt || schedule?.createdAt || lastUpdate;
     if (!advisingStatuses.includes(workflowStatus)) workflowStatus = 'Not Started';

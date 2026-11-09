@@ -7,9 +7,9 @@
 - **122:** The Coordinator's Pending work dashboard derives status/blockers from current schedules, swaps, approvals, settlement fields and requests. It never trusts manually stored User workflowStatus/blockingStep. Group by student type, request type or Advisor; search/filter and pagination apply before displaying groups. Open and completed normal swaps are included. Without a current term there are no current schedules/swaps to infer; students remain visible with an explicit initial state.
 - **123:** Global processing/reopening history defaults to advising students only, with an optional selected-student filter, explicit schedule version and reopening reason, staff name/email/role and timestamps. Student details link to that student's history. The broader All recorded activity mode, search and CSV export remain available for existing audit requirements. These endpoints are read-only and limited to Coordinator/Administrator.
 
-**Remaining blockers:** review/processing/reopening endpoints (80–82) and financial reversal (102) are still absent from the fetched branches inspected on 2026-11-09. The lifecycle helper is ready, but actual review/processing/reopening actions must call it before advising lifecycle notices, automatic history entries and calendar behavior can be verified end to end. Requirement 102 must supply the real reversal submission/decision/refund or deferred-charge cancellation before coordinator reversal alerts, student refunds and dashboard reversal requests can be connected. Requirements 117, 120 and 123 therefore remain partial integrations. No historical records, actions or financial transactions are invented/backfilled.
+**Current integration status (2026-11-10):** main now includes the real 80–82 lifecycle endpoints and the direct 102 financial reversal action. Lifecycle notifications and immutable history already share the transitions' transactions. This bugfix mounts the existing schedule-validation router used by the client, verifies the actual transitions end to end and corrects reopened visibility and dashboard projections. Refund notifications already run inside 102. Live Google consent and real SMTP remain configuration checks; 118 also needs authoritative semester-tagged probation data. Only the pending financial-reversal request trigger in 120 remains undefined/unimplemented; see [the Excel interpretation](NOTIFICATION_WORKFLOWS.md#120-coordinator-action-notifications).
 
-### Newly available dependencies integrated on this branch
+### Historical dependency integration (2026-11-09)
 
 The branch starts from `origin/main` at `1d072d2`, including payment/deferral requirements 90–92 (`e2be857`). It cherry-picks teammate commits `28d9c57` (server extra-hours workflows for 83/87), `13994de` (API client) and `56c0427` (coordinator queue) from `origin/Advising-Features`. These are dependency commits, retaining their original authorship; they are not a merge into main or a claim that the teammate's entire branch is complete.
 
@@ -19,14 +19,16 @@ The imported older settlement endpoint delegates to the existing financial servi
 
 Requirement 119 now also notifies the student's currently assigned active Advisor on slot-change submission and withdrawal. Submission and withdrawal each have an event key and share their workflow's transaction; a reassigned student's withdrawal reaches the current Advisor, not the previous recipient. Unassigned/inactive advisors are skipped. The notifications open `/advisor/slot-changes`. Existing requests are not backfilled.
 
-| Missing dependency | What it prevents in these requirements |
-| --- | --- |
-| 80: mark an advising schedule ready for review | 117's real review-ready notification; observing that transition in 122. The notification/history contract already exists. |
-| 81: process an advising schedule | 117's real advising processing notice, 123's automatically recorded processing entry, and 116's calendar export following that action. Existing processed fixtures and standard schedules can already synchronize. |
-| 82: reopen an advising schedule | 117's real reopening notice, 123's automatic reopening entry/reason and testing calendar reconciliation immediately after the real reopening action. |
-| 102: financial reversal | 120's coordinator reversal-action alert, 117's real refund notice and representing actionable reversal requests in 122 once their model/states exist. Paid refunds and cancellation of unpaid deferred charges must remain distinct. |
+The following earlier blockers have now been resolved on main:
 
-These do not block the implemented notifications, dashboard, history reader or calendar code from running on supported committed records. They block connecting the missing business actions end to end. Requirement 116 also needs Google credentials/live consent verification; 118 needs real SMTP and academic owners to supply semester-tagged probation data. Those are configuration/data tasks, not new extra-hours dependencies. The teammate's advisor request modal and other unrelated advising/student screens were not cherry-picked into this integration branch; submission is verified through the real 83 API.
+| Dependency | Current connection |
+| --- | --- |
+| 80: mark an advising schedule ready for review | Real review-ready notification (117), student visibility and dashboard state (122). |
+| 81: process an advising schedule | Real processing notice (117), automatic history (123), calendar export (116) and exclusion from reminders (121). |
+| 82: reopen an advising schedule | Reopening notice (117), automatic history/reason (123), calendar removal (116), hidden student details and a derived Reopened state (122). |
+| 102: financial reversal | Student refund notice (117), deferred cancellation without wallet credit, and removal of completed settlement blockers (122). A separate pending request for 120 is unspecified. |
+
+The previously imported submission UI and other advising screens are now also present on main. The initial cherry-pick history above explains the dependency commits; it does not describe the current feature gaps.
 
 ### Lifecycle owners (80–82)
 
@@ -47,7 +49,9 @@ await notifyStudent({ studentId: request.student, event: 'payment',
   sourceId: record._id, revision: '1', message: 'Your payment was confirmed.', session });
 ```
 
-Supported financial events are `extraHours`, `payment`, `deferred`, and `refund`, all restricted to active Advising Students. The first three are integrated; `refund` remains an integration contract for 102. `sourceId` plus `revision` must identify one committed business event; reuse it for retries and change it only for a genuine new decision/transaction. Never call from a read/list handler, accept the recipient from an untrusted body, or notify before the transaction succeeds. Normal-student swap notices reveal no other student's identity. Financial-reversal requests still need their own owning workflow before a corresponding request can appear in the pending-work dashboard.
+Supported financial events are `extraHours`, `payment`, `deferred`, and `refund`, all restricted to active Advising Students and integrated into their business transactions, including 102. `sourceId` plus `revision` identifies one committed event; reuse it for retries and change it only for a genuine new decision/transaction. Never call from a read/list handler, accept an untrusted recipient, or notify before the transaction succeeds. Normal-student swap notices reveal no other student's identity. A separate pending financial-reversal request still needs defined ownership before its notification or dashboard row can be added.
+
+Requirements 91 and 102 explicitly combine a sandbox gateway with paid refunds to the student's wallet. A sandbox gateway receipt is therefore eligible for the same one-time refund rules as a wallet receipt; rejecting all sandbox refunds would contradict the workbook. The development-only Reset action is separate: it credits no wallet, releases only reserved seats for its own courses, recalculates the standard allowance and remaining approved coverage, and refuses processed/reopened or changed/protected course additions. A closed refund/cancellation with inactive hours no longer blocks processing or appears as an unresolved payment; inconsistent activation still blocks it.
 
 ## Google OAuth setup
 
@@ -97,7 +101,32 @@ For a browser test without Google credentials, use an isolated database and repl
 
 Google references: [web-server OAuth](https://developers.google.com/identity/protocols/oauth2/web-server), [Calendar scopes](https://developers.google.com/workspace/calendar/api/auth), [recurring events](https://developers.google.com/workspace/calendar/api/guides/recurringevents), [event resources](https://developers.google.com/workspace/calendar/api/v3/reference/events).
 
-## Verification results
+## Current audit verification (2026-11-10)
+
+The original requirements workbook, Functional Requirements sheet, was checked directly: 80–82 are rows 81–83, 91 is row 92, 96 is row 97, 102 is row 103 and 116–123 are rows 117–124. The workbook requires sandbox payments and paid refunds to the wallet; sandbox refunds are not automatically a defect. It does not name a submitter for the pending reversal request mentioned by 120. No new submission/approval workflow was inferred.
+
+Confirmed and corrected issues:
+
+- The client called `/api/schedule-validation`, but the existing router was not mounted in the application. Validation and mark-ready requests could return 404. It is now mounted with its existing authentication and role checks.
+- A reopened Draft exposed registered courses before the next ready-for-review transition. Reopened records (including legacy Reopened status and Draft records with processing/reopening metadata) now remain hidden through student course and timetable APIs; initial draft course registration visibility is preserved.
+- Pending work lost the Reopened display state because 82 correctly persists Draft. The display is now derived from Draft plus the recorded reopening reason, including the student directory projection.
+- Closed approved refunds/cancellations were aggregated differently by the dashboard and processing action. Both now share settlement-blocker rules: inactive closed settlements are resolved; inconsistent activation still blocks processing.
+- Development sandbox reset now refuses processed/reopened or protected/changed additions and recalculates the canonical hour budget while preserving other activated approvals. Seat release and reset remain atomic. It never credits the wallet.
+
+`calendarWorkflows.test.js` now drives the real 80–82 HTTP endpoints through ready, process, reopen, ready and process again. It checks student visibility, recipient-only notifications, scoped/global history versions and staff snapshots, stable calendar event export/removal/recreation, unchanged seat counts and reminders only while open. Separate failure-injection tests prove that each of the three transitions rolls back schedule, student workflow, history and notices if notification persistence fails.
+
+Focused verification: **164/164 passing**, using:
+
+```powershell
+cd server
+node --test tests/availableNotificationIntegrations.test.js tests/calendarWorkflows.test.js tests/notifications.test.js tests/advisorManagement.test.js tests/slotChangeAdjudication.test.js tests/notificationJobs.test.js tests/scheduleViewer.test.js
+```
+
+The broader safe inventory reports **650 tests: 646 pass, 4 fail**. The same four failures reproduce on an untouched export of `origin/main` at `dcb2d1c`: academic-history access expects 200 but receives 401; offering-cohort-conflict setup expects 201 but receives 400 for missing slot major; users-only seed expects a stored Not Started workflow status but receives none; account-role access expects 403 but receives 401. No production conclusion is drawn merely from these failing test expectations. The two configured-database integration suites (`admin.integration` and `seed.integration`) were excluded to avoid modifying shared data. All other test files ran against temporary databases or mocks. No new browser, live Google consent or real SMTP verification is claimed for this audit.
+
+Requirement 118 still requires the academic source to supply completed-semester probation count and assessment term; this audit does not invent a grade-to-standing calculation. Requirement 120 still needs an explicit decision about who submits a pending reversal request. Other lifecycle connections discussed in the earlier audit are implemented and verified above.
+
+## Historical verification results (before lifecycle/reversal dependencies landed)
 
 Browser verification used an isolated replica set and local Google consent/calendar adapter, with the production app routes, encryption, state-cookie callback and synchronization worker. A Normal Student connected through consent; the captured recurring event contained the expected course, room, instructor, Cairo timezone and bounded recurrence. A group swap was submitted and completed through the UI; both owners received notices. The worker automatically removed the old meeting and exported the new time/room with exactly one managed event. Sync now reconciled without duplicates, and Disconnect removed the local connection while retaining the existing event.
 

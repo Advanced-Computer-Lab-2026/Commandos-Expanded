@@ -41,7 +41,7 @@ export async function loadMySchedule(user, processedOnly = false, registeredCour
     .select('name academicYear season teachingStartDate teachingEndDate advisingDeadline normalStudentSwapDeadline').lean();
   if (!term) return { term: null, schedule: null };
   const schedule = await Schedule.findOne({ student: user._id, term: term._id })
-    .select('student term scheduleType status version studyGroup tutorialNumber selectedCourses assignedSlots validationIssues processedAt updatedAt')
+    .select('student term scheduleType status version studyGroup tutorialNumber selectedCourses assignedSlots validationIssues processedAt reopeningReason updatedAt')
     .populate({ path: 'selectedCourses.course', model: Course, select: 'code name creditHours lectureHours tutorialHours labHours' })
     .populate({ path: 'student', model: User, select: 'fullName studentId' }).lean();
   if (!schedule) return { term, schedule: null };
@@ -53,7 +53,7 @@ export async function loadMySchedule(user, processedOnly = false, registeredCour
   const visible = schedule.status === 'Processed' || (user.role === 'Advising Student'
     && schedule.scheduleType === 'Advising' && workflowStatus === 'Ready for Student Review' && completeReviewSchedule(schedule));
   const coursesVisible = registeredCoursesOnly && user.role === 'Advising Student'
-    && schedule.scheduleType === 'Advising' && ['Draft', 'Reopened'].includes(workflowStatus);
+    && schedule.scheduleType === 'Advising' && schedule.status === 'Draft' && !schedule.reopeningReason && !schedule.processedAt;
   if (!visible && !coursesVisible) throw new ApiError(403, 'Your schedule is not yet available for student review.');
   return { term, schedule };
 }

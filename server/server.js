@@ -41,6 +41,7 @@ import exitExamRoutes from './routes/exitExamRoutes.js';
 import extraHoursWorkflowRoutes from './routes/extraHoursWorkflowRoutes.js';
 import advisingOverviewRoutes from './routes/advisingOverviewRoutes.js';
 import scheduleLifecycleRoutes from './routes/scheduleLifecycleRoutes.js';
+import scheduleValidationRoutes from './routes/scheduleValidationRoutes.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -99,6 +100,7 @@ app.use('/api/financial', financialRoutes);
 app.use('/api/extra-hours', extraHoursWorkflowRoutes);
 app.use('/api/advising-overview', advisingOverviewRoutes);
 app.use('/api/schedule-lifecycle', scheduleLifecycleRoutes);
+app.use('/api/schedule-validation', scheduleValidationRoutes);
 
 app.use(adminErrorHandler);
 

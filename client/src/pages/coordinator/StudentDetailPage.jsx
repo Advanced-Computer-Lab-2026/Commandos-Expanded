@@ -81,6 +81,13 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
 
       <Link to={`${basePath}/${id}/schedule`} className="secondary">View student schedule</Link>
+      {(student.studentType || student.role) === 'Advising Student' && ['Coordinator', 'Administrator'].includes(user.role) &&
+        <Link
+          to={`${user.role === 'Administrator' ? '/admin' : '/coordinator'}/schedule-audit?student=${encodeURIComponent(id)}`}
+          className="secondary"
+        >
+          View schedule history
+        </Link>}
       {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) &&
         <Link to={`${basePath}/${id}/history`} className="secondary">View academic history</Link>}
       {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) &&

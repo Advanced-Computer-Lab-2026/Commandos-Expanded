@@ -25,13 +25,14 @@ before(async () => {
 beforeEach(async () => {
   await Promise.all([User.deleteMany({}), ActivityLog.deleteMany({})]);
   const createUser = (fullName, role, email) => User.create({ fullName, role, email, password: 'test-password' });
-  const [coordinator, admin, advisor, student] = await Promise.all([
+  const [coordinator, admin, advisor, student, normalStudent] = await Promise.all([
     createUser('Cora Coordinator', 'Coordinator', 'cora@guc.edu.eg'),
     createUser('Adam Administrator', 'Administrator', 'adam@guc.edu.eg'),
     createUser('Avery Advisor', 'Advisor', 'avery@guc.edu.eg'),
     User.create({ fullName: 'Sam Student', email: 'sam@student.guc.edu.eg', role: 'Advising Student', studentId: '64-12345', password: 'test-password' }),
+    User.create({ fullName: 'Nora Normal', email: 'nora@student.guc.edu.eg', role: 'Normal Student', studentId: '64-98765', password: 'test-password' }),
   ]);
-  users = { coordinator, admin, advisor, student };
+  users = { coordinator, admin, advisor, student, normalStudent };
 
   const entries = [
     { action: 'Schedule Updated', actionDate: '2026-03-09T23:59:59.999Z', scheduleVersion: 1 },
@@ -139,6 +140,116 @@ test('search combines with action and date filters and keeps pagination totals a
   assert.equal(second.body.total, 4);
   assert.equal(second.body.items.length, 2);
   assert.ok(new Date(first.body.items[0].actionDate) > new Date(second.body.items[0].actionDate));
+});
+
+test('history view scopes processing and reopening actions and student view returns only that student', async () => {
+  const secondStudent = await User.create({
+    fullName: 'Taylor Student',
+    email: 'taylor@student.guc.edu.eg',
+    role: 'Advising Student',
+    studentId: '64-67890',
+    password: 'test-password',
+  });
+  await ActivityLog.insertMany([
+    {
+      student: users.student._id, studentId: users.student.studentId, action: 'Schedule Processed',
+      scheduleVersion: 4, staffMember: users.coordinator._id, staffFullName: users.coordinator.fullName,
+      staffEmail: users.coordinator.email, staffRole: users.coordinator.role,
+    },
+    {
+      student: users.student._id, studentId: users.student.studentId, action: 'Schedule Reopened',
+      scheduleVersion: 5, reopeningReason: 'Advisor requested corrections.',
+      staffMember: users.coordinator._id, staffFullName: users.coordinator.fullName,
+      staffEmail: users.coordinator.email, staffRole: users.coordinator.role,
+    },
+    {
+      student: secondStudent._id, studentId: secondStudent.studentId, action: 'Schedule Processed',
+      scheduleVersion: 2, staffMember: users.coordinator._id, staffFullName: users.coordinator.fullName,
+      staffEmail: users.coordinator.email, staffRole: users.coordinator.role,
+    },
+  ]);
+
+  const coordinator = users.coordinator;
+  const global = await request(coordinator);
+  const studentHistory = await request(coordinator, `?student=${users.student._id}`);
+  const processing = await request(coordinator, '?historyView=processing');
+  const reopening = await request(coordinator, '?historyView=reopening');
+  const combined = await request(coordinator, `?student=${users.student._id}&historyView=reopening`);
+
+  assert.equal(global.status, 200);
+  assert.equal(global.body.total, 7);
+  assert.equal(studentHistory.body.total, 6);
+  assert.equal(studentHistory.body.student.fullName, 'Sam Student');
+  assert.ok(studentHistory.body.items.every(item => item.relatedEntity.identifier === '64-12345'));
+  assert.equal(processing.body.total, 3);
+  assert.ok(processing.body.items.every(item => item.action === 'Schedule Processed'));
+  assert.equal(reopening.body.total, 1);
+  assert.equal(reopening.body.items[0].action, 'Schedule Reopened');
+  assert.equal(reopening.body.items[0].scheduleVersion, 5);
+  assert.equal(reopening.body.items[0].reopeningReason, 'Advisor requested corrections.');
+  assert.equal(combined.body.total, 1);
+
+  const scopedExport = await request(coordinator, `/export?student=${users.student._id}&historyView=reopening`);
+  assert.equal(parseCsv(scopedExport.body).length - 1, 1);
+  assert.equal((await request(coordinator, '?historyView=invalid')).status, 400);
+  assert.equal((await request(coordinator, '?student=not-an-id')).status, 400);
+});
+
+test('global history excludes non-advising-student schedule entries', async () => {
+  await ActivityLog.create({
+    student: users.normalStudent._id,
+    studentId: users.normalStudent.studentId,
+    action: 'Schedule Processed',
+    scheduleVersion: 1,
+    staffMember: users.coordinator._id,
+    staffFullName: users.coordinator.fullName,
+    staffEmail: users.coordinator.email,
+    staffRole: users.coordinator.role,
+  });
+
+  const result = await request(users.coordinator, '?limit=100');
+  assert.equal(result.body.total, 4);
+  assert.ok(result.body.items.every(item => item.relatedEntity.identifier !== users.normalStudent.studentId));
+  assert.equal((await request(users.coordinator, `?student=${users.normalStudent._id}`)).status, 404);
+});
+
+test('coordinators and administrators receive the same history views, combined filters, pages and exports', async () => {
+  const queries = [
+    '?search=123',
+    '?search=cora%20coord',
+    '?search=cora%40guc.edu.eg',
+    '?action=Schedule%20Updated&startDate=2026-03-10&endDate=2026-03-10&search=123',
+  ];
+
+  for (const actor of [users.coordinator, users.admin]) {
+    for (const query of queries) {
+      const result = await request(actor, query);
+      assert.equal(result.status, 200);
+      assert.equal(result.body.total, query.includes('action=') ? 1 : 4, query);
+    }
+
+    const processing = await request(actor, '?historyView=processing');
+    const reopening = await request(actor, '?historyView=reopening');
+    assert.equal(processing.body.total, 1);
+    assert.equal(processing.body.items[0].action, 'Schedule Processed');
+    assert.equal(reopening.body.total, 0);
+
+    const firstPage = await request(actor, '?search=123&page=1&limit=2');
+    const secondPage = await request(actor, '?search=123&page=2&limit=2');
+    assert.equal(firstPage.body.total, 4);
+    assert.equal(secondPage.body.total, 4);
+    assert.equal(firstPage.body.items.length, 2);
+    assert.equal(secondPage.body.items.length, 2);
+
+    const exportResult = await request(
+      actor,
+      '/export?historyView=processing&action=Schedule%20Processed&startDate=2026-03-11&endDate=2026-03-11&search=cora',
+    );
+    assert.equal(exportResult.status, 200);
+    const rows = parseCsv(exportResult.body);
+    assert.equal(rows.length - 1, processing.body.total);
+    assert.equal(rows[1][0], 'Schedule Processed');
+  }
 });
 
 test('pagination returns accurate totals and sorts newest first', async () => {

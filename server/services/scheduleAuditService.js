@@ -1,8 +1,14 @@
 import ActivityLog from '../models/ActivityLog.js';
+import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
-import { enumeration, pagination, searchText } from '../utils/adminValidation.js';
+import { enumeration, objectId, pagination, searchText } from '../utils/adminValidation.js';
 
 const actions = ActivityLog.schema.path('action').enumValues;
+const historyViews = {
+  all: null,
+  processing: ['Schedule Processed'],
+  reopening: ['Schedule Reopened'],
+};
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CSV_COLUMNS = [
   ['Action', entry => entry.action],
@@ -53,6 +59,8 @@ function presentEntry(entry) {
     id: String(entry._id),
     action: entry.action,
     description: descriptionFor(entry),
+    scheduleVersion: entry.scheduleVersion,
+    reopeningReason: entry.reopeningReason || null,
     user: {
       name: entry.staffFullName,
       email: entry.staffEmail,
@@ -69,9 +77,24 @@ function presentEntry(entry) {
 
 function buildFilter(query = {}) {
   const filter = {};
+  const selectedView = query.historyView === undefined || query.historyView === ''
+    ? 'all'
+    : enumeration(query.historyView, Object.keys(historyViews), 'history view');
+  const viewActions = historyViews[selectedView];
+  const selectedAction = query.action !== undefined && query.action !== ''
+    ? enumeration(query.action, actions, 'action')
+    : null;
 
-  if (query.action !== undefined && query.action !== '') {
-    filter.action = enumeration(query.action, actions, 'action');
+  if (selectedAction && viewActions && !viewActions.includes(selectedAction)) {
+    filter.action = { $in: [] };
+  } else if (selectedAction) {
+    filter.action = selectedAction;
+  } else if (viewActions) {
+    filter.action = { $in: viewActions };
+  }
+
+  if (query.student !== undefined && query.student !== '') {
+    filter.student = objectId(query.student);
   }
 
   const search = searchText(query.search);
@@ -96,6 +119,29 @@ function buildFilter(query = {}) {
   return filter;
 }
 
+async function scheduleHistoryFilter(query = {}) {
+  const filter = buildFilter(query);
+  if (query.student === undefined || query.student === '') {
+    filter.student = { $in: await User.find({ role: 'Advising Student' }).distinct('_id') };
+  }
+  return filter;
+}
+
+async function selectedStudent(query = {}) {
+  if (query.student === undefined || query.student === '') return null;
+  const studentId = objectId(query.student);
+  const student = await User.findOne({ _id: studentId, role: 'Advising Student' })
+    .select('fullName studentId email')
+    .lean();
+  if (!student) throw new ApiError(404, 'Advising student not found.');
+  return {
+    id: String(student._id),
+    fullName: student.fullName,
+    studentId: student.studentId || null,
+    email: student.email || null,
+  };
+}
+
 function findScheduleAudit(filter) {
   return ActivityLog.find(filter)
     .sort({ actionDate: -1, _id: -1 })
@@ -110,7 +156,8 @@ function csvCell(value) {
 }
 
 export async function exportScheduleAuditCsv(query = {}) {
-  const records = await findScheduleAudit(buildFilter(query));
+  await selectedStudent(query);
+  const records = await findScheduleAudit(await scheduleHistoryFilter(query));
   const header = CSV_COLUMNS.map(([name]) => csvCell(name)).join(',');
   const rows = records.map(record => CSV_COLUMNS
     .map(([, value]) => csvCell(value(record)))
@@ -120,7 +167,8 @@ export async function exportScheduleAuditCsv(query = {}) {
 
 export async function listScheduleAudit(query = {}) {
   const { page, limit } = pagination(query);
-  const filter = buildFilter(query);
+  const student = await selectedStudent(query);
+  const filter = await scheduleHistoryFilter(query);
 
   const [records, total] = await Promise.all([
     findScheduleAudit(filter)
@@ -134,6 +182,7 @@ export async function listScheduleAudit(query = {}) {
     total,
     page,
     limit,
+    student,
     actions: [...actions],
   };
 }

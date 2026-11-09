@@ -146,8 +146,17 @@ export async function completeSwapRequest(userId, requestId) {
 
 export async function withdrawSwapRequest(userId, requestId) {
   if (!mongoose.isValidObjectId(requestId)) throw new ApiError(400, 'Invalid swap request id.');
-  const request = await SwapRequest.findOneAndUpdate({ _id: requestId, requesterStudent: userId, status: 'Open' },
-    { $set: { status: 'Withdrawn', withdrawnAt: new Date() } }, { returnDocument: 'after' });
-  if (!request) throw new ApiError(409, 'Only your own open swap request can be withdrawn.');
-  return { id: id(request), status: request.status, withdrawnAt: request.withdrawnAt };
+  const result = await SwapRequest.db.transaction(async session => {
+    const request = await SwapRequest.findOne({ _id: requestId, requesterStudent: userId, status: 'Open' }).session(session);
+    if (!request) throw new ApiError(409, 'Only your own open swap request can be withdrawn.');
+    const term = await AcademicTerm.findById(request.term).session(session);
+    const expired = !term || new Date() >= new Date(term.normalStudentSwapDeadline);
+    request.status = expired ? 'Expired' : 'Withdrawn';
+    if (!expired) request.withdrawnAt = new Date();
+    await request.save({ session });
+    return { id: id(request), status: request.status, withdrawnAt: request.withdrawnAt };
+  });
+  // Commit expiration before returning the conflict to the caller.
+  if (result.status === 'Expired') throw new ApiError(409, 'This swap request has expired and cannot be withdrawn.');
+  return result;
 }

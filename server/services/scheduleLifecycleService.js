@@ -7,6 +7,7 @@ import CourseOffering from '../models/CourseOffering.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
+import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import { ApiError } from '../utils/ApiError.js';
 import { bodyFields, objectId } from '../utils/adminValidation.js';
 import { requireActor } from '../utils/advisingRules.js';
@@ -14,6 +15,7 @@ import { assertTermEditable, checkDeadline } from './academicTermService.js';
 import { getDraftCourseSelection, removeDraftCourse } from './bachelorProjectService.js';
 import { recordScheduleLifecycle } from './scheduleLifecycleEvents.js';
 import { draftRevision, loadValidationContext, inspectDraft, validationResult } from './scheduleValidationService.js';
+import { extraHoursBlocker } from '../utils/scheduleWorkflowRules.js';
 
 function staff(actor) {
   requireActor(actor, ['Advisor', 'Coordinator']);
@@ -162,6 +164,9 @@ export async function processSchedule(actor, studentId, body) {
     if (schedule.version !== version) throw new ApiError(409, 'The schedule changed. Refresh before processing.');
     const scope = { student: student._id, term: term._id };
     const issues = [];
+    if (await FinancialReversalRequest.exists({ ...scope, status: 'Pending' }).session(session)) {
+      issues.push({ code: 'PENDING_FINANCIAL_REVERSAL', message: 'Resolve pending financial-reversal requests before processing.' });
+    }
     if (await SlotChangeRequest.exists({ ...scope, schedule: schedule._id, status: 'Pending' }).session(session)) {
       issues.push({ code: 'PENDING_SLOT_CHANGE', message: 'Resolve all pending slot-change requests before processing.' });
     }
@@ -169,13 +174,10 @@ export async function processSchedule(actor, studentId, body) {
       issues.push({ code: 'PENDING_APPROVAL', message: 'Resolve pending mandatory-course removal approvals before processing.' });
     }
     const requests = await ExtraHoursRequest.find(scope).session(session).lean();
-    if (requests.some(request => request.coordinatorDecision === 'Pending')) {
+    if (requests.some(request => extraHoursBlocker(request) === 'approval')) {
       issues.push({ code: 'PENDING_APPROVAL', message: 'Resolve pending extra-hours approvals before processing.' });
     }
-    if (requests.some(request => request.coordinatorDecision === 'Approved'
-      && (!['Paid', 'Deferred to Next Installment', 'Cancelled', 'Refunded'].includes(request.settlementStatus)
-        || (['Paid', 'Deferred to Next Installment'].includes(request.settlementStatus) && !request.isHoursActivated)
-        || (['Cancelled', 'Refunded'].includes(request.settlementStatus) && request.isHoursActivated)))) {
+    if (requests.some(request => ['choice', 'payment', 'inconsistent'].includes(extraHoursBlocker(request)))) {
       issues.push({ code: 'UNRESOLVED_SETTLEMENT', message: 'Complete the required payment or confirmed deferral and activate approved hours before processing.' });
     }
     const checked = inspectDraft(ctx);

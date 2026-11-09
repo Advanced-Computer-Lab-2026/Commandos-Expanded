@@ -24,7 +24,7 @@ test('users-only seed validates, supports every role and never seeds other model
   assert.equal(context.advisors.filter(user=>!user.isAdvisingActive).length,0);
   assert.ok(context.students.some(user=>user.role==='Advising Student'&&!user.assignedAdvisor));
   for(const user of docs.User) {
-    assert.equal(user.workflowStatus,'Not Started');
+    assert.equal(user.workflowStatus,user.role.includes('Student')?'Not Started':undefined);
     for(const field of ['completedCourses','failedCourses','unattendedCourses'])assert.deepEqual(user[field],[]);
     for(const ref of collectReferences(models.User.schema,user)) {
       assert.equal(ref.model,'User');

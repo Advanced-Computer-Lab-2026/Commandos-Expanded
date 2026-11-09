@@ -2,13 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import client from '../../api/axiosClient';
 import { errorMessage } from '../../api/errorMessage';
 import ReopenScheduleModal from './ReopenScheduleModal';
+import MarkReadyForReviewButton from './MarkReadyForReviewButton';
 
 // Optional host for both actions; the advisor page can import this component
 // and reload its resource after a committed transition.
 export function ScheduleLifecycleControls({ onChanged, ...props }) {
   const [reopening, setReopening] = useState(false);
   if (!props.schedule) return null;
-  if (props.schedule.status !== 'Processed') return <ProcessScheduleButton {...props} onProcessed={onChanged} />;
+  if (props.schedule.status !== 'Processed') return <div style={{ display: 'grid', gap: 12 }}>
+    {['Draft', 'Reopened'].includes(props.schedule.status) && <MarkReadyForReviewButton
+      key={`${props.studentId}:${props.schedule.version}:${props.schedule.status}`}
+      {...props} disabled={props.disabled || props.availability?.allowed === false} onReady={onChanged} />}
+    <ProcessScheduleButton {...props} onProcessed={onChanged} />
+  </div>;
   return <div>
     <button type="button" className="secondary" disabled={props.busy || props.disabled || props.availability?.allowed === false}
       onClick={() => setReopening(true)}>Reopen schedule</button>

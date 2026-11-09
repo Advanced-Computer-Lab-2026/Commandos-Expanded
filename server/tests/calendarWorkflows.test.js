@@ -24,6 +24,7 @@ import { googleCalendarProvider as provider, CalendarProviderError } from '../se
 import { notifyStudent } from '../services/studentNotificationService.js';
 import { recordScheduleLifecycle } from '../services/scheduleLifecycleEvents.js';
 import { deriveWorkflow } from '../services/workflowDashboardService.js';
+import { runDeadlineReminders } from '../services/notificationJobsService.js';
 
 let database, server, base, student, advising, coordinator, advisor, admin, term, course, offering, schedule, writes, deletes;
 const savedEnv = { ...process.env };
@@ -187,6 +188,108 @@ test('122 approval and settlement blockers derive from request states',()=>{
   assert.equal(deriveWorkflow(s,draft,[{type:'Extra Hours',status:'Approved',settlementStatus:'Deferred to Next Installment',isHoursActivated:true}]).status,'Deferred to Next Installment');
   assert.equal(deriveWorkflow(s,draft,[{type:'Extra Hours',status:'Approved',settlementStatus:'Paid',isHoursActivated:true}]).status,'Ready to Process');
 });
+
+test('122 closed settlements do not block processing; inconsistent activation still does', () => {
+  const actor = { role: 'Advising Student' }, ready = { status: 'Ready for Student Review' };
+  for (const settlementStatus of ['Cancelled', 'Refunded']) {
+    const closed = { type: 'Extra Hours', status: 'Approved', settlementStatus, isHoursActivated: false };
+    assert.equal(deriveWorkflow(actor, ready, [closed]).status, 'Ready to Process');
+    assert.equal(deriveWorkflow(actor, ready, [{ ...closed, isHoursActivated: true }]).blockingStep, 'Schedule Validation Issue');
+  }
+  assert.equal(deriveWorkflow(actor, { status: 'Draft', reopeningReason: 'Correct allocation' }).status, 'Reopened');
+  assert.equal(deriveWorkflow(actor, { status: 'Draft' }).status, 'Draft');
+});
+
+async function advisingDraft() {
+  await User.updateOne({ _id: advising._id }, { $set: { major: 'CS', currentSemester: 5, gpa: 2, studentId: '64-12345' } });
+  offering.eligibleMajorGroups = [{ major: 'CS', semester: 5 }];
+  offering.slots[0].major = 'CS';
+  await offering.save();
+  const copy = schedule.toObject();
+  delete copy._id; delete copy.__v;
+  return Schedule.create({ ...copy, student: advising._id, scheduleType: 'Advising', status: 'Draft',
+    version: 1, allowedCreditHours: 30, totalRegisteredHours: 4, remainingCreditHours: 26,
+    assignedSlots: [{ ...copy.assignedSlots[0], major: 'CS', groupNumber: '1', capacityReserved: true }] });
+}
+const readyPath = () => `/api/schedule-validation/students/${id(advising)}/draft/ready-for-review`;
+const lifecyclePath = () => `/api/schedule-lifecycle/students/${id(advising)}/draft`;
+
+test('80–82 drive 116/117/121/122/123 through actual endpoints, including reprocessing', async () => {
+  const draft = await advisingDraft();
+  const now = new Date();
+  await AcademicTerm.updateOne({ _id: term._id }, { $set: { advisingDeadline: new Date(+now + 6 * 86400000) } });
+  await connect(advising);
+  await runCalendarSyncJobs(now);
+  assert.equal(writes.length, 0);
+  await runDeadlineReminders(now);
+  assert.equal(await Notification.countDocuments({ category: 'Deadline Reminder' }), 2);
+
+  const ready = await http(advisor, readyPath(), 'POST', { expectedVersion: 1 });
+  assert.equal(ready.status, 200, JSON.stringify(ready.body));
+  assert.equal(ready.body.version, 2);
+  assert.equal((await http(advising, '/api/student-schedule-view/registered-courses')).status, 200);
+  assert.equal((await http(advisor, readyPath(), 'POST', { expectedVersion: 1 })).status, 409);
+  const processed = await http(coordinator, lifecyclePath(), 'PUT', { action: 'process', expectedVersion: 2 });
+  assert.equal(processed.status, 200, JSON.stringify(processed.body));
+  await runCalendarSyncJobs(new Date(+now + 61000));
+  assert.equal(writes.length, 1);
+  const eventId = writes[0][2];
+  await AcademicTerm.updateOne({ _id: term._id }, { $set: { advisingDeadline: new Date(+now + 86400000) } });
+  await runDeadlineReminders(now);
+  assert.equal(await Notification.countDocuments({ category: 'Deadline Reminder' }), 2, 'Processed schedules receive no reminders');
+
+  const reopened = await http(advisor, lifecyclePath(), 'PUT', { action: 'reopen', expectedVersion: 3, reason: 'Correct allocation' });
+  assert.equal(reopened.status, 200, JSON.stringify(reopened.body));
+  assert.equal(reopened.body.status, 'Draft');
+  assert.equal((await http(advising, '/api/student-schedule-view/registered-courses')).status, 403);
+  assert.equal((await http(advising, `/api/student-schedule-view/view/${id(advising)}`)).status, 403);
+  assert.equal((await http(advising, '/api/student-schedule-view/export/pdf')).status, 409);
+  await runCalendarSyncJobs(new Date(+now + 122000));
+  assert.equal(deletes.length, 1);
+  assert.equal(deletes[0][2], eventId);
+  const dashboard = await http(coordinator, '/api/workflow-dashboard');
+  assert.equal(dashboard.body.items.find(s => s.id === id(advising)).workflowStatus, 'Reopened');
+  await runDeadlineReminders(now);
+  assert.equal(await Notification.countDocuments({ category: 'Deadline Reminder' }), 4);
+
+  assert.equal((await http(advisor, readyPath(), 'POST', { expectedVersion: 4 })).status, 200);
+  assert.equal((await http(advising, '/api/student-schedule-view/registered-courses')).status, 200);
+  assert.equal((await http(coordinator, lifecyclePath(), 'PUT', { action: 'process', expectedVersion: 5 })).status, 200);
+  await runCalendarSyncJobs(new Date(+now + 183000));
+  assert.equal(writes.length, 2);
+  assert.equal(writes[1][2], eventId);
+  assert.equal((await http(coordinator, lifecyclePath(), 'PUT', { action: 'process', expectedVersion: 5 })).status, 409);
+
+  const history = await http(coordinator, `/api/schedule-audit?historyType=processing&studentId=${id(advising)}`);
+  assert.equal(history.body.total, 3);
+  assert.deepEqual(history.body.items.map(item => item.scheduleVersion), [6, 4, 3]);
+  const reopening = history.body.items.find(item => item.action === 'Schedule Reopened');
+  assert.equal(reopening.reopeningReason, 'Correct allocation');
+  assert.equal(reopening.user.email, advisor.email);
+  assert.equal((await http(admin, '/api/schedule-audit?historyType=processing')).body.total, 3);
+  assert.equal(await Notification.countDocuments({ recipientId: advising._id }), 5);
+  assert.equal((await Schedule.findById(draft._id)).version, 6);
+  assert.equal((await CourseOffering.findById(offering._id)).slots[0].remainingCapacity, 9);
+});
+
+for (const transition of ['ready', 'process', 'reopen']) {
+  test(`lifecycle ${transition}: notification failure rolls back schedule, workflow and history`, async () => {
+    const draft = await advisingDraft();
+    if (transition !== 'ready') assert.equal((await http(advisor, readyPath(), 'POST', { expectedVersion: 1 })).status, 200);
+    if (transition === 'reopen') assert.equal((await http(coordinator, lifecyclePath(), 'PUT', { action: 'process', expectedVersion: 2 })).status, 200);
+    const before = await Schedule.findById(draft._id).lean();
+    const studentBefore = await User.findById(advising._id).lean();
+    const counts = [await Notification.countDocuments(), await ActivityLog.countDocuments()];
+    mock.method(Notification, 'updateOne', async () => { throw new Error('Injected notification failure'); });
+    const response = transition === 'ready'
+      ? await http(advisor, readyPath(), 'POST', { expectedVersion: before.version })
+      : await http(coordinator, lifecyclePath(), 'PUT', { action: transition, expectedVersion: before.version, ...(transition === 'reopen' ? { reason: 'Correct allocation' } : {}) });
+    assert.equal(response.status, 500);
+    assert.deepEqual(await Schedule.findById(draft._id).lean(), before);
+    assert.deepEqual(await User.findById(advising._id).lean(), studentBefore);
+    assert.deepEqual([await Notification.countDocuments(), await ActivityLog.countDocuments()], counts);
+  });
+}
 test('123 lifecycle contract atomically records staff snapshots, version and reason, with student notification',async()=>{
   const advisingSchedule=await Schedule.create({student:advising._id,term:term._id,scheduleType:'Advising',status:'Draft',allowedCreditHours:34,version:3});
   await User.db.transaction(async session=>{await recordScheduleLifecycle({schedule:advisingSchedule,student:advising,actor:advisor,action:'Schedule Reopened',reason:'Correct the room allocation',session});});

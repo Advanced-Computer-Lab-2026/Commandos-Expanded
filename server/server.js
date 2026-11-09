@@ -1,5 +1,7 @@
 import dotenv from 'dotenv';
 import Notification from './models/Notification.js';
+import PaymentAttempt from './models/PaymentAttempt.js';
+import FinancialReversalRequest from './models/FinancialReversalRequest.js';
 import ProbationEmailDelivery from './models/ProbationEmailDelivery.js';
 import CalendarConnection from './models/CalendarConnection.js';
 import CalendarOAuthState from './models/CalendarOAuthState.js';
@@ -41,6 +43,7 @@ import exitExamRoutes from './routes/exitExamRoutes.js';
 import extraHoursWorkflowRoutes from './routes/extraHoursWorkflowRoutes.js';
 import advisingOverviewRoutes from './routes/advisingOverviewRoutes.js';
 import scheduleLifecycleRoutes from './routes/scheduleLifecycleRoutes.js';
+import scheduleValidationRoutes from './routes/scheduleValidationRoutes.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -99,6 +102,7 @@ app.use('/api/financial', financialRoutes);
 app.use('/api/extra-hours', extraHoursWorkflowRoutes);
 app.use('/api/advising-overview', advisingOverviewRoutes);
 app.use('/api/schedule-lifecycle', scheduleLifecycleRoutes);
+app.use('/api/schedule-validation', scheduleValidationRoutes);
 
 app.use(adminErrorHandler);
 
@@ -112,7 +116,7 @@ if (
 ) {
   await connectDB();
 
-  await Promise.all([Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init()]);
+  await Promise.all([Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init(), PaymentAttempt.init(), FinancialReversalRequest.init()]);
   startNotificationJobs();
 
   app.listen(PORT, () => {

@@ -58,7 +58,7 @@ test('processed advising students can view their timetable and registrations', a
   assert.equal(registered.canExport, true);
   assert.ok(await getMyProcessedSchedule(actor));
 });
-for (const status of ['Draft', 'Reopened']) {
+for (const status of ['Draft']) {
   test(`${status} advising students can view registered courses but not their timetable or export`, async () => {
     setup(fixture({ scheduleType: 'Advising', status, selectedCourses: [{ course, courseCode: 'CS101', creditHours: 6 }] }));
     const actor = { _id: student, role: 'Advising Student', workflowStatus: status };
@@ -69,6 +69,17 @@ for (const status of ['Draft', 'Reopened']) {
     await assert.rejects(viewSchedule(student, String(student), actor.role), { status: 403 });
     await assert.rejects(getMyProcessedSchedule(actor), { status: 409 });
     await assert.rejects(getMyRegisteredCourses({ ...actor, role: 'Normal Student' }), { status: 403 });
+  });
+}
+
+for (const patch of [{ status: 'Reopened' }, { status: 'Draft', reopeningReason: 'Correct allocation' },
+  { status: 'Draft', processedAt: new Date() }]) {
+  test(`reopening hides registered courses until review-ready: ${JSON.stringify(patch)}`, async () => {
+    setup(fixture({ scheduleType: 'Advising', ...patch }));
+    const actor = { _id: student, role: 'Advising Student' };
+    await assert.rejects(getMyRegisteredCourses(actor), { status: 403 });
+    await assert.rejects(viewSchedule(student, String(student), actor.role), { status: 403 });
+    await assert.rejects(getMyProcessedSchedule(actor), { status: 409 });
   });
 }
 test('normal students cannot view reopened schedules', async () => {

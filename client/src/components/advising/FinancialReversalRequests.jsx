@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react';
+import client from '../../api/axiosClient';
+
+export function ReversalRequestForm({ record, onSubmitted }) {
+  const [open, setOpen] = useState(false), [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  if (!['Completed', 'Deferred'].includes(record.status)) return null;
+  return <div>{!open ? <button type="button" className="secondary" onClick={() => setOpen(true)}>{record.status === 'Deferred' ? 'Request charge cancellation' : 'Request refund'}</button>
+    : <form onSubmit={async event => {
+      event.preventDefault(); setBusy(true); setError('');
+      try { await client.post(`/financial/me/documents/${record.id}/reversal-request`, { reason }); setOpen(false); setReason(''); onSubmitted?.(); }
+      catch (failure) { setError(failure.response?.data?.message || 'The reversal request could not be submitted.'); }
+      finally { setBusy(false); }
+    }}><label>Reason for reversal<textarea required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} disabled={busy} /></label>
+      <button type="submit" disabled={busy || !reason.trim()}>Submit reversal request</button><button type="button" disabled={busy} onClick={() => setOpen(false)}>Keep charge</button>
+      {error && <p role="alert">{error}</p>}</form>}</div>;
+}
+
+function Review({ request, onDecided }) {
+  const [note, setNote] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  async function decide(decision) {
+    setBusy(true); setError('');
+    try { await client.post(`/financial/reversal-requests/${request._id}/decision`, { decision, note }); onDecided(); }
+    catch (failure) { setError(failure.response?.data?.message || 'The reversal decision could not be saved.'); }
+    finally { setBusy(false); }
+  }
+  return <div><label>Reversal response note<textarea required maxLength={500} value={note} onChange={event => setNote(event.target.value)} disabled={busy} /></label>
+    <button type="button" disabled={busy || !note.trim()} onClick={() => decide('Approved')}>Approve reversal</button>
+    <button type="button" disabled={busy || !note.trim()} onClick={() => decide('Rejected')}>Reject reversal</button>{error && <p role="alert">{error}</p>}</div>;
+}
+
+export default function FinancialReversalRequests({ staff = false, revision = 0, onDecided }) {
+  const [refresh, setRefresh] = useState(0), [result, setResult] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    client.get('/financial/reversal-requests', { signal: controller.signal }).then(response => { if (!controller.signal.aborted) setResult({ items: response.data }); })
+      .catch(failure => { if (!controller.signal.aborted) setResult({ error: failure.response?.data?.message || 'Could not load financial-reversal requests.' }); });
+    return () => controller.abort();
+  }, [refresh, revision]);
+  return <section className="data-card" aria-label="Financial-reversal requests" style={{ padding: 20, marginBlock: 20 }}>
+    <h2>Financial-reversal requests</h2><button type="button" onClick={() => setRefresh(value => value + 1)}>Refresh reversal requests</button>
+    {!result ? <p role="status">Loading reversal requests…</p> : result.error ? <p role="alert">{result.error}</p> : !result.items.length ? <p>No financial-reversal requests.</p>
+      : result.items.map(request => <article key={request._id} style={{ borderTop: '1px solid #ddd', padding: 16 }}>
+        <h3>{request.student?.fullName} {request.student?.studentId}</h3><p>{request.financialRecord?.recordType} · EGP {Number(request.financialRecord?.amount || 0).toFixed(2)} · {request.status}</p>
+        <p>Requested: {new Date(request.createdAt).toLocaleString()}</p><p>{request.reason}</p>{request.responseNote && <p>Response: {request.responseNote}</p>}
+        {staff && request.status === 'Pending' && <Review request={request} onDecided={() => { setRefresh(value => value + 1); onDecided?.(); }} />}
+      </article>)}
+  </section>;
+}

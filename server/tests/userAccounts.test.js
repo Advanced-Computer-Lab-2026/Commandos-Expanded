@@ -62,6 +62,7 @@ async function statusBody(user, isActive) {
 const change = async (user, isActive) => call('PATCH', `/users/${user._id}/status`, fixtures.admin, await statusBody(user, isActive));
 
 test('only administrators can list accounts or change status', async () => {
+  await User.updateOne({ _id: fixtures.alice._id }, { $set: { isAdvisingActive: true } });
   assert.equal((await call('GET', '/users', null)).status, 401);
   const input = await statusBody(fixtures.sara, false);
   assert.equal((await call('PATCH', `/users/${fixtures.sara._id}/status`, null, input)).status, 401);

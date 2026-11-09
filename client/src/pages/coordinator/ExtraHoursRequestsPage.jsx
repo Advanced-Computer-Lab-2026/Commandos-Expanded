@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import * as api from '../../api/extraHoursWorkflowApi';
 import ExtraHoursRequestsTable from '../../components/coordinator/ExtraHoursRequestsTable';
@@ -38,8 +38,14 @@ const ExtraHoursRequestsPage = () => {
   }, [filters]);
 
   useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    let cancelled = false;
+    api.fetchExtraHoursRequests(filters).then(data => {
+      if (!cancelled) { setRequests(data); setError(''); }
+    }).catch(err => {
+      if (!cancelled) setError(err.response?.data?.message || 'We couldn’t load extra-hours requests. Please try again.');
+    }).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [filters]);
 
   const handleDecision = async (requestId, decisionData) => {
     try {
@@ -47,7 +53,7 @@ const ExtraHoursRequestsPage = () => {
       setSelectedRequest(null);
       await fetchRequests();
     } catch (err) {
-      throw new Error(err.response?.data?.message || 'The decision could not be saved.');
+      throw new Error(err.response?.data?.message || 'The decision could not be saved.', { cause: err });
     }
   };
 

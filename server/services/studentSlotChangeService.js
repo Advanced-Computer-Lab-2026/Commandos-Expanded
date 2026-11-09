@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { notifyAssignedAdvisorOfSlotChange } from './advisorSlotNotificationService.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Schedule from '../models/Schedule.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
@@ -113,6 +114,7 @@ export async function createSlotChangeRequest(user, body) {
       course: slot.course, componentType: slot.componentType, currentSlot: snapshot(slot),
       preferenceNote: body.preferenceNote?.trim() || '', status: 'Pending',
     }], { session });
+    await notifyAssignedAdvisorOfSlotChange({ request, event: 'submitted', session });
     checkDeadline(await AcademicTerm.findOne({ _id: term._id, isCurrent: true }).session(session).lean(), 'advising');
     return { request: { id: id(request), status: request.status, courseId: id(request.course),
       componentType: request.componentType, currentSlot: { ...snapshot(slot), slotId: id(slot.slotId) },

@@ -83,8 +83,7 @@ export const withdrawRequest = asyncHandler(async (req, res) => {
 
 /* POST /requests/:id/settle — Req 88, 95 */
 export const settleRequest = asyncHandler(async (req, res) => {
-  // Students settle their own, Coordinators might assist
-  requireActor(req.user, ['Advising Student', 'Coordinator', 'Administrator']);
+  requireActor(req.user, ['Advising Student']);
   const request = await service.settlePayment(req.user, req.params.id, req.body);
   res.json(request);
 });

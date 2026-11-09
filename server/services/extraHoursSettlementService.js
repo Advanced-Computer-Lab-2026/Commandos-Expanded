@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { notifyStudent } from './studentNotificationService.js';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import AcademicTerm from '../models/AcademicTerm.js';
@@ -123,9 +124,11 @@ export async function chooseSettlement(actor, requestId, body) {
     request.settlementStatus = 'Deferred to Next Installment';
     request.nextInstallmentTerm = installment;
     await request.save({ session });
-    await FinancialRecord.create([{ student: studentId, request: request._id, amount: request.totalCost,
+    const [record] = await FinancialRecord.create([{ student: studentId, request: request._id, amount: request.totalCost,
       recordType: 'Deferred-Payment Confirmation', settlementOption: 'Deferred Installment', status: 'Deferred',
       deferredChargeReference: reference('DEF'), linkedInstallmentTerm: installment, confirmationDate: new Date(), paymentMethod: 'Deferred to university installment' }], { session });
+    await notifyStudent({ studentId, event: 'deferred', sourceId: record._id,
+      message: `Your extra-hours charge of EGP ${request.totalCost.toFixed(2)} was deferred to ${installment}. This is an amount due, not a paid receipt.`, session });
     return safeRequest(request);
   });
 }
@@ -149,8 +152,10 @@ async function settleWallet(studentId, requestId) {
     if (changed.modifiedCount !== 1) throw new ApiError(409, 'Your wallet changed. Refresh and try again.');
     const transactionReference = reference('WAL');
     request.settlementStatus = 'Paid'; request.settlementOption = 'Wallet'; await request.save({ session });
-    await FinancialRecord.create([{ student: studentId, request: request._id, amount: request.totalCost,
+    const [record] = await FinancialRecord.create([{ student: studentId, request: request._id, amount: request.totalCost,
       recordType: 'Payment Receipt', settlementOption: 'Wallet', status: 'Completed', paymentMethod: 'Student wallet', transactionReference, confirmationDate: new Date() }], { session });
+    await notifyStudent({ studentId, event: 'payment', sourceId: record._id,
+      message: `Your extra-hours payment of EGP ${request.totalCost.toFixed(2)} from your wallet was confirmed. Reference: ${transactionReference}.`, session });
     return { request: safeRequest(request), transactionReference };
   });
   if (result.insufficient) throw new ApiError(409, result.insufficient);
@@ -236,7 +241,7 @@ export async function processPaymobCallback(payload = {}) {
     const attempt = await PaymentAttempt.findOne({ gatewayReference: specialReference, provider: 'Paymob' }).session(session);
     if (!attempt) throw new ApiError(404, 'Payment attempt not found.');
     if (attempt.status !== 'Pending') return { duplicate: true };
-    const request = await ownedRequest(attempt.student, attempt.request, session);
+    const request = await ownedRequest(attempt.student, referenceId(attempt.request), session);
     if (Number(object.amount_cents) !== money(request.totalCost) || String(object.currency).toUpperCase() !== 'EGP') {
       throw new ApiError(409, 'Payment callback amount does not match the approved request.');
     }
@@ -250,8 +255,10 @@ export async function processPaymobCallback(payload = {}) {
     if (paid) {
       await activateApprovedCourses(request, session);
       request.settlementStatus = 'Paid';
-      await FinancialRecord.create([{ student: attempt.student, request: request._id, amount: request.totalCost,
+      const [record] = await FinancialRecord.create([{ student: attempt.student, request: request._id, amount: request.totalCost,
         recordType: 'Payment Receipt', settlementOption: 'Payment Gateway', status: 'Completed', paymentMethod: 'Paymob hosted checkout', transactionReference: transactionId, confirmationDate: new Date() }], { session });
+      await notifyStudent({ studentId: attempt.student, event: 'payment', sourceId: record._id,
+        message: `Your extra-hours payment of EGP ${request.totalCost.toFixed(2)} through Paymob was confirmed. Reference: ${transactionId}.`, session });
     } else request.settlementStatus = 'Failed';
     await request.save({ session });
     return { duplicate: false };

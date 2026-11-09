@@ -29,12 +29,13 @@ All active Coordinators are notified when:
 - A graduation plan is submitted or resubmitted; link: `/coordinator/graduation-plans`.
 - An exit-exam request is created; link: `/coordinator/exit-exams`.
 - A mandatory-course removal request is created; link: `/coordinator/mandatory-removal-requests`.
+- An Advisor submits an extra-hours request (83); link: `/coordinator/extra-hours-requests`.
 
 The request transition and its notifications share a transaction. If notification persistence fails, the transition rolls back. Invalid submissions, private draft saves and repeated/stale submissions do not produce notifications. New graduation-plan submissions after rejection have a distinct revision key.
 
-**Pending integrations:** extra-hours and financial-reversal submission workflows are not implemented in this repository. Requirement 120 is therefore partially integrated. Their business logic, endpoints and review screens remain with the owning teammates. Tested notification contracts exist for both event types; no fake request workflows or guessed review routes are added.
+**Pending integration:** financial-reversal submission (102) is still absent. Requirement 120 is therefore partially integrated. Extra-hours submission and the coordinator queue are now available from the teammate's committed branch and integrated transactionally. See [dependency integration details](CALENDAR_AND_WORKFLOW_INTEGRATION.md#newly-available-dependencies-integrated-on-this-branch). A tested notification contract remains available for financial reversal; no fake reversal workflow or guessed review route is added.
 
-When those workflows are ready, call the shared helper *inside the transaction that creates or transitions the request into a state requiring coordinator action*:
+The implemented workflows call the shared helper *inside the transaction that creates or transitions the request into a state requiring coordinator action*. Financial reversal must do the same when available:
 
 ```js
 import { notifyCoordinators } from './coordinatorNotificationService.js';

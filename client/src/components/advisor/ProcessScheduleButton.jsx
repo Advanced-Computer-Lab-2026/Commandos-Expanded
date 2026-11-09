@@ -1,0 +1,65 @@
+import { useEffect, useRef, useState } from 'react';
+import client from '../../api/axiosClient';
+import { errorMessage } from '../../api/errorMessage';
+import ReopenScheduleModal from './ReopenScheduleModal';
+
+// Optional host for both actions; the advisor page can import this component
+// and reload its resource after a committed transition.
+export function ScheduleLifecycleControls({ onChanged, ...props }) {
+  const [reopening, setReopening] = useState(false);
+  if (!props.schedule) return null;
+  if (props.schedule.status !== 'Processed') return <ProcessScheduleButton {...props} onProcessed={onChanged} />;
+  return <div>
+    <button type="button" className="secondary" disabled={props.busy || props.disabled || props.availability?.allowed === false}
+      onClick={() => setReopening(true)}>Reopen schedule</button>
+    {reopening && <ReopenScheduleModal {...props} onClose={() => setReopening(false)}
+      onReopened={result => { setReopening(false); onChanged?.(result); }} />}
+  </div>;
+}
+
+export default function ProcessScheduleButton(props) {
+  const { studentId, schedule } = props;
+  return <ProcessAction key={`${studentId}:${schedule?._id || schedule?.id}:${schedule?.version}:${schedule?.status}`} {...props} />;
+}
+
+function ProcessAction({ studentId, schedule, busy = false, disabled = false, availability, onProcessed }) {
+  const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState(null);
+  const [processed, setProcessed] = useState(false);
+  const inFlight = useRef(false), active = useRef(true);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const available = availability?.allowed !== false && schedule?.availability?.allowed !== false;
+  const canProcess = Boolean(studentId && schedule?.scheduleType !== 'Standard'
+    && ['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule?.status)
+    && Number.isSafeInteger(schedule?.version) && schedule.version > 0
+    && available && !busy && !disabled && !pending && !processed);
+
+  async function process() {
+    if (!canProcess || inFlight.current) return;
+    inFlight.current = true; setPending(true); setFailure(null);
+    try {
+      const { data } = await client.put(`/schedule-lifecycle/students/${encodeURIComponent(studentId)}/draft`,
+        { action: 'process', expectedVersion: schedule.version });
+      if (!active.current) return;
+      setProcessed(true);
+      onProcessed?.(data);
+    } catch (error) {
+      if (active.current) setFailure({ message: errorMessage(error, 'Could not process the schedule.'), details: error.response?.data?.details });
+    } finally {
+      inFlight.current = false;
+      if (active.current) setPending(false);
+    }
+  }
+
+  return <div>
+    <p className="help">Processing finalizes this schedule. The student can view and download it, and pre-processing slot-change requests close.</p>
+    <button type="button" className="primary" onClick={process} disabled={!canProcess} aria-busy={pending}>
+      {pending ? 'Processing schedule...' : 'Process schedule'}
+    </button>
+    {!available && <p className="form-error" role="alert">{availability?.reason || schedule?.availability?.reason || 'Schedule processing is unavailable.'}</p>}
+    {processed && <p className="success-message" role="status">Schedule processed. The final schedule is available for student viewing and download.</p>}
+    {failure && <div className="form-error" role="alert"><p>{failure.message}</p>
+      {failure.details?.issues?.length > 0 && <ul>{failure.details.issues.map((issue, index) => <li key={index}>{issue.message}</li>)}</ul>}
+    </div>}
+  </div>;
+}

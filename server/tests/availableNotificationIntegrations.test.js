@@ -55,12 +55,146 @@ async function http(actor, path, method = 'GET', body) {
 }
 const submit = (actor = advisor) => http(actor, '/api/extra-hours/requests', 'POST', { studentId: id(student), termId: id(term), courses: [{ courseId: id(course) }] });
 const financial = (request, action) => `/api/financial/me/extra-hours/${id(request)}/${action}`;
+const recordsPath = '/api/financial/records';
 async function approved() {
   return ExtraHoursRequest.create({ student: student._id, advisor: advisor._id, term: term._id,
     requestedCourses: [{ course: course._id, courseCode: course.code, courseName: course.name, creditHours: 3, pricePerHour: 800, subtotal: 2400 }],
     totalRequestedHours: 3, totalCost: 2400, coordinatorDecision: 'Approved', settlementStatus: 'Awaiting Payment Choice' });
 }
 function failNotification() { mock.method(Notification, 'updateOne', async () => { throw new Error('Injected notification failure'); }); }
+
+test('98–101 and 127: staff list, find by each reference, filter by Cairo date, open details, and export all matches', async () => {
+  const admin = await user('Administrator', 'Administrator');
+  const request = await approved();
+  const other = await approved();
+  const common = { student: student._id, amount: 2400 };
+  const receipt = await FinancialRecord.create({ ...common, request: request._id, settlementOption: 'Wallet',
+    recordType: 'Payment Receipt', status: 'Completed', transactionReference: 'WAL-Ab[12]', confirmationDate: new Date('2026-11-09T22:30:00Z') });
+  const deferred = await FinancialRecord.create({ ...common, student: otherStudent._id, request: other._id, settlementOption: 'Deferred Installment',
+    recordType: 'Deferred-Payment Confirmation', status: 'Deferred', deferredChargeReference: 'DEF-Bc123', createdAt: new Date('2026-11-09T12:00:00Z') });
+  assert.equal((await http(null, recordsPath)).status, 401);
+  for (const actor of [advisor, student]) {
+    for (const path of [recordsPath, recordsPath + '/export', recordsPath + '/' + id(receipt)]) {
+      assert.equal((await http(actor, path)).status, 403);
+    }
+  }
+  for (const actor of [coordinator, admin]) {
+    const list = await http(actor, recordsPath);
+    assert.equal(list.status, 200, JSON.stringify(list.body));
+    assert.equal(list.body.total, 2);
+    assert.deepEqual(list.body.items.map(item => item.id), [id(receipt), id(deferred)]);
+  }
+  for (const [search, expected] of [['64-1234', receipt], [id(request), receipt], ['wal-ab[12]', receipt], ['def-bc123', deferred]]) {
+    const found = await http(coordinator, recordsPath + '?search=' + encodeURIComponent(search));
+    assert.equal(found.status, 200, JSON.stringify(found.body));
+    assert.deepEqual(found.body.items.map(item => item.id), [id(expected)]);
+  }
+  const combined = '?startDate=2026-11-10&endDate=2026-11-10&settlementOption=Wallet&status=Completed';
+  const filtered = await http(admin, recordsPath + combined);
+  assert.equal(filtered.status, 200, JSON.stringify(filtered.body));
+  assert.deepEqual(filtered.body.items.map(item => item.id), [id(receipt)]);
+  assert.equal((await http(admin, recordsPath + '?endDate=2026-11-09')).body.items[0].id, id(deferred));
+  for (const query of ['?startDate=2026-02-30', '?startDate=2026-11-10&endDate=2026-11-09', '?status=unknown', '?page=-1']) {
+    assert.equal((await http(admin, recordsPath + query)).status, 400);
+  }
+  const detail = await http(admin, recordsPath + '/' + id(receipt));
+  assert.equal(detail.status, 200, JSON.stringify(detail.body));
+  assert.deepEqual(detail.body.student, { name: student.fullName, studentId: '64-1234' });
+  assert.equal(detail.body.request.courses[0].courseCode, course.code);
+  assert.equal((await http(admin, recordsPath + '/' + new mongoose.Types.ObjectId())).status, 404);
+
+  await User.updateOne({ _id: student._id }, { $set: { fullName: '=FORMULA("sample")' } });
+  await FinancialRecord.insertMany(Array.from({ length: 20 }, (_, index) => ({
+    ...common, request: request._id, settlementOption: 'Wallet', recordType: 'Payment Receipt', status: 'Completed',
+    transactionReference: 'WAL-extra-' + index, confirmationDate: new Date('2026-11-09T22:30:00Z'),
+  })));
+  assert.equal((await http(admin, recordsPath + combined)).body.items.length, 20);
+  const csv = await http(admin, recordsPath + '/export' + combined + '&page=2');
+  assert.equal(csv.status, 200);
+  assert.equal(csv.body.trim().split('\r\n').length, 22);
+  assert.ok(csv.body.includes('"\'=FORMULA(""sample"")"'));
+  assert.ok(!csv.body.includes('DEF-Bc123'));
+});
+
+test('102 refunds once under concurrent staff submissions and removes only the cancelled schedule additions', async () => {
+  const admin = await user('Administrator', 'Administrator');
+  const request = await approved();
+  await Schedule.updateOne({ _id: schedule._id }, { $push: { selectedCourses: {
+    course: new mongoose.Types.ObjectId(), courseCode: 'KEEP 101', creditHours: 4,
+  } }, $set: { totalRegisteredHours: 4, remainingCreditHours: 26 } });
+  assert.equal((await http(student, financial(request, 'choice'), 'POST', { choice: 'Pay Now' })).status, 200);
+  assert.equal((await http(student, financial(request, 'pay'), 'POST', { method: 'Wallet' })).status, 200);
+  assert.equal(id((await Schedule.findById(schedule._id)).selectedCourses[1].extraHoursRequest), id(request));
+  const receipt = await FinancialRecord.findOne({ request: request._id, recordType: 'Payment Receipt' });
+  const path = recordsPath + '/' + id(receipt);
+  const availability = await http(coordinator, path);
+  assert.equal(availability.body.reversalAvailability?.action, 'refund', JSON.stringify(availability.body));
+  assert.equal((await http(advisor, path + '/reverse', 'POST', { reason: 'No access' })).status, 403);
+  assert.equal((await http(coordinator, path + '/reverse', 'POST', { reason: '  ' })).status, 400);
+
+  const results = await Promise.all([coordinator, admin].map(actor =>
+    http(actor, path + '/reverse', 'POST', { reason: 'Cancelled before processing' })));
+  assert.deepEqual(results.map(result => result.status).sort(), [200, 409], JSON.stringify(results));
+  assert.equal((await User.findById(student._id)).walletBalance, 10000);
+  const updated = await Schedule.findById(schedule._id);
+  assert.deepEqual(updated.selectedCourses.map(item => item.courseCode), ['KEEP 101']);
+  assert.equal(updated.totalRegisteredHours, 4);
+  assert.equal(updated.allowedCreditHours, 30);
+  assert.equal(updated.remainingCreditHours, 26);
+  assert.equal(updated.version, 3);
+  const cancelled = await ExtraHoursRequest.findById(request._id);
+  assert.equal(cancelled.isHoursActivated, false);
+  assert.equal(cancelled.settlementStatus, 'Refunded');
+  assert.equal(await FinancialRecord.countDocuments({ request: request._id, recordType: 'Refund' }), 1);
+  assert.equal(await Notification.countDocuments({ recipientId: student._id, category: 'Refund' }), 1);
+  const after = await http(admin, path);
+  assert.equal(after.body.status, 'Refunded');
+  assert.equal(after.body.reversal.reason, 'Cancelled before processing');
+  assert.equal(after.body.reversalAvailability.action, null);
+  const wallet = await http(student, '/api/financial/me/wallet');
+  assert.deepEqual(wallet.body.transactions.map(item => item.type), ['Refund credit', 'Payment debit']);
+});
+
+test('102 refuses processed schedules and cancels an unpaid deferred charge without adding wallet credit', async () => {
+  const request = await approved();
+  assert.equal((await http(student, financial(request, 'choice'), 'POST', { choice: 'Defer' })).status, 200);
+  const charge = await FinancialRecord.findOne({ request: request._id });
+  const path = recordsPath + '/' + id(charge);
+  const reverse = () => http(coordinator, path + '/reverse', 'POST', { reason: 'Cancelled before processing' });
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { status: 'Processed', processedAt: new Date() } });
+  assert.equal((await reverse()).status, 409);
+  assert.equal((await FinancialRecord.findById(charge._id)).status, 'Deferred');
+  assert.equal((await ExtraHoursRequest.findById(request._id)).isHoursActivated, true);
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { status: 'Draft', processedAt: null } });
+  const result = await reverse();
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal((await reverse()).status, 409);
+  assert.equal((await User.findById(student._id)).walletBalance, 10000);
+  const closed = await ExtraHoursRequest.findById(request._id);
+  assert.equal(closed.settlementStatus, 'Cancelled');
+  assert.equal(closed.nextInstallmentTerm, null);
+  assert.equal(closed.isHoursActivated, false);
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 0);
+  assert.equal((await FinancialRecord.findById(charge._id)).status, 'Cancelled');
+  const cancellation = await FinancialRecord.findOne({ request: request._id, recordType: 'Charge Cancellation' });
+  assert.equal(cancellation.deferredChargeReference, charge.deferredChargeReference);
+  assert.equal(cancellation.linkedInstallmentTerm, charge.linkedInstallmentTerm);
+  assert.equal((await http(student, '/api/financial/me/documents/' + id(charge))).status, 409);
+});
+
+test('102 rolls back refund, record, request, and draft changes when a transaction step fails', async () => {
+  const request = await approved();
+  assert.equal((await http(student, financial(request, 'choice'), 'POST', { choice: 'Pay Now' })).status, 200);
+  assert.equal((await http(student, financial(request, 'pay'), 'POST', { method: 'Wallet' })).status, 200);
+  const receipt = await FinancialRecord.findOne({ request: request._id });
+  failNotification();
+  assert.equal((await http(coordinator, recordsPath + '/' + id(receipt) + '/reverse', 'POST', { reason: 'Cancelled' })).status, 500);
+  assert.equal((await User.findById(student._id)).walletBalance, 7600);
+  assert.equal((await FinancialRecord.findById(receipt._id)).status, 'Completed');
+  assert.equal(await FinancialRecord.countDocuments({ request: request._id }), 1);
+  assert.equal((await ExtraHoursRequest.findById(request._id)).isHoursActivated, true);
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
+});
 async function assertUnsettled(request) {
   assert.equal((await User.findById(student._id)).walletBalance, 10000);
   assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 0);
@@ -166,6 +300,62 @@ test('92 deferral creates a charge notice, not a paid receipt; repeated choice c
 test('92 notification failure rolls back deferral and course activation', async () => {
   const request = await approved(); failNotification();
   assert.equal((await http(student, financial(request, 'choice'), 'POST', { choice: 'Defer' })).status, 500); await assertUnsettled(request);
+});
+async function sandboxPayment(request, scenario = 'approved') {
+  await http(student, financial(request, 'choice'), 'POST', { choice: 'Pay Now' });
+  return http(student, financial(request, 'pay'), 'POST', { method: 'Sandbox Gateway', scenario });
+}
+test('91 approved sandbox card creates a paid receipt and notification', async () => {
+  const request = await approved();
+  const response = await sandboxPayment(request);
+  assert.equal(response.status, 200, JSON.stringify(response.body));
+  assert.equal(await FinancialRecord.countDocuments({ request: request._id, recordType: 'Payment Receipt' }), 1);
+  assert.equal((await Notification.findOne()).category, 'Payment Confirmation');
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
+});
+test('102 a sandbox payment refunds into the wallet and releases a reserved draft seat', async () => {
+  const offering = await CourseOffering.findOne({ course: course._id, term: term._id });
+  offering.slots.push({ componentType: 'lecture', major: 'Both', groupNumber: '1',
+    day: 'Thursday', startTime: '12:00', endTime: '13:30', room: 'L1', maxCapacity: 50,
+    assignedStudentCount: 2, remainingCapacity: 48 });
+  await offering.save();
+  const request = await approved();
+  const response = await sandboxPayment(request);
+  assert.equal(response.status, 200, JSON.stringify(response.body));
+  const receipt = await FinancialRecord.findOne({ request: request._id });
+  assert.equal(receipt.settlementOption, 'Payment Gateway');
+  assert.equal((await User.findById(student._id)).walletBalance, 10000);
+  // Simulate a later draft slot reservation, in addition to the other students' seats.
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { 'assignedSlots.0.capacityReserved': true } });
+  await CourseOffering.updateOne({ _id: offering._id }, { $inc: {
+    'slots.0.assignedStudentCount': 1, 'slots.0.remainingCapacity': -1,
+  } });
+  const reversed = await http(coordinator, recordsPath + '/' + id(receipt) + '/reverse', 'POST', { reason: 'Cancelled before processing' });
+  assert.equal(reversed.status, 200, JSON.stringify(reversed.body));
+  assert.equal((await User.findById(student._id)).walletBalance, 12400);
+  assert.equal((await Schedule.findById(schedule._id)).assignedSlots.length, 0);
+  const [slot] = (await CourseOffering.findById(offering._id)).slots;
+  assert.equal(slot.assignedStudentCount, 2);
+  assert.equal(slot.remainingCapacity, 48);
+  const wallet = await http(student, '/api/financial/me/wallet');
+  assert.deepEqual(wallet.body.transactions.map(item => item.type), ['Refund credit']);
+  assert.equal(await FinancialRecord.countDocuments({ request: request._id }), 2);
+});
+test('91 declined sandbox card does not apply courses or send payment confirmation', async () => {
+  const request = await approved();
+  const response = await sandboxPayment(request, 'declined');
+  assert.equal(response.status, 200, JSON.stringify(response.body));
+  assert.equal(await Notification.countDocuments(), 0); assert.equal(await FinancialRecord.countDocuments(), 0);
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 0);
+});
+test('91 sandbox notification failure rolls back payment and permits retry', async () => {
+  const request = await approved();
+  await http(student, financial(request, 'choice'), 'POST', { choice: 'Pay Now' });
+  failNotification();
+  assert.equal((await http(student, financial(request, 'pay'), 'POST', { method: 'Sandbox Gateway', scenario: 'approved' })).status, 500);
+  await assertUnsettled(request); mock.restoreAll();
+  assert.equal((await http(student, financial(request, 'pay'), 'POST', { method: 'Sandbox Gateway', scenario: 'approved' })).status, 200);
+  assert.equal(await Notification.countDocuments(), 1);
 });
 test('legacy settlement endpoint uses authoritative wallet activation and notification path', async () => {
   const request = await approved();

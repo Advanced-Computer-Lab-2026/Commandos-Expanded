@@ -264,7 +264,8 @@ export async function decideRequest(actor, requestId, body) {
     if (moved.modifiedCount !== 1) throw new ApiError(409, 'The seat availability changed while you were approving. Reload and review the comparison again.');
 
     const meeting = { day: candidate.day, startTime: candidate.startTime, endTime: candidate.endTime, room: candidate.room, groupNumber: candidate.groupNumber };
-    const set = { 'assignedSlots.$[slot].slotId': candidate._id, ...Object.fromEntries(Object.entries(meeting).map(([key, value]) => [`assignedSlots.$[slot].${key}`, value])) };
+    const set = { 'assignedSlots.$[slot].slotId': candidate._id, 'assignedSlots.$[slot].capacityReserved': true,
+      ...Object.fromEntries(Object.entries(meeting).map(([key, value]) => [`assignedSlots.$[slot].${key}`, value])) };
     const unset = {};
     for (const key of ['tutorialNumber', 'major']) {
       if (candidate[key]) set[`assignedSlots.$[slot].${key}`] = candidate[key]; else unset[`assignedSlots.$[slot].${key}`] = '';

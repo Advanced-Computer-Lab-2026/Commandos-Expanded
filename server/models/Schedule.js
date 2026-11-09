@@ -13,6 +13,7 @@ const assignedSlotSchema = new mongoose.Schema({
   startTime: String,
   endTime: String,
   room: String,
+  capacityReserved: Boolean, // Explicit reservation by the draft slot editor.
 });
 
 const scheduleSchema = new mongoose.Schema(
@@ -38,6 +39,7 @@ const scheduleSchema = new mongoose.Schema(
         creditHours: Number,
         isMandatory: { type: Boolean, default: false },
         isBachelorProject: { type: Boolean, default: false }, // Req 60[cite: 3]
+        extraHoursRequest: { type: mongoose.Schema.Types.ObjectId, ref: 'ExtraHoursRequest' },
         bachelorSeason: { type: String, enum: ['Winter', 'Spring', null], default: null }, //[cite: 3]
       },
     ],

@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { GraduationCap, CalendarDays, BookOpen, LogOut, User, Users, Layers, ClipboardList } from 'lucide-react';
+import { GraduationCap, CalendarDays, BookOpen, LogOut, User, Users, Layers, ClipboardList, ReceiptText } from 'lucide-react';
 import { useAuth } from '../../context/authSession';
 import NotificationBell from '../common/NotificationBell';
 
@@ -38,6 +38,7 @@ export default function AdminLayout() {
             <ClipboardList size={19} />
             Schedule audit history
           </NavLink>
+          <NavLink to="/admin/financial-records"><ReceiptText size={19} /> Financial records</NavLink>
           <NavLink to="/admin/academic-terms">
             <CalendarDays size={19} />
             Academic terms

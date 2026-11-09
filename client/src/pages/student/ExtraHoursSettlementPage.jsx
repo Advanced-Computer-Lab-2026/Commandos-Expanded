@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { downloadFinancialDocument, getMyExtraHoursSettlements, getMyFinancialHistory, chooseExtraHoursSettlement, payExtraHoursRequest, retryExtraHoursPayment, resetSandboxExtraHoursPayment } from '../../api/advisingApi';
 import '../../components/advising/advising.css';
 import './ExtraHoursSettlementPage.css';
@@ -19,6 +19,7 @@ export default function ExtraHoursSettlementPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [checkoutRequestId, setCheckoutRequestId] = useState('');
+  const checkoutInFlight = useRef(false);
   const [checkout, setCheckout] = useState(blankCheckout);
   const [checkoutError, setCheckoutError] = useState('');
   const [simulationResult, setSimulationResult] = useState('');
@@ -35,6 +36,8 @@ export default function ExtraHoursSettlementPage() {
   }, []);
   useEffect(() => {
     const controller = new AbortController();
+    // reload updates state only after its asynchronous API requests settle.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     reload(controller.signal);
     return () => controller.abort();
   }, [reload]);
@@ -58,6 +61,7 @@ export default function ExtraHoursSettlementPage() {
   const finishGatewayAttempt = async event => {
     event.preventDefault();
     const id = checkoutRequestId;
+    if (!id || checkoutInFlight.current || simulationResult) return;
     const digits = checkout.cardNumber.replace(/\D/g, '');
     const expiry = checkout.expiry.match(/^(\d{2})\/(\d{2})$/);
     const expiryMonth = expiry ? Number(expiry[1]) : 0;
@@ -69,6 +73,7 @@ export default function ExtraHoursSettlementPage() {
       setCheckoutError('Enter a valid cardholder name, choose a listed test card, use a future MM/YY expiry, and enter a three-digit CVC.');
       return;
     }
+    checkoutInFlight.current = true;
     setBusy(id); setCheckoutError('');
     try {
       const request = requests.find(item => item.id === id);
@@ -83,10 +88,12 @@ export default function ExtraHoursSettlementPage() {
       await reload();
     } catch (failure) {
       setCheckoutError(failure.response?.data?.message || 'The test-card payment could not be completed.');
-    } finally { setBusy(''); }
+    } finally { checkoutInFlight.current = false; setBusy(''); }
   };
   const cancelCheckout = () => {
     const id = checkoutRequestId;
+    if (!id || checkoutInFlight.current || simulationResult) return;
+    checkoutInFlight.current = true;
     setBusy(id); setCheckoutError('');
     const request = requests.find(item => item.id === id);
     const action = request?.settlementStatus === 'Failed'
@@ -97,7 +104,7 @@ export default function ExtraHoursSettlementPage() {
       setSimulationResult(result.attempt?.status === 'Cancelled' ? 'Cancelled' : 'Declined');
       await reload();
     }).catch(failure => setCheckoutError(failure.response?.data?.message || 'Could not cancel the test checkout.'))
-      .finally(() => setBusy(''));
+      .finally(() => { checkoutInFlight.current = false; setBusy(''); });
   };
   const resetSandboxPayment = id => {
     if (!window.confirm('Reset and reopen the sandbox checkout?')) return;
@@ -180,9 +187,7 @@ export default function ExtraHoursSettlementPage() {
         </section>;
       })}
     </div>}
-    {checkoutRequestId && <div className="eh-checkout-backdrop" role="presentation" onMouseDown={event => {
-      if (event.target === event.currentTarget) cancelCheckout();
-    }}>
+    {checkoutRequestId && <div className="eh-checkout-backdrop" role="presentation">
       <section className="eh-checkout eh-checkout-sandbox" role="dialog" aria-modal="true" aria-labelledby="eh-checkout-title">
           <div className="eh-sandbox-banner"><span aria-hidden="true">⚠</span> Sandbox mode: no real money moves</div>
           <div className="eh-checkout-heading"><div><p className="eh-kicker">TEST MERCHANT · LOCAL SANDBOX</p><h2 id="eh-checkout-title">{simulationResult ? 'Payment result' : 'Sandbox gateway'}</h2></div>

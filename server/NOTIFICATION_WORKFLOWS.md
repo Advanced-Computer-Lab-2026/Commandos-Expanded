@@ -2,7 +2,7 @@
 
 ## Implemented behavior
 
-The existing notification bell and recipient-scoped API display coordinator-action notifications and deadline reminders. No new public endpoint or frontend screen is added. Background jobs start only when `server.js` is launched as the application entry point, after database connection and index initialization. They run at startup and every 60 seconds. Importing the Express app for tests does not start them. MongoDB Atlas or a replica set is required for request transactions.
+The existing notification bell and recipient-scoped API display coordinator-action notifications and deadline reminders. Financial-reversal submission/review controls extend the student payment and staff Financial records pages. Background jobs start only when `server.js` is launched as the application entry point, after database connection and index initialization. They run at startup and every 60 seconds. Importing the Express app for tests does not start them. MongoDB Atlas or a replica set is required for request transactions.
 
 ### 118: probation warning email
 
@@ -30,12 +30,13 @@ All active Coordinators are notified when:
 - An exit-exam request is created; link: `/coordinator/exit-exams`.
 - A mandatory-course removal request is created; link: `/coordinator/mandatory-removal-requests`.
 - An Advisor submits an extra-hours request (83); link: `/coordinator/extra-hours-requests`.
+- A student requests reversal of an owned, eligible payment receipt or deferred charge; link: `/coordinator/extra-hours-requests/financial-records`.
 
 The request transition and its notifications share a transaction. If notification persistence fails, the transition rolls back. Invalid submissions, private draft saves and repeated/stale submissions do not produce notifications. New graduation-plan submissions after rejection have a distinct revision key.
 
-**Specification gap verified against the original Excel:** requirement 102 authorizes Coordinator/Administrator to refund an eligible paid charge or cancel an unpaid deferred charge. That direct action is implemented, including the owning student's refund notice (117). Requirement 96 permits Advisor withdrawal only before approval and directs approved requests to cancellation/refund. Requirement 120 separately mentions a financial-reversal request requiring action, but neither 96, 102 nor 120 defines who submits it or a separate review transition. There is no pending reversal-request model or submission endpoint. Requirement 120 remains partial for this trigger; adding an Advisor or Student submission/approval flow would be a product decision, not an explicit Excel rule. The existing direct reversal endpoint must not send an alert claiming that a completed reversal still awaits action. A tested notification helper is ready for a genuine pending request once its ownership is defined.
+**Financial-reversal ownership decision:** the workbook does not specify the submitter. The bugfix adopts the owning Advising Student as submitter, with Coordinator/Administrator review. This is an implementation choice, not quoted workbook wording. `POST /api/financial/me/documents/:recordId/reversal-request` requires an eligible owned record and reason. `GET /api/financial/reversal-requests` is scoped to the student or all requests for staff. Staff approve/reject via `POST /api/financial/reversal-requests/:id/decision` with a response note. Duplicate pending requests and repeated decisions are rejected. Approval revalidates 102 eligibility, reverses the charge and notifies the student in one transaction. A direct staff reversal also closes a matching pending request. Rejection preserves the charge and sends a decision notice. Pending reversals appear in Pending work and block processing. New collections/indexes initialize automatically; no historical backfill occurs.
 
-The implemented workflows call the shared helper *inside the transaction that creates or transitions the request into a state requiring coordinator action*. Financial reversal must do the same when available:
+The implemented workflows call the shared helper *inside the transaction that creates or transitions the request into a state requiring coordinator action*, including financial reversal:
 
 ```js
 import { notifyCoordinators } from './coordinatorNotificationService.js';

@@ -5,6 +5,7 @@ import { listFinancialRecords, getFinancialRecord, exportFinancialRecords, rever
 import { useAuth } from '../../context/authSession';
 import '../coordinator/scheduleAuditHistory.css';
 import './financialRecords.css';
+import FinancialReversalRequests from '../../components/advising/FinancialReversalRequests';
 
 const options = ['Wallet', 'Payment Gateway', 'Deferred Installment'];
 const statuses = ['Completed', 'Deferred', 'Refunded', 'Cancelled'];
@@ -132,6 +133,7 @@ export default function FinancialRecordsPage() {
           <div className="audit-heading-icon"><ReceiptText size={20} aria-hidden="true" /></div>
           <div><h2>Financial records</h2><p>Export includes all records matching the applied filters.</p></div>
         </div>
+        <FinancialReversalRequests staff onDecided={() => setReload(value => value + 1)} />
         <Filters key={query} params={params} onApply={next => { setExportError(''); setParams(next); setReload(value => value + 1); }} />
         {!current ? <div className="resource-state" role="status">Loading financial records…</div>
           : current.error ? <div className="resource-state audit-error" role="alert">

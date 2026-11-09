@@ -116,6 +116,7 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
   const reservedCodes = new Set([...reserved.values()].map(row => code(row.courseCode)));
   const checks = [];
   const check = (key, label, passed, message) => checks.push({ key, label, passed: Boolean(passed), message });
+  check('scheduleState', 'Schedule editability', !schedule || schedule.status !== 'Processed', 'A processed schedule must be reopened with a reason before requesting or approving extra hours.');
   check('account', 'Student account', student.isActive, student.isActive ? 'Active advising student.' : 'The student account is inactive.');
   check('probation', 'Probation eligibility', !isProbation(student), isProbation(student)
     ? 'Probation students (GPA 3.70 or above, or a probation standing) cannot receive extra hours.' : 'The student is not on probation.');

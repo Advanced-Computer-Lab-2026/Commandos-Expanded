@@ -10,6 +10,7 @@ test('Req 54 partitions academic history, computes hours, and enforces ownership
   const app = await startTestApp();
   try {
     const f = await seed();
+    await User.updateOne({ _id: f.alice._id }, { $set: { isAdvisingActive: true } });
     const create = (code, extra = {}) => Course.create({ code, name: code + ' name', creditHours: 3, totalHours: 3, lectureHours: 3, courseType: 'core', major: 'CS', offeringSeason: 'Winter', ...extra });
     const completed = await create('CSEN 101');
     const current = await create('CSEN 201');

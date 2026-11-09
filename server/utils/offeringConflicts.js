@@ -17,7 +17,7 @@ export function offeringSlotConflictError(slots, externalSlots = [], eligibleMaj
   externalSlots = externalSlots.map(slot => ({ ...slot, major: effectiveSlotMajor(slot, slot.eligibleMajorGroups) }));
   const slotCohorts = (slot, groups = []) => groups.flatMap(group =>
     (normalizeOfferingMajor(group.major) === 'Both' ? ['CS', 'DMET'] : [normalizeOfferingMajor(group.major)])
-      .filter(major => slotAllowsMajor(slot, major, groups)).map(major => ({ ...group, major })));
+      .filter(major => slotAllowsMajor(slot, major, groups)).map(major => ({ semester: group.semester, major })));
   const ownershipError = tutorialGroupError(slots);
   if (ownershipError) return ownershipError;
   for (let i = 0; i < slots.length; i++) {

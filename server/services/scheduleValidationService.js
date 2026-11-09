@@ -167,7 +167,9 @@ export function inspectDraft(ctx) {
     }
     // A full slot is valid for an already assigned student. Never allocate or
     // release a seat while merely validating or changing the review status.
-    if (slot.capacityReserved === false || !Number.isInteger(live.maxCapacity) || live.maxCapacity < 1 || !Number.isInteger(live.assignedStudentCount)
+    const paymentAddition = selected.some(row => id(row.course) === courseId && row.extraHoursRequest);
+    if (slot.capacityReserved === false || (paymentAddition && slot.capacityReserved !== true)
+      || !Number.isInteger(live.maxCapacity) || live.maxCapacity < 1 || !Number.isInteger(live.assignedStudentCount)
       || live.assignedStudentCount < 1 || !Number.isInteger(live.remainingCapacity) || live.remainingCapacity < 0
       || live.assignedStudentCount + live.remainingCapacity !== live.maxCapacity) {
       add('CAPACITY_ISSUE', `${label}: assigned slot capacity is exceeded, inconsistent, or has no recorded reservation.`, courseId, slotId);

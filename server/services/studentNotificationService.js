@@ -13,6 +13,7 @@ const events = {
   payment: ['Advising Student', 'Payment Confirmation', 'Payment confirmed', '/student/extra-hours-payment'],
   deferred: ['Advising Student', 'Deferred Charge', 'Deferred charge confirmed', '/student/extra-hours-payment'],
   refund: ['Advising Student', 'Refund', 'Refund confirmed', '/student/wallet'],
+  financialReversal: ['Advising Student', 'Financial Reversal', 'Financial-reversal decision', '/student/extra-hours-payment'],
   graduationPlan: ['Advising Student', 'Graduation Plan', 'Graduation-plan decision', '/student/graduation-plan'],
   exitExam: ['Advising Student', 'Exit Exam', 'Exit-exam decision', '/student/graduation-plan'],
 };

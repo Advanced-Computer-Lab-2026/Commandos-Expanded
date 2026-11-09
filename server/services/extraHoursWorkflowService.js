@@ -68,7 +68,7 @@ export async function listRequests(actor, filters = {}) {
   }
   const query = {};
   if (actor.role === 'Advising Student') {
-    query.student = actor._id; query.coordinatorDecision = 'Approved';
+    query.student = actor._id;
   } else {
     if (actor.role === 'Advisor') query.advisor = actor._id;
     if (filters.studentId !== undefined && typeof filters.studentId !== 'string') throw new ApiError(400, 'Invalid student ID search.');
@@ -98,7 +98,7 @@ export async function listRequests(actor, filters = {}) {
 export async function getRequestDetails(actor, requestId) {
   requireActor(actor, [...staff, 'Advising Student']); validateId(requestId);
   const scope = actor.role === 'Advisor' ? { advisor: actor._id }
-    : actor.role === 'Advising Student' ? { student: actor._id, coordinatorDecision: 'Approved' } : {};
+    : actor.role === 'Advising Student' ? { student: actor._id } : {};
   const request = await populateRequest(ExtraHoursRequest.findOne({ _id: requestId, ...scope })).lean();
   if (!request) throw new ApiError(404, 'Extra-hours request not found.');
   const eligibility = request.coordinatorDecision === 'Pending' ? (await assessRequest(request)).assessment : request.eligibilitySnapshot;

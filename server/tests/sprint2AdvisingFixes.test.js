@@ -1,5 +1,10 @@
 import { test, before, beforeEach, after, mock, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import FinancialRecord from '../models/FinancialRecord.js';
+import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
+import PaymentAttempt from '../models/PaymentAttempt.js';
+import { paymobProvider } from '../services/paymobProvider.js';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
@@ -208,4 +213,135 @@ test('42 student withdrawal changes only the owned pending request and notifies 
   assert.equal((await SlotChangeRequest.findById(f.s1.request._id)).status,'Withdrawn');
   assert.deepEqual(await Schedule.findById(f.s1.schedule._id).lean(),beforeSchedule);
   assert.equal(await Notification.countDocuments({ recipientId:f.advisorA._id }),1);
+});
+
+async function approvedPayment() {
+  const created = (await submit()).body;
+  assert.equal((await decide(created)).status, 200);
+  assert.equal((await http(student, `/api/financial/me/extra-hours/${created._id}/choice`, 'POST', { choice: 'Pay Now' })).status, 200);
+  return created;
+}
+test('95 student history includes owned pending and rejected decisions without exposing others', async () => {
+  const created = (await submit()).body;
+  assert.equal((await decide(created, 'Rejected', 'Course unavailable')).status, 200);
+  const response = await http(student, '/api/financial/me/extra-hours?includeDecisions=true');
+  assert.equal(response.status, 200); assert.equal(response.body.requests.length, 1);
+  assert.equal(response.body.requests[0].coordinatorDecision, 'Rejected');
+  assert.equal(response.body.requests[0].coordinatorResponseNote, 'Course unavailable');
+  assert.ok(response.body.requests[0].reviewedAt);
+  const stranger = await user('Stranger', 'Advising Student');
+  assert.equal((await http(stranger, '/api/financial/me/extra-hours?includeDecisions=true')).body.requests.length, 0);
+  assert.equal((await http(student, `/api/extra-hours/requests/${created._id}`)).status, 200);
+});
+for (const decision of ['Approved', 'Rejected']) test(`120 reversal request ${decision} is scoped, notifies and is atomic`, async () => {
+  const created = await approvedPayment();
+  await User.updateOne({ _id: student._id }, { $set: { walletBalance: 5000 } });
+  assert.equal((await http(student, `/api/financial/me/extra-hours/${created._id}/pay`, 'POST', { method: 'Wallet' })).status, 200);
+  const record = await FinancialRecord.findOne({ request: created._id });
+  await Notification.deleteMany({});
+  const stranger = await user('Stranger', 'Advising Student');
+  const path = `/api/financial/me/documents/${record._id}/reversal-request`;
+  assert.equal((await http(stranger, path, 'POST', { reason: 'Wrong owner' })).status, 404);
+  const result = await http(student, path, 'POST', { reason: 'Please cancel this course' });
+  assert.equal(result.status, 201, JSON.stringify(result.body));
+  assert.equal((await http(student, path, 'POST', { reason: 'Duplicate' })).status, 409);
+  assert.equal(await Notification.countDocuments({ recipientId: coordinator._id, category: 'Financial Reversal' }), 1);
+  const decisionPath = `/api/financial/reversal-requests/${result.body._id}/decision`;
+  assert.equal((await http(advisor, decisionPath, 'POST', { decision, note: 'Reviewed' })).status, 403);
+  const answer = await http(coordinator, decisionPath, 'POST', { decision, note: 'Reviewed' });
+  assert.equal(answer.status, 200, JSON.stringify(answer.body));
+  assert.equal((await FinancialReversalRequest.findById(result.body._id)).status, decision);
+  assert.equal((await User.findById(student._id)).walletBalance, decision === 'Approved' ? 5000 : 2600);
+  assert.equal((await http(coordinator, decisionPath, 'POST', { decision, note: 'Repeated' })).status, 409);
+  assert.equal((await http(stranger, '/api/financial/reversal-requests')).body.length, 0);
+  assert.equal(await Notification.countDocuments({ recipientId: student._id }), 1);
+});
+test('120 notification failure rolls back reversal submission', async () => {
+  const created = await approvedPayment();
+  await User.updateOne({ _id: student._id }, { $set: { walletBalance: 5000 } });
+  await http(student, `/api/financial/me/extra-hours/${created._id}/pay`, 'POST', { method: 'Wallet' });
+  const record = await FinancialRecord.findOne({ request: created._id });
+  mock.method(Notification, 'updateOne', async () => { throw new Error('Injected notification failure'); });
+  assert.equal((await http(student, `/api/financial/me/documents/${record._id}/reversal-request`, 'POST', { reason: 'Cancel' })).status, 500);
+  assert.equal(await FinancialReversalRequest.countDocuments(), 0);
+  assert.equal((await FinancialRecord.findById(record._id)).status, 'Completed');
+});
+const hmacFields = ['amount_cents','created_at','currency','error_occured','has_parent_transaction','id','integration_id','is_3d_secure','is_auth','is_capture','is_refunded','is_standalone_payment','is_voided','order.id','owner','pending','source_data.pan','source_data.sub_type','source_data.type','success'];
+async function gatewayFixture() {
+  Object.assign(process.env, { PAYMOB_SECRET_KEY: 'egy_sk_test_fixture', PAYMOB_PUBLIC_KEY: 'egy_pk_test_fixture', PAYMOB_HMAC_SECRET: 'test-hmac', PAYMOB_INTEGRATION_ID: '123', APP_URL: 'https://api.example.test', CLIENT_URL: 'http://localhost:5173' });
+  mock.method(paymobProvider, 'createCheckout', async (config, payload) => {
+    assert.equal(payload.amount, 240000); assert.equal(payload.notification_url, 'https://api.example.test/api/financial/paymob/callback');
+    return { orderId: '456', checkoutUrl: 'https://accept.paymob.com/unifiedcheckout/?test=1' };
+  });
+  const created = await approvedPayment();
+  const result = await http(student, `/api/financial/me/extra-hours/${created._id}/pay`, 'POST', { method: 'Paymob', phoneNumber: '01012345678' });
+  assert.equal(result.status, 200, JSON.stringify(result.body)); assert.match(result.body.checkoutUrl, /^https:\/\/accept.paymob.com\//);
+  const obj = { amount_cents: 240000, created_at: new Date().toISOString(), currency: 'EGP', error_occured: false, has_parent_transaction: false,
+    id: 789, integration_id: 123, is_3d_secure: true, is_auth: false, is_capture: false, is_refunded: false, is_standalone_payment: true, is_voided: false,
+    order: { id: 456 }, owner: 1, pending: false, source_data: { pan: '2346', sub_type: 'MasterCard', type: 'card' }, success: true };
+  return { created, obj };
+}
+function callback(obj, signature) {
+  const sig = signature ?? crypto.createHmac('sha512', 'test-hmac').update(hmacFields.map(path => path.split('.').reduce((v,k) => v[k], obj)).join('')).digest('hex');
+  return http(null, `/api/financial/paymob/callback?hmac=${sig}`, 'POST', { obj });
+}
+test('91 Paymob callback verifies signature, amount, order and pending state before activating once', async () => {
+  const { created, obj } = await gatewayFixture();
+  assert.equal((await callback(obj, 'a'.repeat(128))).status, 401);
+  assert.equal((await callback({ ...obj, amount_cents: 1 })).status, 409);
+  assert.equal((await callback({ ...obj, order: { id: 999 } })).status, 404);
+  assert.equal((await callback({ ...obj, pending: true })).body.status, 'Pending');
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 0);
+  assert.equal((await http(student, `/api/financial/me/extra-hours/${created._id}/pay`, 'POST', { method: 'Wallet' })).status, 409);
+  assert.equal((await http(student, `/api/financial/me/extra-hours/${created._id}/choice`, 'POST', { choice: 'Defer' })).status, 409);
+  for (let index = 0; index < 2; index++) assert.equal((await callback(obj)).body.status, 'Completed');
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
+  assert.equal(await FinancialRecord.countDocuments({ request: created._id }), 1);
+  assert.equal(await Notification.countDocuments({ recipientId: student._id, category: 'Payment Confirmation' }), 1);
+  assert.equal(await PaymentAttempt.countDocuments({ provider: 'Paymob' }), 1);
+});
+test('91 failed provider checkout leaves retryable request without courses or receipt', async () => {
+  const { created, obj } = await gatewayFixture();
+  assert.equal((await callback({ ...obj, success: false })).body.status, 'Failed');
+  assert.equal((await ExtraHoursRequest.findById(created._id)).settlementStatus, 'Failed');
+  assert.equal(await FinancialRecord.countDocuments(), 0);
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 0);
+});
+test('91 successful callback rolls back all writes if notification fails', async () => {
+  const { created, obj } = await gatewayFixture();
+  mock.method(Notification, 'updateOne', async () => { throw new Error('Injected notification failure'); });
+  assert.equal((await callback(obj)).status, 500);
+  assert.equal((await PaymentAttempt.findOne({ request: created._id })).status, 'Pending');
+  assert.equal(await FinancialRecord.countDocuments(), 0);
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 0);
+});
+test('91 parallel checkout starts create one pending attempt; provider failure is retryable', async () => {
+  Object.assign(process.env, { PAYMOB_SECRET_KEY: 'egy_sk_test_fixture', PAYMOB_PUBLIC_KEY: 'egy_pk_test_fixture', PAYMOB_HMAC_SECRET: 'test-hmac', PAYMOB_INTEGRATION_ID: '123', APP_URL: 'https://api.example.test', CLIENT_URL: 'http://localhost:5173' });
+  const created = await approvedPayment();
+  mock.method(paymobProvider, 'createCheckout', async () => ({ orderId: '1234', checkoutUrl: 'https://accept.paymob.com/unifiedcheckout/?test=1' }));
+  const path = `/api/financial/me/extra-hours/${created._id}/pay`;
+  const results = await Promise.all([http(student, path, 'POST', { method: 'Paymob', phoneNumber: '01012345678' }), http(student, path, 'POST', { method: 'Paymob', phoneNumber: '01012345678' })]);
+  assert.deepEqual(results.map(result => result.status).sort(), [200,409]);
+  assert.equal(await PaymentAttempt.countDocuments(), 1);
+  assert.equal((await http(student, path, 'POST', { method: 'Paymob', phoneNumber: '01012345678', cardNumber: 'forbidden' })).status, 400);
+});
+test('91 provider initialization failure does not activate or charge the request', async () => {
+  const created = await approvedPayment();
+  mock.method(paymobProvider, 'createCheckout', async () => { throw new Error('Provider failure'); });
+  assert.equal((await http(student, `/api/financial/me/extra-hours/${created._id}/pay`, 'POST', { method: 'Paymob', phoneNumber: '01012345678' })).status, 500);
+  assert.equal((await PaymentAttempt.findOne()).status, 'Failed');
+  assert.equal((await ExtraHoursRequest.findById(created._id)).settlementStatus, 'Failed');
+  assert.equal(await FinancialRecord.countDocuments(), 0);
+});
+test('83/91 processed schedules and newly probationary accounts cannot receive extra courses', async () => {
+  const created = await approvedPayment();
+  await User.updateOne({ _id: student._id }, { $set: { walletBalance: 5000 } });
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { status: 'Processed', processedAt: new Date() } });
+  assert.equal((await http(student, `/api/financial/me/extra-hours/${created._id}/pay`, 'POST', { method: 'Wallet' })).status, 409);
+  assert.equal((await submit()).status, 409);
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { status: 'Draft' } });
+  await User.updateOne({ _id: student._id }, { $set: { gpa: 4 } });
+  assert.equal((await http(student, `/api/financial/me/extra-hours/${created._id}/pay`, 'POST', { method: 'Wallet' })).status, 409);
+  assert.equal((await User.findById(student._id)).walletBalance, 5000);
+  assert.equal(await FinancialRecord.countDocuments(), 0);
 });

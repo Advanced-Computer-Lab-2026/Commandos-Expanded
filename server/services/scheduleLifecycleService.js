@@ -7,6 +7,7 @@ import CourseOffering from '../models/CourseOffering.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
+import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import { ApiError } from '../utils/ApiError.js';
 import { bodyFields, objectId } from '../utils/adminValidation.js';
 import { requireActor } from '../utils/advisingRules.js';
@@ -163,6 +164,9 @@ export async function processSchedule(actor, studentId, body) {
     if (schedule.version !== version) throw new ApiError(409, 'The schedule changed. Refresh before processing.');
     const scope = { student: student._id, term: term._id };
     const issues = [];
+    if (await FinancialReversalRequest.exists({ ...scope, status: 'Pending' }).session(session)) {
+      issues.push({ code: 'PENDING_FINANCIAL_REVERSAL', message: 'Resolve pending financial-reversal requests before processing.' });
+    }
     if (await SlotChangeRequest.exists({ ...scope, schedule: schedule._id, status: 'Pending' }).session(session)) {
       issues.push({ code: 'PENDING_SLOT_CHANGE', message: 'Resolve all pending slot-change requests before processing.' });
     }

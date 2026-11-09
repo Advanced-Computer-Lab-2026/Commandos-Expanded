@@ -1,4 +1,5 @@
 import FinancialRecord from '../models/FinancialRecord.js';
+import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import Schedule from '../models/Schedule.js';
 import User from '../models/User.js';
@@ -56,8 +57,8 @@ async function reversalContext(record, session = null) {
   return { paid, request, schedule, term };
 }
 
-export async function financialReversalAvailability(record) {
-  const { paid, blocked } = await reversalContext(record);
+export async function financialReversalAvailability(record, session = null) {
+  const { paid, blocked } = await reversalContext(record, session);
   return { action: blocked ? null : (paid ? 'refund' : 'cancel'), blocked: blocked ?? null };
 }
 
@@ -122,12 +123,12 @@ async function revokeScheduleAdditions(request, schedule, student, term, session
   }
 }
 
-export async function reverseStaffFinancialRecord(actor, id, body) {
+export async function reverseStaffFinancialRecord(actor, id, body, { session: existingSession } = {}) {
   requireActor(actor, staffFinancialRoles);
   validateId(id);
   const reason = typeof body?.reason === 'string' ? body.reason.trim() : '';
   if (!reason || reason.length > 500) throw new ApiError(400, 'Enter a reversal reason of 1 to 500 characters.');
-  return FinancialRecord.db.transaction(async session => {
+  const execute = async session => {
     const record = await FinancialRecord.findById(id).session(session);
     if (!record) throw new ApiError(404, 'Financial record not found.');
     const { paid, request, schedule, term, blocked } = await reversalContext(record, session);
@@ -165,6 +166,12 @@ export async function reverseStaffFinancialRecord(actor, id, body) {
     }], { session });
     if (paid) await notifyStudent({ studentId: student._id, event: 'refund', sourceId: reversal._id, session,
       message: `EGP ${record.amount.toFixed(2)} for your cancelled extra-hours request was refunded to your wallet.` });
+    else await notifyStudent({ studentId: student._id, event: 'financialReversal', sourceId: reversal._id, session,
+      message: `Your unpaid deferred charge of EGP ${record.amount.toFixed(2)} was cancelled. No wallet credit was issued. ${reason}` });
+    await FinancialReversalRequest.updateMany({ financialRecord: record._id, status: 'Pending' }, { $set: {
+      status: 'Approved', responseNote: reason, reviewedBy: actor._id, reviewedAt: now,
+    } }, { session });
     return { id: referenceId(record), reversalId: referenceId(reversal), status: record.status };
-  });
+  };
+  return existingSession ? execute(existingSession) : FinancialRecord.db.transaction(execute);
 }

@@ -1,5 +1,7 @@
 import dotenv from 'dotenv';
 import Notification from './models/Notification.js';
+import PaymentAttempt from './models/PaymentAttempt.js';
+import FinancialReversalRequest from './models/FinancialReversalRequest.js';
 import ProbationEmailDelivery from './models/ProbationEmailDelivery.js';
 import CalendarConnection from './models/CalendarConnection.js';
 import CalendarOAuthState from './models/CalendarOAuthState.js';
@@ -114,7 +116,7 @@ if (
 ) {
   await connectDB();
 
-  await Promise.all([Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init()]);
+  await Promise.all([Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init(), PaymentAttempt.init(), FinancialReversalRequest.init()]);
   startNotificationJobs();
 
   app.listen(PORT, () => {

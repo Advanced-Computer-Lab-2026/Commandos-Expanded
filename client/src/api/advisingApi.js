@@ -2,7 +2,7 @@ import axiosClient from './axiosClient';
 
 export const loadAdvisingResource = (path, signal) => axiosClient.get(path, { signal }).then(response => response.data);
 export const saveMySchedulingPreferences = body => axiosClient.put('/advising/me/preferences', body).then(response => response.data);
-export const getMyExtraHoursSettlements = signal => axiosClient.get('/financial/me/extra-hours', { signal }).then(response => response.data);
+export const getMyExtraHoursSettlements = signal => axiosClient.get('/financial/me/extra-hours', { signal, params: { includeDecisions: 'true' } }).then(response => response.data);
 export const getMyFinancialHistory = signal => axiosClient.get('/financial/me/history', { signal }).then(response => response.data);
 export const chooseExtraHoursSettlement = (id, choice) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/choice`, { choice }).then(response => response.data);
 const sandboxRequestConfig = { timeout: 60000 };

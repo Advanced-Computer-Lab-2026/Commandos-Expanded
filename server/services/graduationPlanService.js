@@ -1,4 +1,5 @@
 import GraduationPlan from '../models/GraduationPlan.js';
+import { notifyCoordinators } from './coordinatorNotificationService.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Course from '../models/Course.js';
 import CourseOffering from '../models/CourseOffering.js';
@@ -259,11 +260,14 @@ export async function submitGraduationPlan(actor, planId, body) {
     course: id(course.course), isExitExam: course.isExitExam === true,
   })) }));
   const validated = await validateGraduationPlan(actor, id(draft.student), body.termsPlan ?? savedTerms, true, true);
-  const plan = await GraduationPlan.findOneAndUpdate(filter, { $set: { termsPlan: validated.termsPlan,
-    status: 'Submitted', submittedAt: new Date(), coordinatorDecision: null, coordinatorNote: '', reviewedBy: null, reviewedAt: null } },
-  { returnDocument: 'after', runValidators: true });
-  if (!plan) throw new ApiError(409, 'This draft changed or was already submitted. Reload before submitting.');
-  return { plan };
+  return GraduationPlan.db.transaction(async session => {
+    const plan = await GraduationPlan.findOneAndUpdate(filter, { $set: { termsPlan: validated.termsPlan,
+      status: 'Submitted', submittedAt: new Date(), coordinatorDecision: null, coordinatorNote: '', reviewedBy: null, reviewedAt: null } },
+    { returnDocument: 'after', runValidators: true, session });
+    if (!plan) throw new ApiError(409, 'This draft changed or was already submitted. Reload before submitting.');
+    await notifyCoordinators({ type: 'graduationPlan', requestId: plan._id, studentId: draft.student, revision: draft.updatedAt.toISOString(), session });
+    return { plan };
+  });
 }
 
 // Req 114 reads the exact Accepted state written by gradPlanGovernanceService

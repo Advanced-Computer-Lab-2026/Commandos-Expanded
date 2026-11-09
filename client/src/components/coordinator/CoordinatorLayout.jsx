@@ -108,6 +108,7 @@ export default function CoordinatorLayout() {
           {/* Coordinator Navigation */}
           {user.role === 'Coordinator' && (
             <>
+              <NavLink to="/coordinator/pending-work"><ClipboardList size={19} />Pending work</NavLink>
               <NavLink to="/coordinator/student-schedules">
                 <CalendarDays size={19} />
                 View Student Schedules
@@ -195,6 +196,7 @@ export default function CoordinatorLayout() {
               <NavLink to="/student/registered-courses">
                 <BookOpen size={19} /> Registered courses
               </NavLink>
+              <NavLink to="/student/calendar"><CalendarDays size={19} />Calendar synchronization</NavLink>
               <NavLink to="/student/schedule">
                 <CalendarDays size={19} /> View My Schedule
               </NavLink>
@@ -226,6 +228,10 @@ export default function CoordinatorLayout() {
               <NavLink to="/student/wallet">
                 <BookOpen size={19} />
                 Wallet
+              </NavLink>
+              <NavLink to="/student/extra-hours-payment">
+                <BookOpen size={19} />
+                Extra-hours payment
               </NavLink>
               <NavLink to="/student/graduation-plan">
                 <GraduationCap size={19} /> Graduation plan and exit exams

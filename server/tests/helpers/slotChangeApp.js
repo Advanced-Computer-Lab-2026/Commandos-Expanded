@@ -9,6 +9,7 @@ import CourseOffering from '../../models/CourseOffering.js';
 import Schedule from '../../models/Schedule.js';
 import SlotChangeRequest from '../../models/SlotChangeRequest.js';
 import User from '../../models/User.js';
+import Notification from '../../models/Notification.js';
 
 process.env.JWT_SECRET = 'test-secret';
 
@@ -16,7 +17,7 @@ process.env.JWT_SECRET = 'test-secret';
 export async function startSlotChangeApp() {
   const mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(mongod.getUri());
-  await Promise.all([User.init(), Schedule.init(), CourseOffering.init(), Course.init()]);
+  await Promise.all([User.init(), Schedule.init(), CourseOffering.init(), Course.init(), Notification.init()]);
 
   const app = express();
   app.use(express.json());

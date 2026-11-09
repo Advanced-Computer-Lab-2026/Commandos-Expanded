@@ -120,8 +120,8 @@ const userSchema = new mongoose.Schema(
     sessionVersion: { type: Number, default: 0, select: false },
     calendarSync: {
       provider: { type: String, enum: ['Google', 'Outlook', null], default: null },
-      accessToken: String,
-      refreshToken: String,
+      accessToken: { type: String, select: false }, // Legacy only; new connections use encrypted CalendarConnection credentials.
+      refreshToken: { type: String, select: false },
       lastSyncedAt: Date,
     }, // Req 116[cite: 3]
   },

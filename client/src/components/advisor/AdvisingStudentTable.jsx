@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function AdvisingStudentTable({ students, onStudentClick }) {
   return (
@@ -40,9 +39,19 @@ export default function AdvisingStudentTable({ students, onStudentClick }) {
               <td>{student.blockingStep || 'None'}</td>
               <td>{student.updatedAt ? new Date(student.updatedAt).toLocaleDateString() : '—'}</td>
               <td>
-                <button className="icon-button" onClick={() => onStudentClick(student._id)}>
-                  View Profile
-                </button>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button className="text-button" onClick={() => onStudentClick(student._id)}>
+                    Open details
+                  </button>
+                  <button
+                    className="text-button"
+                    onClick={() => onStudentClick('history', student._id)}
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    Academic history
+                  </button>
+                  <button className="text-button" onClick={() => onStudentClick('transcript', student._id)}>Transcript / PDF</button>
+                </div>
               </td>
             </tr>
           ))}

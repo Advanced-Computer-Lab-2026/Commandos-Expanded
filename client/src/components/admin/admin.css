@@ -25,6 +25,12 @@
 .badge.red { background:#fff0f1; color:#a93042; }
 .badge.purple { background:#f2edfc; color:#7654a4; }
 .badge.gray { background:#eef1f5; color:#68768a; }
+
+/* Graduation Plan Status Badges */
+.badge.private-draft { background:#eef1f5; color:#68768a; font-weight:500; }
+.badge.submitted { background:#d6e4f0; color:#2b6cb7; font-weight:500; }
+.badge.accepted { background:#e8f5e9; color:#2e7d32; font-weight:500; }
+.badge.rejected { background:#fce4ec; color:#c2185b; font-weight:500; }
 .admin-shell .table-scroll table { color:#111827; }
 .admin-shell .table-scroll td { color:#202a3a; }
 .admin-shell .table-scroll td strong { color:#111827; }
@@ -106,12 +112,28 @@
 .admin-shell input::placeholder { color:#9aa5b6; }
 .admin-shell :focus-visible,.admin-modal :focus-visible,.admin-login :focus-visible { outline:2px solid #3778e5; outline-offset:3px; }
 .table-scroll { overflow-x:auto; }
+.staff-directory-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; margin-bottom:24px; }
+.staff-directory-layout > div, .staff-directory-filter-card { min-width:0; }
+.staff-directory-filter-card { order:-1; }
+.student-directory-filters label { min-width:0; }
+.student-directory-filters select { width:100%; max-width:100%; box-sizing:border-box; }
+.admin-shell .student-directory-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:16px; }
+.advisor-roster-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+.advisor-roster-layout > div { min-width:0; }
+.advisor-roster-filters { order:-1; }
+.student-roster-filter-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px; }
+.student-roster-filter-fields .filter-group { min-width:0; }
+.student-roster-filter-fields select, .student-roster-filter-fields input { box-sizing:border-box; max-width:100%; }
+.advisor-student-directory .table-scroll { background:white; border:1px solid #e4e9f1; border-radius:10px; }
 .admin-shell table { width:100%; border-collapse:collapse; font-size:12px; text-align:left; white-space:nowrap; }
 .admin-shell th { background:#f8fafd; color:#8090a6; font-size:10px; font-weight:650; text-transform:uppercase; letter-spacing:.7px; padding:14px 20px; border-bottom:1px solid #e5eaf2; }
 .admin-shell td { padding:18px 20px; border-bottom:1px solid #eef1f6; }
 .admin-shell .student-directory-table td { padding:24px 14px; line-height:1.65; vertical-align:middle; white-space:normal; overflow-wrap:anywhere; }
 .admin-shell .student-directory-table th { padding-left:14px; padding-right:14px; }
 .student-directory-table .badge { white-space:normal; line-height:1.5; }
+.admin-shell .student-directory-table { min-width:1800px; table-layout:fixed; }
+.student-directory-actions { display:flex; flex-direction:column; flex-wrap:nowrap; gap:8px; align-items:flex-start; }
+.student-directory-actions a,.student-directory-actions button { white-space:normal; text-align:left; }
 .admin-shell tbody tr:last-child td { border:0; }
 .admin-shell tbody tr:hover { background:#fbfcff; }
 .cell-subtitle { display:block; color:#8390a4; font-size:11px; margin-top:4px; white-space:normal; min-width:105px; max-width:290px; }
@@ -126,9 +148,44 @@
 .pagination div { display:flex; gap:8px; }
 .pagination button { padding:6px 12px; }
 .resource-state { text-align:center; padding:60px 20px; color:#77869d; }
+.eligibility-group-editor { padding:16px; border:1px solid #e1e7ef; border-radius:9px; background:#fbfcfe; }
+.eligibility-group-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:12px; }
+.eligibility-group-heading .help { margin:4px 0 0; }
+.eligibility-group-row { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:12px; padding:12px 0; border-top:1px solid #e8edf4; }
+.eligibility-group-remove { padding:8px; }
+@media(max-width:700px) { .eligibility-group-row { grid-template-columns:1fr 1fr; } .eligibility-group-remove { grid-column:2; justify-self:end; } }
+.course-offering-summary-list { display:grid; gap:10px; padding:16px 20px 0; }
+.course-offering-summary { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:14px 16px; border:1px solid #e1e7ef; border-radius:9px; background:#fbfcfe; }
+.course-offering-summary strong { color:#26364d; }
+.course-offering-summary p { margin:5px 0 0; color:#728099; font-size:12px; }
+.offering-publication-status { flex:0 0 auto; padding:6px 10px; border-radius:20px; font-size:11px; font-weight:700; text-transform:uppercase; }
+.offering-publication-status.published { color:#28764f; background:#e4f6ed; }
+.offering-publication-status.unpublished { color:#a53636; background:#fff1f1; }
+@media(max-width:700px) { .course-offering-summary { align-items:flex-start; flex-direction:column; gap:10px; } }
 .resource-state p { margin-bottom:15px; }
 .page-note { color:#8a96a8; font-size:11px; padding-top:16px; }
 .success-message { background:#edf8f1; color:#28764b; border:1px solid #d6ebdd; border-radius:7px; padding:10px 16px; margin-bottom:16px!important; }
+.replication-preview { margin:0 28px 20px; padding:18px; border:1px solid #dbe5f1; border-radius:10px; background:#f8faff; }
+.replication-preview-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; color:#2863b5; }
+.replication-preview-heading h3 { margin:0; color:#1e3558; font-size:15px; }
+.replication-preview-heading p { margin:4px 0 0; color:#75839a; font-size:12px; }
+.replication-preview-counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0; }
+.replication-preview-counts > div { display:flex; flex-direction:column; gap:4px; min-width:0; padding:12px; border:1px solid #e1e8f2; border-radius:8px; background:white; }
+.replication-preview-counts strong { color:#245eb3; font-size:19px; line-height:1.2; }
+.replication-preview-counts span { color:#68778f; font-size:11px; }
+.replication-preview-counts .has-conflicts strong { color:#a66a15; }
+.replication-warning { display:flex; align-items:flex-start; gap:8px; margin:0 0 12px!important; padding:10px; border:1px solid #f1dfb8; border-radius:7px; background:#fff9eb; color:#805c1a; font-size:12px; }
+.replication-warning svg { flex:0 0 auto; margin-top:1px; }
+.replication-preview-results { display:grid; gap:0; max-height:190px; overflow:auto; margin:0; padding:0; border:1px solid #e1e8f2; border-radius:7px; background:white; list-style:none; }
+.replication-preview-results li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:5px 12px; padding:10px 12px; border-bottom:1px solid #edf1f6; color:#40516c; font-size:12px; }
+.replication-preview-results li:last-child { border-bottom:0; }
+.replication-preview-results li > span:first-child { overflow-wrap:anywhere; }
+.replication-preview-results li strong { color:#2c3f5d; }
+.replication-preview-results small { grid-column:1/-1; color:#9a651c; }
+.replication-result-status { white-space:nowrap; color:#2e6d50; font-size:11px; font-weight:650; }
+.replication-result-status.skipped { color:#6d7889; }
+.replication-result-status.conflicted { color:#a66a15; }
+.replication-safety-note { margin:12px 0 0!important; color:#75839a; font-size:11px; }
 .admin-modal { width:min(680px,calc(100vw - 32px)); max-height:calc(100svh - 40px); padding:0; border:1px solid #dde5ef; border-radius:14px; background:white; box-shadow:0 24px 80px #13274638; }
 .admin-modal::backdrop { background:#13274666; backdrop-filter:blur(3px); }
 .modal-heading { display:flex; justify-content:space-between; gap:15px; padding:25px 28px 22px; border-bottom:1px solid #e8edf4; }
@@ -165,7 +222,7 @@
     box-sizing: border-box;
   }
 }
-@media(max-width:700px) { .admin-shell { flex-direction:column; } .admin-sidebar { width:100%; padding:16px; border-right:0; border-bottom:1px solid #e4e9f1; } .brand { font-size:17px; } .admin-sidebar .nav-label,.workspace-label { display:none; } .sidebar-bottom { margin-top:12px; padding-top:10px; border-top:1px solid #edf0f5; } .sidebar-bottom .icon-button { margin-left:auto; } .admin-sidebar nav { display:flex; margin-top:16px; gap:8px; } .admin-sidebar nav a { flex:1; padding:10px; font-size:12px; gap:8px; } .admin-topbar { height:48px; padding:0 20px; } .admin-main { padding:24px 16px; } .page-heading { align-items:flex-start; flex-direction:column; gap:16px; } .admin-shell h1 { font-size:26px; } .info-strip { padding:15px; } .toolbar { padding:16px; gap:10px; } .toolbar > label:not(.search-label) { flex:1; } .form-grid { padding:20px; gap:15px; } .modal-heading,.modal-actions,.modal-body { padding:20px; } .form-grid { grid-template-columns:1fr; } .span-two { grid-column:auto; } .pagination { gap:12px; padding:15px; } .breadcrumb { margin-left:5px; } }
+@media(max-width:700px) { .admin-shell { flex-direction:column; } .admin-sidebar { width:100%; padding:16px; border-right:0; border-bottom:1px solid #e4e9f1; } .brand { font-size:17px; } .admin-sidebar .nav-label,.workspace-label { display:none; } .sidebar-bottom { margin-top:12px; padding-top:10px; border-top:1px solid #edf0f5; } .sidebar-bottom .icon-button { margin-left:auto; } .admin-sidebar nav { display:flex; margin-top:16px; gap:8px; } .admin-sidebar nav a { flex:1; padding:10px; font-size:12px; gap:8px; } .admin-topbar { height:48px; padding:0 20px; } .admin-main { padding:24px 16px; } .page-heading { align-items:flex-start; flex-direction:column; gap:16px; } .admin-shell h1 { font-size:26px; } .info-strip { padding:15px; } .toolbar { padding:16px; gap:10px; } .toolbar > label:not(.search-label) { flex:1; } .form-grid { padding:20px; gap:15px; } .modal-heading,.modal-actions,.modal-body { padding:20px; } .form-grid { grid-template-columns:1fr; } .span-two { grid-column:auto; } .pagination { gap:12px; padding:15px; } .breadcrumb { margin-left:5px; } .replication-preview { margin:0 20px 20px; padding:14px; } .replication-preview-counts { grid-template-columns:1fr; } }
 .account-badge { display: inline-block; padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; }
 .account-badge.active { color: #166534; background: #dcfce7; }
 .account-badge.inactive { color: #991b1b; background: #fee2e2; }

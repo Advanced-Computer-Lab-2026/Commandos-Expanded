@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { listAdvisors } from '../../api/advisorManagementApi';
 import { errorMessage } from '../../api/errorMessage';
 import AddAdvisorModal from '../../components/coordinator/AddAdvisorModal';
+import RemoveAdvisorByEmailModal from '../../components/coordinator/RemoveAdvisorByEmailModal';
 import RemoveAdvisorDialog from '../../components/coordinator/RemoveAdvisorDialog';
 import { Plus, UserRoundCheck, Trash2 } from 'lucide-react';
 
@@ -13,6 +14,7 @@ export default function AdvisorManagementPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [adding, setAdding] = useState(null);
+  const [removingByEmail, setRemovingByEmail] = useState(false);
   const [removing, setRemoving] = useState(null);
 
   const [reloadKey, setReloadKey] = useState(0);
@@ -40,7 +42,8 @@ export default function AdvisorManagementPage() {
     <div className="advisor-directory">
       <div className="page-heading">
         <div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Advisor management</h1><p>Manage the advising roster and support your students.</p></div>
-        <button type="button" className="primary" onClick={() => setAdding({ email: '' })}><Plus size={18} />Add advisor</button>
+        <div style={{ display: 'flex', gap: 8 }}><button type="button" className="danger" onClick={() => setRemovingByEmail(true)}><Trash2 size={18} />Remove Advisor</button>
+        <button type="button" className="primary" onClick={() => setAdding({ email: '' })}><Plus size={18} />Add advisor</button></div>
       </div>
       <div className="info-strip"><UserRoundCheck size={22} /><div><strong>The right support for every student</strong><p>Add advisors using their GUC email. Roster changes notify the advisor automatically.</p></div></div>
 
@@ -84,6 +87,12 @@ export default function AdvisorManagementPage() {
           }}
         />
       )}
+      {removingByEmail && <RemoveAdvisorByEmailModal onClose={() => setRemovingByEmail(false)}
+        onRemoved={({ advisor, unassignedStudents, emailSent }) => {
+          setRemovingByEmail(false);
+          setNotice(`${advisor.fullName} was removed (${unassignedStudents} student(s) unassigned). ${emailNote(emailSent)}`);
+          reload();
+        }} />}
       {removing && (
         <RemoveAdvisorDialog
           advisor={removing}

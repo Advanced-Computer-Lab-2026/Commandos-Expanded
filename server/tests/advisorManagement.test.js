@@ -1,5 +1,6 @@
 import { describe, it, before, after, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
 import { startTestApp, seed } from './helpers/testApp.js';
 import { getTransporter } from '../config/mailer.js';
 import User from '../models/User.js';
@@ -7,13 +8,14 @@ import Schedule from '../models/Schedule.js';
 import ActivityLog from '../models/ActivityLog.js';
 import GraduationPlan from '../models/GraduationPlan.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
+import Notification from '../models/Notification.js';
 
 let app;
 let f; // fixtures from seed()
 let sent; // emails captured instead of sent
 
 before(async () => {
-  app = await startTestApp();
+  app = await startTestApp({ replicaSet: true });
 });
 after(() => app.stop());
 
@@ -65,7 +67,9 @@ describe('Req 11 — add advisor by GUC email', () => {
 
   it('allows staff to read advisor options while rejecting students and anonymous requests', async () => {
     assert.equal((await app.call('GET', '/advisors', f.admin)).status, 200);
-    assert.equal((await app.call('GET', '/advisors', f.alice)).status, 403);
+    assert.equal((await app.call('GET', '/advisors', f.alice)).status, 401, 'an advisor outside the roster has no staff access');
+    await addAdvisor(f.alice.email);
+    assert.equal((await app.call('GET', '/advisors', f.alice)).status, 200);
     assert.equal((await app.call('GET', '/advisors')).status, 401);
   });
 
@@ -175,12 +179,93 @@ describe('Req 14 — assign / reassign advisor', () => {
     assert.equal((await assign(f.sara, f.alice)).status, 409, 'already assigned');
   });
 
+  it('notifies each newly assigned advisor and exposes notifications only to their recipient', async () => {
+    await assign(f.sara, f.alice);
+    const notification = await Notification.findOne({ recipientId: f.alice._id }).lean();
+    assert.equal(await Notification.countDocuments({}), 1);
+    assert.equal(notification.category, 'Advisor Assignment');
+    assert.equal(notification.title, 'New advising student assigned');
+    assert.equal(notification.message, 'Sara Student (64-12345) has been assigned to you.');
+    assert.equal(notification.actionLink, `/advisor/advising-students/${f.sara._id}`);
+    assert.equal(notification.isRead, false);
+
+    const list = await app.call('GET', '/notifications', f.alice);
+    assert.equal(list.body.unreadCount, 1);
+    assert.equal(list.body.items[0]._id, String(notification._id));
+    for (const other of [f.bob, f.coord, f.sara]) {
+      assert.equal((await app.call('GET', '/notifications', other)).body.total, 0);
+      assert.equal((await app.call('PATCH', `/notifications/${notification._id}/read`, other)).status, 404);
+    }
+    assert.equal((await app.call('PATCH', `/notifications/${notification._id}/read`, f.alice)).status, 200);
+    assert.equal((await app.call('GET', '/notifications', f.alice)).body.unreadCount, 0);
+    assert.equal((await assign(f.sara, f.alice)).status, 409);
+    assert.equal(await Notification.countDocuments({}), 1);
+    await assign(f.sara, f.bob);
+    assert.equal(await Notification.countDocuments({ recipientId: f.alice._id }), 1);
+    assert.equal(await Notification.countDocuments({ recipientId: f.bob._id }), 1);
+    await assign(f.sara, f.alice);
+    assert.equal(await Notification.countDocuments({ recipientId: f.alice._id }), 2);
+  });
+
+  it('omits an unavailable student ID from the notification message', async () => {
+    await User.updateOne({ _id: f.sara._id }, { $unset: { studentId: 1 } });
+    assert.equal((await assign(f.sara, f.alice)).status, 200);
+    assert.equal((await Notification.findOne()).message, 'Sara Student has been assigned to you.');
+  });
+
+  it('creates no notifications for invalid or unauthorized requests', async () => {
+    for (const actor of [undefined, f.admin, f.alice, f.sara]) {
+      const res = await app.call('PUT', `/advisors/students/${f.sara._id}/advisor`, actor, { advisorId: f.bob._id });
+      assert.equal(res.status, actor ? 403 : 401);
+    }
+    assert.equal((await assign(f.nour, f.alice)).status, 404);
+    assert.equal((await app.call('PUT', '/advisors/students/invalid/advisor', f.coord, { advisorId: f.alice._id })).status, 400);
+    await app.call('DELETE', '/advisors', f.coord, { email: f.bob.email });
+    assert.equal((await assign(f.sara, f.bob)).status, 404);
+    assert.equal(await Notification.countDocuments({}), 0);
+  });
+
+  for (const [model, method] of [[Notification, 'create'], [ActivityLog, 'insertMany']]) {
+    it(`rolls back assignment, history and notifications when ${model.modelName} fails`, async () => {
+      await assign(f.sara, f.alice);
+      mock.method(console, 'error', () => {});
+      mock.method(model, method, async () => { throw new Error('Injected persistence failure'); });
+      assert.equal((await assign(f.sara, f.bob)).status, 500);
+      assert.equal(String((await User.findById(f.sara._id)).assignedAdvisor), String(f.alice._id));
+      assert.equal(await ActivityLog.countDocuments({ action: 'Advisor Assigned' }), 1);
+      assert.equal(await Notification.countDocuments({}), 1);
+      assert.equal(await Notification.countDocuments({ recipientId: f.bob._id }), 0);
+    });
+  }
+
+  it('retries a transient transaction failure without duplicating notifications or history', async () => {
+    const original = Notification.create;
+    let attempts = 0;
+    mock.method(Notification, 'create', async function (...args) {
+      const result = await original.apply(this, args);
+      if (++attempts === 1) {
+        const error = new mongoose.mongo.MongoServerError({ message: 'Injected transient failure' });
+        error.addErrorLabel('TransientTransactionError');
+        throw error;
+      }
+      return result;
+    });
+    assert.equal((await assign(f.sara, f.alice)).status, 200);
+    assert.equal(attempts, 2);
+    assert.equal(await Notification.countDocuments({}), 1);
+    assert.equal(await ActivityLog.countDocuments({ action: 'Advisor Assigned' }), 1);
+  });
+
   it('does not silently overwrite a concurrent reassignment', async () => {
     // Force the race deterministically: someone else assigns Bob after the service has read the student
     // (no advisor yet) but before it writes.
     const original = User.updateOne;
+    let changed = false;
     mock.method(User, 'updateOne', async function (...args) {
-      await User.collection.updateOne({ _id: f.sara._id }, { $set: { assignedAdvisor: f.bob._id } });
+      if (!changed) {
+        changed = true;
+        await User.collection.updateOne({ _id: f.sara._id }, { $set: { assignedAdvisor: f.bob._id } });
+      }
       return original.apply(this, args);
     });
 
@@ -190,6 +275,7 @@ describe('Req 14 — assign / reassign advisor', () => {
     assert.equal(res.status, 409);
     assert.equal(String((await User.findById(f.sara._id)).assignedAdvisor), String(f.bob._id), "the other writer's change survives");
     assert.equal(await ActivityLog.countDocuments({ student: f.sara._id, action: 'Advisor Assigned' }), 0);
+    assert.equal(await Notification.countDocuments({}), 0);
   });
 });
 
@@ -206,6 +292,7 @@ describe('Req 12 — remove advisor by GUC email', () => {
 
     const bob = await User.findById(f.bob._id);
     assert.equal(bob.isAdvisingActive, false);
+    assert.equal((await User.findById(f.bob._id).select('+sessionVersion')).sessionVersion, 1, 'removal revokes all existing sessions');
     assert.equal(bob.isActive, true, 'removal is not account deactivation');
     assert.equal((await User.findById(f.sara._id)).assignedAdvisor, null);
     assert.ok(await Schedule.findById(f.schedule._id));
@@ -219,6 +306,7 @@ describe('Req 12 — remove advisor by GUC email', () => {
     assert.equal((await app.call('DELETE', '/advisors', f.coord, { email: 'bob@guc.edu.eg' })).status, 409);
     assert.equal((await app.call('DELETE', '/advisors', f.coord, { email: 'nobody@guc.edu.eg' })).status, 404);
     assert.equal((await addAdvisor('bob@guc.edu.eg')).status, 201);
+    assert.equal((await User.findById(f.bob._id).select('+sessionVersion')).sessionVersion, 1, 're-add never restores revoked tokens');
   });
 
   it('logs every unassigned student with their own schedule version', async () => {

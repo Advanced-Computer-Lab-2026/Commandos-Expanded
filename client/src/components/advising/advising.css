@@ -1,0 +1,29 @@
+.advising-content { display:grid; gap:20px; }
+.advising-content .page-heading { margin-bottom:0; }
+.advising-content > .data-card, .advising-content section > .data-card { padding:22px; }
+.advising-content .table-scroll { margin-top:16px; }
+.advising-content .section-title { margin-bottom:12px; }
+.advising-content .muted { color:#68768a; font-size:12px; margin:10px 0; }
+.advising-content .wallet-balance { display:block; font-size:32px; color:#182844; margin-top:8px; }
+.advising-content textarea { border:1px solid #dce3ec; border-radius:6px; padding:10px; color:#25344c; font:inherit; width:100%; resize:vertical; }
+.advising-content fieldset { border:1px solid #e4e9f1; border-radius:8px; padding:16px; min-width:0; }
+.advising-content form > fieldset { margin-top:16px; }
+.advising-content legend { color:#24334c; font-weight:600; padding:0 6px; }
+.advising-content .form-grid { padding:16px 0; }
+.advising-content .day-options { display:flex; flex-wrap:wrap; gap:10px; }
+.advising-content .day-options label { flex-direction:row; align-items:center; }
+.advising-content input[type="checkbox"] { width:16px; height:16px; }
+.advising-content .range-row { display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin-bottom:12px; }
+.advising-content .range-row label { flex:1; min-width:110px; }
+.advising-content .ranking { padding-left:22px; }
+.advising-content .ranking li > div { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:10px 0; }
+.advising-content .preference-list { margin:10px 0; }
+.advising-content .preference-list dt { font-weight:600; }
+.advising-content .preference-list dd { margin:4px 0; overflow-wrap:anywhere; }
+.advising-actions { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:16px; }
+.advising-content .year-select { max-width:300px; margin:18px 0; }
+.advising-content .advising-filters { flex-wrap:wrap; padding:0 0 20px; }
+.advising-content .advising-filters .search-label { min-width:220px; }
+.advising-content .form-error { margin:16px 0!important; }
+.advising-content .actions { margin-top:20px; }
+@media(max-width:700px) { .advising-content > .data-card,.advising-content section > .data-card { padding:16px; } .advising-content .ranking li > div { align-items:flex-start; flex-direction:column; } .advising-content .detail-grid { grid-template-columns:1fr; } }

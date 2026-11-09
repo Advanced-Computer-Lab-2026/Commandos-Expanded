@@ -5,7 +5,7 @@ import { role } from '../middleware/roles.js';
 
 const router = express.Router();
 
-router.get('/:studentId', auth, role('Advisor', 'Coordinator'), getStudentHistory);
-router.get('/:studentId/transcript', auth, role('Advisor', 'Coordinator'), getTranscriptByYear);
+router.get('/:studentId', auth, role('Advising Student', 'Advisor', 'Coordinator'), getStudentHistory);
+router.get('/:studentId/transcript', auth, role('Advising Student', 'Advisor', 'Coordinator'), getTranscriptByYear);
 
 export default router;

@@ -25,4 +25,5 @@ const swapRequestSchema = new mongoose.Schema(
 );
 
 termDeadlineHooks(swapRequestSchema, 'swap');
+swapRequestSchema.index({ requesterStudent: 1, term: 1 }, { unique: true, partialFilterExpression: { status: 'Open' } });
 export default mongoose.model('SwapRequest', swapRequestSchema);

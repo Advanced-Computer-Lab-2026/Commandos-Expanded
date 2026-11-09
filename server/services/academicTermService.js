@@ -72,10 +72,16 @@ export function checkDeadline(term, action, now = new Date()) {
   const field = { advising: 'advisingDeadline', swap: 'normalStudentSwapDeadline' }[action];
   if (!field) throw new ApiError(400, 'Unknown deadline action.');
   if (!term?.[field] || !Number.isFinite(new Date(term[field]).getTime())) throw new ApiError(409, 'The applicable deadline has not been configured.');
-  if (now > new Date(term[field])) throw new ApiError(409, action === 'swap' ? 'The whole-schedule swap deadline has passed.' : 'The advising deadline has passed.');
+  if (now >= new Date(term[field])) throw new ApiError(409, action === 'swap' ? 'The whole-schedule swap deadline has passed.' : 'The advising deadline has passed.');
 }
 export async function assertTermActionAllowed(termId, action, now = new Date()) {
   const term = await getTerm(termId);
   checkDeadline(term, action, now);
   return term;
+}
+
+// Read-only availability uses the same rule as writes and the server clock.
+export function deadlineAvailability(term, action, now = new Date()) {
+  try { checkDeadline(term, action, now); return { allowed: true, reason: null, serverNow: now.toISOString() }; }
+  catch (error) { if (error.status !== 409) throw error; return { allowed: false, reason: error.message, serverNow: now.toISOString() }; }
 }

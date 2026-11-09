@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import app from '../server.js';
 import User from '../models/User.js';
+import AcademicTerm from '../models/AcademicTerm.js';
 
 // Exercise HTTP routes and real bcrypt/JWT behavior without touching MongoDB.
 let server, base, passwordHash;
@@ -16,11 +17,12 @@ const id = 'a'.repeat(24);
 before(async () => {
   process.env.JWT_SECRET = secret;
   passwordHash = await bcrypt.hash(password, 4);
+  mock.method(AcademicTerm, 'findOne', () => ({ select: () => ({ lean: async () => null }) }));
   mock.method(User, 'findOne', query => ({ select: async () => users.find(user => user.email === query.email) || null }));
   mock.method(User, 'findById', userId => ({ select: () => {
     const user = users.find(user => user._id === userId) || null;
     const query = Promise.resolve(user);
-    query.populate = async () => user;
+    query.populate = async () => user ? { ...user, toObject: () => ({ ...user }) } : null;
     return query;
   } }));
   server = app.listen(0, '127.0.0.1');
@@ -159,4 +161,23 @@ test('password reset invalidates both legacy and versioned tokens', async () => 
   const renewed = (await call('/auth/login', { email: users[0].email, password })).body.token;
   assert.equal(jwt.verify(renewed, secret).sessionVersion, 1);
   assert.equal((await call('/auth/me', undefined, renewed)).status, 200);
+});
+
+
+test('removed advisor cannot log in or use existing sessions; re-add requires fresh login', async () => {
+  users = [account('Advisor', { isAdvisingActive: true, sessionVersion: 0 })];
+  const login = await call('/auth/login', { email: users[0].email, password });
+  assert.equal(login.status, 200);
+  users[0].isAdvisingActive = false;
+  // A legacy removal without a version increment must still lose access immediately.
+  for (const path of ['/auth/me', '/profile/me', '/advising/students']) assert.equal((await call(path, undefined, login.body.token)).status, 401);
+  assert.equal((await call('/auth/login', { email: users[0].email, password })).status, 401);
+  users[0].sessionVersion++;
+  users[0].isAdvisingActive = true;
+  assert.equal((await call('/auth/me', undefined, login.body.token)).status, 401);
+  const fresh = await call('/auth/login', { email: users[0].email, password });
+  assert.equal(fresh.status, 200);
+  assert.equal((await call('/auth/me', undefined, fresh.body.token)).status, 200);
+  users[0].isActive = false;
+  assert.equal((await call('/auth/login', { email: users[0].email, password })).status, 401);
 });

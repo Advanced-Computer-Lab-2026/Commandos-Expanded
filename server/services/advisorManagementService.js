@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Schedule from '../models/Schedule.js';
 import ActivityLog from '../models/ActivityLog.js';
+import Notification from '../models/Notification.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendAdvisorAddedEmail, sendAdvisorRemovedEmail } from './emailService.js';
 
@@ -25,14 +26,14 @@ async function findAdvisorAccount(rawEmail, allowUnassigned = false) {
  * Each student's latest schedule version is fetched in one aggregate and the entries are written with one insertMany,
  * so removing an advisor with many students costs a fixed number of queries instead of two per student.
  */
-async function logAdvisorChanges({ students, action, actor, metadataFor }) {
+async function logAdvisorChanges({ students, action, actor, metadataFor, session }) {
   if (students.length === 0) return;
 
   const latest = await Schedule.aggregate([
     { $match: { student: { $in: students.map((s) => s._id) } } },
     { $sort: { updatedAt: -1 } },
     { $group: { _id: '$student', version: { $first: '$version' } } },
-  ]);
+  ]).session(session ?? null);
   const versionByStudent = new Map(latest.map((l) => [String(l._id), l.version]));
 
   await ActivityLog.insertMany(
@@ -46,7 +47,8 @@ async function logAdvisorChanges({ students, action, actor, metadataFor }) {
       staffEmail: actor.email,
       staffRole: actor.role,
       metadata: metadataFor(student),
-    }))
+    })),
+    { session }
   );
 }
 
@@ -99,8 +101,8 @@ export async function removeAdvisor(email, actor) {
   const advisor = await findAdvisorAccount(email);
 
   const { modifiedCount } = await User.updateOne(
-    { _id: advisor._id, isAdvisingActive: true },
-    { $set: { isAdvisingActive: false } }
+    { _id: advisor._id, role: 'Advisor', isAdvisingActive: true },
+    { $set: { isAdvisingActive: false }, $inc: { sessionVersion: 1 } }
   );
   if (modifiedCount === 0) throw new ApiError(409, 'This advisor is not in the advising system');
 
@@ -139,17 +141,30 @@ export async function assignAdvisor(studentId, advisorId, actor) {
   }
 
   // Only applies if the student still has the advisor we read, so a concurrent reassignment is never silently overwritten.
-  const { modifiedCount } = await User.updateOne(
-    { _id: student._id, assignedAdvisor: previous?._id ?? null },
-    { $set: { assignedAdvisor: advisor._id } }
-  );
-  if (modifiedCount === 0) throw new ApiError(409, "The student's advisor was changed by someone else. Reload and try again");
+  await User.db.transaction(async session => {
+    const { modifiedCount } = await User.updateOne(
+      { _id: student._id, assignedAdvisor: previous?._id ?? null },
+      { $set: { assignedAdvisor: advisor._id } },
+      { session }
+    );
+    if (modifiedCount === 0) throw new ApiError(409, "The student's advisor was changed by someone else. Reload and try again");
 
-  await logAdvisorChanges({
-    students: [student],
-    action: 'Advisor Assigned',
-    actor,
-    metadataFor: () => ({ previousAdvisor: previous ? summary(previous) : null, newAdvisor: summary(advisor) }),
+    await logAdvisorChanges({
+      students: [student],
+      action: 'Advisor Assigned',
+      actor,
+      metadataFor: () => ({ previousAdvisor: previous ? summary(previous) : null, newAdvisor: summary(advisor) }),
+      session,
+    });
+
+    await Notification.create([{
+      recipientId: advisor._id,
+      category: 'Advisor Assignment',
+      title: 'New advising student assigned',
+      message: `${student.fullName}${student.studentId ? ` (${student.studentId})` : ''} has been assigned to you.`,
+      actionLink: `/advisor/advising-students/${student._id}`,
+      isRead: false,
+    }], { session });
   });
 
   return {

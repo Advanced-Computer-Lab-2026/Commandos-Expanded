@@ -15,6 +15,10 @@
 .schedule-template-form .check-label input { flex-shrink:0; margin-top:2px; }
 .template-slot { margin:12px 0 0 32px; }
 .component-name { text-transform:capitalize; }
+.template-slot-picker { display:grid; grid-template-columns:minmax(120px,1fr) minmax(0,2fr); gap:12px; margin-top:8px; }
+.template-slot-picker label,.template-slot-picker select { min-width:0; max-width:100%; }
+.template-name-preview { margin:0; padding:12px; border-radius:7px; background:#edf3ff; color:#244c85; }
+@media(max-width:700px) { .template-slot-picker { grid-template-columns:minmax(0,1fr); } }
 .template-slot small { font-weight:400; }
 .admin-modal .template-warning { display:block; margin-top:5px; color:#a8681f; font-size:11px; font-weight:400; }
 .template-publish { padding-top:18px; border-top:1px solid #e8edf4; }

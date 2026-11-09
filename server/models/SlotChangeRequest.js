@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { termDeadlineHooks } from '../utils/termDeadlineHooks.js';
 
 const slotChangeRequestSchema = new mongoose.Schema(
   {
@@ -39,4 +40,5 @@ const slotChangeRequestSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+termDeadlineHooks(slotChangeRequestSchema, 'slotChange');
 export default mongoose.model('SlotChangeRequest', slotChangeRequestSchema);

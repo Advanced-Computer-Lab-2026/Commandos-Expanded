@@ -1,3 +1,4 @@
+import { withStudentWorkflows } from '../services/studentWorkflow.js';
 import { Router } from 'express';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Schedule from '../models/Schedule.js';
@@ -29,6 +30,8 @@ router.get('/me', auth, role('Normal Student', 'Advising Student'), asyncHandler
     .select('scheduleType status studyGroup selectedCourses assignedSlots totalRegisteredHours allowedCreditHours extraCreditHours remainingCreditHours updatedAt')
     .lean();
 
+  const [workflow] = await withStudentWorkflows([student]);
+
   res.json({
     student: {
       id: String(student._id),
@@ -49,8 +52,8 @@ router.get('/me', auth, role('Normal Student', 'Advising Student'), asyncHandler
             email: student.assignedAdvisor.email,
           }
         : null,
-      workflowStatus: schedule?.status || student.workflowStatus || 'Not Started',
-      blockingStep: student.blockingStep === 'None' ? null : student.blockingStep,
+      workflowStatus: workflow.workflowStatus,
+      blockingStep: workflow.blockingStep,
       lastUpdate: schedule?.updatedAt || student.updatedAt,
     },
     term: term

@@ -1,0 +1,55 @@
+import { Link, useParams } from 'react-router-dom';
+import { useAuth } from '../../context/authSession';
+import ResourceState from '../../components/admin/ResourceState';
+import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
+import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
+import MandatoryCoursesPanel from '../../components/advising/MandatoryCoursesPanel';
+import '../../components/advising/advising.css';
+
+export function StudentAdvisingInformation({ studentId }) {
+  const { user } = useAuth();
+  if (!['Advisor', 'Coordinator'].includes(user.role)) return null;
+  return <div className="advising-content"><TermContext key={studentId} studentId={studentId} /></div>;
+}
+function TermContext({ studentId }) {
+  const { user } = useAuth();
+  const canViewAdvisingRecords = ['Advisor', 'Coordinator'].includes(user.role);
+  const resource = useAdvisingResource('/advising/terms');
+  const terms = resource.data?.terms ?? [];
+  const current = terms.filter(item => item.isCurrent);
+  const termId = current.length === 1 ? current[0]._id : terms[0]?._id;
+  return <>
+    <ResourceState {...resource} retry={resource.reload} />
+    {resource.data && (!terms.length ? <section className="data-card"><p>No academic terms are configured. The coordinator must configure a term before preferences or mandatory removals can be inspected.</p></section> : <>
+      {canViewAdvisingRecords && <MandatoryCoursesPanel studentId={studentId} termId={termId} />}
+    </>)}
+  </>;
+}
+
+export default function AdvisingStudentDetailPage() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
+  const resource = useAdvisingResource(`/advising/students/${encodeURIComponent(id)}`, { keepPrevious: true });
+  const student = resource.data?.student;
+  return <div className="advising-content student-details">
+    <Link className="secondary" to={`${base}/advising-students`}>Back to advising students</Link>
+    <ResourceState {...resource} retry={resource.reload} />
+    {student && <>
+      <Link className="secondary" to={`${base}/students/${id}/schedule`}>View student schedule</Link>
+      <Link className="secondary" to={`${base}/students/${id}/history`}>View academic history</Link>
+      <Link className="secondary" to={`${base}/students/${id}/transcript`}>View transcript</Link>
+      <div className="page-heading"><div><p className="eyebrow">STUDENT ADVISING DETAILS</p><h1>{student.fullName}</h1><p>{student.studentId || 'Student ID not recorded'} · {student.email}</p></div></div>
+      <section className="data-card"><dl className="detail-grid">
+        {Object.entries({ Major: student.major, Faculty: student.faculty, Semester: student.currentSemester, GPA: student.gpa,
+          'Academic standing': student.academicStanding, 'Assigned advisor': student.assignedAdvisor?.fullName,
+          'Study group': student.studyGroup, 'Workflow status': student.workflowStatus, 'Blocking step': student.blockingStep,
+          'Credit hour allowance': student.creditHourAllowance, 'Bachelor project eligible': student.bachelorProjectEligibility ? 'Yes' : 'No',
+          'Advising reasons': student.advisingReasons?.join(', ') || 'None recorded', 'Completed results': student.completedCoursesCount,
+          'Failed courses': student.failedCoursesCount }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 'Not recorded'}</dd></div>)}
+      </dl></section>
+      <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={resource.reload} />
+      <TermContext key={id} studentId={id} />
+    </>}
+  </div>;
+}

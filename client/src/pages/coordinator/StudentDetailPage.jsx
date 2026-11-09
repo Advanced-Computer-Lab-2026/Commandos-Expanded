@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -7,19 +7,16 @@ import StudentDetailHeader from '../../components/coordinator/StudentDetailHeade
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
 import { useAuth } from '../../context/authSession';
+import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
+import { StudentAdvisingInformation } from '../advisor/AdvisingStudentDetailPage';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');
 
 export default function StudentDetailPage({ basePath = '/coordinator/students' }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
 
-  const handleBack = () => {
-    // If we are an advisor and we are in the coordinator space,
-    // navigate(-1) is safer to avoid hitting restricted coordinator lists.
-    navigate(-1);
-  };
+  const handleBack = () => navigate(basePath);
 
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -48,13 +45,11 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
   if (error) {
     return (
-     <div className="resource-state">
-          <button type="button" className="secondary" onClick={handleBack}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            Back
-          </button>
-      </div>
-
+      <div className="resource-state">
+        <button type="button" className="secondary" onClick={handleBack}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back
+        </button>
         <p role="alert" className="form-error">{error}</p>
       </div>
     );
@@ -85,6 +80,11 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         </button>
 
 
+      <Link to={`${basePath}/${id}/schedule`} className="secondary">View student schedule</Link>
+      {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) &&
+        <Link to={`${basePath}/${id}/history`} className="secondary">View academic history</Link>}
+      {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) &&
+        <Link to={`${basePath}/${id}/transcript`} className="secondary">View transcript</Link>}
       <StudentDetailHeader
         student={student}
         canAssignAdvisor={permissions.canAssignAdvisor}
@@ -119,6 +119,8 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
       )}
 
       </section>
+      {student.studentType === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) && <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={() => setReloadKey(key => key + 1)} />}
+      {student.studentType === 'Advising Student' && user.role === 'Coordinator' && <section aria-label="Student advising information"><h2>Student advising details</h2><StudentAdvisingInformation studentId={id} /></section>}
       {assigning && (
         <AssignAdvisorModal
           student={student}

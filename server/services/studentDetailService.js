@@ -1,8 +1,11 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
+import Course from '../models/Course.js';
 import ActivityLog from '../models/ActivityLog.js';
+import { withStudentWorkflows, normalStatuses, advisingStatuses, blockingStatuses } from './studentWorkflow.js';
 import { ApiError } from '../utils/ApiError.js';
 import { pagination, searchText, enumeration } from '../utils/adminValidation.js';
+import { academicResults, completedResults, mandatoryCourseState } from '../utils/academicRecords.js';
 
 const STUDENT_ROLES = ['Normal Student', 'Advising Student'];
 
@@ -12,8 +15,12 @@ export async function listStudents(query) {
   if(query.studentType)filter.role=enumeration(query.studentType,STUDENT_ROLES,'studentType');
 // 1. Precise Search (Your Feature: Req 51)
     if (query.search) {
+      const text = searchText(query.search);
+      if (!query.searchBy) filter.$or = ['fullName', 'email', 'studentId'].map(field => ({ [field]: { $regex: text, $options: 'i' } }));
+      else {
       const searchField = query.searchBy === 'email' ? 'email' : query.searchBy === 'studentId' ? 'studentId' : 'fullName';
-      filter[searchField] = { $regex: query.search, $options: 'i' };
+      filter[searchField] = { $regex: text, $options: 'i' };
+      }
     }
 
     // 2. Advisor Filter (from main)
@@ -55,41 +62,34 @@ export async function listStudents(query) {
     }
 
     // 7. Workflow Status (Merge: Support a wider range of statuses)
-    if (query.status || query.workflowStatus) {
-      const statusValue = query.status || query.workflowStatus;
-      filter.workflowStatus = enumeration(statusValue, [
-        'Schedule Assigned', 'Not Started', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired',
-        'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice',
-        'Deferred to Next Installment', 'Ready to Process', 'Reopened',
-        'Pending', 'In Progress', 'Completed' // Added your specific ones too
-      ], 'workflow status');
+    const statusValue = query.status || query.workflowStatus;
+    if (statusValue) {
+      enumeration(statusValue, [...normalStatuses, ...advisingStatuses], 'workflow status');
     }
 
-    // 8. Blocking Step (from main)
-    if (query.blockingStep) {
-      if (query.blockingStep === 'None') {
-        const noBlock = { $or: [{ blockingStep: null }, { blockingStep: 'None' }] };
-        if (filter.$or) {
-          filter.$and = [...(filter.$and || []), { $or: filter.$or }];
-          delete filter.$or;
-        }
-        filter.$and = [...(filter.$and || []), noBlock];
-      } else {
-        filter.blockingStep = query.blockingStep;
-      }
-    }
-  
+    const blocking = query.blockingStep ? enumeration(query.blockingStep, blockingStatuses, 'blocking status') : '';
     // 9. Advising Reason (Your Feature: Req 52)
-    if (query.advisingReason) {
-      filter.advisingReason = { $in: query.advisingReason === 'All Reasons' ? [] : [query.advisingReason] };
+    if (query.advisingReason && query.advisingReason !== 'All Reasons') {
+      filter.advisingReasons = query.advisingReason;
     }
 
 
-  const [items,total]=await Promise.all([
-    User.find(filter).select('_id fullName email studentId role major currentSemester academicStanding isActive workflowStatus blockingStep assignedAdvisor updatedAt').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1}).skip((page-1)*limit).limit(limit).lean(),
+  const computedFilter = Boolean(statusValue || query.blockingStep);
+  const [items,total] = await Promise.all([
+    User.find(filter).select('_id fullName email studentId role major currentSemester academicStanding isActive workflowStatus blockingStep assignedAdvisor updatedAt').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1})
+      .skip(computedFilter ? 0 : (page-1)*limit).limit(computedFilter ? 0 : limit).lean(),
     User.countDocuments(filter),
   ]);
-  return {items: items.map(student => ({ ...student, studentType: student.role, lastUpdate: student.updatedAt })),total,page,limit};
+  let enriched = await withStudentWorkflows(items);
+  if (statusValue) enriched = enriched.filter(student => student.workflowStatus === statusValue);
+  if (blocking) enriched = enriched.filter(student => blocking === 'None' ? !student.blockingStep : student.blockingStep === blocking);
+  enriched = enriched.map(student => ({ ...student, studentType: student.role }));
+  if (computedFilter) {
+    const matchedTotal = enriched.length;
+    enriched = enriched.slice((page - 1) * limit, page * limit);
+    return { items: enriched, total: matchedTotal, page, limit };
+  }
+  return {items: enriched,total,page,limit};
 }
 
 /* Req 9 — full detail of one GUC student, opened from the directory search/filter results. */
@@ -108,6 +108,10 @@ export async function getStudentDetail(studentId) {
       .lean(),
   ]);
   if (!student) throw new ApiError(404, 'Student not found');
+  const codes = [...new Set([...(student.academicResults ?? []), ...(student.completedCourses ?? [])]
+    .filter(row => !row.course).map(row => row.courseCode).filter(Boolean))];
+  const academicCourses = codes.length ? await Course.find({ code: { $in: codes } }).select('code name creditHours').lean() : [];
+  const [studentWithWorkflow] = await withStudentWorkflows([student.toObject()]);
 
   return {
     id: student._id,
@@ -125,14 +129,14 @@ export async function getStudentDetail(studentId) {
     assignedAdvisor: student.assignedAdvisor
       ? { id: student.assignedAdvisor._id, fullName: student.assignedAdvisor.fullName, email: student.assignedAdvisor.email }
       : null,
-    workflowStatus: student.workflowStatus,
-    blockingStep: student.blockingStep,
+    workflowStatus: studentWithWorkflow.workflowStatus,
+    blockingStep: studentWithWorkflow.blockingStep,
     advisingReasons: student.advisingReasons,
     creditHourAllowance: student.creditHourAllowance,
     bachelorProjectEligibility: student.bachelorProjectEligibility,
-    completedCoursesCount: student.completedCourses.length,
-    failedCoursesCount: student.failedCourses.length,
-    lastUpdate: student.updatedAt,
+    completedCoursesCount: completedResults(academicResults(student, academicCourses)).length,
+    failedCoursesCount: mandatoryCourseState(student, academicCourses).failedCourses.length,
+    lastUpdate: studentWithWorkflow.lastUpdate,
     recentActivity,
   };
 }

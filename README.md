@@ -16,16 +16,23 @@ The supported roles are Normal Student, Advising Student, Advisor, Coordinator, 
 
 | Check | Latest verified result |
 | --- | --- |
-| Server automated suite | 107 tests passed, including 13 password-reset and 7 account-status tests; suites ran sequentially against isolated MongoDB 7.0.35 |
-| Client lint | Files changed for OTP/account status pass; full lint has three existing errors and one warning in unchanged `adminHooks.js` / `StudentDirectoryPage.jsx` |
+| Server automated suite | 205 default-suite tests and 6 additional incoming directory/offering tests passed against isolated MongoDB fixtures; includes transcript/PDF/ownership, repair, mandatory courses and merged workflow/count regression checks |
+| Client lint | Academic history/transcript/navigation files changed for the integration pass. Full lint has 19 errors and one warning in files identical to latest main (advisor table, shared filters/search, offering pages and staff schedule list) |
 | Client production build | Passed: `npm run build --prefix client` |
-| Browser verification | Login/profile checks plus isolated account activation/deactivation, filters, confirmations, stale-conflict reload, both admin entry points, coordinator restrictions and logout |
+| Browser verification | Coordinator directory/quick-view/history and advising links; advisor history/transcript/year selection; student history/transcript; one PDF control and no embedded duplicate transcript for all three roles |
 | Deployment / CI | Local development verified; no hosted deployment or automated CI workflow is configured in this repository |
 
 These results describe the implemented subset. Passing tests does not mean all sprint requirements have been completed.
 
+### Academic history and transcripts (Requirements 54–56)
+
+Advising students can open their own Academic history and Transcript pages. Advisors and coordinators can open Academic history and Transcript from student details and the advising directory. History shows the academic summary and completed, current and remaining courses. All three roles select an attended academic year and download the displayed results from one separate Transcript page. History does not embed a second transcript viewer. Requirement 54 applies to Advising Students; Normal Students remain outside its scope.
+
+Transcripts combine recorded academic attempts with legacy completed-course records, suppress duplicate copies and preserve separate makeup attempts. Both the transcript page and its PDF group results into Winter, Spring, Summer, First Makeup and Second Makeup. Failed and unattended attempts with a recorded academic year are included; missing dates are reported without inventing a year. Student access remains restricted to their own records.
+
 ### Known issues, limitations, and unfinished work
 
+- **Requirements 54–56 and 61:** Advising Students have academic-history links in coordinator results and quick view, staff advising lists and student details. History contains completed/current/remaining courses with no embedded transcript or Academic Year column. All permitted roles use one dedicated transcript/PDF page with Winter, Spring, Summer and both makeup seasons. Recorded attempts and legacy results share one reader; passed courses clear stale mandatory candidates. The development database repair preview checked 15 advising users and found no changes or issues. See `server/scripts/ACADEMIC_HISTORY_REPAIR.md` for the backup-protected preview/apply repair workflow.
 - **Requirement 2:** OTP password reset is implemented; actual email delivery still needs SMTP credentials and an authorized sender. There is no console-code fallback.
 - **Requirement 10:** administrators can activate/deactivate all five account roles through User accounts and student details. Self-deactivation is blocked; status changes preserve records and assignments. No new account-change audit collection or notifications are included.
 - **Requirements 6–8:** student search and a student-type filter work. The directory does not yet expose every required field/filter, and the complete workflow-driven status calculation depends on unfinished scheduling actions.
@@ -41,6 +48,8 @@ These results describe the implemented subset. Passing tests does not mean all s
 - UI/UX, accessibility, deployment, the complete requirements checklist, external-source credits, and the repository's license decision still need final team review before Sprint 2 submission.
 
 ## Code Style
+
+Advisors and coordinators use the shared **Advising students** roster. It shows assigned advisors, workflow statuses, blocking steps and last updates, with combined Advisor, Major, Advising reason, Workflow status and Pending request type filters. Advisors can choose **My assigned students**; Clear Filters resets every filter. Processed and Reopened remain separate statuses. Roster actions open advising details, academic history or transcript/PDF. The coordinator's **Students** directory remains available for both student types, and the old `/advisor/students` URL redirects to the consolidated advising roster.
 
 The repository uses JavaScript ES modules (`import`/`export`) on the client and server. React components use **PascalCase** names, such as `LoginPage` and `ProtectedRoute`. Functions and local variables use **camelCase**, such as `hasValidLoginIdentity` and `getStudentDetail`; fixed constants commonly use **UPPER_SNAKE_CASE**.
 
@@ -583,3 +592,21 @@ Third-party dependencies retain their own licenses. The following identifiers we
 | multer, csv-parser, pdfkit | MIT |
 
 MongoDB and any external service have their own applicable terms; consult the distribution/provider documentation. No Stripe integration is implemented or claimed. Before final submission, agree on the repository license, add its full text, resolve inconsistent metadata, and review notices for all shipped dependencies/assets.
+
+### In-app notifications and schedule viewing
+
+Requirements 118/120/121: background jobs send probation warnings from semester-tagged academic counters and in-app deadline reminders for assigned, unprocessed advising schedules. Active coordinators receive transactional notifications for submitted graduation plans, exit-exam requests and mandatory-course removal requests. Extra-hours and financial-reversal hooks are available, but their missing submission workflows remain pending with their owners. See [notification workflow documentation](server/NOTIFICATION_WORKFLOWS.md) for data ownership, SMTP setup, reminder timing, retries, tests and teammate integration contracts.
+
+Requirement 119 (assignment portion): assigning or reassigning an advising student creates an unread in-app notification for the new advisor, linked to the student's advising details. Assignment, activity history and notification are saved in one MongoDB transaction, requiring Atlas or a replica set. Rejected or unchanged assignments create no notification. Existing assignments are not backfilled. Slot-change submission and withdrawal notifications remain deferred until those workflows are implemented.
+
+The notification bell refreshes on opening, on explicit refresh, and every 60 seconds while the page is visible. It shows loading and retry states, supports keyboard navigation and Escape dismissal, and opens local notification links after marking them read. Notification pages contain 20 items, with the unread badge counting all unread items, including other pages.
+
+`GET /api/notifications?page=1&limit=20` returns `{ items, total, unreadCount, page, limit }`. Both mark-read endpoints use the authenticated recipient; malformed IDs return 400 and missing or foreign notifications return 404. Standard group assignment creates a Schedule Processed notification in the same MongoDB transaction as the schedule and activity history. Advisor assignment also creates its notification transactionally as described above. Other event categories require integration when their workflows are implemented.
+
+`GET /api/eligible-swaps/eligible-swaps?page=1&limit=20` returns `{ items, total, page, limit }`. MongoDB matches the current-term processed Standard schedules by their exact course set, excludes the student's current group, and returns one representative timetable per named group before pagination. This endpoint previews candidate groups; it does not execute a swap.
+
+### Offering capacity and catalogue CSV imports
+
+Offering slots display maximum, assigned and remaining capacity. Assignment counts are maintained by scheduling; administrators cannot overwrite them or reduce maximum capacity below current assignments. Stale offering edits require reloading. The same course may be offered once per academic term.
+
+In the administrator course catalogue, select a CSV and choose **Preview import** to validate rows without saving. Review the course codes, credits, semester, season and prerequisites, then choose **Confirm import**. Confirmation revalidates and inserts the complete file transactionally. Duplicate codes in the file or existing catalogue are rejected rather than overwritten.

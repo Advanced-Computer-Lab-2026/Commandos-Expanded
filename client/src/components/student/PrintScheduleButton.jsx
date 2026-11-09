@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Printer } from 'lucide-react';
-import { downloadMyProcessedSchedule, getMyProcessedSchedulePrintHtml } from '../../api/studentScheduleViewApi';
+import { downloadMyProcessedSchedule } from '../../api/studentScheduleViewApi';
 
 export default function PrintScheduleButton({ canExport = false, unavailableReason = 'Download and print are available after your schedule is processed.' }) {
   const [busy, setBusy] = useState('');
@@ -40,7 +40,7 @@ export default function PrintScheduleButton({ canExport = false, unavailableReas
         link.remove();
         owned.timer = setTimeout(() => { URL.revokeObjectURL(owned.url); owned.url = null; }, 60000);
       } else {
-        const html = await getMyProcessedSchedulePrintHtml(controller.signal);
+        const { blob } = await downloadMyProcessedSchedule(controller.signal);
         if (controller.signal.aborted) return;
         const frame = document.createElement('iframe');
         owned.frame = frame;
@@ -48,6 +48,7 @@ export default function PrintScheduleButton({ canExport = false, unavailableReas
         frame.setAttribute('aria-hidden', 'true');
         frame.tabIndex = -1;
         Object.assign(frame.style, { position: 'fixed', left: '-10000px', width: '1px', height: '1px', border: '0' });
+        owned.url = URL.createObjectURL(blob);
         await new Promise((resolve, reject) => {
           controller.signal.addEventListener('abort', resolve, { once: true });
           frame.onload = () => {
@@ -61,7 +62,7 @@ export default function PrintScheduleButton({ canExport = false, unavailableReas
               resolve();
             } catch (printError) { frame.remove(); reject(printError); }
           };
-          frame.srcdoc = html;
+          frame.src = owned.url;
           document.body.appendChild(frame);
         });
       }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { startTestApp, seed } from './helpers/testApp.js';
 import User from '../models/User.js';
 import ActivityLog from '../models/ActivityLog.js';
+import { blockingStatuses } from '../services/studentWorkflow.js';
 
 let app;
 let f;
@@ -13,6 +14,7 @@ before(async () => {
 after(() => app.stop());
 beforeEach(async () => {
   f = await seed();
+  await User.updateOne({ _id: f.alice._id }, { $set: { isAdvisingActive: true } });
 });
 
 const detail = (id, user) => app.call('GET', `/student-details/${id}`, user);
@@ -30,20 +32,39 @@ describe('student directory navigation data', () => {
   it('searches names and IDs and filters student type',async()=>{
     const result=await app.call('GET','/student-details?search=64-12345&studentType=Advising%20Student',f.admin);
     assert.equal(result.status,200);assert.equal(result.body.total,1);assert.equal(result.body.items[0]._id,String(f.sara._id));
+    assert.equal(result.body.items[0].assignedAdvisor, null);
+    await User.updateOne({ _id: f.sara._id }, { assignedAdvisor: f.alice._id });
+    const assigned = await app.call('GET','/student-details?search=Sara&studentType=Advising%20Student',f.coord);
+    assert.equal(assigned.status,200);
+    assert.equal(assigned.body.items[0].assignedAdvisor.fullName,'Alice Advisor');
     assert.equal((await app.call('GET','/student-details?search=Sara&studentType=Normal%20Student',f.coord)).body.total,0);
     assert.equal((await app.call('GET','/student-details?studentType=Advisor',f.coord)).status,400);
+  });
+  it('filters the saved advisingReasons array and treats All Reasons as no restriction', async () => {
+    await User.updateOne({ _id: f.sara._id }, { $set: { advisingReasons: ['Probation'] } });
+    const match = await app.call('GET', '/student-details?advisingReason=Probation', f.coord);
+    assert.equal(match.body.total, 1);
+    assert.equal(match.body.items[0]._id, String(f.sara._id));
+    const all = await app.call('GET', '/student-details?advisingReason=All%20Reasons', f.coord);
+    assert.equal(all.body.total, 2);
+  });
+  it('instructor search accepts literal regex characters and rejects oversized input', async () => {
+    const literal = await app.call('GET', '/users/instructors?search=%5B', f.admin);
+    assert.equal(literal.status, 200);
+    const oversized = await app.call('GET', '/users/instructors?search=' + 'a'.repeat(201), f.admin);
+    assert.equal(oversized.status, 400);
   });
   it('filters the directory by all saved student workflow and account fields', async () => {
     await User.updateOne({ _id: f.sara._id }, {
       assignedAdvisor: f.alice._id, major: 'CS', currentSemester: 7,
-      academicStanding: 'Probation', workflowStatus: 'Draft', blockingStep: 'Swap Approval', isActive: false,
+      academicStanding: 'Probation', workflowStatus: 'Draft', blockingStep: 'Awaiting Draft Completion', isActive: false,
     });
-    const match = await app.call('GET', '/student-details?studentType=Advising%20Student&advisor=' + f.alice._id + '&major=CS&semester=7&standing=Probation&status=Draft&blockingStep=Swap%20Approval&accountStatus=Inactive', f.admin);
+    const match = await app.call('GET', '/student-details?studentType=Advising%20Student&advisor=' + f.alice._id + '&major=CS&semester=7&standing=Probation&status=Draft&blockingStep=Awaiting%20Draft%20Completion&accountStatus=Inactive', f.admin);
     assert.equal(match.status, 200);
     assert.equal(match.body.total, 1);
     assert.equal(match.body.items[0]._id, String(f.sara._id));
     assert.equal(match.body.items[0].workflowStatus, 'Draft');
-    assert.equal(match.body.items[0].blockingStep, 'Swap Approval');
+    assert.equal(match.body.items[0].blockingStep, 'Awaiting Draft Completion');
     const searchAndNoBlock = await app.call('GET', '/student-details?search=64-12345&blockingStep=None', f.coord);
     assert.equal(searchAndNoBlock.body.total, 0);
     assert.equal((await app.call('GET', '/student-details?advisor=bad-id', f.coord)).status, 400);
@@ -53,6 +74,21 @@ describe('student directory navigation data', () => {
     assert.equal((await app.call('GET','/student-details',f.alice)).status,403);
     assert.equal((await app.call('GET','/student-details',f.nour)).status,403);
     assert.equal((await app.call('GET','/student-details')).status,401);
+  });
+  it('accepts only the requested blocking statuses for administrators and coordinators', async () => {
+    for (const actor of [f.admin, f.coord]) {
+      for (const blocking of blockingStatuses) {
+        const result = await app.call('GET', '/student-details?blockingStep=' + encodeURIComponent(blocking), actor);
+        assert.equal(result.status, 200, blocking);
+      }
+      for (const obsolete of ['Pending student review', 'Schedule incomplete', 'Pending swap request', 'Schedule not assigned']) {
+        assert.equal((await app.call('GET', '/student-details?blockingStep=' + encodeURIComponent(obsolete), actor)).status, 400);
+      }
+      await User.updateOne({ _id: f.sara._id }, { workflowStatus: 'Processed' });
+      const unblocked = await app.call('GET', '/student-details?blockingStep=None', actor);
+      assert.equal(unblocked.body.total, 1);
+      assert.equal(unblocked.body.items[0]._id, String(f.sara._id));
+    }
   });
 });
 
@@ -111,8 +147,8 @@ describe('Req 9 — student detail view', () => {
     assert.equal(res.body.student.accountStatus, 'Inactive');
   });
 
-  it('is restricted to Coordinator and Administrator', async () => {
-    assert.equal((await detail(f.sara._id, f.alice)).status, 403);
+  it('allows staff detail access and rejects student and anonymous access', async () => {
+    assert.equal((await detail(f.sara._id, f.alice)).status, 200);
     assert.equal((await detail(f.sara._id, f.nour)).status, 403);
     assert.equal((await detail(f.sara._id)).status, 401);
   });

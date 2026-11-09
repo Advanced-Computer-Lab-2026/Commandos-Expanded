@@ -48,6 +48,7 @@ import PendingWorkPage from './pages/coordinator/PendingWorkPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPage';
 import SlotChangeAdjudicationPage from './pages/staff/SlotChangeAdjudicationPage';
+import FinancialRecordsPage, { FinancialRecordDetailsPage, CoordinatorExtraHoursTabs } from './pages/staff/FinancialRecordsPage';
 
 function HomeRedirect() {
   const { status, user } = useAuth();
@@ -92,6 +93,8 @@ export default function App() {
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
+                <Route path="financial-records" element={<FinancialRecordsPage />} />
+                <Route path="financial-records/:id" element={<FinancialRecordDetailsPage />} />
               </Route>
             </Route>
 
@@ -105,7 +108,11 @@ export default function App() {
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
-                  <Route path="extra-hours-requests" element={<ExtraHoursRequestsPage />} />
+                  <Route path="extra-hours-requests" element={<CoordinatorExtraHoursTabs />}>
+                    <Route index element={<ExtraHoursRequestsPage />} />
+                    <Route path="financial-records" element={<FinancialRecordsPage />} />
+                    <Route path="financial-records/:id" element={<FinancialRecordDetailsPage />} />
+                  </Route>
                   <Route path="pending-work" element={<PendingWorkPage />} />
                   <Route path="mandatory-removal-requests" element={<MandatoryRemovalRequestsPage />} />
                   <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />

@@ -63,6 +63,7 @@ async function activateApprovedCourses(request, session) {
   const additions = courses.map(({ course, item }) => ({
     course: course._id, courseCode: item.courseCode || course.code, courseName: item.courseName || course.name,
     creditHours: item.creditHours ?? course.creditHours, isMandatory: false, isBachelorProject: false,
+    extraHoursRequest: request._id,
   }));
   const scheduledSlots = [...schedule.assignedSlots];
   for (const { course } of courses) {
@@ -337,6 +338,7 @@ export async function getMyFinancialDocument(actor, recordId) {
     .populate('request', 'totalRequestedHours').populate('student', 'fullName studentId').lean();
   if (!record) throw new ApiError(404, 'Payment document not found.');
   const paid = record.recordType === 'Payment Receipt';
+  if (record.status === 'Refunded' || record.status === 'Cancelled') throw new ApiError(409, 'This charge was reversed.');
   if (paid && (record.status !== 'Completed' || !record.transactionReference)) throw new ApiError(409, 'This payment receipt is incomplete.');
   if (!paid && (!record.linkedInstallmentTerm || !record.deferredChargeReference)) throw new ApiError(409, 'This deferred-payment confirmation is incomplete.');
   return { id: referenceId(record), documentType: record.recordType, paid,

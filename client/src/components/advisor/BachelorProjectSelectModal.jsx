@@ -7,7 +7,10 @@ import Modal from '../admin/Modal';
 import TimetableGrid from '../schedule/TimetableGrid';
 import StudentPreferencesPanel from '../advising/StudentPreferencesPanel';
 import MandatoryCoursesPanel from '../advising/MandatoryCoursesPanel';
-import { getBachelorProjectContext, createOpenDraft, addBachelorProjectToDraft, getDraftCourseSelection, addDraftCourses, removeDraftCourse, getDraftCourseSlots, assignDraftSlots, changeDraftSlot, removeDraftSlot, requestMandatoryRemoval, getMandatoryRemovalRequests, reviewMandatoryRemoval } from '../../api/bachelorProjectApi';
+import { getBachelorProjectContext, createOpenDraft, addBachelorProjectToDraft, getDraftCourseSelection, addDraftCourses, getDraftCourseSlots, assignDraftSlots, changeDraftSlot, removeDraftSlot, requestMandatoryRemoval, getMandatoryRemovalRequests, reviewMandatoryRemoval } from '../../api/bachelorProjectApi';
+import { removeCourseFromDraft as removeDraftCourse, saveDraftSchedule } from '../../api/scheduleLifecycleApi';
+import RemoveCourseFromDraftButton from './RemoveCourseFromDraftButton';
+import SaveDraftScheduleButton from './SaveDraftScheduleButton';
 import { errorMessage } from '../../api/errorMessage';
 
 function useBachelorProject(studentId) {
@@ -131,6 +134,10 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={createDraft}>
         {data.schedule ? 'Open Draft Schedule' : 'Create a New Draft Schedule'}
       </button>
+      {data.schedule && <SaveDraftScheduleButton key={data.schedule.id} studentId={studentId} schedule={data.schedule}
+        busy={resource.busy} disabled={!data.availability.allowed}
+        onSave={() => resource.run(() => saveDraftSchedule(studentId, data.schedule.version))}
+        onSaved={() => onDraftChanged?.()} />}
     </div>
     {data.term && <p className="muted">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
     {data.selection.season && <p className="muted">Recorded Bachelor Project season: {data.selection.season}.</p>}
@@ -195,15 +202,8 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
                 </button>
               )}
               {!row.isMandatory && !row.isBachelorProject ? (
-                <button
-                  type="button"
-                  className="secondary danger-text"
-                  style={{ padding: '4px 8px', fontSize: 13 }}
-                  disabled={resource.busy}
-                  onClick={() => removeCourse(row.courseId || row.id)}
-                >
-                  Remove
-                </button>
+                <RemoveCourseFromDraftButton studentId={studentId} course={row} schedule={data.schedule}
+                  busy={resource.busy} disabled={!data.availability.allowed} onRemove={removeCourse} />
               ) : null}
             </div>
           </td>}
@@ -317,6 +317,9 @@ export function AdvisingDraftSchedulePage() {
         <button type="button" className="secondary" disabled={resource.busy} onClick={resource.reload}>
           Refresh schedule
         </button>
+        {editable && <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
+          busy={resource.busy} disabled={!data.availability.allowed}
+          onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />}
       </div>
 
       {/* Credit Hours Summary Bar placed directly above the schedule */}
@@ -434,7 +437,6 @@ function RegisteredCoursesSidebar({
   const [slotsCache, setSlotsCache] = useState({});
   const [slotActionBusyId, setSlotActionBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
-  const [removingCourseId, setRemovingCourseId] = useState(null);
 
   const loadSlotsForCourse = useCallback(async (courseId) => {
     if (!courseId) return;
@@ -512,18 +514,13 @@ function RegisteredCoursesSidebar({
     }
   }
 
-  async function handleDropCourse(courseId, event) {
-    event?.stopPropagation();
+  async function handleDropCourse(courseId) {
     if (!window.confirm('Remove this course from the draft schedule? Any assigned slots will also be released.')) {
       return;
     }
-    setRemovingCourseId(courseId);
-    try {
-      await onRemoveCourse(courseId);
-      if (expandedCourseId === courseId) setExpandedCourseId(null);
-    } finally {
-      setRemovingCourseId(null);
-    }
+    const result = await onRemoveCourse(courseId);
+    if (result && expandedCourseId === courseId) setExpandedCourseId(null);
+    return result;
   }
 
   return (
@@ -680,16 +677,9 @@ function RegisteredCoursesSidebar({
                     )}
 
                     {editable && !course.isMandatory && !course.isBachelorProject && (
-                      <button
-                        type="button"
-                        className="link danger-text"
-                        style={{ padding: '2px 6px', border: 'none', background: 'none', cursor: 'pointer', fontSize: 12 }}
-                        title="Remove course from draft"
-                        disabled={busy || removingCourseId === courseKey}
-                        onClick={e => handleDropCourse(courseKey, e)}
-                      >
-                        {removingCourseId === courseKey ? '…' : '✕'}
-                      </button>
+                      <RemoveCourseFromDraftButton studentId={studentId} course={course} schedule={schedule}
+                        busy={busy || Boolean(slotActionBusyId)} disabled={!availability.allowed}
+                        onRemove={handleDropCourse} />
                     )}
 
                     <span style={{ color: '#64748b', display: 'flex', alignItems: 'center' }}>

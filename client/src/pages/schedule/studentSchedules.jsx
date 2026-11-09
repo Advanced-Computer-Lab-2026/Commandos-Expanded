@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import { viewStudentSchedule } from '../../api/viewStudentScheduleApi';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
+import './studentSchedules.css';
 
 const StudentSchedulePage = () => {
   const { user } = useAuth();
@@ -44,7 +45,7 @@ const StudentSchedulePage = () => {
       </div>
       <div style={{ marginTop: '24px' }}>
         {user?.role === 'Advising Student' && schedule.scheduleType === 'Advising' && (
-          <section className="data-card" style={{ marginBottom: 20 }} aria-labelledby="registered-schedule-courses">
+          <section className="data-card student-schedule-courses-card" style={{ marginBottom: 20 }} aria-labelledby="registered-schedule-courses">
             <h2 id="registered-schedule-courses">Courses in this advising schedule</h2>
             {!schedule.selectedCourses?.length ? <p>No courses are listed in this schedule yet.</p> : <div className="table-scroll"><table>
               <thead><tr><th>Course</th><th>Name</th><th>Credit hours</th></tr></thead>

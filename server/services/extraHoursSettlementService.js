@@ -8,6 +8,7 @@ import FinancialRecord from '../models/FinancialRecord.js';
 import PaymentAttempt from '../models/PaymentAttempt.js';
 import Schedule from '../models/Schedule.js';
 import Course from '../models/Course.js';
+import CourseOffering from '../models/CourseOffering.js';
 import { ApiError } from '../utils/ApiError.js';
 import { requireActor, referenceId, validateId } from '../utils/advisingRules.js';
 
@@ -48,7 +49,7 @@ async function activateApprovedCourses(request, session) {
   const courses = [];
   for (const item of request.requestedCourses) {
     if (!item.course || !mongoose.isValidObjectId(item.course)) throw new ApiError(409, 'The approved request contains a course without a valid catalogue reference.');
-    const course = await Course.findById(item.course).select('code name creditHours isDeleted').session(session).lean();
+    const course = await Course.findById(item.course).select('code name creditHours lectureHours tutorialHours labHours isDeleted').session(session).lean();
     if (!course || course.isDeleted) throw new ApiError(409, `Approved course ${item.courseCode || ''} is no longer available.`);
     courses.push({ course, item });
   }
@@ -63,9 +64,26 @@ async function activateApprovedCourses(request, session) {
     course: course._id, courseCode: item.courseCode || course.code, courseName: item.courseName || course.name,
     creditHours: item.creditHours ?? course.creditHours, isMandatory: false, isBachelorProject: false,
   }));
+  const scheduledSlots = [...schedule.assignedSlots];
+  for (const { course } of courses) {
+    const offering = await CourseOffering.findOne({ course: course._id, term: request.term, isPublished: true }).session(session).lean();
+    if (!offering) continue;
+    for (const componentType of ['lecture', 'tutorial', 'lab']) {
+      if (!(Number(course[`${componentType}Hours`]) > 0)) continue;
+      const candidates = offering.slots.filter(slot => slot.componentType === componentType);
+      const slot = candidates.find(candidate => !scheduledSlots.some(assigned => assigned.day === candidate.day
+        && assigned.startTime < candidate.endTime && candidate.startTime < assigned.endTime));
+      if (!slot) continue;
+      scheduledSlots.push({ course: course._id, courseOffering: offering._id, slotId: slot._id,
+        componentType, major: slot.major || 'Both', groupNumber: slot.groupNumber,
+        tutorialNumber: slot.tutorialNumber, day: slot.day, startTime: slot.startTime,
+        endTime: slot.endTime, room: slot.room });
+    }
+  }
   const newTotal = schedule.totalRegisteredHours + requestedHours;
   const newAllowance = schedule.allowedCreditHours + request.totalRequestedHours;
   schedule.selectedCourses.push(...additions);
+  schedule.assignedSlots = scheduledSlots;
   schedule.totalRegisteredHours = newTotal;
   schedule.allowedCreditHours = newAllowance;
   schedule.extraCreditHours = Math.max(0, newTotal - newAllowance);
@@ -168,8 +186,25 @@ async function paymobGateway(studentId, requestId, body = {}) {
   const integrationId = process.env.PAYMOB_INTEGRATION_ID;
   const hmacSecret = process.env.PAYMOB_HMAC_SECRET;
   const appUrl = process.env.APP_URL;
-  if (!secretKey || !publicKey || !integrationId || !hmacSecret || !appUrl) {
-    throw new ApiError(503, 'Payment gateway is not configured. Set the Paymob test credentials and APP_URL on the server.');
+  const clientUrl = process.env.CLIENT_URL;
+  const setupIssues = [];
+  if (!secretKey) setupIssues.push('PAYMOB_SECRET_KEY');
+  else if (!/(^|_)sk_test_/.test(secretKey)) setupIssues.push('PAYMOB_SECRET_KEY must be a Test-mode key');
+  if (!publicKey) setupIssues.push('PAYMOB_PUBLIC_KEY');
+  else if (!/(^|_)pk_test_/.test(publicKey)) setupIssues.push('PAYMOB_PUBLIC_KEY must be a Test-mode key');
+  if (!integrationId) setupIssues.push('PAYMOB_INTEGRATION_ID');
+  if (!hmacSecret) setupIssues.push('PAYMOB_HMAC_SECRET');
+  if (!appUrl) setupIssues.push('APP_URL');
+  if (!clientUrl) setupIssues.push('CLIENT_URL');
+  if (appUrl) {
+    try { if (new URL(appUrl).protocol !== 'https:') setupIssues.push('APP_URL must use HTTPS'); }
+    catch { setupIssues.push('APP_URL must be a valid HTTPS API origin'); }
+  }
+  if (setupIssues.length) {
+    const message = process.env.NODE_ENV === 'production'
+      ? 'The payment service is temporarily unavailable. Please contact support.'
+      : `Paymob Test checkout is not configured: ${setupIssues.join(', ')}. Add the Test-mode values to server/.env and restart the API. See server/PAYMENT_SANDBOX_SETUP.md.`;
+    throw new ApiError(503, message);
   }
   const phone = String(body.phoneNumber || '').trim();
   if (!/^\+?[0-9 ()-]{8,20}$/.test(phone)) throw new ApiError(400, 'Enter a valid phone number for the hosted checkout.');
@@ -178,7 +213,16 @@ async function paymobGateway(studentId, requestId, body = {}) {
   const student = await User.findById(studentId).select('fullName email').lean();
   const nameParts = String(student.fullName || 'Student').trim().split(/\s+/);
   const specialReference = reference('EH');
-  const callbackBase = `${appUrl.replace(/\/$/, '')}/api/financial/paymob/callback`;
+  let apiBase;
+  let webBase;
+  try {
+    apiBase = new URL(appUrl);
+    webBase = new URL(clientUrl);
+    if (apiBase.protocol !== 'https:' || !['http:', 'https:'].includes(webBase.protocol)) throw new Error('Invalid public URL.');
+  } catch {
+    throw new ApiError(503, 'The payment service is temporarily unavailable. Please contact support.');
+  }
+  const callbackBase = `${apiBase.toString().replace(/\/$/, '')}/api/financial/paymob/callback`;
   let response;
   try {
     response = await fetch('https://accept.paymob.com/v1/intention/', {
@@ -190,7 +234,7 @@ async function paymobGateway(studentId, requestId, body = {}) {
         billing_data: { first_name: nameParts[0], last_name: nameParts.slice(1).join(' ') || nameParts[0], email: student.email,
           phone_number: phone, apartment: 'NA', floor: 'NA', street: 'NA', building: 'NA', city: 'Cairo', state: 'Cairo', country: 'EG' },
         special_reference: specialReference, expiration: 3600,
-        notification_url: callbackBase, redirection_url: `${appUrl.replace(/\/$/, '')}/student/extra-hours?payment=return`,
+        notification_url: callbackBase, redirection_url: `${webBase.toString().replace(/\/$/, '')}/student/extra-hours-payment?payment=return`,
       }),
     });
   } catch { throw new ApiError(502, 'Could not connect to the payment provider. Please try again.'); }

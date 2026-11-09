@@ -247,6 +247,24 @@
   font: inherit;
 }
 
+.extra-hours-settlement-page .eh-live-gateway-help {
+  padding-top: 10px;
+  border-top: 1px solid #d8d2f0;
+  color: #526181;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.extra-hours-settlement-page .eh-live-gateway-help summary {
+  color: #443d7c;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.extra-hours-settlement-page .eh-live-gateway-help p { margin: 8px 0; }
+.extra-hours-settlement-page .eh-live-gateway-help code { overflow-wrap: anywhere; }
+.extra-hours-settlement-page .eh-live-gateway-help .eh-button { width: 100%; }
+
 .eh-checkout-backdrop {
   position: fixed;
   z-index: 1200;
@@ -297,6 +315,33 @@
   font-size: 13px;
   line-height: 1.55;
 }
+
+.eh-checkout-help {
+  margin: 0 0 15px;
+  padding: 11px 13px;
+  border: 1px solid #d9d8f2;
+  border-radius: 9px;
+  background: #f8f9ff;
+  color: #526181;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.eh-checkout-help summary {
+  color: #414b7d;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.eh-checkout-help ol {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0;
+  padding-left: 20px;
+}
+
+.eh-checkout-help p { margin: 8px 0 0; }
+.eh-checkout-help code { overflow-wrap: anywhere; color: #3e4e93; }
 
 .eh-test-cards {
   display: grid;
@@ -352,6 +397,34 @@
   font-weight: 500;
 }
 
+.eh-checkout-form select {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #c9cbe4;
+  border-radius: 8px;
+  background: #fff;
+  color: #28345e;
+  font: inherit;
+  font-weight: 500;
+}
+
+.eh-simulation-result {
+  padding: 15px;
+  border: 1px solid #c8d6f0;
+  border-radius: 10px;
+  background: #f8faff;
+  color: #33446b;
+  line-height: 1.5;
+}
+
+.eh-simulation-result strong { display: block; font-size: 15px; }
+.eh-simulation-result p { margin: 7px 0 14px; font-size: 13px; }
+.eh-simulation-approved { border-color: #b9decb; background: #eef8f2; color: #245d43; }
+.eh-simulation-declined-insufficient-funds { border-color: #efcccc; background: #fff4f2; color: #873d43; }
+.eh-simulation-declined-issuer-rejected { border-color: #efcccc; background: #fff4f2; color: #873d43; }
+.eh-simulation-cancelled { border-color: #d9d8f2; background: #f8f9ff; color: #505a7d; }
+
 .eh-checkout-form input:focus-visible {
   outline: 3px solid #b9b0ef;
   border-color: #7569bd;
@@ -373,6 +446,7 @@
   color: #8b303a;
   font-size: 12px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .extra-hours-settlement-page .eh-button-cancel {

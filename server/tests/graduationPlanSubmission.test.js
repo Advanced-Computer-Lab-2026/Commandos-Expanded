@@ -108,6 +108,7 @@ test('109 approval persists note, coordinator identity and decision date', async
   const { request } = await approvedRequest();
   assert.equal(request.status, 'Approved'); assert.equal(id(request.reviewedBy), id(coordinator));
   assert.ok(request.reviewedAt); assert.ok(request.coordinatorResponseNote);
+  assert.equal(await Notification.countDocuments({ recipientId: student._id, category: 'Exit Exam' }), 1);
   const context = await getGraduationPlanContext(advisor, id(student));
   assert.equal(context.remainingCourses[0].exitExamApproved, true);
 });
@@ -217,6 +218,8 @@ test('113 rejection then 107 resubmission preserves decision history', async () 
   const resubmitted = await submitGraduationPlan(advisor, id(plan), { updatedAt: rejected.updatedAt.toISOString() });
   assert.equal(resubmitted.plan.decisionHistory.length, 1); assert.equal(resubmitted.plan.coordinatorDecision, null);
   assert.equal(await Notification.countDocuments({ category: 'Graduation Plan', recipientId: coordinator._id }), 2);
+  const notice = await Notification.findOne({ recipientId: student._id, category: 'Graduation Plan' });
+  assert.match(notice.message, /rejected/);
 });
 test('request lists respect ownership and coordinator visibility', async () => {
   await createExitExamRequest(advisor, requestBody());

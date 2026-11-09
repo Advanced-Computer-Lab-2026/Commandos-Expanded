@@ -1,6 +1,9 @@
 import dotenv from 'dotenv';
 import Notification from './models/Notification.js';
 import ProbationEmailDelivery from './models/ProbationEmailDelivery.js';
+import CalendarConnection from './models/CalendarConnection.js';
+import CalendarOAuthState from './models/CalendarOAuthState.js';
+import calendarRoutes from './routes/calendarRoutes.js';
 import { startNotificationJobs } from './services/notificationJobsService.js';
 dotenv.config({ quiet: true });
 
@@ -30,6 +33,7 @@ import notificationRoutes from './routes/notification.routes.js';
 import eligibleSwapRoutes from './routes/eligibleSwapRoutes.js';
 import termReplicationRoutes from './routes/termReplicationRoutes.js';
 import scheduleAuditRoutes from './routes/scheduleAuditRoutes.js';
+import workflowDashboardRoutes from './routes/workflowDashboardRoutes.js';
 import studentSlotChangeRoutes from './routes/studentSlotChangeRoutes.js';
 import slotChangeAdjudicationRoutes from './routes/slotChangeAdjudicationRoutes.js';
 import graduationPlanRoutes from './routes/graduationPlanRoutes.js';
@@ -84,6 +88,8 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/eligible-swaps', eligibleSwapRoutes);
 app.use('/api/term-replication', termReplicationRoutes);
 app.use('/api/schedule-audit', scheduleAuditRoutes);
+app.use('/api/workflow-dashboard', workflowDashboardRoutes);
+app.use('/api/calendar', calendarRoutes);
 
 /* Yassin Sprint 1 */
 app.use('/api/advising', advisingRoutes);
@@ -102,7 +108,7 @@ if (
 ) {
   await connectDB();
 
-  await Promise.all([Notification.init(), ProbationEmailDelivery.init()]);
+  await Promise.all([Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init()]);
   startNotificationJobs();
 
   app.listen(PORT, () => {

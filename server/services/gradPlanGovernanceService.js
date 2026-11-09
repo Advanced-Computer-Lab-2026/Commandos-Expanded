@@ -1,4 +1,5 @@
 import GraduationPlan from '../models/GraduationPlan.js';
+import { notifyStudent } from './studentNotificationService.js';
 import Course from '../models/Course.js';
 import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -109,36 +110,42 @@ export const decideGraduationPlan = async ({ coordinator, planId, decision, note
   const { validPlanId, cleanNote } = validateDecisionInput({ coordinator, planId, decision, note });
   const reviewedAt = new Date();
   const status = decision === 'Accepted' ? 'Accepted' : 'Private Draft';
-  const plan = await GraduationPlan.findOneAndUpdate(
-    { _id: validPlanId, status: 'Submitted' },
-    {
-      $set: {
-        status,
-        coordinatorNote: cleanNote,
-        coordinatorDecision: decision,
-        reviewedBy: coordinator._id,
-        reviewedAt,
-      },
-      $push: {
-        decisionHistory: {
-          decision,
-          note: cleanNote,
+  return GraduationPlan.db.transaction(async session => {
+    const plan = await GraduationPlan.findOneAndUpdate(
+      { _id: validPlanId, status: 'Submitted' },
+      {
+        $set: {
+          status,
+          coordinatorNote: cleanNote,
+          coordinatorDecision: decision,
           reviewedBy: coordinator._id,
           reviewedAt,
         },
+        $push: {
+          decisionHistory: {
+            decision,
+            note: cleanNote,
+            reviewedBy: coordinator._id,
+            reviewedAt,
+          },
+        },
       },
-    },
-    { returnDocument: 'after', runValidators: true },
-  )
-    .populate('student', 'fullName email studentId')
-    .populate('advisor', 'fullName email')
-    .populate('reviewedBy', 'fullName email');
+      { returnDocument: 'after', runValidators: true, session },
+    )
+      .populate('student', 'fullName email studentId')
+      .populate('advisor', 'fullName email')
+      .populate('reviewedBy', 'fullName email');
 
-  if (plan) return plan;
+    if (plan) {
+      await notifyStudent({ studentId: plan.student._id, event: 'graduationPlan', sourceId: plan._id, revision: reviewedAt.toISOString(),
+        message: `Your graduation plan was ${decision.toLowerCase()}. ${cleanNote}`, session });
+      return plan;
+    }
 
-  const existing = await GraduationPlan.findById(validPlanId).select('status');
-  if (!existing) throw new ApiError(404, 'Graduation plan not found.');
-  throw new ApiError(409, 'Only a currently submitted graduation plan can be decided.');
+    const existing = await GraduationPlan.findById(validPlanId).select('status').session(session);
+    if (!existing) throw new ApiError(404, 'Graduation plan not found.');
+    throw new ApiError(409, 'Only a currently submitted graduation plan can be decided.');
+  });
 };
 
 // Preserve the existing governance API, using the same complete-plan validator

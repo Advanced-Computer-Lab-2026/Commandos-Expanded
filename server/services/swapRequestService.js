@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { notifyStudent } from './studentNotificationService.js';
 import SwapRequest from '../models/SwapRequest.js';
 import Schedule from '../models/Schedule.js';
 import AcademicTerm from '../models/AcademicTerm.js';
@@ -57,9 +58,12 @@ export async function createSwapRequest(userId, body) {
   const codes = codeSet(schedule);
   if (!codes.length || codes.length !== schedule.selectedCourses.length) throw new ApiError(409, 'Your schedule has missing or duplicate course codes. Contact your coordinator.');
   try {
-    const request = await SwapRequest.create({ requesterStudent: userId, term: term._id, requesterGroup: currentGroup,
-      requesterSchedule: schedule._id, requesterCourseCodes: codes, desiredGroups });
-    return { id: id(request), status: request.status, requesterGroup: request.requesterGroup, desiredGroups: request.desiredGroups, createdAt: request.createdAt };
+    return await SwapRequest.db.transaction(async session => {
+      const [request] = await SwapRequest.create([{ requesterStudent: userId, term: term._id, requesterGroup: currentGroup,
+        requesterSchedule: schedule._id, requesterCourseCodes: codes, desiredGroups }], { session });
+      await notifyStudent({ studentId: userId, event: 'swapOpen', sourceId: request._id, message: 'Your group-based schedule swap request is open.', session });
+      return { id: id(request), status: request.status, requesterGroup: request.requesterGroup, desiredGroups: request.desiredGroups, createdAt: request.createdAt };
+    });
   } catch (error) {
     if (error?.code === 11000) throw new ApiError(409, 'You already have an open whole-schedule swap request. Withdraw it before submitting another.');
     throw error;
@@ -134,6 +138,8 @@ export async function completeSwapRequest(userId, requestId) {
     const responderUpdate = await Schedule.updateOne({ _id: responder._id, status: 'Processed', version: responder.version },
       { $set: { studyGroup: requester.studyGroup, tutorialNumber: requester.tutorialNumber, assignedSlots: requester.assignedSlots }, $inc: { version: 1 } }, { session });
     if (requesterUpdate.modifiedCount !== 1 || responderUpdate.modifiedCount !== 1) throw new ApiError(409, 'A schedule changed during the swap. No changes were applied.');
+    for (const studentId of [request.requesterStudent, userId]) await notifyStudent({ studentId, event: 'swapCompleted', sourceId: request._id,
+      message: 'Your whole-schedule group swap is complete. Your updated schedule is available.', session });
     return { id: id(request._id), status: 'Completed', myGroup: group(request.requesterGroup), otherGroup: group(responder.studyGroup), completedAt: new Date() };
   });
 }

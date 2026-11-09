@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import { notifyStudent } from './studentNotificationService.js';
 import { notifyCoordinators } from './coordinatorNotificationService.js';
 import Course from '../models/Course.js';
 import ExitExamRequest from '../models/ExitExamRequest.js';
@@ -103,6 +104,8 @@ export async function decideExitExamRequest(actor, requestId, body) {
       { $set: { status: body.decision, coordinatorResponseNote: response, reviewedBy: actor._id, reviewedAt: new Date() } },
       { session, returnDocument: 'after', runValidators: true });
     if (!updated) throw new ApiError(409, 'This request has already changed. Refresh before deciding.');
+    await notifyStudent({ studentId: request.student, event: 'exitExam', sourceId: request._id,
+      message: `Your exit-exam request was ${body.decision.toLowerCase()}. ${response}`, session });
     return { request: updated };
   });
 }

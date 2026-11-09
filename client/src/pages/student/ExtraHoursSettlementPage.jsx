@@ -106,17 +106,22 @@ export default function ExtraHoursSettlementPage() {
     }).catch(failure => setCheckoutError(failure.response?.data?.message || 'Could not cancel the test checkout.'))
       .finally(() => { checkoutInFlight.current = false; setBusy(''); });
   };
-  const resetSandboxPayment = id => {
-    if (!window.confirm('Reset and reopen the sandbox checkout?')) return;
+  const resetSandboxPayment = async id => {
+    if (!id || checkoutInFlight.current) return;
+    checkoutInFlight.current = true;
     setBusy(id); setError(''); setCheckoutError('');
-    resetSandboxExtraHoursPayment(id).then(async () => {
+    try {
+      await resetSandboxExtraHoursPayment(id);
+      setCheckoutRequestId('');
       setSimulationResult(''); setSimulationReference(''); setSandboxReplay(false); setCheckout(blankCheckout);
       await reload();
-      setCheckoutRequestId(id);
-    }).catch(failure => {
+    } catch (failure) {
       const message = failure.response?.data?.message || 'Could not reset the sandbox payment.';
       if (checkoutRequestId === id) setCheckoutError(message); else setError(message);
-    }).finally(() => setBusy(''));
+    } finally {
+      checkoutInFlight.current = false;
+      setBusy('');
+    }
   };
   const activeRequest = requests.find(item => item.id === checkoutRequestId);
   return <div className="advising-content extra-hours-settlement-page">

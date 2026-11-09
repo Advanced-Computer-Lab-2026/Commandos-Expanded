@@ -1,4 +1,5 @@
 import AcademicTerm from '../models/AcademicTerm.js';
+import { notifyAssignedAdvisorOfSlotChange } from './advisorSlotNotificationService.js';
 import { notifyStudent } from './studentNotificationService.js';
 import ActivityLog from '../models/ActivityLog.js';
 import CourseOffering from '../models/CourseOffering.js';
@@ -297,11 +298,16 @@ export async function decideRequest(actor, requestId, body) {
 export async function withdrawRequest(student, requestId) {
   if (!student?._id || student.role !== 'Advising Student') throw new ApiError(403, 'Only advising students can withdraw their slot-change requests.');
   const requestObjectId = objectId(requestId);
-  const withdrawn = await SlotChangeRequest.findOneAndUpdate({ _id: requestObjectId, student: student._id, status: 'Pending' },
-    { $set: { status: 'Withdrawn' } }, { returnDocument: 'after' });
-  if (withdrawn) return { request: { id: id(withdrawn), status: withdrawn.status } };
+  return SlotChangeRequest.db.transaction(async session => {
+    const withdrawn = await SlotChangeRequest.findOneAndUpdate({ _id: requestObjectId, student: student._id, status: 'Pending' },
+      { $set: { status: 'Withdrawn' } }, { returnDocument: 'after', session });
+    if (withdrawn) {
+      await notifyAssignedAdvisorOfSlotChange({ request: withdrawn, event: 'withdrawn', session });
+      return { request: { id: id(withdrawn), status: withdrawn.status } };
+    }
 
-  const existing = await SlotChangeRequest.findOne({ _id: requestObjectId, student: student._id }).select('status').lean();
-  if (!existing) throw new ApiError(404, 'Slot-change request not found.');
-  throw new ApiError(409, `Only a pending request can be withdrawn. This one is already ${existing.status.toLowerCase()}.`);
+    const existing = await SlotChangeRequest.findOne({ _id: requestObjectId, student: student._id }).select('status').session(session).lean();
+    if (!existing) throw new ApiError(404, 'Slot-change request not found.');
+    throw new ApiError(409, `Only a pending request can be withdrawn. This one is already ${existing.status.toLowerCase()}.`);
+  });
 }

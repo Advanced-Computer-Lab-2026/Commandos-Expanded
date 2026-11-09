@@ -23,7 +23,7 @@ export function deriveWorkflow(student, schedule, requests = [], swap = null) {
   if (requests.some(r => r.type === 'Slot Change' && r.status === 'Pending')) return { status: 'Change Request Pending', blockingStep: 'Awaiting Slot-Change Decision' };
   if (requests.some(r => ['Extra Hours', 'Mandatory Removal'].includes(r.type) && r.status === 'Pending')) return { status: 'Pending Approval', blockingStep: 'Awaiting Coordinator Approval' };
   const extra = requests.filter(r => r.type === 'Extra Hours' && r.status === 'Approved');
-  if (extra.some(r => ['Awaiting Payment Choice', 'Failed'].includes(r.settlementStatus))) return { status: 'Awaiting Payment Choice', blockingStep: extra.some(r => r.settlementStatus === 'Failed') ? 'Awaiting Payment Completion' : 'Awaiting Payment Choice' };
+  if (extra.some(r => ['Awaiting Payment Choice', 'Failed'].includes(r.settlementStatus))) return { status: 'Awaiting Payment Choice', blockingStep: extra.some(r => r.settlementStatus === 'Failed' || r.paymentChoice === 'Pay Now') ? 'Awaiting Payment Completion' : 'Awaiting Payment Choice' };
   if (extra.some(r => r.settlementStatus === 'Deferred to Next Installment' && r.isHoursActivated)) return { status: 'Deferred to Next Installment', blockingStep: 'Awaiting Schedule Processing' };
   if (schedule.status === 'Ready for Student Review' && extra.length && extra.every(r => r.settlementStatus === 'Paid' && r.isHoursActivated)) return { status: 'Ready to Process', blockingStep: 'Awaiting Schedule Processing' };
   return { status: schedule.status, blockingStep: schedule.status === 'Ready for Student Review' ? 'Awaiting Student Review' : 'Awaiting Draft Completion' };
@@ -52,7 +52,7 @@ export async function listWorkflowDashboard(query = {}) {
   ]);
   const requestRows = [
     ...slots.map(r => ({ ...r, type: 'Slot Change', link: '/coordinator/slot-changes' })),
-    ...extras.map(r => ({ ...r, type: 'Extra Hours', status: r.coordinatorDecision, link: null })),
+    ...extras.map(r => ({ ...r, type: 'Extra Hours', status: r.coordinatorDecision, link: '/coordinator/extra-hours-requests' })),
     ...removals.map(r => ({ ...r, type: 'Mandatory Removal', link: '/coordinator/mandatory-removal-requests' })),
     ...plans.map(r => ({ ...r, type: 'Graduation Plan', link: '/coordinator/graduation-plans' })),
     ...exams.map(r => ({ ...r, type: 'Exit Exam', link: '/coordinator/exit-exams' })),

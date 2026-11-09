@@ -1,4 +1,3 @@
-import React from 'react';
 import { ArrowUpRight, ClipboardList } from 'lucide-react';
 
 const statusClass = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

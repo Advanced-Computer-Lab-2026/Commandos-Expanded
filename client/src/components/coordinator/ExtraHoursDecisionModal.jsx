@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Check, Clock3, CreditCard, X } from 'lucide-react';
 
 function formatDate(value) {

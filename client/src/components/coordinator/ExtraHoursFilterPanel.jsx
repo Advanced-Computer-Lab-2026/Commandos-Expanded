@@ -1,4 +1,3 @@
-import React from 'react';
 
 const ExtraHoursFilterPanel = ({ filters, onFilterChange }) => {
   const updateFilter = (key, value) => {

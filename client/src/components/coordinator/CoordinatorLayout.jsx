@@ -144,6 +144,10 @@ export default function CoordinatorLayout() {
                 <ClipboardList size={19} />
                 Slot-change requests
               </NavLink>
+              <NavLink to="/coordinator/extra-hours-requests">
+                <ClipboardList size={19} />
+                Extra-hours requests
+              </NavLink>
               <NavLink to="/coordinator/graduation-plans">
                 <GraduationCap size={19} />
                 Submitted Graduation Plans

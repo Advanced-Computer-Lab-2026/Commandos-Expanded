@@ -17,6 +17,7 @@ import AdvisorManagementPage from './pages/coordinator/AdvisorManagementPage';
 import StudentAdvisorManagementPage from './pages/coordinator/StudentAdvisorManagementPage';
 import ScheduleTemplatesPage from './pages/coordinator/ScheduleTemplatesPage';
 import GradPlanReviewListPage from './pages/coordinator/GradPlanReviewListPage';
+import ExtraHoursRequestsPage from './pages/coordinator/ExtraHoursRequestsPage';
 
 import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
 import AdvisingStudentListPage from './pages/advisor/AdvisingStudentListPage';
@@ -101,6 +102,7 @@ export default function App() {
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
+                  <Route path="extra-hours-requests" element={<ExtraHoursRequestsPage />} />
                   <Route path="mandatory-removal-requests" element={<MandatoryRemovalRequestsPage />} />
                   <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                   <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />

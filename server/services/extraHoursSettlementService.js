@@ -181,154 +181,70 @@ async function settleWallet(studentId, requestId) {
   return result;
 }
 
-async function paymobGateway(studentId, requestId, body = {}) {
-  const secretKey = process.env.PAYMOB_SECRET_KEY;
-  const publicKey = process.env.PAYMOB_PUBLIC_KEY;
-  const integrationId = process.env.PAYMOB_INTEGRATION_ID;
-  const hmacSecret = process.env.PAYMOB_HMAC_SECRET;
-  const appUrl = process.env.APP_URL;
-  const clientUrl = process.env.CLIENT_URL;
-  const setupIssues = [];
-  if (!secretKey) setupIssues.push('PAYMOB_SECRET_KEY');
-  else if (!/(^|_)sk_test_/.test(secretKey)) setupIssues.push('PAYMOB_SECRET_KEY must be a Test-mode key');
-  if (!publicKey) setupIssues.push('PAYMOB_PUBLIC_KEY');
-  else if (!/(^|_)pk_test_/.test(publicKey)) setupIssues.push('PAYMOB_PUBLIC_KEY must be a Test-mode key');
-  if (!integrationId) setupIssues.push('PAYMOB_INTEGRATION_ID');
-  if (!hmacSecret) setupIssues.push('PAYMOB_HMAC_SECRET');
-  if (!appUrl) setupIssues.push('APP_URL');
-  if (!clientUrl) setupIssues.push('CLIENT_URL');
-  if (appUrl) {
-    try { if (new URL(appUrl).protocol !== 'https:') setupIssues.push('APP_URL must use HTTPS'); }
-    catch { setupIssues.push('APP_URL must be a valid HTTPS API origin'); }
+const TEST_GATEWAY_SCENARIOS = {
+  approved: { status: 'Completed' },
+  insufficient_funds: { status: 'Failed', reason: 'Payment declined: insufficient funds on the test card.' },
+  declined: { status: 'Failed', reason: 'Payment declined by the test card issuer.' },
+  cancelled: { status: 'Cancelled', reason: 'Checkout cancelled by student.' },
+};
+
+async function settleTestGateway(studentId, requestId, body = {}) {
+  if (process.env.NODE_ENV === 'production') throw new ApiError(404, 'Not found.');
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400, 'Invalid sandbox payment data.');
+  if (['cardNumber', 'cardholder', 'expiry', 'securityCode', 'cvc'].some(field => Object.hasOwn(body, field))) {
+    throw new ApiError(400, 'Card details must not be sent to the sandbox API. Submit only a test scenario.');
   }
-  if (setupIssues.length) {
-    const message = process.env.NODE_ENV === 'production'
-      ? 'The payment service is temporarily unavailable. Please contact support.'
-      : `Paymob Test checkout is not configured: ${setupIssues.join(', ')}. Add the Test-mode values to server/.env and restart the API. See server/PAYMENT_SANDBOX_SETUP.md.`;
-    throw new ApiError(503, message);
-  }
-  const phone = String(body.phoneNumber || '').trim();
-  if (!/^\+?[0-9 ()-]{8,20}$/.test(phone)) throw new ApiError(400, 'Enter a valid phone number for the hosted checkout.');
-  const request = await ownedRequest(studentId, requestId);
-  if (request.paymentChoice !== 'Pay Now' || request.isHoursActivated || !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus)) throw new ApiError(409, 'Choose Pay Now before using the payment gateway.');
-  const student = await User.findById(studentId).select('fullName email').lean();
-  const nameParts = String(student.fullName || 'Student').trim().split(/\s+/);
-  const specialReference = reference('EH');
-  let apiBase;
-  let webBase;
-  try {
-    apiBase = new URL(appUrl);
-    webBase = new URL(clientUrl);
-    if (apiBase.protocol !== 'https:' || !['http:', 'https:'].includes(webBase.protocol)) throw new Error('Invalid public URL.');
-  } catch {
-    throw new ApiError(503, 'The payment service is temporarily unavailable. Please contact support.');
-  }
-  const callbackBase = `${apiBase.toString().replace(/\/$/, '')}/api/financial/paymob/callback`;
-  let response;
-  try {
-    response = await fetch('https://accept.paymob.com/v1/intention/', {
-      method: 'POST',
-      headers: { Authorization: `Token ${secretKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        amount: money(request.totalCost), currency: 'EGP', payment_methods: [Number(integrationId)],
-        items: [{ name: `Approved extra hours (${request.totalRequestedHours} hours)`, amount: money(request.totalCost), quantity: 1 }],
-        billing_data: { first_name: nameParts[0], last_name: nameParts.slice(1).join(' ') || nameParts[0], email: student.email,
-          phone_number: phone, apartment: 'NA', floor: 'NA', street: 'NA', building: 'NA', city: 'Cairo', state: 'Cairo', country: 'EG' },
-        special_reference: specialReference, expiration: 3600,
-        notification_url: callbackBase, redirection_url: `${webBase.toString().replace(/\/$/, '')}/student/extra-hours-payment?payment=return`,
-      }),
-    });
-  } catch { throw new ApiError(502, 'Could not connect to the payment provider. Please try again.'); }
-  const intention = await response.json().catch(() => ({}));
-  if (!response.ok || !intention.client_secret) throw new ApiError(502, 'The payment provider could not create a checkout session.');
-  const gatewayReference = String(intention.id || specialReference);
-  const attemptNumber = (await PaymentAttempt.countDocuments({ request: request._id })) + 1;
-  const attemptedAt = new Date();
-  await PaymentAttempt.create({ student: studentId, request: request._id, attemptNumber, provider: 'Paymob', status: 'Pending',
-    gatewayReference: specialReference, gatewayOrderId: intention.intention_order_id ? String(intention.intention_order_id) : undefined,
-    transactionReference: gatewayReference, attemptedAt });
-  const checkoutUrl = new URL('https://eg.checkout.paymob.com/');
-  checkoutUrl.searchParams.set('publicKey', publicKey);
-  checkoutUrl.searchParams.set('clientSecret', intention.client_secret);
-  return { checkoutUrl: checkoutUrl.toString() };
+  if (Object.keys(body).some(field => !['method', 'scenario'].includes(field))) throw new ApiError(400, 'Sandbox checkout accepts only a test scenario.');
+  const scenario = body.scenario;
+  if (typeof scenario !== 'string' || !Object.hasOwn(TEST_GATEWAY_SCENARIOS, scenario)) throw new ApiError(400, 'Choose a supported test-card outcome.');
+  const outcome = TEST_GATEWAY_SCENARIOS[scenario];
+  return ExtraHoursRequest.db.transaction(async session => {
+    const request = await ownedRequest(studentId, requestId, session);
+    const priorSandboxReceipt = await FinancialRecord.findOne({ student: studentId, request: request._id,
+      recordType: 'Payment Receipt', paymentMethod: 'Simulated test-card checkout' }).session(session).lean();
+    const replayingPaidSandbox = request.settlementStatus === 'Paid' && request.isHoursActivated
+      && request.settlementOption === 'Payment Gateway' && Boolean(priorSandboxReceipt);
+    if (request.paymentChoice !== 'Pay Now' || (!replayingPaidSandbox && (request.isHoursActivated
+      || !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus)))) {
+      throw new ApiError(409, 'Choose Pay Now before using the test-card checkout.');
+    }
+    const attemptNumber = await PaymentAttempt.countDocuments({ request: request._id }).session(session) + 1;
+    const attemptedAt = new Date();
+    const transactionReference = reference('TST');
+    const attempt = await PaymentAttempt.create([{
+      student: studentId, request: request._id, attemptNumber, provider: 'Sandbox Gateway',
+      status: outcome.status, transactionReference, failureReason: outcome.reason, attemptedAt,
+    }], { session });
+    request.settlementOption = 'Payment Gateway';
+    if (outcome.status === 'Completed') {
+      if (!replayingPaidSandbox) await activateApprovedCourses(request, session);
+      request.settlementStatus = 'Paid';
+      const [record] = await FinancialRecord.create([{
+        student: studentId, request: request._id, amount: request.totalCost,
+        recordType: 'Payment Receipt', settlementOption: 'Payment Gateway', status: 'Completed',
+        paymentMethod: 'Simulated test-card checkout', transactionReference, confirmationDate: new Date(),
+      }], { session });
+      await notifyStudent({ studentId, event: 'payment', sourceId: record._id,
+        message: `Your simulated extra-hours payment of EGP ${request.totalCost.toFixed(2)} was approved in test mode. Reference: ${transactionReference}. No real payment was taken.`, session });
+    } else if (!replayingPaidSandbox) {
+      request.settlementStatus = 'Failed';
+    }
+    await request.save({ session });
+    return { request: safeRequest(request), attempt: { status: attempt[0].status, transactionReference, failureReason: outcome.reason } };
+  });
 }
 
 export async function payMyRequest(actor, requestId, body) {
   requireActor(actor, ['Advising Student']);
   if (body?.method === 'Wallet') return settleWallet(referenceId(actor), requestId);
-  if (body?.method === 'Payment Gateway') return paymobGateway(referenceId(actor), requestId, body);
-  throw new ApiError(400, 'Choose Wallet or Payment Gateway.');
+  if (body?.method === 'Sandbox Gateway') return settleTestGateway(referenceId(actor), requestId, body);
+  throw new ApiError(400, 'Choose Wallet or Sandbox Gateway.');
 }
 
 export async function retryMyPayment(actor, requestId, body) {
   requireActor(actor, ['Advising Student']);
-  const request = await ownedRequest(referenceId(actor), requestId);
-  if (request.settlementStatus !== 'Failed' || request.settlementOption !== 'Payment Gateway' || request.paymentChoice !== 'Pay Now') throw new ApiError(409, 'Only a failed or cancelled gateway attempt can be retried.');
-  return paymobGateway(referenceId(actor), requestId, body);
-}
-
-export async function processPaymobCallback(payload = {}) {
-  const secret = process.env.PAYMOB_HMAC_SECRET;
-  const object = payload.obj;
-  if (!secret || !object || typeof payload.hmac !== 'string') throw new ApiError(400, 'Invalid payment callback.');
-  const fields = [object.amount_cents, object.created_at, object.currency, object.error_occured, object.has_parent_transaction,
-    object.id, object.integration_id, object.is_3d_secure, object.is_auth, object.is_capture, object.is_refunded,
-    object.is_standalone_payment, object.is_voided, object.order?.id, object.owner, object.pending,
-    object.source_data?.pan, object.source_data?.sub_type, object.source_data?.type, object.success];
-  const expected = crypto.createHmac('sha512', secret).update(fields.map(value => String(value ?? '')).join('')).digest('hex');
-  const supplied = Buffer.from(payload.hmac.toLowerCase(), 'hex');
-  const expectedBuffer = Buffer.from(expected, 'hex');
-  if (supplied.length !== expectedBuffer.length || !crypto.timingSafeEqual(supplied, expectedBuffer)) throw new ApiError(401, 'Payment callback signature is invalid.');
-  const specialReference = String(object.order?.merchant_order_id || object.merchant_order_id || '');
-  const transactionId = String(object.id || '');
-  if (!specialReference || !transactionId) throw new ApiError(400, 'Payment callback is missing its order reference.');
-  return PaymentAttempt.db.transaction(async session => {
-    const attempt = await PaymentAttempt.findOne({ gatewayReference: specialReference, provider: 'Paymob' }).session(session);
-    if (!attempt) throw new ApiError(404, 'Payment attempt not found.');
-    if (attempt.status !== 'Pending') return { duplicate: true };
-    const request = await ownedRequest(attempt.student, referenceId(attempt.request), session);
-    if (Number(object.amount_cents) !== money(request.totalCost) || String(object.currency).toUpperCase() !== 'EGP') {
-      throw new ApiError(409, 'Payment callback amount does not match the approved request.');
-    }
-    const paid = object.success === true && object.pending === false && object.is_voided !== true && object.is_refunded !== true;
-    attempt.providerTransactionId = transactionId;
-    attempt.transactionReference = transactionId;
-    attempt.status = paid ? 'Completed' : 'Failed';
-    attempt.failureReason = paid ? undefined : String(object.data?.message || object.data?.txn_response_code || 'Payment declined by provider.');
-    await attempt.save({ session });
-    request.settlementOption = 'Payment Gateway';
-    if (paid) {
-      await activateApprovedCourses(request, session);
-      request.settlementStatus = 'Paid';
-      const [record] = await FinancialRecord.create([{ student: attempt.student, request: request._id, amount: request.totalCost,
-        recordType: 'Payment Receipt', settlementOption: 'Payment Gateway', status: 'Completed', paymentMethod: 'Paymob hosted checkout', transactionReference: transactionId, confirmationDate: new Date() }], { session });
-      await notifyStudent({ studentId: attempt.student, event: 'payment', sourceId: record._id,
-        message: `Your extra-hours payment of EGP ${request.totalCost.toFixed(2)} through Paymob was confirmed. Reference: ${transactionId}.`, session });
-    } else request.settlementStatus = 'Failed';
-    await request.save({ session });
-    return { duplicate: false };
-  });
-}
-
-export async function cancelMyPayment(actor, requestId) {
-  requireActor(actor, ['Advising Student']);
-  const studentId = referenceId(actor);
-  return ExtraHoursRequest.db.transaction(async session => {
-    const request = await ownedRequest(studentId, requestId, session);
-    if (request.paymentChoice !== 'Pay Now' || request.isHoursActivated || !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus)) {
-      throw new ApiError(409, 'This payment checkout cannot be cancelled in its current state.');
-    }
-    const previous = await PaymentAttempt.find({ request: request._id }).session(session).lean();
-    const attemptedAt = new Date();
-    const attemptNumber = previous.length + 1;
-    const transactionReference = reference('PM');
-    await PaymentAttempt.create([{ student: studentId, request: request._id, attemptNumber, provider: 'Paymob',
-      status: 'Cancelled', transactionReference, failureReason: 'Checkout cancelled by student.', attemptedAt }], { session });
-    request.settlementOption = 'Payment Gateway';
-    request.settlementStatus = 'Failed';
-    await request.save({ session });
-    return { request: safeRequest(request), attempt: { attemptNumber, status: 'Cancelled', transactionReference, attemptedAt } };
-  });
+  if (body?.method === 'Sandbox Gateway') return settleTestGateway(referenceId(actor), requestId, body);
+  throw new ApiError(400, 'Choose Sandbox Gateway to retry the payment.');
 }
 
 export async function getMyFinancialDocument(actor, recordId) {

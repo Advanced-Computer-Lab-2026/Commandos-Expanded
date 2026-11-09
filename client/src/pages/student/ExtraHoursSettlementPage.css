@@ -236,34 +236,42 @@
   font-weight: 650;
 }
 
-.extra-hours-settlement-page .eh-payment-panel select {
-  width: 100%;
-  max-width: 420px;
-  padding: 10px 12px;
-  border: 1px solid #c8cbe7;
-  border-radius: 8px;
-  background: white;
-  color: #303d63;
-  font: inherit;
-}
-
-.extra-hours-settlement-page .eh-live-gateway-help {
-  padding-top: 10px;
-  border-top: 1px solid #d8d2f0;
-  color: #526181;
+.extra-hours-settlement-page .eh-sandbox-availability {
+  margin: 0;
+  color: #69758e;
   font-size: 12px;
-  line-height: 1.5;
 }
 
-.extra-hours-settlement-page .eh-live-gateway-help summary {
-  color: #443d7c;
+.extra-hours-settlement-page .eh-attempt-history {
+  margin-top: 17px;
+  padding-top: 13px;
+  border-top: 1px solid #eeedf8;
+  color: #56627e;
+  font-size: 12px;
+}
+
+.extra-hours-settlement-page .eh-attempt-history summary {
+  width: fit-content;
+  color: #4b5780;
   font-weight: 700;
   cursor: pointer;
 }
 
-.extra-hours-settlement-page .eh-live-gateway-help p { margin: 8px 0; }
-.extra-hours-settlement-page .eh-live-gateway-help code { overflow-wrap: anywhere; }
-.extra-hours-settlement-page .eh-live-gateway-help .eh-button { width: 100%; }
+.extra-hours-settlement-page .eh-attempt-history ul {
+  display: grid;
+  gap: 7px;
+  max-height: 190px;
+  overflow: auto;
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+
+.extra-hours-settlement-page .eh-attempt-history li {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.extra-hours-settlement-page .eh-attempt-history li strong { color: #39476f; }
 
 .eh-checkout-backdrop {
   position: fixed;
@@ -287,6 +295,111 @@
   color: #303d63;
 }
 
+.eh-checkout-sandbox {
+  width: min(100%, 680px);
+  padding: 25px;
+}
+
+.eh-sandbox-banner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 18px;
+  padding: 11px 14px;
+  border: 1px solid #f1dfa0;
+  border-radius: 9px;
+  background: #fff5cc;
+  color: #75501e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.eh-sandbox-banner span { font-size: 16px; }
+.eh-checkout-sandbox .eh-checkout-heading { align-items: center; }
+.eh-checkout-sandbox .eh-checkout-heading .eh-kicker { margin-bottom: 5px; }
+.eh-merchant-label { color: #78819a !important; font-size: 12px !important; font-weight: 600 !important; }
+
+.eh-sandbox-request,
+.eh-sandbox-card-fields,
+.eh-result-detail {
+  padding: 16px;
+  border: 1px solid #e0e3ed;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.eh-sandbox-request { margin: 17px 0; }
+.eh-sandbox-request-heading,
+.eh-sandbox-summary-row,
+.eh-sandbox-total,
+.eh-result-detail dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eh-sandbox-request-heading { margin-bottom: 12px; }
+.eh-sandbox-request-heading strong,
+.eh-test-cards-heading strong,
+.eh-result-detail > strong {
+  color: #68748b;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .55px;
+}
+
+.eh-sandbox-request-heading span,
+.eh-sandbox-summary-row span { color: #66728a; font-size: 13px; }
+.eh-sandbox-summary-row { margin: 8px 0; }
+.eh-sandbox-summary-row strong { max-width: 70%; color: #303d63; font-size: 13px; text-align: right; overflow-wrap: anywhere; }
+.eh-sandbox-total { margin-top: 13px; padding-top: 13px; border-top: 1px solid #e8eaf1; color: #28345e; font-size: 14px; font-weight: 750; }
+.eh-sandbox-total strong { font-size: 17px; }
+
+.eh-sandbox-form { gap: 14px; }
+.eh-sandbox-card-fields { display: grid; gap: 13px; padding: 16px; background: #fcfcff; }
+.eh-sandbox-card-fields label { gap: 6px; }
+.eh-sandbox-card-fields input { min-height: 45px; }
+
+.eh-test-cards {
+  gap: 0;
+  padding: 13px 15px;
+  border: 1px solid #d4d8f5;
+  border-radius: 10px;
+  background: #f3f4ff;
+}
+
+.eh-test-cards-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+.eh-test-cards-heading span,
+.eh-test-cards > p { color: #68748b; font-size: 11px; }
+.eh-test-cards > button { grid-template-columns: minmax(120px, 1fr) auto; align-items: center; padding: 8px 3px; border: 0; border-radius: 5px; background: transparent; }
+.eh-test-cards > button:hover,
+.eh-test-cards > button:focus-visible { border: 0; background: #e8eaff; }
+.eh-test-cards > button span { color: #68748b; font-size: 12px; }
+.eh-test-cards > button code { color: #303d63; font-size: 12px; }
+.eh-test-cards > p { margin: 8px 0 0; }
+
+.eh-sandbox-actions,
+.eh-result-actions { display: grid; gap: 9px; margin-top: 2px; }
+.eh-sandbox-actions .eh-button,
+.eh-result-actions .eh-button { width: 100%; min-height: 46px; }
+
+.eh-sandbox-result { display: grid; justify-items: center; padding-top: 22px; text-align: center; }
+.eh-result-icon { display: grid; width: 60px; height: 60px; place-items: center; margin-bottom: 10px; border-radius: 50%; background: #e2f8eb; color: #24754d; font-size: 35px; font-weight: 800; }
+.eh-sandbox-result.is-failure .eh-result-icon { background: #ffebeb; color: #ad3c43; }
+.eh-sandbox-result.is-cancelled .eh-result-icon { background: #efedff; color: #514995; }
+.eh-sandbox-result h3 { margin: 0; color: #28345e; font-size: 22px; }
+.eh-result-summary { margin: 7px 0 17px; color: #68748b; font-size: 13px; line-height: 1.5; }
+.eh-result-detail { width: 100%; margin-bottom: 11px; text-align: left; }
+.eh-result-detail.is-success { border-color: #cce8d7; background: #f1fbf5; }
+.eh-result-detail.is-failure { border-color: #f0d1d1; background: #fff5f4; }
+.eh-result-detail dl { display: grid; gap: 9px; margin: 12px 0 0; }
+.eh-result-detail dt { color: #586681; font-size: 12px; }
+.eh-result-detail dd { max-width: 70%; margin: 0; color: #28345e; font-size: 12px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.eh-result-detail > p { margin: 11px 0 0; color: #68748b; font-size: 12px; line-height: 1.45; }
+.eh-receipt-detail { background: #fff; }
+.eh-result-actions { width: 100%; margin-top: 7px; }
+
 .eh-checkout-heading {
   display: flex;
   align-items: flex-start;
@@ -309,48 +422,14 @@
   white-space: nowrap;
 }
 
-.eh-checkout-notice {
-  margin: 16px 0 13px;
-  color: #526181;
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.eh-checkout-help {
-  margin: 0 0 15px;
-  padding: 11px 13px;
-  border: 1px solid #d9d8f2;
-  border-radius: 9px;
-  background: #f8f9ff;
-  color: #526181;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.eh-checkout-help summary {
-  color: #414b7d;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.eh-checkout-help ol {
-  display: grid;
-  gap: 5px;
-  margin: 10px 0;
-  padding-left: 20px;
-}
-
-.eh-checkout-help p { margin: 8px 0 0; }
-.eh-checkout-help code { overflow-wrap: anywhere; color: #3e4e93; }
-
 .eh-test-cards {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 9px;
   margin-bottom: 17px;
 }
 
-.eh-test-cards > div {
+.eh-test-cards > button {
   display: grid;
   gap: 6px;
   min-width: 0;
@@ -358,14 +437,28 @@
   border: 1px solid #dad7f1;
   border-radius: 9px;
   background: #f5f3ff;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
 }
 
-.eh-test-cards strong {
+.eh-test-cards > button:hover,
+.eh-test-cards > button:focus-visible {
+  border-color: #aaa2db;
+  background: #efedff;
+}
+
+.eh-test-cards > button:focus-visible {
+  outline: 3px solid #b9b0ef;
+  outline-offset: 2px;
+}
+
+.eh-test-cards > button strong {
   color: #4a447c;
   font-size: 11px;
 }
 
-.eh-test-cards code {
+.eh-test-cards > button code {
   color: #293765;
   font-size: 12px;
   font-weight: 700;
@@ -396,34 +489,6 @@
   font: inherit;
   font-weight: 500;
 }
-
-.eh-checkout-form select {
-  width: 100%;
-  min-height: 42px;
-  padding: 10px 12px;
-  border: 1px solid #c9cbe4;
-  border-radius: 8px;
-  background: #fff;
-  color: #28345e;
-  font: inherit;
-  font-weight: 500;
-}
-
-.eh-simulation-result {
-  padding: 15px;
-  border: 1px solid #c8d6f0;
-  border-radius: 10px;
-  background: #f8faff;
-  color: #33446b;
-  line-height: 1.5;
-}
-
-.eh-simulation-result strong { display: block; font-size: 15px; }
-.eh-simulation-result p { margin: 7px 0 14px; font-size: 13px; }
-.eh-simulation-approved { border-color: #b9decb; background: #eef8f2; color: #245d43; }
-.eh-simulation-declined-insufficient-funds { border-color: #efcccc; background: #fff4f2; color: #873d43; }
-.eh-simulation-declined-issuer-rejected { border-color: #efcccc; background: #fff4f2; color: #873d43; }
-.eh-simulation-cancelled { border-color: #d9d8f2; background: #f8f9ff; color: #505a7d; }
 
 .eh-checkout-form input:focus-visible {
   outline: 3px solid #b9b0ef;
@@ -458,14 +523,6 @@
 .extra-hours-settlement-page .eh-button-cancel:hover:not(:disabled) {
   border-color: #aeb6cc;
   background: #eceef5;
-}
-
-.eh-checkout-footnote {
-  margin: 14px 0 0;
-  color: #77819a;
-  font-size: 11px;
-  line-height: 1.45;
-  text-align: center;
 }
 
 .extra-hours-settlement-page .eh-documents {
@@ -550,5 +607,4 @@
   .extra-hours-settlement-page .eh-course-list li strong { grid-column: 1 / -1; }
   .eh-checkout-backdrop { align-items: start; padding: 12px; }
   .eh-checkout { margin: auto 0; padding: 19px; }
-  .eh-test-cards { grid-template-columns: 1fr; }
 }

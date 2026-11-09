@@ -6,7 +6,6 @@ import * as controller from '../controllers/financialController.js';
 import { listStaffFinancialRecords, getStaffFinancialRecord, exportStaffFinancialRecords } from '../services/staffFinancialRecordsService.js';
 import { staffFinancialRoles, reverseStaffFinancialRecord } from '../services/extraHoursReversalService.js';
 const router = Router();
-router.post('/paymob/callback', asyncHandler(controller.paymobCallback));
 router.use(auth);
 router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.get('/records', role(...staffFinancialRoles), asyncHandler(async (req, res) => {
@@ -31,7 +30,6 @@ router.get('/me/history', asyncHandler(controller.myFinancialHistory));
 router.post('/me/extra-hours/:id/choice', asyncHandler(controller.chooseSettlement));
 router.post('/me/extra-hours/:id/pay', asyncHandler(controller.payExtraHoursRequest));
 router.post('/me/extra-hours/:id/retry', asyncHandler(controller.retryExtraHoursPayment));
-router.post('/me/extra-hours/:id/cancel', asyncHandler(controller.cancelExtraHoursPayment));
 router.get('/me/documents/:recordId.pdf', asyncHandler(controller.downloadFinancialDocument));
 router.get('/me/documents/:recordId', asyncHandler(controller.financialDocument));
 export default router;

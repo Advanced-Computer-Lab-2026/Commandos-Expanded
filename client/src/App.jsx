@@ -38,6 +38,8 @@ import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage
 import TranscriptPage from './pages/academic/TranscriptPage';
 import AdvisorGraduationPlansPage from './pages/advisor/GraduationPlansPage';
 import GraduationPlanBuilderPage from './pages/advisor/GraduationPlanBuilderPage';
+import { ExitExamReviewPage } from './pages/coordinator/ExitExamDecisionModal';
+import AcceptedGradPlanPage from './pages/student/AcceptedGradPlanPage';
 import WalletPage from './pages/student/WalletPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPage';
@@ -109,6 +111,7 @@ export default function App() {
                   <Route path="schedule-templates" element={<ScheduleTemplatesPage />} />
                   <Route path="advising-students" element={<Navigate to="/coordinator/students" replace />} />
                   <Route path="graduation-plans" element={<GradPlanReviewListPage />} />
+                <Route path="exit-exams" element={<ExitExamReviewPage />} />
                   <Route path="advising-students/:id" element={<StudentDetailPage />} />
                 </Route>
                 <Route path="profile" element={<ProfilePage />} />
@@ -154,6 +157,7 @@ export default function App() {
                 <Route element={<ProtectedRoute roles={['Advising Student']} />}>
                   <Route path="preferences" element={<SchedulingPreferencesPage />} />
                   <Route path="request-slot-change" element={<RequestSlotChangePage />} />
+                  <Route path="graduation-plan" element={<AcceptedGradPlanPage />} />
                   <Route path="transcript" element={<TranscriptPage />} />
                   <Route path="wallet" element={<WalletPage />} />
                 </Route>

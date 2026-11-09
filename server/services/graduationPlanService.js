@@ -1,6 +1,7 @@
 import GraduationPlan from '../models/GraduationPlan.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Course from '../models/Course.js';
+import CourseOffering from '../models/CourseOffering.js';
 import Schedule from '../models/Schedule.js';
 import User from '../models/User.js';
 import ExitExamRequest from '../models/ExitExamRequest.js';
@@ -15,9 +16,10 @@ import { ApiError } from '../utils/ApiError.js';
  * Req 108/109 exitExamService writes ExitExamRequest(student, course, status).
  * Req 83/87/90+ extraHoursWorkflowService and settlement services write term-scoped
  * approved ExtraHoursRequest records; only activated, paid/deferred hours count.
- * Req 107 must call validateGraduationPlan(actor, studentId, termsPlan, true)
- * again at submission, then atomically change this same owner's Private Draft
- * to Submitted. Req 113 returns rejection to Private Draft, preserving history.
+ * Req 107 calls the shared validator again at submission, then atomically
+ * changes the same owner's Private Draft to Submitted. The legacy governance
+ * resubmission API delegates to this path. Req 113 returns rejection to Private
+ * Draft, preserving history.
  * Req 114 reads only Accepted plans. Draft edits below never change decisions,
  * submittedAt, ownership, or history. No unfinished service is imported.
  */
@@ -25,8 +27,7 @@ const seasons = ['Winter', 'Spring', 'Summer'];
 const advisor = actor => requireActor(actor, ['Advisor']);
 const termKey = term => `${term.academicYear}:${term.termSeason}`;
 
-export async function getGraduationPlanContext(actor, studentId) {
-  advisor(actor);
+async function planningContext(actor, studentId) {
   validateId(studentId);
   const { student, results } = await getAcademicRecord(actor, studentId);
   const [current, catalogue, allowance] = await Promise.all([
@@ -77,12 +78,21 @@ export async function getGraduationPlanContext(actor, studentId) {
       .reduce((sum, item) => sum + (Number.isFinite(item.totalRequestedHours) && item.totalRequestedHours > 0 ? item.totalRequestedHours : 0), 0);
     terms.push({ ...term, creditHourLimit: Math.min(34, baseLimit + extra) });
   }
+  // Req 27: only published offerings can be used for graduation planning.
+  // Course seasons alone do not prove that a repeat is actually available.
+  const publishedOfferings = await CourseOffering.find({ course: { $in: remaining.map(course => course._id) },
+    term: { $in: futureTerms.filter(term => terms.some(planned => planned.academicYear === term.academicYear
+      && planned.termSeason === term.season)).map(term => term._id) }, isPublished: true }).select('course term').lean();
   return {
     student: { id: id(student), fullName: student.fullName, studentId: student.studentId },
     terms,
     remainingCourses: remaining.map(course => ({ id: id(course), code: course.code, name: course.name,
       creditHours: course.creditHours, offeringSeason: course.offeringSeason,
       prerequisiteCodes: [...new Set([...(course.prerequisiteCodes || []), ...(course.prerequisites || []).map(item => item?.code).filter(Boolean)])],
+      availableTerms: terms.filter(planned => publishedOfferings.some(offering => id(offering.course) === id(course)
+        && futureTerms.some(term => id(term) === id(offering.term) && term.academicYear === planned.academicYear && term.season === planned.termSeason)))
+        .map(termKey),
+      isFailed: failedIds.has(id(course)) || failedCodes.has(course.code),
       exitExamApproved: remaining.length === 1 && (failedIds.has(id(course)) || failedCodes.has(course.code)) && examIds.has(id(course)),
     })),
     satisfiedPrerequisiteCodes: [...new Set([...completedCodes, ...currentCodes,
@@ -91,10 +101,47 @@ export async function getGraduationPlanContext(actor, studentId) {
   };
 }
 
+export async function getGraduationPlanContext(actor, studentId) {
+  advisor(actor);
+  return planningContext(actor, studentId);
+}
+
+// Shared by requests (108), coordinator revalidation (109), and future student
+// tracking (115). Catalogue seasons/prerequisites and activated term allowances
+// come from the same source used by graduation-plan allocation (103/107).
+export async function getExitExamEligibility(actor, studentId) {
+  requireActor(actor, ['Advisor', 'Coordinator']);
+  const context = await planningContext(actor, studentId);
+  const course = context.remainingCourses.length === 1 ? context.remainingCourses[0] : null;
+  if (course && (!Number.isFinite(course.creditHours) || course.creditHours < 0)) throw new ApiError(409, 'Invalid catalogue credit hours.');
+  const prerequisitesMet = course?.prerequisiteCodes.every(code => context.satisfiedPrerequisiteCodes.includes(code));
+  const regularPlacement = course && prerequisitesMet && context.terms.some(term => course.creditHours <= term.creditHourLimit
+    && course.availableTerms.includes(termKey(term))
+    && (course.offeringSeason === term.termSeason || course.offeringSeason === 'All'
+      || (course.offeringSeason === 'Both' && term.termSeason !== 'Summer')));
+  const eligible = Boolean(course?.isFailed && !regularPlacement);
+  return { student: context.student, terms: context.terms, course, eligible,
+    reason: !course ? 'The student must have exactly one remaining course.'
+      : !course.isFailed ? 'The remaining course must be a failed course.'
+        : regularPlacement ? 'The remaining failed course has a valid placement in the next three terms.'
+          : 'The single remaining failed course has no valid placement in the next three terms.' };
+}
+
 // Reusable by Req 107: strict=true rejects any missing remaining-course assignment.
-export async function validateGraduationPlan(actor, studentId, input, strict = false) {
+export async function validateGraduationPlan(actor, studentId, input, strict = false, allowApprovedExitExam = false) {
   const context = await getGraduationPlanContext(actor, studentId);
   if (!Array.isArray(input) || input.length > 3) throw new ApiError(400, 'Plan up to the next three terms.');
+  // Req 107 explicitly permits the only unassigned failed course when approved.
+  // Materialize that exemption in the submitted plan so Req 110/114 can show it.
+  if (allowApprovedExitExam && context.remainingCourses.length === 1 && context.remainingCourses[0].exitExamApproved) {
+    const course = context.remainingCourses[0];
+    if (!input.some(term => Array.isArray(term?.courses) && term.courses.some(item => item?.course === course.id))) {
+      input = input.map(term => ({ ...term, courses: Array.isArray(term?.courses) ? [...term.courses] : term?.courses }));
+      const first = input.find(term => termKey(term) === termKey(context.terms[0]));
+      if (first && Array.isArray(first.courses)) first.courses.push({ course: course.id, isExitExam: true });
+      else input.push({ ...context.terms[0], courses: [{ course: course.id, isExitExam: true }] });
+    }
+  }
   const available = new Map(context.remainingCourses.map(course => [course.id, course]));
   const seen = new Set(), termSeen = new Set(), normalized = [];
   for (const raw of input) {
@@ -114,12 +161,15 @@ export async function validateGraduationPlan(actor, studentId, input, strict = f
         || (course.offeringSeason === 'Both' && raw.termSeason !== 'Summer'))) {
         throw new ApiError(400, `${course.code} is not offered in ${raw.termSeason}.`);
       }
+      if (!isExitExam && !course.availableTerms.includes(termKey(raw))) throw new ApiError(400, `${course.code} has no published offering in ${raw.termSeason} ${raw.academicYear}.`);
       if (!Number.isFinite(course.creditHours) || course.creditHours < 0) throw new ApiError(409, 'Invalid catalogue credit hours.');
       seen.add(courseId);
       return { course: course.id, courseCode: course.code, creditHours: course.creditHours, isExitExam };
     });
     const totalCreditHours = courses.reduce((sum, course) => sum + course.creditHours, 0);
-    if (totalCreditHours > context.terms[position].creditHourLimit) throw new ApiError(400, `Credit-hour limit exceeded for ${raw.termSeason} ${raw.academicYear}.`);
+    // Exit exams earn credits but do not register a taught course in that term.
+    const taughtHours = courses.filter(course => !course.isExitExam).reduce((sum, course) => sum + course.creditHours, 0);
+    if (taughtHours > context.terms[position].creditHourLimit) throw new ApiError(400, `Credit-hour limit exceeded for ${raw.termSeason} ${raw.academicYear}.`);
     normalized.push({ termSeason: raw.termSeason, academicYear: raw.academicYear, courses, totalCreditHours, position });
   }
   normalized.sort((a, b) => a.position - b.position);
@@ -195,4 +245,57 @@ export async function deleteGraduationDraft(actor, planId, body) {
   if (!plan) throw new ApiError(404, 'Private draft not found for this advisor.');
   const removed = await GraduationPlan.findOneAndDelete(revisionFilter(plan, body));
   if (!removed) throw new ApiError(409, 'This plan changed or was submitted. Reload before deleting.');
+}
+
+export async function submitGraduationPlan(actor, planId, body) {
+  advisor(actor); validateId(planId);
+  if (!body || typeof body !== 'object' || Array.isArray(body)
+    || Object.keys(body).some(key => !['updatedAt', 'termsPlan'].includes(key))) throw new ApiError(400, 'Invalid submission fields.');
+  const draft = await GraduationPlan.findOne({ _id: planId, advisor: actor._id }).lean();
+  if (!draft) throw new ApiError(404, 'Graduation plan not found for this advisor.');
+  if (draft.status !== 'Private Draft') throw new ApiError(409, 'Only a private draft can be submitted.');
+  const filter = revisionFilter(draft, body);
+  const savedTerms = draft.termsPlan.map(term => ({ ...term, courses: term.courses.map(course => ({
+    course: id(course.course), isExitExam: course.isExitExam === true,
+  })) }));
+  const validated = await validateGraduationPlan(actor, id(draft.student), body.termsPlan ?? savedTerms, true, true);
+  const plan = await GraduationPlan.findOneAndUpdate(filter, { $set: { termsPlan: validated.termsPlan,
+    status: 'Submitted', submittedAt: new Date(), coordinatorDecision: null, coordinatorNote: '', reviewedBy: null, reviewedAt: null } },
+  { returnDocument: 'after', runValidators: true });
+  if (!plan) throw new ApiError(409, 'This draft changed or was already submitted. Reload before submitting.');
+  return { plan };
+}
+
+// Req 114 reads the exact Accepted state written by gradPlanGovernanceService
+// (113). No deadline/current-term lookup and no private-draft or decision-history
+// fields are exposed. Future lifecycle changes must retain this ownership gate.
+export async function getMyAcceptedGraduationPlans(actor, query = {}) {
+  requireActor(actor, ['Advising Student']);
+  const page = query.page === undefined ? 1 : Number(query.page);
+  if ((query.page !== undefined && (typeof query.page !== 'string' || !/^[1-9]\d*$/.test(query.page)))
+    || !Number.isSafeInteger(page) || !Number.isSafeInteger((page - 1) * 20)) throw new ApiError(400, 'Invalid page.');
+  const filter = { student: actor._id, status: 'Accepted' };
+  const [records, total] = await Promise.all([
+    GraduationPlan.find(filter).select('advisor termsPlan coordinatorNote reviewedBy reviewedAt submittedAt updatedAt')
+      .populate({ path: 'advisor', model: User, select: 'fullName' })
+      .populate({ path: 'reviewedBy', model: User, select: 'fullName' })
+      .populate({ path: 'termsPlan.courses.course', model: Course, select: 'code name' })
+      .sort({ reviewedAt: -1, _id: -1 }).skip((page - 1) * 20).limit(20).lean(),
+    GraduationPlan.countDocuments(filter),
+  ]);
+  const plans = records.map(plan => ({
+    id: id(plan), status: 'Accepted', advisorName: plan.advisor?.fullName || null,
+    coordinatorName: plan.reviewedBy?.fullName || null, coordinatorNote: plan.coordinatorNote || '',
+    acceptedAt: plan.reviewedAt || null, submittedAt: plan.submittedAt || null,
+    termsPlan: (plan.termsPlan || []).map(term => ({
+      id: id(term), academicYear: term.academicYear, termSeason: term.termSeason,
+      totalCreditHours: Number.isFinite(term.totalCreditHours) ? term.totalCreditHours : null,
+      courses: (term.courses || []).map(course => ({
+        id: id(course), courseCode: course.courseCode || course.course?.code || 'Unavailable course',
+        courseName: course.course?.name || null, creditHours: Number.isFinite(course.creditHours) ? course.creditHours : null,
+        isExitExam: course.isExitExam === true,
+      })),
+    })).sort((a, b) => (a.academicYear || '').localeCompare(b.academicYear || '') || seasons.indexOf(a.termSeason) - seasons.indexOf(b.termSeason)),
+  }));
+  return { plans, total, page, limit: 20 };
 }

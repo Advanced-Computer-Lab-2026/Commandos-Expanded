@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { displayDate, useResource } from '../../components/admin/adminHooks';
 import { getSubmittedPlans } from '../../api/gradPlanGovernanceApi';
 import GradPlanFilterPanel from '../../components/coordinator/GradPlanFilterPanel';
@@ -51,6 +52,7 @@ export default function GradPlanReviewListPage() {
         <div>
           <p className="eyebrow">COORDINATION</p>
           <h1>Submitted Graduation Plans</h1>
+          <Link className="secondary" to="/coordinator/exit-exams">Review exit-exam requests</Link>
           <p>Review submitted plans and their current statuses.</p>
         </div>
         <button className="secondary" type="button" onClick={plansResource.reload} disabled={plansResource.loading}>

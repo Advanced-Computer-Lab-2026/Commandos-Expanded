@@ -7,6 +7,8 @@ import Modal from '../admin/Modal';
 import TimetableGrid from '../schedule/TimetableGrid';
 import StudentPreferencesPanel from '../advising/StudentPreferencesPanel';
 import MandatoryCoursesPanel from '../advising/MandatoryCoursesPanel';
+import DraftValidationErrorsAlert from './DraftValidationErrorsAlert';
+import MarkReadyForReviewButton from './MarkReadyForReviewButton';
 import { getBachelorProjectContext, createOpenDraft, addBachelorProjectToDraft, getDraftCourseSelection, addDraftCourses, removeDraftCourse, getDraftCourseSlots, assignDraftSlots, changeDraftSlot, removeDraftSlot, requestMandatoryRemoval, getMandatoryRemovalRequests, reviewMandatoryRemoval } from '../../api/bachelorProjectApi';
 import { errorMessage } from '../../api/errorMessage';
 
@@ -131,7 +133,12 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={createDraft}>
         {data.schedule ? 'Open Draft Schedule' : 'Create a New Draft Schedule'}
       </button>
+      {data.schedule && editable && <MarkReadyForReviewButton key={data.schedule.id + ':' + data.schedule.status}
+        studentId={studentId} schedule={data.schedule} busy={resource.busy} disabled={!data.availability.allowed}
+        onReady={() => { resource.reload(); onDraftChanged?.(); }} />}
     </div>
+    {data.schedule && ['Draft', 'Reopened', 'Ready for Student Review'].includes(data.schedule.status) &&
+      <DraftValidationErrorsAlert studentId={studentId} schedule={data.schedule} busy={resource.busy} />}
     {data.term && <p className="muted">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
     {data.selection.season && <p className="muted">Recorded Bachelor Project season: {data.selection.season}.</p>}
     {data.projectRegistration?.reason && <p role="status">{data.projectRegistration.reason}</p>}
@@ -317,10 +324,15 @@ export function AdvisingDraftSchedulePage() {
         <button type="button" className="secondary" disabled={resource.busy} onClick={resource.reload}>
           Refresh schedule
         </button>
+        {editable && <MarkReadyForReviewButton key={schedule.id + ':' + schedule.status}
+          studentId={studentId} schedule={schedule} busy={resource.busy} disabled={!data.availability.allowed}
+          onReady={resource.reload} />}
       </div>
 
       {/* Credit Hours Summary Bar placed directly above the schedule */}
       <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} />
+      {['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule.status) &&
+        <DraftValidationErrorsAlert studentId={studentId} schedule={schedule} busy={resource.busy} />}
 
       {notice && <p className="success-message" role="status" style={{ margin: '8px 0 16px' }}>{notice}</p>}
       {resource.error && <p className="form-error" role="alert" style={{ margin: '8px 0 16px' }}>{resource.error}</p>}

@@ -57,9 +57,12 @@ export function bachelorEligibility(student, courses) {
         : 'Complete semesters 1–6. Only one or two outstanding failed courses are permitted; missing or unattended courses do not qualify for that exception.' };
 }
 export function creditAllowance(student) {
+  const standard = standardCreditAllowance(student);
+  return isProbation(student) ? Math.ceil(standard * 0.75) : standard;
+}
+export function standardCreditAllowance(student) {
   const semester = student.currentSemester;
-  const standard = semester >= 8 ? 24 : semester === 7 ? 28 : semester >= 5 ? 30 : 34;
-  return student.gpa >= 3.7 || student.academicStanding === 'Probation' ? Math.ceil(standard * 0.75) : standard;
+  return semester >= 8 ? 24 : semester === 7 ? 28 : semester >= 5 ? 30 : 34;
 }
 function publicSchedule(schedule, courses = []) {
   if (!schedule) return null;
@@ -211,7 +214,7 @@ export async function addBachelorProjectToDraft(actor, studentId, body) {
 }
 
 const hours = value => Math.round(value * 1e6) / 1e6;
-const isProbation = student => student.gpa >= 3.7 || student.academicStanding === 'Probation';
+export const isProbation = student => student.gpa >= 3.7 || student.academicStanding === 'Probation';
 function companionKind(course) {
   const code = norm(course.code);
   if (/^DE\d+$/.test(code) || ['MNGT601', 'HUMA1001', 'SEMINAR'].includes(code) || /\bseminar\b/i.test(course.name || '')) return 'humanities';

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createExtraHoursRequest, fetchAvailableCoursesForExtraHours } from '../../api/extraHoursWorkflowApi';
 
 const RequestExtraHoursModal = ({ studentId, termId, onClose, onSuccess }) => {
@@ -28,14 +28,8 @@ const RequestExtraHoursModal = ({ studentId, termId, onClose, onSuccess }) => {
     if (selectedCourses.find(c => c.courseCode === course.courseCode)) {
       setSelectedCourses(selectedCourses.filter(c => c.courseCode !== course.courseCode));
     } else {
-      setSelectedCourses([...selectedCourses, { ...course, isRepeated: false }]);
+      setSelectedCourses([...selectedCourses, { ...course, isRepeated: Boolean(course.isRepeated) }]);
     }
-  };
-
-  const handleRepeatToggle = (courseCode) => {
-    setSelectedCourses(selectedCourses.map(c =>
-      c.courseCode === courseCode ? { ...c, isRepeated: !c.isRepeated } : c
-    ));
   };
 
   const calculateTotalHours = () => selectedCourses.reduce((sum, c) => sum + c.creditHours, 0);
@@ -87,7 +81,7 @@ const RequestExtraHoursModal = ({ studentId, termId, onClose, onSuccess }) => {
                   <input
                     type="checkbox"
                     checked={selectedCourses.find(c => c.courseCode === course.courseCode).isRepeated}
-                    onChange={() => handleRepeatToggle(course.courseCode)}
+                    disabled
                   />
                   Repeat Course
                 </label>

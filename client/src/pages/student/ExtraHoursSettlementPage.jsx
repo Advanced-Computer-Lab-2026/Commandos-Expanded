@@ -147,7 +147,10 @@ export default function ExtraHoursSettlementPage() {
             </details>}
           </div>}
           {request.attempts?.length > 0 && <div><h3>Payment attempts</h3><ul>{request.attempts.map(attempt => <li key={attempt.id}>{attempt.provider === 'Wallet' ? 'Wallet' : 'Payment provider'} attempt {attempt.attemptNumber}: {attempt.status}{attempt.transactionReference ? ` · ${attempt.transactionReference}` : ''}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul></div>}
-          {request.records?.length > 0 && <div className="eh-documents"><h3>Payment documents</h3><ul>{request.records.map(record => <li key={record.id}>
+          {request.records?.length > 0 && <div className="eh-documents"><h3>Payment documents</h3><ul>{request.records.map(record =>
+            ['Refunded', 'Cancelled'].includes(record.status) ? <li key={record.id}>
+              {record.recordType} · {record.status} · {money(record.amount)} · {record.transactionReference || record.deferredChargeReference || '—'}
+            </li> : <li key={record.id}>
             <span>{record.recordType === 'Payment Receipt' ? 'Paid receipt' : record.recordType === 'Deferred-Payment Confirmation' ? `Deferred payment confirmation · installment ${record.linkedInstallmentTerm} · amount due ${money(record.amount)}` : record.recordType}</span>
             {' · '}<button type="button" className="eh-button eh-button-secondary" aria-expanded={openDocument === record.id}
               onClick={() => setOpenDocument(current => current === record.id ? '' : record.id)}>View</button>

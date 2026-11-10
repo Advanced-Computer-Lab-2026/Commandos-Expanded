@@ -74,8 +74,8 @@ export default function AdvisingStudentDetailPage() {
   const currentTermId = currentTerm?._id;
 
   return (
-    <div className="advising-content student-details">
-      <div className="action-bar">
+    <div className="advising-content student-details student-details-page">
+      <div className="action-bar student-detail-actions">
         <Link className="secondary" to={`${base}/advising-students`}>Back to advising students</Link>
         <Link className="secondary" to={`${base}/students/${id}/schedule`}>View student schedule</Link>
         <Link className="secondary" to={`${base}/students/${id}/history`}>View academic history</Link>
@@ -93,11 +93,11 @@ export default function AdvisingStudentDetailPage() {
 
       {student && (
         <div className="student-info-container">
-          <div className="page-heading">
+          <div className="page-heading student-profile-header">
             <div>
               <p className="eyebrow">STUDENT ADVISING DETAILS</p>
               <h1>{student.fullName}</h1>
-              <p>{student.studentId || 'Student ID not recorded'} · {student.email}</p>
+              <p><span>{student.studentId || 'Student ID not recorded'}</span><span className="student-profile-divider" aria-hidden="true">·</span><span>{student.email}</span></p>
             </div>
           </div>
 
@@ -120,7 +120,7 @@ export default function AdvisingStudentDetailPage() {
               'Completed results': student.completedCoursesCount,
               'Failed courses': student.failedCoursesCount
             }).map(([label, value]) => (
-              <div className="info-card" key={label}>
+              <div className={`info-card${label === 'Advising reasons' ? ' info-card-wide' : ''}`} key={label}>
                 <span className="card-label">{label}</span>
                 <span className="card-value">{value ?? 'Not recorded'}</span>
               </div>
@@ -185,61 +185,7 @@ export default function AdvisingStudentDetailPage() {
             />
           )}
 
-          <style jsx>{`
-            .action-bar {
-              display: flex;
-              gap: 0.5rem;
-              margin-bottom: 2rem;
-              flex-wrap: wrap;
-            }
-            .primary-btn {
-              background: var(--accent);
-              color: white;
-              border: none;
-              padding: 0.5rem 1rem;
-              border-radius: 4px;
-              cursor: pointer;
-              font-weight: 600;
-            }
-            .primary-btn:disabled {
-              background: #ccc;
-              cursor: not-allowed;
-            }
-            .info-card-grid {
-              display: grid;
-              grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-              gap: 1rem;
-              margin-bottom: 2rem;
-            }
-            .info-card {
-              background: var(--bg);
-              border: 1px solid var(--border);
-              padding: 1rem;
-              border-radius: 8px;
-              display: flex;
-              flex-direction: column;
-              gap: 0.5rem;
-              box-shadow: var(--shadow);
-            }
-            .card-label {
-              font-size: 0.75rem;
-              text-transform: uppercase;
-              color: var(--text);
-              opacity: 0.7;
-              font-weight: 600;
-            }
-            .card-value {
-              font-size: 1rem;
-              font-weight: 500;
-              color: var(--text-h);
-            }
-            .advising-panels-wrapper {
-              display: flex;
-              flex-direction: column;
-              gap: 2rem;
-              margin-top: 2rem;
-            }
-          `}</style>
+
         </div>
       )}
       {historyRequest && <Modal title="Extra-hours request history" onClose={() => setHistoryRequest(null)}>

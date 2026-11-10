@@ -6,7 +6,7 @@ export default function MandatoryCoursesPanel({ studentId, termId }) {
   const path = `/advising/students/${encodeURIComponent(studentId)}/mandatory-candidates${termId ? `?termId=${encodeURIComponent(termId)}` : ''}`;
   const resource = useAdvisingResource(path);
   return (
-    <div className="mandatory-courses-content">
+    <section className="data-card mandatory-courses-content" style={{ padding: 24 }}>
       <h2 className="section-title">Failed and unattended courses</h2>
       <ResourceState {...resource} retry={resource.reload} />
       {resource.data && <>
@@ -48,6 +48,6 @@ export default function MandatoryCoursesPanel({ studentId, termId }) {
           color: var(--text);
         }
       `}</style>
-    </div>
+    </section>
   );
 }

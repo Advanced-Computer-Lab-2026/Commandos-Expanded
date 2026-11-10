@@ -111,7 +111,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     if (result) onDraftChanged?.();
     return result;
   }
-  return <section className="data-card" aria-label="Draft schedule setup" style={{ padding: 24, marginTop: 24, marginBottom: 24 }}>
+  return <section className="data-card schedule-setup-card" aria-label="Draft schedule setup" style={{ padding: 24, marginTop: 24, marginBottom: 24 }}>
     <h2>Schedule course selection</h2>
     <p>Select failed/unattended courses, eligible term courses, and register an eligible Bachelor Project before opening the draft timetable.</p>
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 }}>
@@ -176,8 +176,8 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
     {!editable && <p>This schedule is {data.schedule.status}. Reopen it through the schedule workflow before editing.</p>}
     {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} />}
+    <div className="mandatory-sections">
     {user.role === 'Advisor' && data.courseSelection && <MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} />}
-    <div style={{ marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
       <MandatoryCoursesPanel studentId={studentId} termId={data.term?.id} />
     </div>
   </section>;
@@ -968,7 +968,7 @@ function MandatoryRemovalForm({ data, busy, error, onSubmit }) {
       ...(category === 'Makeup Eligibility' ? { makeupAttempt: attempt } : {}) });
     if (result) { setCourseId(''); setDetails(''); setMessage('Removal request sent to the coordinator. The course remains mandatory until approved.'); }
   }
-  return <section className="data-card" style={{ padding: 24, marginBottom: 24 }} aria-label="Mandatory course removal">
+  return <section className="data-card mandatory-removal-card" style={{ padding: 24 }} aria-label="Mandatory course removal">
     <h2>Request mandatory course removal</h2>
     <p>Request removal of a failed or unattended course. Pending and rejected requests do not remove the course or free its credit hours.</p>
     {candidates.length ? <form onSubmit={submit}>
@@ -988,7 +988,7 @@ function MandatoryRemovalForm({ data, busy, error, onSubmit }) {
     </form> : <p>No mandatory courses are available for a new request. Existing pending or approved requests are listed below.</p>}
     {message && <p role="status" className="success-message">{message}</p>}
     {error && <p role="alert" className="form-error">{error}</p>}
-    {requests.length > 0 && <div className="table-scroll" style={{ marginTop: 20 }}><table><thead><tr><th>Course</th><th>Reason</th><th>Status</th><th>Coordinator response</th></tr></thead><tbody>{requests.map(r => <tr key={r.id}><td>{r.courseCode}</td><td>{r.reasonCategory}<p>{r.reasonDetails}</p></td><td>{r.status}</td><td>{r.responseNote || 'Awaiting decision'}</td></tr>)}</tbody></table></div>}
+    {requests.length > 0 && <div className="table-scroll mandatory-table-scroll" style={{ marginTop: 20 }}><table className="mandatory-requests-table"><thead><tr><th>Course</th><th>Reason</th><th>Status</th><th>Coordinator response</th></tr></thead><tbody>{requests.map(r => <tr key={r.id}><td>{r.courseCode}</td><td>{r.reasonCategory}<p>{r.reasonDetails}</p></td><td>{r.status}</td><td>{r.responseNote || 'Awaiting decision'}</td></tr>)}</tbody></table></div>}
   </section>;
 }
 

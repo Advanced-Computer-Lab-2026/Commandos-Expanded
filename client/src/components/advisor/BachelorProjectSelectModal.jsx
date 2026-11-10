@@ -67,7 +67,6 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
   const location = useLocation();
   const { user } = useAuth();
   const [pickingPhase, setPickingPhase] = useState(null);
-  const [selectedCourseForSlots, setSelectedCourseForSlots] = useState(null);
   const [notice, setNotice] = useState('');
   const data = resource.data;
   if (!data) return <ResourceState loading={!resource.loadError} error={resource.loadError} retry={resource.reload} />;
@@ -90,24 +89,6 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
   async function saveCourses(courseIds, phase) {
     const result = await resource.run(() => addDraftCourses(studentId, data.schedule.version, phase, courseIds), { recover: () => getDraftCourseSelection(studentId) });
     if (result) { setNotice('Selected courses added to registered courses.'); onDraftChanged?.(); }
-    return result;
-  }
-  async function removeCourse(courseId) {
-    if (!data.schedule) return;
-    const result = await resource.run(() => removeDraftCourse(studentId, courseId, data.schedule.version), { recover: () => getDraftCourseSelection(studentId) });
-    if (result) { setNotice('Course removed from draft schedule.'); onDraftChanged?.(); }
-    return result;
-  }
-  async function removeSlot(slotId) {
-    if (!data.schedule) return;
-    const result = await resource.run(
-      () => removeDraftSlot(studentId, slotId, data.schedule.version),
-      { recover: () => getBachelorProjectContext(studentId) }
-    );
-    if (result) {
-      setNotice('Time slot removed from schedule.');
-      onDraftChanged?.();
-    }
     return result;
   }
   async function addProject() {
@@ -146,14 +127,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={createDraft}>
         {data.schedule ? 'Open Draft Schedule' : 'Create a New Draft Schedule'}
       </button>
-      {data.schedule && <SaveDraftScheduleButton key={data.schedule.id} studentId={studentId} schedule={data.schedule}
-        busy={resource.busy} disabled={!data.availability.allowed}
-        onSave={() => resource.run(() => saveDraftSchedule(studentId, data.schedule.version))}
-        onSaved={() => onDraftChanged?.()} />}
     </div>
-    {data.schedule && ['Draft', 'Reopened', 'Ready for Student Review'].includes(data.schedule.status) &&
-      <DraftValidationErrorsAlert studentId={studentId} schedule={data.schedule} busy={resource.busy} />}
-    <ScheduleLifecycleControls studentId={studentId} schedule={data.schedule} busy={resource.busy} availability={data.availability} onChanged={() => { resource.reload(); onDraftChanged?.(); }} />
     {data.term && <p className="muted">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
     {data.selection.season && <p className="muted">Recorded Bachelor Project season: {data.selection.season}.</p>}
     {data.projectRegistration?.reason && <p role="status">{data.projectRegistration.reason}</p>}
@@ -165,7 +139,6 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
         <th>Credit hours</th>
         <th>Type</th>
         <th>Assigned slots</th>
-        {editable && <th>Action</th>}
       </tr></thead>
       <tbody>{data.schedule.selectedCourses.map(row => {
         const assignedForCourse = (data.schedule.assignedSlots || []).filter(
@@ -186,42 +159,11 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
                 {assignedForCourse.map(s => (
                   <span key={s._id || s.slotId} className="badge" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <strong style={{ textTransform: 'capitalize' }}>{s.componentType}:</strong> {s.day?.slice(0, 3)} {s.startTime} (G{s.groupNumber})
-                    {editable && (
-                      <button
-                        type="button"
-                        className="link danger-text"
-                        style={{ padding: 0, marginLeft: 2, border: 'none', background: 'none', cursor: 'pointer', fontWeight: 'bold' }}
-                        title={`Remove ${s.componentType} slot`}
-                        disabled={resource.busy}
-                        onClick={() => removeSlot(s._id || s.slotId)}
-                      >
-                        ×
-                      </button>
-                    )}
                   </span>
                 ))}
               </div>
             )}
           </td>
-          {editable && <td>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-              {!row.isBachelorProject && (
-                <button
-                  type="button"
-                  className="secondary"
-                  style={{ padding: '4px 8px', fontSize: 13 }}
-                  disabled={resource.busy}
-                  onClick={() => setSelectedCourseForSlots(row)}
-                >
-                  Manage Slots
-                </button>
-              )}
-              {!row.isMandatory && !row.isBachelorProject ? (
-                <RemoveCourseFromDraftButton studentId={studentId} course={row} schedule={data.schedule}
-                  busy={resource.busy} disabled={!data.availability.allowed} onRemove={removeCourse} />
-              ) : null}
-            </div>
-          </td>}
         </tr>;
       })}</tbody>
     </table></div>}
@@ -234,19 +176,6 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     <div style={{ marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
       <MandatoryCoursesPanel studentId={studentId} termId={data.term?.id} />
     </div>
-    {selectedCourseForSlots && (
-      <CourseSlotsModal
-        studentId={studentId}
-        course={selectedCourseForSlots}
-        scheduleVersion={data.schedule.version}
-        busy={resource.busy}
-        onClose={() => setSelectedCourseForSlots(null)}
-        onRefreshSchedule={async () => {
-          await resource.reload();
-          onDraftChanged?.();
-        }}
-      />
-    )}
   </section>;
 
 }
@@ -1021,240 +950,6 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
     </form>
   </Modal>;
 }
-
-function CourseSlotsModal({ studentId, course, scheduleVersion, busy, onClose, onRefreshSchedule }) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [actionError, setActionError] = useState('');
-  const [activeComponent, setActiveComponent] = useState('lecture');
-  const [actionBusy, setActionBusy] = useState(false);
-  const [successMsg, setSuccessMsg] = useState('');
-
-  const courseId = course.courseId || course.id;
-
-  const loadSlots = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await getDraftCourseSlots(studentId, courseId);
-      setData(res);
-      if (res.course) {
-        if (res.course.lectureHours > 0) setActiveComponent('lecture');
-        else if (res.course.tutorialHours > 0) setActiveComponent('tutorial');
-        else if (res.course.labHours > 0) setActiveComponent('lab');
-      }
-    } catch (err) {
-      setError(errorMessage(err, 'Unable to load slots for this course.'));
-    } finally {
-      setLoading(false);
-    }
-  }, [studentId, courseId]);
-
-  useEffect(() => {
-    // Loading starts when the selected course changes; results arrive asynchronously.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadSlots();
-  }, [loadSlots]);
-
-  async function handleAssign(slotId) {
-    setActionBusy(true);
-    setActionError('');
-    setSuccessMsg('');
-    try {
-      await assignDraftSlots(studentId, courseId, [slotId], scheduleVersion);
-      setSuccessMsg('Slot successfully assigned.');
-      await onRefreshSchedule?.();
-      await loadSlots();
-    } catch (err) {
-      setActionError(errorMessage(err, 'Failed to assign slot.'));
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  async function handleChange(oldSlotId, newSlotId) {
-    setActionBusy(true);
-    setActionError('');
-    setSuccessMsg('');
-    try {
-      await changeDraftSlot(studentId, oldSlotId, newSlotId, scheduleVersion);
-      setSuccessMsg('Slot successfully changed.');
-      await onRefreshSchedule?.();
-      await loadSlots();
-    } catch (err) {
-      setActionError(errorMessage(err, 'Failed to change slot.'));
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  async function handleRemove(assignedSlotId) {
-    setActionBusy(true);
-    setActionError('');
-    setSuccessMsg('');
-    try {
-      await removeDraftSlot(studentId, assignedSlotId, scheduleVersion);
-      setSuccessMsg('Slot successfully removed.');
-      await onRefreshSchedule?.();
-      await loadSlots();
-    } catch (err) {
-      setActionError(errorMessage(err, 'Failed to remove slot.'));
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  const courseInfo = data?.course || course;
-  const slots = (data?.slots || []).filter(s => s.componentType === activeComponent);
-  const assignedForActive = (data?.assignedSlots || []).find(s => s.componentType === activeComponent);
-
-  return (
-    <Modal
-      title={`Manage Slots — ${courseInfo.code || course.courseCode}`}
-      subtitle={`${courseInfo.name || course.courseName} · Term Offerings`}
-      onClose={onClose}
-      busy={busy || actionBusy}
-    >
-      <div className="modal-body" style={{ padding: 24, minWidth: 500, maxWidth: 800 }}>
-        {loading && <p>Loading available slots…</p>}
-        {error && <p className="form-error" role="alert">{error}</p>}
-        {actionError && <p className="form-error" role="alert">{actionError}</p>}
-        {successMsg && <p className="success-message" role="status">{successMsg}</p>}
-
-        {data && (
-          <>
-            <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid var(--border-color, #ccc)', paddingBottom: 8, marginBottom: 16 }}>
-              {['lecture', 'tutorial', 'lab'].map(comp => {
-                const hours = courseInfo[`${comp}Hours`] || 0;
-                const assigned = (data.assignedSlots || []).find(s => s.componentType === comp);
-                return (
-                  <button
-                    key={comp}
-                    type="button"
-                    className={activeComponent === comp ? 'primary' : 'secondary'}
-                    style={{ textTransform: 'capitalize', padding: '6px 14px' }}
-                    onClick={() => { setActiveComponent(comp); setActionError(''); setSuccessMsg(''); }}
-                  >
-                    {comp} ({hours}h)
-                    {assigned && ' ✓'}
-                  </button>
-                );
-              })}
-            </div>
-
-            {assignedForActive ? (
-              <div className="data-card" style={{ padding: 12, marginBottom: 16, background: 'var(--bg-subtle, #f8f9fa)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                  <div>
-                    <strong>Currently Assigned {activeComponent.toUpperCase()}:</strong>{' '}
-                    Group {assignedForActive.groupNumber}{assignedForActive.tutorialNumber ? ` · Num ${assignedForActive.tutorialNumber}` : ''} ({assignedForActive.day} {assignedForActive.startTime}–{assignedForActive.endTime}, {assignedForActive.room || 'Room TBA'})
-                  </div>
-                  <button
-                    type="button"
-                    className="secondary danger-text"
-                    style={{ padding: '4px 10px', fontSize: 13 }}
-                    disabled={actionBusy || busy}
-                    onClick={() => handleRemove(assignedForActive._id || assignedForActive.slotId)}
-                  >
-                    Unassign Slot
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <p className="muted" style={{ marginBottom: 12 }}>
-                No {activeComponent} slot assigned yet. Select one from the available offerings below.
-              </p>
-            )}
-
-            {!slots.length ? (
-              <p>No published {activeComponent} slots found for this course in the current term.</p>
-            ) : (
-              <div className="table-scroll" style={{ maxHeight: 320, overflowY: 'auto' }}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Group</th>
-                      <th>Day & Time</th>
-                      <th>Room</th>
-                      <th>Capacity</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {slots.map(slot => {
-                      const isAssigned = slot.isAssigned;
-                      const isFull = slot.isFull;
-                      const clash = slot.clash;
-
-                      return (
-                        <tr key={slot.id} style={{ background: isAssigned ? 'rgba(74, 222, 128, 0.1)' : undefined }}>
-                          <td>
-                            <strong>Group {slot.groupNumber}</strong>
-                            {slot.tutorialNumber && <span className="muted"> (Num {slot.tutorialNumber})</span>}
-                            {slot.major && slot.major !== 'Both' && <span className="badge muted" style={{ marginLeft: 6 }}>{slot.major}</span>}
-                          </td>
-                          <td>
-                            {slot.day} {slot.startTime}–{slot.endTime}
-                            {clash && (
-                              <div className="form-error" style={{ fontSize: 12, marginTop: 2 }}>
-                                Clash: {clash.courseCode} {clash.componentType} ({clash.day} {clash.startTime}–{clash.endTime})
-                              </div>
-                            )}
-                          </td>
-                          <td>{slot.room || 'TBA'}</td>
-                          <td>
-                            {isFull ? (
-                              <span className="badge danger">Full (0 seats)</span>
-                            ) : (
-                              <span className="badge success">{slot.remainingCapacity} / {slot.maxCapacity} seats</span>
-                            )}
-                          </td>
-                          <td>
-                            {isAssigned ? (
-                              <span className="badge primary">Assigned</span>
-                            ) : assignedForActive ? (
-                              <button
-                                type="button"
-                                className="secondary"
-                                style={{ padding: '4px 8px', fontSize: 13 }}
-                                disabled={actionBusy || isFull || Boolean(clash)}
-                                onClick={() => handleChange(assignedForActive._id || assignedForActive.slotId, slot.id)}
-                              >
-                                Change to this slot
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                className="primary"
-                                style={{ padding: '4px 8px', fontSize: 13 }}
-                                disabled={actionBusy || isFull || Boolean(clash)}
-                                onClick={() => handleAssign(slot.id)}
-                              >
-                                Assign
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
-        )}
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
-          <button type="button" className="secondary" disabled={actionBusy} onClick={onClose}>
-            Done
-          </button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
 
 function MandatoryRemovalForm({ data, busy, error, onSubmit }) {
   const [courseId, setCourseId] = useState('');

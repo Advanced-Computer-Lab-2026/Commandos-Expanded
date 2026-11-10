@@ -56,8 +56,12 @@ function useBachelorProject(studentId) {
     } finally { setBusy(false); }
   }
   const current = state?.studentId === studentId ? state : null;
+  const acceptContext = useCallback(data => {
+    const lifecycle = generation.current;
+    if (lifecycle?.active && data) setState({ studentId, data });
+  }, [studentId]);
   return { data: current?.data, loadError: current?.error, busy, error: mutationError, run,
-    reload: () => { setMutationError(''); setReloadKey(key => key + 1); } };
+    reload: () => { setMutationError(''); setReloadKey(key => key + 1); }, acceptContext };
 }
 
 // Selection lives on the student details page; the separate draft displays the timetable and preferences.
@@ -111,7 +115,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     if (result) onDraftChanged?.();
     return result;
   }
-  return <section className="data-card" aria-label="Draft schedule setup" style={{ padding: 24, marginTop: 24, marginBottom: 24 }}>
+  return <section className="data-card schedule-setup-card" aria-label="Draft schedule setup" style={{ padding: 24, marginTop: 24, marginBottom: 24 }}>
     <h2>Schedule course selection</h2>
     <p>{editable
       ? 'Select courses and register an eligible Bachelor Project, then open the schedule to assign slots and continue the schedule workflow.'
@@ -181,8 +185,8 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     {data.schedule?.status === 'Processed' && <p>Open the processed schedule and choose Reopen schedule, with a reason, to resume editing while advising is open.</p>}
     {data.schedule?.status === 'Ready for Student Review' && <p>Open the review-ready schedule to process it after student review and resolution of any pending requests.</p>}
     {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} />}
+    <div className="mandatory-sections">
     {user.role === 'Advisor' && data.courseSelection && <MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} />}
-    <div style={{ marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
       <MandatoryCoursesPanel studentId={studentId} termId={data.term?.id} />
     </div>
   </section>;
@@ -291,11 +295,12 @@ export function AdvisingDraftSchedulePage() {
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1.45fr) minmax(360px, 460px)',
           gap: 20,
-          alignItems: 'start'
+          alignItems: 'start',
+          minHeight: 0
         }}
       >
         {/* Left Column: Weekly Timetable Grid */}
-        <div style={{ minWidth: 0, position: 'sticky', top: 16 }}>
+        <div style={{ minWidth: 0 }}>
           <TimetableGrid
             slots={schedule.assignedSlots || []}
             showCourseName
@@ -345,7 +350,7 @@ export function AdvisingDraftSchedulePage() {
             busy={resource.busy}
             onOpenAddCourses={openCourses}
             onRemoveCourse={removeCourse}
-            onReloadSchedule={resource.reload}
+            onScheduleUpdated={resource.acceptContext}
             expandedCourseId={expandedCourseId}
             setExpandedCourseId={setExpandedCourseId}
             setGlobalNotice={setNotice}
@@ -385,7 +390,7 @@ function RegisteredCoursesSidebar({
   busy,
   onOpenAddCourses,
   onRemoveCourse,
-  onReloadSchedule,
+  onScheduleUpdated,
   expandedCourseId,
   setExpandedCourseId,
   setGlobalNotice,
@@ -432,14 +437,14 @@ function RegisteredCoursesSidebar({
       );
 
       if (existingSameType) {
-        await changeDraftSlot(studentId, existingSameType._id || existingSameType.slotId, slotId, schedule.version);
+        const updated = await changeDraftSlot(studentId, existingSameType._id || existingSameType.slotId, slotId, schedule.version);
+        onScheduleUpdated?.(updated);
         setGlobalNotice?.(`Assigned ${course.courseCode} ${slot.componentType} (switched slot).`);
       } else {
-        await assignDraftSlots(studentId, courseId, [slotId], schedule.version);
+        const updated = await assignDraftSlots(studentId, courseId, [slotId], schedule.version);
+        onScheduleUpdated?.(updated);
         setGlobalNotice?.(`Assigned ${course.courseCode} ${slot.componentType} (Group ${slot.groupNumber}).`);
       }
-      await onReloadSchedule?.();
-      await loadSlotsForCourse(courseId);
     } catch (err) {
       setActionError(errorMessage(err, 'Failed to assign slot.'));
       await loadSlotsForCourse(courseId);
@@ -458,10 +463,9 @@ function RegisteredCoursesSidebar({
         s => String(s.slotId) === String(slotId) || String(s._id) === String(slotId)
       );
       const targetSlotId = assigned?._id || assigned?.slotId || slotId;
-      await removeDraftSlot(studentId, targetSlotId, schedule.version);
+      const updated = await removeDraftSlot(studentId, targetSlotId, schedule.version);
+      onScheduleUpdated?.(updated);
       setGlobalNotice?.(`Unassigned ${course.courseCode} ${slot.componentType}.`);
-      await onReloadSchedule?.();
-      await loadSlotsForCourse(courseId);
     } catch (err) {
       setActionError(errorMessage(err, 'Failed to unassign slot.'));
       await loadSlotsForCourse(courseId);
@@ -589,18 +593,12 @@ function RegisteredCoursesSidebar({
                   onClick={() => {
                     const nextId = isExpanded ? null : courseKey;
                     setExpandedCourseId(nextId);
-                    if (nextId && !course.isBachelorProject && !slotsCache[courseKey]?.data) {
-                      loadSlotsForCourse(courseKey);
-                    }
                   }}
                   onKeyDown={e => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       const nextId = isExpanded ? null : courseKey;
                       setExpandedCourseId(nextId);
-                      if (nextId && !course.isBachelorProject && !slotsCache[courseKey]?.data) {
-                        loadSlotsForCourse(courseKey);
-                      }
                     }
                   }}
                 >
@@ -657,7 +655,7 @@ function RegisteredCoursesSidebar({
                       <p className="muted" style={{ margin: 0, fontSize: 13, fontStyle: 'italic' }}>
                         The bachelor project has no weekly lecture, tutorial or lab slots.
                       </p>
-                    ) : cache?.loading ? (
+                    ) : cache?.loading && !cache?.data ? (
                       <div style={{ padding: '16px 0', textAlign: 'center', color: '#64748b', fontSize: 13 }}>
                         Loading available slots…
                       </div>
@@ -678,15 +676,18 @@ function RegisteredCoursesSidebar({
                         No published slots available for this course in the current term.
                       </p>
                     ) : (
-                      <CourseSlotsAccordionList
-                        slots={cache.data.slots}
-                        assignedSlots={schedule.assignedSlots || []}
-                        editable={editable}
-                        busy={busy}
-                        actionBusySlotId={slotActionBusyId}
-                        onAssign={slot => handleAssignSlot(course, slot)}
-                        onUnassign={slot => handleUnassignSlot(course, slot)}
-                      />
+                      <>
+                        {cache?.loading && <small role="status" style={{ display: 'block', color: '#64748b', marginBottom: 8 }}>Updating slot availability…</small>}
+                        <CourseSlotsAccordionList
+                          slots={cache.data.slots}
+                          assignedSlots={schedule.assignedSlots || []}
+                          editable={editable}
+                          busy={busy}
+                          actionBusySlotId={slotActionBusyId}
+                          onAssign={slot => handleAssignSlot(course, slot)}
+                          onUnassign={slot => handleUnassignSlot(course, slot)}
+                        />
+                      </>
                     )}
                   </div>
                 )}
@@ -973,8 +974,13 @@ function MandatoryRemovalForm({ data, busy, error, onSubmit }) {
   const [details, setDetails] = useState('');
   const [message, setMessage] = useState('');
   const requests = data.courseSelection.removalRequests || [];
-  const candidates = data.courseSelection.mandatoryItems.filter(c => /^[a-f0-9]{24}$/i.test(c.id)
-    && !requests.some(r => r.courseId === c.id && ['Pending', 'Approved'].includes(r.status)));
+  const mandatoryCandidates = data.courseSelection.mandatoryItems.filter(c => /^[a-f0-9]{24}$/i.test(c.id));
+  const candidates = mandatoryCandidates.filter(c =>
+    !requests.some(r => r.courseId === c.id && ['Pending', 'Approved'].includes(r.status)));
+  const selectedCandidate = candidates.find(candidate => candidate.id === courseId);
+  const failedCourseCount = data.courseSelection.mandatoryItems.filter(candidate => candidate.reasons.includes('Failed')).length;
+  const makeupEligible = Boolean(selectedCandidate?.reasons.includes('Failed'));
+  const secondMakeupEligible = makeupEligible && failedCourseCount >= 1 && failedCourseCount <= 2;
   const editable = data.availability.allowed && (!data.schedule || ['Draft', 'Reopened'].includes(data.schedule.status));
   async function submit(event) {
     event.preventDefault(); setMessage('');
@@ -982,7 +988,7 @@ function MandatoryRemovalForm({ data, busy, error, onSubmit }) {
       ...(category === 'Makeup Eligibility' ? { makeupAttempt: attempt } : {}) });
     if (result) { setCourseId(''); setDetails(''); setMessage('Removal request sent to the coordinator. The course remains mandatory until approved.'); }
   }
-  return <section className="data-card" style={{ padding: 24, marginBottom: 24 }} aria-label="Mandatory course removal">
+  return <section className="data-card mandatory-removal-card" style={{ padding: 24 }} aria-label="Mandatory course removal">
     <h2>Request mandatory course removal</h2>
     <p>Request removal of a failed or unattended course. Pending and rejected requests do not remove the course or free its credit hours.</p>
     {candidates.length ? <form onSubmit={submit}>
@@ -997,12 +1003,16 @@ function MandatoryRemovalForm({ data, busy, error, onSubmit }) {
       </div>
       {category === 'Makeup Eligibility' && <p className="muted">First makeup is available to all students. Second makeup requires one or two failed courses.</p>}
       {category === 'Deferral (>157 hours)' && <p className="muted">Deferral requires more than 157 completed credit hours.</p>}
-      <label>Reason details<textarea aria-label="Reason details" required maxLength={2000} rows={3} value={details} disabled={busy || !editable} onChange={e => setDetails(e.target.value)} placeholder={category === 'Restricted Course Pair' ? 'Identify the restricted CS, Math or Physics pair and explain why deferral is needed.' : 'Explain why this mandatory designation should be removed.'} /></label>
-      <button type="submit" className="primary" disabled={busy || !editable || !courseId || !details.trim()}>Send removal request</button>
-    </form> : <p>No mandatory courses are available for a new request. Existing pending or approved requests are listed below.</p>}
+        <label>Reason details<textarea aria-label="Reason details" required maxLength={2000} rows={3} value={details} disabled={busy || !editable} onChange={e => setDetails(e.target.value)} placeholder={category === 'Restricted Course Pair' ? 'Name both restricted CS, Math or Physics courses and explain why they would be taken in the same term.' : 'Explain why this mandatory designation should be removed.'} /></label>
+      {category === 'Makeup Eligibility' && <p className="muted">A first makeup is available for every failed course. A second makeup is available only when the student has one or two failed courses. Unattended courses are not makeup eligible.</p>}
+      {category === 'Restricted Course Pair' && <p className="muted">Identify both courses in the restricted pair and explain why they would be taken in the same term.</p>}
+      <button type="submit" className="primary" disabled={busy || !editable || !courseId || !details.trim() || (category === 'Makeup Eligibility' && (!makeupEligible || (attempt === 'Second Makeup' && !secondMakeupEligible)))} >Send removal request</button>
+    </form> : <p role="status">{mandatoryCandidates.length === 0
+      ? 'This student has no recorded failed or unattended courses with a valid course record, so there is no course to select for removal.'
+      : 'Every currently failed or unattended course already has a pending or approved removal request, so none is available for a new request.'} Existing requests are listed below.</p>}
     {message && <p role="status" className="success-message">{message}</p>}
     {error && <p role="alert" className="form-error">{error}</p>}
-    {requests.length > 0 && <div className="table-scroll" style={{ marginTop: 20 }}><table><thead><tr><th>Course</th><th>Reason</th><th>Status</th><th>Coordinator response</th></tr></thead><tbody>{requests.map(r => <tr key={r.id}><td>{r.courseCode}</td><td>{r.reasonCategory}<p>{r.reasonDetails}</p></td><td>{r.status}</td><td>{r.responseNote || 'Awaiting decision'}</td></tr>)}</tbody></table></div>}
+    {requests.length > 0 && <div className="table-scroll mandatory-table-scroll" style={{ marginTop: 20 }}><table className="mandatory-requests-table"><thead><tr><th>Course</th><th>Reason</th><th>Status</th><th>Coordinator response</th></tr></thead><tbody>{requests.map(r => <tr key={r.id}><td>{r.courseCode}</td><td>{r.reasonCategory}<p>{r.reasonDetails}</p></td><td>{r.status}</td><td>{r.responseNote || 'Awaiting decision'}</td></tr>)}</tbody></table></div>}
   </section>;
 }
 

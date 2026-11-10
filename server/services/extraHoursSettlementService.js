@@ -158,7 +158,11 @@ export async function startPaymobCheckout(actor, requestId, body, retry = false)
     await noPendingGateway(request, session);
     if (request.paymentChoice !== 'Pay Now' || request.isHoursActivated || !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus) || retry && request.settlementStatus !== 'Failed') throw new ApiError(409, 'This request is not available for payment.');
     await lockSettlementContext(await settlementContext(request, session), session);
-    request.settlementOption = 'Payment Gateway'; request.increment(); await request.save({ session });
+    // Always write to serialize concurrent attempts, even when retrying with
+    // the same settlement option already stored.
+    await ExtraHoursRequest.updateOne({ _id: request._id }, {
+      $set: { settlementOption: 'Payment Gateway' }, $inc: { __v: 1 },
+    }, { session, runValidators: true });
     const [created] = await PaymentAttempt.create([{ student: actor._id, request: request._id, provider: 'Paymob', status: 'Pending',
       attemptNumber: await PaymentAttempt.countDocuments({ request: request._id }).session(session) + 1,
       gatewayReference: reference('PAY'), gatewayAmountCents: money(request.totalCost), gatewayIntegrationId: config.integrationId, attemptedAt: new Date() }], { session });
@@ -244,13 +248,14 @@ export async function chooseSettlement(actor, requestId, body) {
     await noPendingGateway(request, session);
     if (request.isHoursActivated || ['Paid', 'Deferred to Next Installment', 'Refunded', 'Cancelled'].includes(request.settlementStatus)) throw new ApiError(409, 'This request has already been settled or closed.');
     if (body.choice === 'Pay Now') {
-      if (request.settlementStatus === 'Failed' && request.paymentChoice !== 'Pay Now') throw new ApiError(409, 'This request was deferred and cannot be changed to payment.');
+      if (request.paymentChoice === 'Pay Now') return safeRequest(request);
+      if (request.settlementStatus !== 'Awaiting Payment Choice' || request.paymentChoice) throw new ApiError(409, 'This request cannot be changed to Pay Now.');
       request.paymentChoice = 'Pay Now';
       request.settlementOption = 'None';
       await request.save({ session });
       return safeRequest(request);
     }
-    if (request.settlementStatus !== 'Awaiting Payment Choice' || request.paymentChoice === 'Pay Now' && request.settlementStatus === 'Failed') {
+    if (request.settlementStatus !== 'Awaiting Payment Choice' || request.paymentChoice) {
       throw new ApiError(409, 'This request cannot be deferred in its current state.');
     }
     const term = await AcademicTerm.findById(request.term).session(session).lean();

@@ -64,6 +64,60 @@ async function approved() {
 }
 function failNotification() { mock.method(Notification, 'updateOne', async () => { throw new Error('Injected notification failure'); }); }
 
+test('90/93 a repeated Pay Now choice preserves a failed gateway attempt and its retry', async () => {
+  const request = await approved();
+  const choose = choice => http(student, financial(request, 'choice'), 'POST', { choice });
+  assert.equal((await choose('Pay Now')).status, 200);
+  assert.equal((await choose('Defer')).status, 409);
+  const payment = scenario => ({ method: 'Sandbox Gateway', scenario });
+  assert.equal((await http(student, financial(request, 'pay'), 'POST', payment('cancelled'))).status, 200);
+  const repeated = await choose('Pay Now');
+  assert.equal(repeated.body.settlementStatus, 'Failed');
+  assert.equal(repeated.body.settlementOption, 'Payment Gateway');
+  assert.equal((await http(student, financial(request, 'retry'), 'POST', payment('approved'))).status, 200);
+  assert.equal(await FinancialRecord.countDocuments({ request: request._id }), 1);
+  assert.equal((await User.findById(student._id)).walletBalance, 10000);
+});
+
+for (const deferred of [false, true]) {
+  test(`94/97 ${deferred ? 'deferred confirmation' : 'wallet receipt'} downloads as an owned PDF and appears in history`, async () => {
+    if (deferred) {
+      const start = +term.termEndDate + 86400000;
+      await AcademicTerm.create({ name: 'Next Spring', academicYear: term.academicYear, season: 'Spring',
+        termStartDate: new Date(start), termEndDate: new Date(start + 90 * 86400000),
+        teachingStartDate: new Date(start), teachingEndDate: new Date(start + 89 * 86400000),
+        advisingDeadline: new Date(start + 7 * 86400000), normalStudentSwapDeadline: new Date(start + 7 * 86400000) });
+    }
+    const request = await approved();
+    assert.equal((await http(student, financial(request, 'choice'), 'POST', { choice: deferred ? 'Defer' : 'Pay Now' })).status, 200);
+    if (!deferred) assert.equal((await http(student, financial(request, 'pay'), 'POST', { method: 'Wallet' })).status, 200);
+    const record = await FinancialRecord.findOne({ request: request._id });
+    const path = '/api/financial/me/documents/' + id(record);
+    const detail = await http(student, path);
+    assert.equal(detail.status, 200);
+    assert.equal(detail.body.paid, !deferred);
+    if (deferred) {
+      assert.equal(detail.body.installment, `Next Spring (${term.academicYear})`);
+      assert.ok(detail.body.confirmationDate);
+      assert.equal(detail.body.amount, 2400);
+      assert.equal((await User.findById(student._id)).walletBalance, 10000);
+    } else {
+      assert.equal(detail.body.paymentMethod, 'Student wallet');
+      assert.equal(detail.body.transactionReference, record.transactionReference);
+    }
+    const pdf = await fetch(base + path + '.pdf', { headers: {
+      Authorization: 'Bearer ' + jwt.sign({ id: id(student) }, process.env.JWT_SECRET),
+    } });
+    assert.equal(pdf.status, 200);
+    assert.match(pdf.headers.get('content-type'), /^application\/pdf/);
+    assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 4).toString(), '%PDF');
+    assert.equal((await http(otherStudent, path + '.pdf')).status, 404);
+    const history = (await http(student, '/api/financial/me/history')).body.items;
+    assert.deepEqual(history.map(item => [item.id, item.settlementOption, item.status]),
+      [[id(record), deferred ? 'Deferred Installment' : 'Wallet', deferred ? 'Deferred' : 'Completed']]);
+  });
+}
+
 test('98–101 and 127: staff list, find by each reference, filter by Cairo date, open details, and export all matches', async () => {
   const admin = await user('Administrator', 'Administrator');
   const request = await approved();

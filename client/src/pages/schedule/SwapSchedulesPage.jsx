@@ -96,6 +96,7 @@ const SwapSchedulesPage = () => {
     <section aria-labelledby="open-swap-requests-heading" style={{ border: '1px solid #dce2ea', borderRadius: 10, padding: 20 }}>
       <h2 id="open-swap-requests-heading">Requests you can complete</h2>
       <p>Requesters are anonymous. Each request includes their full processed schedule and the groups they would accept.</p>
+      {activeRequest && incoming.length > 0 && <p>Completing another student's swap withdraws your open request because your current group will change.</p>}
       {!incoming.length ? <p>No open requests match your current group and registered courses.</p> : <div style={{ display: 'grid', gap: 16 }}>
         {incoming.map(request => <article key={request.id} style={{ borderTop: '1px solid #e5eaf0', paddingTop: 14 }}>
           <h3>Current group {request.requesterGroup} · wants {request.desiredGroups.join(', ')}</h3>
@@ -114,11 +115,11 @@ const SwapSchedulesPage = () => {
         {mine.map(request => <article key={request.id} style={{ borderTop: '1px solid #e5eaf0', paddingTop: 12 }}>
           <strong>{request.status}</strong>
           <p>{request.status === 'Completed'
-            ? `Completed: group ${request.requesterGroup} exchanged with group ${request.responderGroup}`
+            ? `You moved from group ${request.myGroup} to group ${request.otherGroup}`
             : request.role === 'requester'
               ? `Your group ${request.requesterGroup}; requested groups ${request.desiredGroups.join(', ')}`
               : `You moved from group ${request.responderGroup} to group ${request.requesterGroup}`}</p>
-          {request.status === 'Open' && request.role === 'requester' && <button type="button" className="btn-secondary" disabled={busyId === request.id} onClick={() => act(request.id, withdrawSwapRequest)}>
+          {request.status === 'Open' && request.role === 'requester' && <button type="button" className="btn-secondary" disabled={closed || busyId === request.id} onClick={() => act(request.id, withdrawSwapRequest)}>
             {busyId === request.id ? 'Withdrawing…' : 'Withdraw request'}
           </button>}
         </article>)}

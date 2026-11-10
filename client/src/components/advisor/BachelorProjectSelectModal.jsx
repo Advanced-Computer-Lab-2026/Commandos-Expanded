@@ -56,8 +56,12 @@ function useBachelorProject(studentId) {
     } finally { setBusy(false); }
   }
   const current = state?.studentId === studentId ? state : null;
+  const acceptContext = useCallback(data => {
+    const lifecycle = generation.current;
+    if (lifecycle?.active && data) setState({ studentId, data });
+  }, [studentId]);
   return { data: current?.data, loadError: current?.error, busy, error: mutationError, run,
-    reload: () => { setMutationError(''); setReloadKey(key => key + 1); } };
+    reload: () => { setMutationError(''); setReloadKey(key => key + 1); }, acceptContext };
 }
 
 // Selection lives on the student details page; the separate draft displays the timetable and preferences.
@@ -282,11 +286,12 @@ export function AdvisingDraftSchedulePage() {
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1.45fr) minmax(360px, 460px)',
           gap: 20,
-          alignItems: 'start'
+          alignItems: 'start',
+          minHeight: 0
         }}
       >
         {/* Left Column: Weekly Timetable Grid */}
-        <div style={{ minWidth: 0, position: 'sticky', top: 16 }}>
+        <div style={{ minWidth: 0 }}>
           <TimetableGrid
             slots={schedule.assignedSlots || []}
             showCourseName
@@ -336,7 +341,7 @@ export function AdvisingDraftSchedulePage() {
             busy={resource.busy}
             onOpenAddCourses={openCourses}
             onRemoveCourse={removeCourse}
-            onReloadSchedule={resource.reload}
+            onScheduleUpdated={resource.acceptContext}
             expandedCourseId={expandedCourseId}
             setExpandedCourseId={setExpandedCourseId}
             setGlobalNotice={setNotice}
@@ -376,7 +381,7 @@ function RegisteredCoursesSidebar({
   busy,
   onOpenAddCourses,
   onRemoveCourse,
-  onReloadSchedule,
+  onScheduleUpdated,
   expandedCourseId,
   setExpandedCourseId,
   setGlobalNotice,
@@ -423,14 +428,14 @@ function RegisteredCoursesSidebar({
       );
 
       if (existingSameType) {
-        await changeDraftSlot(studentId, existingSameType._id || existingSameType.slotId, slotId, schedule.version);
+        const updated = await changeDraftSlot(studentId, existingSameType._id || existingSameType.slotId, slotId, schedule.version);
+        onScheduleUpdated?.(updated);
         setGlobalNotice?.(`Assigned ${course.courseCode} ${slot.componentType} (switched slot).`);
       } else {
-        await assignDraftSlots(studentId, courseId, [slotId], schedule.version);
+        const updated = await assignDraftSlots(studentId, courseId, [slotId], schedule.version);
+        onScheduleUpdated?.(updated);
         setGlobalNotice?.(`Assigned ${course.courseCode} ${slot.componentType} (Group ${slot.groupNumber}).`);
       }
-      await onReloadSchedule?.();
-      await loadSlotsForCourse(courseId);
     } catch (err) {
       setActionError(errorMessage(err, 'Failed to assign slot.'));
       await loadSlotsForCourse(courseId);
@@ -449,10 +454,9 @@ function RegisteredCoursesSidebar({
         s => String(s.slotId) === String(slotId) || String(s._id) === String(slotId)
       );
       const targetSlotId = assigned?._id || assigned?.slotId || slotId;
-      await removeDraftSlot(studentId, targetSlotId, schedule.version);
+      const updated = await removeDraftSlot(studentId, targetSlotId, schedule.version);
+      onScheduleUpdated?.(updated);
       setGlobalNotice?.(`Unassigned ${course.courseCode} ${slot.componentType}.`);
-      await onReloadSchedule?.();
-      await loadSlotsForCourse(courseId);
     } catch (err) {
       setActionError(errorMessage(err, 'Failed to unassign slot.'));
       await loadSlotsForCourse(courseId);
@@ -471,7 +475,7 @@ function RegisteredCoursesSidebar({
   }
 
   return (
-    <section className="data-card" aria-label="Draft registered courses" style={{ padding: 18, height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <section className="data-card" aria-label="Draft registered courses" style={{ padding: 18, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14, borderBottom: '1px solid #e2e8f0', paddingBottom: 12 }}>
         <div>
           <h2 style={{ fontSize: 18, margin: 0, fontWeight: 700, color: '#1e293b' }}>
@@ -534,7 +538,7 @@ function RegisteredCoursesSidebar({
           </div>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', maxHeight: 'calc(100vh - 270px)', paddingRight: 4 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingRight: 4 }}>
           {schedule.selectedCourses.map(course => {
             const courseKey = course.courseId || course.id;
             const isExpanded = String(expandedCourseId) === String(courseKey);
@@ -574,18 +578,12 @@ function RegisteredCoursesSidebar({
                   onClick={() => {
                     const nextId = isExpanded ? null : courseKey;
                     setExpandedCourseId(nextId);
-                    if (nextId && !course.isBachelorProject && !slotsCache[courseKey]?.data) {
-                      loadSlotsForCourse(courseKey);
-                    }
                   }}
                   onKeyDown={e => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       const nextId = isExpanded ? null : courseKey;
                       setExpandedCourseId(nextId);
-                      if (nextId && !course.isBachelorProject && !slotsCache[courseKey]?.data) {
-                        loadSlotsForCourse(courseKey);
-                      }
                     }
                   }}
                 >
@@ -637,12 +635,12 @@ function RegisteredCoursesSidebar({
 
                 {/* Expanded Slot Accordion Body */}
                 {isExpanded && (
-                  <div style={{ padding: 14, backgroundColor: '#ffffff' }}>
+                  <div style={{ padding: 14, backgroundColor: '#ffffff', maxHeight: '60vh', overflowY: 'auto', overscrollBehavior: 'contain' }}>
                     {course.isBachelorProject ? (
                       <p className="muted" style={{ margin: 0, fontSize: 13, fontStyle: 'italic' }}>
                         The bachelor project has no weekly lecture, tutorial or lab slots.
                       </p>
-                    ) : cache?.loading ? (
+                    ) : cache?.loading && !cache?.data ? (
                       <div style={{ padding: '16px 0', textAlign: 'center', color: '#64748b', fontSize: 13 }}>
                         Loading available slots…
                       </div>
@@ -663,15 +661,18 @@ function RegisteredCoursesSidebar({
                         No published slots available for this course in the current term.
                       </p>
                     ) : (
-                      <CourseSlotsAccordionList
-                        slots={cache.data.slots}
-                        assignedSlots={schedule.assignedSlots || []}
-                        editable={editable}
-                        busy={busy}
-                        actionBusySlotId={slotActionBusyId}
-                        onAssign={slot => handleAssignSlot(course, slot)}
-                        onUnassign={slot => handleUnassignSlot(course, slot)}
-                      />
+                      <>
+                        {cache?.loading && <small role="status" style={{ display: 'block', color: '#64748b', marginBottom: 8 }}>Updating slot availability…</small>}
+                        <CourseSlotsAccordionList
+                          slots={cache.data.slots}
+                          assignedSlots={schedule.assignedSlots || []}
+                          editable={editable}
+                          busy={busy}
+                          actionBusySlotId={slotActionBusyId}
+                          onAssign={slot => handleAssignSlot(course, slot)}
+                          onUnassign={slot => handleUnassignSlot(course, slot)}
+                        />
+                      </>
                     )}
                   </div>
                 )}

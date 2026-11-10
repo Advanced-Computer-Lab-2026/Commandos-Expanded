@@ -1,5 +1,7 @@
 # Advising fixes: 42, 59, 83, 84, 86 and 87
 
+The subsequent [Sprint 2 review fixes](SPRINT2_REVIEW_FIXES.md) address stale academic limits/acceptance, repeat eligibility, replication chronology and the payment/history display gaps. That follow-up passes 679 isolated tests plus build/lint/browser checks; the earlier counts below describe their original snapshots.
+
 ## Final workflow follow-up (2026-11-10)
 
 Lifecycle validation/review controls are mounted, and reopened student details remain hidden until review-ready. Extra-hours activation refuses processed schedules and probationary students, reserves available compatible seats atomically and leaves unavailable components for draft editing. Base allowance stays canonical, with approved paid/deferred coverage counted separately; removal/reset/reversal releases only owned seats. Draft slot choices and replacements enforce the student's major. Swap withdrawal after the deadline persists expiration and rejects withdrawal.

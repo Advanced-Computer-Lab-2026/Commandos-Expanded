@@ -2,9 +2,14 @@ import GraduationPlan from '../models/GraduationPlan.js';
 import { notifyStudent } from './studentNotificationService.js';
 import Course from '../models/Course.js';
 import User from '../models/User.js';
+import AcademicTerm from '../models/AcademicTerm.js';
+import CourseOffering from '../models/CourseOffering.js';
+import Schedule from '../models/Schedule.js';
+import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
+import ExitExamRequest from '../models/ExitExamRequest.js';
 import { ApiError } from '../utils/ApiError.js';
 import { objectId } from '../utils/adminValidation.js';
-import { submitGraduationPlan } from './graduationPlanService.js';
+import { submitGraduationPlan, validateGraduationPlan } from './graduationPlanService.js';
 
 const submittedStatuses = ['Submitted', 'Accepted', 'Rejected'];
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -111,6 +116,34 @@ export const decideGraduationPlan = async ({ coordinator, planId, decision, note
   const reviewedAt = new Date();
   const status = decision === 'Accepted' ? 'Accepted' : 'Private Draft';
   return GraduationPlan.db.transaction(async session => {
+    const submitted = await GraduationPlan.findById(validPlanId).session(session).lean();
+    if (!submitted) throw new ApiError(404, 'Graduation plan not found.');
+    if (submitted.status !== 'Submitted') throw new ApiError(409, 'Only a currently submitted graduation plan can be decided.');
+    if (decision === 'Accepted') {
+      // Serialize acceptance against transcript, offering, term and approval edits.
+      // Every academic read below uses this same transaction snapshot.
+      const student = await User.findById(submitted.student).select('faculty major').session(session).lean();
+      if (!student) throw new ApiError(409, 'The student academic record is unavailable.');
+      await User.updateOne({ _id: student._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
+      const catalogueFilter = { faculty: student.faculty, major: { $in: [student.major, 'Both', 'None'] } };
+      const courseIds = await Course.distinct('_id', catalogueFilter).session(session);
+      await Course.updateMany({ _id: { $in: courseIds } }, { $inc: { __v: 1 } }, { session, timestamps: false });
+      await CourseOffering.updateMany({ course: { $in: courseIds } }, { $inc: { __v: 1 } }, { session, timestamps: false });
+      await AcademicTerm.updateMany({}, { $inc: { __v: 1 } }, { session, timestamps: false });
+      for (const model of [Schedule, ExtraHoursRequest, ExitExamRequest]) await model.updateMany({ student: student._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
+      const terms = submitted.termsPlan.map(term => ({ academicYear: term.academicYear, termSeason: term.termSeason,
+        courses: term.courses.map(course => ({ course: String(course.course), isExitExam: course.isExitExam === true })) }));
+      try {
+        const checked = await validateGraduationPlan(coordinator, String(submitted.student), terms, true, false, { session });
+        const snapshot = values => values.map(term => ({ academicYear: term.academicYear, termSeason: term.termSeason, totalCreditHours: term.totalCreditHours,
+          courses: term.courses.map(course => ({ course: String(course.course), courseCode: course.courseCode, creditHours: course.creditHours, isExitExam: course.isExitExam === true })) }));
+        if (JSON.stringify(snapshot(submitted.termsPlan)) !== JSON.stringify(snapshot(checked.termsPlan))) throw new ApiError(409, 'Course details or credit hours changed after submission.');
+      }
+      catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        throw new ApiError(409, `The submitted plan is no longer valid: ${error.message} Reject it for correction before accepting.`, error.details);
+      }
+    }
     const plan = await GraduationPlan.findOneAndUpdate(
       { _id: validPlanId, status: 'Submitted' },
       {

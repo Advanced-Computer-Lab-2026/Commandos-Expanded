@@ -7,6 +7,7 @@ import { chooseSettlement, payMyRequest } from './extraHoursSettlementService.js
 import { assessExtraHours, assertExtraHoursEligible, lockExtraHoursStudent } from './extraHoursEligibilityService.js';
 import { ApiError } from '../utils/ApiError.js';
 import { cents, requireActor, referenceId as id, validateId } from '../utils/advisingRules.js';
+import { extraHoursHistory } from './extraHoursHistoryService.js';
 
 const staff = ['Advisor', 'Coordinator', 'Administrator'];
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -102,7 +103,7 @@ export async function getRequestDetails(actor, requestId) {
   const request = await populateRequest(ExtraHoursRequest.findOne({ _id: requestId, ...scope })).lean();
   if (!request) throw new ApiError(404, 'Extra-hours request not found.');
   const eligibility = request.coordinatorDecision === 'Pending' ? (await assessRequest(request)).assessment : request.eligibilitySnapshot;
-  return { ...request, eligibility: eligibility || null };
+  return { ...request, eligibility: eligibility || null, history: await extraHoursHistory(request) };
 }
 
 export async function decideRequest(actor, requestId, { decision, note }) {

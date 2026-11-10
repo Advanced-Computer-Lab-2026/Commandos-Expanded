@@ -152,7 +152,7 @@ export default function ExtraHoursSettlementPage() {
             <span className={`eh-status eh-status-${request.settlementStatus.toLowerCase().replaceAll(' ', '-')}`}>{request.coordinatorDecision !== 'Approved' ? request.coordinatorDecision : sandboxPaid ? 'Paid · Sandbox' : request.settlementStatus}</span>
           </div>
           <ul className="eh-course-list">{request.requestedCourses.map((course, index) => <li key={`${course.courseCode}-${index}`}>
-            <strong>{course.courseCode}</strong><span>{course.creditHours} hours</span><span>{money(course.subtotal)}</span>
+            <strong>{course.courseCode}</strong><span>{course.creditHours} hours</span><span>{Number.isFinite(course.pricePerHour) ? `${money(course.pricePerHour)} / hour` : 'Rate not recorded'}</span><span>{money(course.subtotal)}</span>
           </li>)}</ul>
           {request.coordinatorResponseNote && <p className="eh-coordinator-note"><strong>Coordinator note</strong>{request.coordinatorResponseNote}</p>}
           <details className="eh-payment-panel"><summary>Decision and payment history</summary>
@@ -311,7 +311,7 @@ export default function ExtraHoursSettlementPage() {
           <td>{item.recordType === 'Payment Receipt' ? 'Payment receipt' : 'Deferred-payment confirmation'}</td>
           <td>{money(item.amount)}</td>
           <td>{item.paymentMethod === 'Simulated test-card checkout' ? 'Sandbox card' : item.settlementOption}</td>
-          <td>{item.paymentMethod === 'Simulated test-card checkout' ? 'Paid · Sandbox' : item.status}</td>
+          <td>{item.status}{item.paymentMethod === 'Simulated test-card checkout' ? ' · Sandbox' : ''}</td>
           <td>{item.transactionReference || item.deferredChargeReference || '—'}</td>
         </tr>)}</tbody>
       </table></div>}

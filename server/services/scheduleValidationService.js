@@ -12,6 +12,7 @@ import { academicResults, mandatoryCourseState } from '../utils/academicRecords.
 import { normalizeOfferingCode as code } from '../utils/offeringValidation.js';
 import { slotAllowsMajor, effectiveSlotMajor } from '../utils/slotMajor.js';
 import { creditAllowance, bachelorEligibility, validateCompanionCourses } from './bachelorProjectService.js';
+import { currentHourPolicy } from './extraHoursLimitService.js';
 import { checkDeadline, assertTermEditable, deadlineAvailability } from './academicTermService.js';
 
 const id = value => String(value?._id ?? value ?? '');
@@ -55,7 +56,8 @@ export async function loadValidationContext(actor, studentId, session = null) {
   const removals = await MandatoryRemovalRequest.find({ student: student._id, term: term._id, status: 'Approved' }).session(session).lean();
   const approvals = await ExtraHoursRequest.find({ student: student._id, term: term._id, coordinatorDecision: 'Approved',
     isHoursActivated: true, settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } }).session(session).lean();
-  return { student, term, schedule, courses, offerings, removals, approvals };
+  const hourPolicy = await currentHourPolicy({ student, term, selectedCourses: schedule.selectedCourses, catalogue: courses, session });
+  return { student, term, schedule, courses, offerings, removals, approvals, hourPolicy };
 }
 
 export function inspectDraft(ctx) {
@@ -196,7 +198,7 @@ export function inspectDraft(ctx) {
     }
   }
   totalHours = round(totalHours);
-  const allowedHours = round(baseAllowance + approvedExtraHours);
+  const allowedHours = round(Math.min(baseAllowance + approvedExtraHours, ctx.hourPolicy?.maxAllowed ?? 34));
   if (totalHours > allowedHours || totalHours > 34 || totalHours - baseAllowance > round(selectedApprovalCoverage)) {
     add('CREDIT_HOUR_LIMIT', `Registered hours (${totalHours}) exceed the allowed or course-specific approved hours (${allowedHours} maximum).`);
   }

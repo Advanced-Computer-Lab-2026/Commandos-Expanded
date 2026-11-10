@@ -8,6 +8,7 @@ import { objectId } from '../utils/adminValidation.js';
 
 const SEASONS = AcademicTerm.schema.path('season').enumValues;
 const ACADEMIC_YEAR_PATTERN = /^(\d{4})\/(\d{4})$/;
+const termOrder = term => Number(term.academicYear.slice(0, 4)) * 3 + SEASONS.indexOf(term.season);
 
 function validAcademicYear(value) {
   const match = ACADEMIC_YEAR_PATTERN.exec(value ?? '');
@@ -65,6 +66,7 @@ async function resolveTerms({ sourceAcademicYear, sourceSeason, targetTermId }) 
   if (String(sourceTerm._id) === String(targetTerm._id)) {
     throw new ApiError(400, 'Source and target terms must be different.');
   }
+  if (termOrder(sourceTerm) >= termOrder(targetTerm)) throw new ApiError(400, 'The source term must be earlier than the target term.');
 
   return { sourceTerm, targetTerm };
 }

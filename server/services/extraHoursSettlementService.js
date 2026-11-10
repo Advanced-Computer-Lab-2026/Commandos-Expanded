@@ -12,7 +12,8 @@ import Course from '../models/Course.js';
 import CourseOffering from '../models/CourseOffering.js';
 import { ApiError } from '../utils/ApiError.js';
 import { requireActor, referenceId, validateId } from '../utils/advisingRules.js';
-import { creditAllowance, isProbation } from './bachelorProjectService.js';
+import { creditAllowance, isProbation, validateCompanionCourses } from './bachelorProjectService.js';
+import { currentHourPolicy, lockHourPolicy } from './extraHoursLimitService.js';
 import { slotAllowsMajor, effectiveSlotMajor } from '../utils/slotMajor.js';
 import { releaseReservedExtraHoursSeats } from './extraHoursReversalService.js';
 import { paymobConfiguration, paymobConfigured, paymobProvider } from './paymobProvider.js';
@@ -55,16 +56,17 @@ async function nextInstallment(currentTerm, session) {
   return next ? `${next.name} (${next.academicYear})` : `Next installment after ${currentTerm.name}`;
 }
 
-async function activateApprovedCourses(request, session) {
-  if (request.isHoursActivated) return;
+async function settlementContext(request, session) {
   const student = await User.findOne({ _id: request.student, role: 'Advising Student', isActive: true }).session(session).lean();
   if (!student) throw new ApiError(409, 'The active advising student account is unavailable.');
   if (isProbation(student)) throw new ApiError(409, 'Probation students cannot receive extra hours. Ask the Coordinator to review this request.');
+  const catalogue = await Course.find({}).session(session).lean();
   const courses = [];
   for (const item of request.requestedCourses) {
     if (!item.course || !mongoose.isValidObjectId(item.course)) throw new ApiError(409, 'The approved request contains a course without a valid catalogue reference.');
-    const course = await Course.findById(item.course).select('code name creditHours lectureHours tutorialHours labHours isDeleted').session(session).lean();
+    const course = catalogue.find(row => referenceId(row) === referenceId(item.course));
     if (!course || course.isDeleted) throw new ApiError(409, `Approved course ${item.courseCode || ''} is no longer available.`);
+    if (course.creditHours !== item.creditHours) throw new ApiError(409, 'Approved course hours changed. Ask the Coordinator to review the request before settlement.');
     courses.push({ course, item });
   }
   const schedule = await Schedule.findOne({ student: request.student, term: request.term, scheduleType: 'Advising' }).session(session);
@@ -80,6 +82,21 @@ async function activateApprovedCourses(request, session) {
     creditHours: item.creditHours ?? course.creditHours, isMandatory: false, isBachelorProject: false,
     extraHoursRequest: request._id,
   }));
+  const selectedCourses = [...schedule.selectedCourses, ...additions];
+  if (selectedCourses.some(row => row.isBachelorProject)) validateCompanionCourses(selectedCourses, catalogue);
+  const term = await AcademicTerm.findById(request.term).session(session).lean();
+  if (!term) throw new ApiError(409, 'The request term is no longer available.');
+  const policy = await currentHourPolicy({ student, term, selectedCourses, catalogue, session });
+  const total = selectedCourses.reduce((sum, row) => sum + Number(row.creditHours), 0);
+  if (!Number.isFinite(total) || total > policy.maxAllowed) throw new ApiError(409, `The current schedule would exceed the ${policy.maxAllowed}-hour maximum. Ask the Advisor to review the draft and request.`);
+  return { student, schedule, courses, additions, requestedHours, policy, total };
+}
+
+async function activateApprovedCourses(request, session) {
+  if (request.isHoursActivated) return;
+  const context = await settlementContext(request, session);
+  await lockSettlementContext(context, session);
+  const { student, schedule, courses, additions, requestedHours, total: newTotal } = context;
   const scheduledSlots = [...schedule.assignedSlots];
   for (const { course } of courses) {
     const offering = await CourseOffering.findOne({ course: course._id, term: request.term, isPublished: true }).session(session).lean();
@@ -105,8 +122,6 @@ async function activateApprovedCourses(request, session) {
         endTime: slot.endTime, room: slot.room });
     }
   }
-  const newTotal = schedule.totalRegisteredHours + requestedHours;
-  if (!Number.isFinite(newTotal) || newTotal > 34) throw new ApiError(409, 'The schedule would exceed the 34-hour maximum.');
   const baseAllowance = creditAllowance(student);
   const priorApprovals = await ExtraHoursRequest.find({ _id: { $ne: request._id }, student: request.student, term: request.term,
     coordinatorDecision: 'Approved', isHoursActivated: true, settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } }).select('totalRequestedHours').session(session).lean();
@@ -128,6 +143,12 @@ async function activateApprovedCourses(request, session) {
   request.isHoursActivated = true;
 }
 
+async function lockSettlementContext(context, session) {
+  await User.updateOne({ _id: context.student._id, isActive: true }, { $inc: { __v: 1 } }, { session, timestamps: false });
+  await Course.updateMany({ _id: { $in: context.courses.map(({ course }) => course._id) } }, { $inc: { __v: 1 } }, { session, timestamps: false });
+  await lockHourPolicy(context.policy, session);
+}
+
 export async function startPaymobCheckout(actor, requestId, body, retry = false) {
   requireActor(actor, ['Advising Student']);
   if (!body || Object.keys(body).some(key => !['method', 'phoneNumber'].includes(key)) || !/^\+?\d{10,15}$/.test(body.phoneNumber || '')) throw new ApiError(400, 'Enter a billing phone number of 10 to 15 digits. Card details belong only on Paymob.');
@@ -136,6 +157,7 @@ export async function startPaymobCheckout(actor, requestId, body, retry = false)
     const request = await ownedRequest(referenceId(actor), requestId, session);
     await noPendingGateway(request, session);
     if (request.paymentChoice !== 'Pay Now' || request.isHoursActivated || !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus) || retry && request.settlementStatus !== 'Failed') throw new ApiError(409, 'This request is not available for payment.');
+    await lockSettlementContext(await settlementContext(request, session), session);
     request.settlementOption = 'Payment Gateway'; request.increment(); await request.save({ session });
     const [created] = await PaymentAttempt.create([{ student: actor._id, request: request._id, provider: 'Paymob', status: 'Pending',
       attemptNumber: await PaymentAttempt.countDocuments({ request: request._id }).session(session) + 1,

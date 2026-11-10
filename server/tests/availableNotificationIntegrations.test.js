@@ -463,7 +463,7 @@ test('schedule-validation router is mounted, staff-scoped and rejects invalid re
   assert.ok(validation.body.issues.some(issue => issue.code === 'EMPTY_SCHEDULE'));
   assert.equal((await http(advisor, path + '/ready-for-review', 'POST', { expectedVersion: schedule.version })).status, 409);
 });
-test('102 a sandbox payment refunds into the wallet and releases a reserved draft seat', async () => {
+test('102 cancels simulated receipts and releases the reserved seat without issuing wallet credit', async () => {
   const offering = await CourseOffering.findOne({ course: course._id, term: term._id });
   offering.slots.push({ componentType: 'lecture', major: 'Both', groupNumber: '1',
     day: 'Thursday', startTime: '12:00', endTime: '13:30', room: 'L1', maxCapacity: 50,
@@ -472,20 +472,33 @@ test('102 a sandbox payment refunds into the wallet and releases a reserved draf
   const request = await approved();
   const response = await sandboxPayment(request);
   assert.equal(response.status, 200, JSON.stringify(response.body));
+  const replay = await http(student, financial(request, 'pay'), 'POST', { method: 'Sandbox Gateway', scenario: 'approved' });
+  assert.equal(replay.status, 200, JSON.stringify(replay.body));
+  assert.equal(await FinancialRecord.countDocuments({ request: request._id, status: 'Completed' }), 2);
   const receipt = await FinancialRecord.findOne({ request: request._id });
   assert.equal(receipt.settlementOption, 'Payment Gateway');
   assert.equal((await User.findById(student._id)).walletBalance, 10000);
   assert.equal((await CourseOffering.findById(offering._id)).slots[0].assignedStudentCount, 3);
+  const detail = await http(coordinator, recordsPath + '/' + id(receipt));
+  assert.equal(detail.body.reversalAvailability.action, 'cancel-sandbox');
   const reversed = await http(coordinator, recordsPath + '/' + id(receipt) + '/reverse', 'POST', { reason: 'Cancelled before processing' });
   assert.equal(reversed.status, 200, JSON.stringify(reversed.body));
-  assert.equal((await User.findById(student._id)).walletBalance, 12400);
+  assert.equal(reversed.body.status, 'Cancelled');
+  assert.equal((await User.findById(student._id)).walletBalance, 10000);
+  assert.equal((await ExtraHoursRequest.findById(request._id)).isHoursActivated, false);
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 0);
   assert.equal((await Schedule.findById(schedule._id)).assignedSlots.length, 0);
   const [slot] = (await CourseOffering.findById(offering._id)).slots;
   assert.equal(slot.assignedStudentCount, 2);
   assert.equal(slot.remainingCapacity, 48);
   const wallet = await http(student, '/api/financial/me/wallet');
-  assert.deepEqual(wallet.body.transactions.map(item => item.type), ['Refund credit']);
-  assert.equal(await FinancialRecord.countDocuments({ request: request._id }), 2);
+  assert.deepEqual(wallet.body.transactions, []);
+  assert.equal(await FinancialRecord.countDocuments({ request: request._id, recordType: 'Refund' }), 0);
+  assert.equal(await FinancialRecord.countDocuments({ request: request._id, recordType: 'Payment Receipt', status: 'Cancelled' }), 2);
+  assert.equal(await FinancialRecord.countDocuments({ request: request._id, recordType: 'Charge Cancellation' }), 1);
+  assert.equal(await Notification.countDocuments({ recipientId: student._id, category: 'Refund' }), 0);
+  const sibling = await FinancialRecord.findOne({ _id: { $ne: receipt._id }, request: request._id, recordType: 'Payment Receipt' });
+  assert.equal((await http(coordinator, recordsPath + '/' + id(sibling) + '/reverse', 'POST', { reason: 'Duplicate reversal' })).status, 409);
 });
 test('91 declined sandbox card does not apply courses or send payment confirmation', async () => {
   const request = await approved();

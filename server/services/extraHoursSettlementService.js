@@ -15,7 +15,7 @@ import { requireActor, referenceId, validateId } from '../utils/advisingRules.js
 import { creditAllowance, isProbation, validateCompanionCourses } from './bachelorProjectService.js';
 import { currentHourPolicy, lockHourPolicy } from './extraHoursLimitService.js';
 import { slotAllowsMajor, effectiveSlotMajor } from '../utils/slotMajor.js';
-import { releaseReservedExtraHoursSeats } from './extraHoursReversalService.js';
+import { releaseReservedExtraHoursSeats, simulatedPaymentMethod } from './extraHoursReversalService.js';
 import { paymobConfiguration, paymobConfigured, paymobProvider } from './paymobProvider.js';
 
 const money = value => Math.round(Number(value) * 100);
@@ -327,7 +327,7 @@ async function settleTestGateway(studentId, requestId, body = {}) {
     const request = await ownedRequest(studentId, requestId, session);
     await noPendingGateway(request, session);
     const priorSandboxReceipt = await FinancialRecord.findOne({ student: studentId, request: request._id,
-      recordType: 'Payment Receipt', paymentMethod: 'Simulated test-card checkout' }).session(session).lean();
+      recordType: 'Payment Receipt', paymentMethod: simulatedPaymentMethod }).session(session).lean();
     const replayingPaidSandbox = request.settlementStatus === 'Paid' && request.isHoursActivated
       && request.settlementOption === 'Payment Gateway' && Boolean(priorSandboxReceipt);
     if (request.paymentChoice !== 'Pay Now' || (!replayingPaidSandbox && (request.isHoursActivated
@@ -348,7 +348,7 @@ async function settleTestGateway(studentId, requestId, body = {}) {
       const [record] = await FinancialRecord.create([{
         student: studentId, request: request._id, amount: request.totalCost,
         recordType: 'Payment Receipt', settlementOption: 'Payment Gateway', status: 'Completed',
-        paymentMethod: 'Simulated test-card checkout', transactionReference, confirmationDate: new Date(),
+        paymentMethod: simulatedPaymentMethod, transactionReference, confirmationDate: new Date(),
       }], { session });
       await notifyStudent({ studentId, event: 'payment', sourceId: record._id,
         message: `Your simulated extra-hours payment of EGP ${request.totalCost.toFixed(2)} was approved in test mode. Reference: ${transactionReference}. No real payment was taken.`, session });
@@ -388,9 +388,9 @@ export async function resetMySandboxPayment(actor, requestId) {
       && ['Pay Now', null, undefined].includes(request.paymentChoice) && !request.isHoursActivated) return safeRequest(request);
 
     const sandboxReceipts = await FinancialRecord.find({ student: studentId, request: request._id,
-      recordType: 'Payment Receipt', paymentMethod: 'Simulated test-card checkout', status: 'Completed' }).session(session);
+      recordType: 'Payment Receipt', paymentMethod: simulatedPaymentMethod, status: 'Completed' }).session(session);
     const otherCompletedReceipt = await FinancialRecord.exists({ student: studentId, request: request._id,
-      recordType: 'Payment Receipt', status: 'Completed', paymentMethod: { $ne: 'Simulated test-card checkout' } }).session(session);
+      recordType: 'Payment Receipt', status: 'Completed', paymentMethod: { $ne: simulatedPaymentMethod } }).session(session);
     if (otherCompletedReceipt) throw new ApiError(409, 'This request also has a non-sandbox payment and cannot be reset.');
     if (!['Paid', 'Failed'].includes(request.settlementStatus)
       || (request.settlementStatus === 'Paid' && (!request.isHoursActivated || request.settlementOption !== 'Payment Gateway' || !sandboxReceipts.length))

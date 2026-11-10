@@ -1,4 +1,5 @@
 import FinancialRecord from '../models/FinancialRecord.js';
+import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import Schedule from '../models/Schedule.js';
 import User from '../models/User.js';
@@ -56,9 +57,24 @@ async function reversalContext(record, session = null) {
   return { paid, request, schedule, term };
 }
 
-export async function financialReversalAvailability(record) {
-  const { paid, blocked } = await reversalContext(record);
+export async function financialReversalAvailability(record, session = null) {
+  const { paid, blocked } = await reversalContext(record, session);
   return { action: blocked ? null : (paid ? 'refund' : 'cancel'), blocked: blocked ?? null };
+}
+
+export async function releaseReservedExtraHoursSeats(schedule, removedCourses, session) {
+  const released = new Set();
+  for (const slot of schedule.assignedSlots) {
+    if (!removedCourses.has(referenceId(slot.course)) || !slot.capacityReserved) continue;
+    const key = `${slot.courseOffering}:${slot.slotId}`;
+    if (released.has(key)) continue;
+    released.add(key);
+    const changed = await CourseOffering.updateOne({
+      _id: slot.courseOffering, term: schedule.term, course: slot.course,
+      slots: { $elemMatch: { _id: slot.slotId, assignedStudentCount: { $gt: 0 } } },
+    }, { $inc: { 'slots.$.assignedStudentCount': -1, 'slots.$.remainingCapacity': 1, __v: 1 } }, { session });
+    if (changed.modifiedCount !== 1) throw new ApiError(409, 'An assigned seat could not be released. No reversal was applied.');
+  }
 }
 
 async function revokeScheduleAdditions(request, schedule, student, term, session) {
@@ -85,18 +101,7 @@ async function revokeScheduleAdditions(request, schedule, student, term, session
     removedCourses.add(id);
     return false;
   });
-  const released = new Set();
-  for (const slot of schedule.assignedSlots) {
-    if (!removedCourses.has(referenceId(slot.course)) || !slot.capacityReserved) continue;
-    const key = `${slot.courseOffering}:${slot.slotId}`;
-    if (released.has(key)) continue;
-    released.add(key);
-    const changed = await CourseOffering.updateOne({
-      _id: slot.courseOffering, term: request.term, course: slot.course,
-      slots: { $elemMatch: { _id: slot.slotId, assignedStudentCount: { $gt: 0 } } },
-    }, { $inc: { 'slots.$.assignedStudentCount': -1, 'slots.$.remainingCapacity': 1, __v: 1 } }, { session });
-    if (changed.modifiedCount !== 1) throw new ApiError(409, 'An assigned seat could not be released. No reversal was applied.');
-  }
+  await releaseReservedExtraHoursSeats(schedule, removedCourses, session);
   schedule.assignedSlots = schedule.assignedSlots.filter(slot => !removedCourses.has(referenceId(slot.course)));
   const base = creditAllowance(student);
   const covered = Math.min(Math.max(0, 34 - base),
@@ -118,12 +123,12 @@ async function revokeScheduleAdditions(request, schedule, student, term, session
   }
 }
 
-export async function reverseStaffFinancialRecord(actor, id, body) {
+export async function reverseStaffFinancialRecord(actor, id, body, { session: existingSession } = {}) {
   requireActor(actor, staffFinancialRoles);
   validateId(id);
   const reason = typeof body?.reason === 'string' ? body.reason.trim() : '';
   if (!reason || reason.length > 500) throw new ApiError(400, 'Enter a reversal reason of 1 to 500 characters.');
-  return FinancialRecord.db.transaction(async session => {
+  const execute = async session => {
     const record = await FinancialRecord.findById(id).session(session);
     if (!record) throw new ApiError(404, 'Financial record not found.');
     const { paid, request, schedule, term, blocked } = await reversalContext(record, session);
@@ -161,6 +166,12 @@ export async function reverseStaffFinancialRecord(actor, id, body) {
     }], { session });
     if (paid) await notifyStudent({ studentId: student._id, event: 'refund', sourceId: reversal._id, session,
       message: `EGP ${record.amount.toFixed(2)} for your cancelled extra-hours request was refunded to your wallet.` });
+    else await notifyStudent({ studentId: student._id, event: 'financialReversal', sourceId: reversal._id, session,
+      message: `Your unpaid deferred charge of EGP ${record.amount.toFixed(2)} was cancelled. No wallet credit was issued. ${reason}` });
+    await FinancialReversalRequest.updateMany({ financialRecord: record._id, status: 'Pending' }, { $set: {
+      status: 'Approved', responseNote: reason, reviewedBy: actor._id, reviewedAt: now,
+    } }, { session });
     return { id: referenceId(record), reversalId: referenceId(reversal), status: record.status };
-  });
+  };
+  return existingSession ? execute(existingSession) : FinancialRecord.db.transaction(execute);
 }

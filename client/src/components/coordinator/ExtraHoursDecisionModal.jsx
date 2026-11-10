@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Clock3, CreditCard, X } from 'lucide-react';
+import ExtraHoursHistory from '../advising/ExtraHoursHistory';
 
 function formatDate(value) {
   if (!value) return '—';
@@ -16,6 +17,8 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
   const [error, setError] = useState('');
   const courses = request.requestedCourses ?? [];
   const canAdjudicate = request.coordinatorDecision === 'Pending';
+  const eligibility = request.eligibility;
+  const approvalBlocked = decision === 'Approved' && !eligibility?.eligible;
 
   const handleSubmit = async event => {
     event.preventDefault();
@@ -23,6 +26,7 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
       setError('Choose a decision and add a response note before submitting.');
       return;
     }
+    if (approvalBlocked) { setError('Approval is blocked by the eligibility checks below. You can reject this request.'); return; }
     setLoading(true);
     setError('');
     try {
@@ -50,6 +54,21 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
         </header>
 
         <div className="eh-modal-content">
+          <section aria-label="Extra-hours eligibility checks" className="eh-eligibility">
+            <h3>{canAdjudicate ? 'Current eligibility checks' : 'Recorded eligibility checks'}</h3>
+            {eligibility ? <>
+              <dl className="eh-outcome-grid">
+                <div><dt>Standard allowance</dt><dd>{eligibility.standardAllowance} hours</dd></div>
+                <div><dt>Already scheduled</dt><dd>{eligibility.scheduledHours} hours</dd></div>
+                <div><dt>Other active requests</dt><dd>{eligibility.reservedHours} hours</dd></div>
+                <div><dt>Projected term total / maximum</dt><dd>{eligibility.projectedTotalHours} / {eligibility.maxAllowed} hours</dd></div>
+                <div><dt>Can graduate within one year</dt><dd>{eligibility.graduatingWithinYear ? 'Yes' : 'Not established'}</dd></div>
+              </dl>
+              <p>{eligibility.graduationBasis}</p>
+              <ul>{eligibility.checks.map(check => <li key={check.key}><strong>{check.passed ? 'Pass' : 'Blocked'}: {check.label}</strong> — {check.message}</li>)}</ul>
+              {canAdjudicate && <p>These checks are repeated when the decision is saved. Approval does not activate courses before payment or confirmed deferral.</p>}
+            </> : <p>This older request has no recorded eligibility assessment.</p>}
+          </section>
           <section className="eh-request-person" aria-label="Request information">
             <div>
               <span>Student</span>
@@ -128,13 +147,13 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
               <div className="eh-response-note"><span>Coordinator response note</span><p>{request.coordinatorResponseNote?.trim() || 'No response note was recorded.'}</p></div>
             </section>
           )}
+          <ExtraHoursHistory history={request.history} />
         </div>
-
         {error && <p className="eh-modal-error" role="alert">{error}</p>}
         <footer className="eh-modal-footer">
           {canAdjudicate ? <>
             <button type="button" className="eh-button eh-button-secondary" onClick={onClose} disabled={loading}>Cancel</button>
-            <button type="submit" form="eh-decision-form" className="eh-button eh-button-primary" disabled={loading || !decision || !note.trim()}>
+            <button type="submit" form="eh-decision-form" className="eh-button eh-button-primary" disabled={loading || !decision || !note.trim() || approvalBlocked}>
               {loading ? 'Saving decision…' : 'Submit decision'}
             </button>
           </> : <button type="button" className="eh-button eh-button-primary" onClick={onClose}>Done</button>}

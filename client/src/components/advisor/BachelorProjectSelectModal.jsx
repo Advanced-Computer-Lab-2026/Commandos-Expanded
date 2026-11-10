@@ -7,10 +7,12 @@ import Modal from '../admin/Modal';
 import TimetableGrid from '../schedule/TimetableGrid';
 import StudentPreferencesPanel from '../advising/StudentPreferencesPanel';
 import MandatoryCoursesPanel from '../advising/MandatoryCoursesPanel';
-import { getBachelorProjectContext, createOpenDraft, addBachelorProjectToDraft, getDraftCourseSelection, addDraftCourses, getDraftCourseSlots, assignDraftSlots, changeDraftSlot, removeDraftSlot, requestMandatoryRemoval, getMandatoryRemovalRequests, reviewMandatoryRemoval } from '../../api/bachelorProjectApi';
+import { getBachelorProjectContext, saveBachelorProjectSeason, createOpenDraft, addBachelorProjectToDraft, getDraftCourseSelection, addDraftCourses, getDraftCourseSlots, assignDraftSlots, changeDraftSlot, removeDraftSlot, requestMandatoryRemoval, getMandatoryRemovalRequests, reviewMandatoryRemoval } from '../../api/bachelorProjectApi';
 import { removeCourseFromDraft as removeDraftCourse, saveDraftSchedule } from '../../api/scheduleLifecycleApi';
 import RemoveCourseFromDraftButton from './RemoveCourseFromDraftButton';
 import SaveDraftScheduleButton from './SaveDraftScheduleButton';
+import { ScheduleLifecycleControls } from './ProcessScheduleButton';
+import DraftValidationErrorsAlert from './DraftValidationErrorsAlert';
 import { errorMessage } from '../../api/errorMessage';
 
 function useBachelorProject(studentId) {
@@ -130,6 +132,16 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 }}>
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('mandatory')}>Select mandatory courses</button>
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('other')}>Select eligible courses</button>
+      <label>Bachelor Project season
+        <select aria-label="Bachelor Project season" value={data.selection.season || ''}
+          disabled={resource.busy || !data.availability.allowed || !editable || registered || !data.eligibility?.eligible}
+          onChange={async event => {
+            const result = await resource.run(() => saveBachelorProjectSeason(studentId, event.target.value, data.selection.version));
+            if (result) { setNotice('Bachelor Project season saved.'); onDraftChanged?.(); }
+          }}>
+          <option value="" disabled>Select a season</option><option value="Winter">Winter</option><option value="Spring">Spring</option>
+        </select>
+      </label>
       <button type="button" className="primary" disabled={resource.busy || !data.projectRegistration?.allowed} onClick={addProject}>{registered ? 'Bachelor Project Added' : 'Add Bachelor Project'}</button>
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={createDraft}>
         {data.schedule ? 'Open Draft Schedule' : 'Create a New Draft Schedule'}
@@ -141,6 +153,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     </div>
     {data.schedule && ['Draft', 'Reopened', 'Ready for Student Review'].includes(data.schedule.status) &&
       <DraftValidationErrorsAlert studentId={studentId} schedule={data.schedule} busy={resource.busy} />}
+    <ScheduleLifecycleControls studentId={studentId} schedule={data.schedule} busy={resource.busy} availability={data.availability} onChanged={() => { resource.reload(); onDraftChanged?.(); }} />
     {data.term && <p className="muted">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
     {data.selection.season && <p className="muted">Recorded Bachelor Project season: {data.selection.season}.</p>}
     {data.projectRegistration?.reason && <p role="status">{data.projectRegistration.reason}</p>}
@@ -324,6 +337,7 @@ export function AdvisingDraftSchedulePage() {
           onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />}
       </div>
 
+      <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability} onChanged={resource.reload} />
       {/* Credit Hours Summary Bar placed directly above the schedule */}
       <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} />
       {['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule.status) &&
@@ -1019,7 +1033,7 @@ function CourseSlotsModal({ studentId, course, scheduleVersion, busy, onClose, o
 
   const courseId = course.courseId || course.id;
 
-  async function loadSlots() {
+  const loadSlots = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -1035,11 +1049,13 @@ function CourseSlotsModal({ studentId, course, scheduleVersion, busy, onClose, o
     } finally {
       setLoading(false);
     }
-  }
+  }, [studentId, courseId]);
 
   useEffect(() => {
+    // Loading starts when the selected course changes; results arrive asynchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadSlots();
-  }, [studentId, courseId]);
+  }, [loadSlots]);
 
   async function handleAssign(slotId) {
     setActionBusy(true);

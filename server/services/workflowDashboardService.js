@@ -7,7 +7,9 @@ import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import GraduationPlan from '../models/GraduationPlan.js';
 import ExitExamRequest from '../models/ExitExamRequest.js';
+import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import { pagination, enumeration, searchText, objectId } from '../utils/adminValidation.js';
+import { extraHoursBlocker, scheduleDisplayStatus } from '../utils/scheduleWorkflowRules.js';
 
 const id = value => String(value?._id ?? value ?? '');
 export function deriveWorkflow(student, schedule, requests = [], swap = null) {
@@ -19,14 +21,16 @@ export function deriveWorkflow(student, schedule, requests = [], swap = null) {
   }
   if (!schedule) return { status: 'Not Started', blockingStep: 'Awaiting Draft Creation' };
   if (schedule.status === 'Processed') return { status: 'Processed', blockingStep: 'None' };
-  if (schedule.validationIssues?.length) return { status: schedule.status, blockingStep: 'Schedule Validation Issue' };
+  const draftStatus = scheduleDisplayStatus(schedule);
+  if (schedule.validationIssues?.length) return { status: draftStatus, blockingStep: 'Schedule Validation Issue' };
   if (requests.some(r => r.type === 'Slot Change' && r.status === 'Pending')) return { status: 'Change Request Pending', blockingStep: 'Awaiting Slot-Change Decision' };
-  if (requests.some(r => ['Extra Hours', 'Mandatory Removal'].includes(r.type) && r.status === 'Pending')) return { status: 'Pending Approval', blockingStep: 'Awaiting Coordinator Approval' };
+  if (requests.some(r => ['Extra Hours', 'Mandatory Removal', 'Financial Reversal'].includes(r.type) && r.status === 'Pending')) return { status: 'Pending Approval', blockingStep: 'Awaiting Coordinator Approval' };
   const extra = requests.filter(r => r.type === 'Extra Hours' && r.status === 'Approved');
-  if (extra.some(r => ['Awaiting Payment Choice', 'Failed'].includes(r.settlementStatus))) return { status: 'Awaiting Payment Choice', blockingStep: extra.some(r => r.settlementStatus === 'Failed' || r.paymentChoice === 'Pay Now') ? 'Awaiting Payment Completion' : 'Awaiting Payment Choice' };
+  if (extra.some(r => extraHoursBlocker(r) === 'inconsistent')) return { status: 'Pending Approval', blockingStep: 'Schedule Validation Issue' };
+  if (extra.some(r => ['choice', 'payment'].includes(extraHoursBlocker(r)))) return { status: 'Awaiting Payment Choice', blockingStep: extra.some(r => extraHoursBlocker(r) === 'payment') ? 'Awaiting Payment Completion' : 'Awaiting Payment Choice' };
   if (extra.some(r => r.settlementStatus === 'Deferred to Next Installment' && r.isHoursActivated)) return { status: 'Deferred to Next Installment', blockingStep: 'Awaiting Schedule Processing' };
-  if (schedule.status === 'Ready for Student Review' && extra.length && extra.every(r => r.settlementStatus === 'Paid' && r.isHoursActivated)) return { status: 'Ready to Process', blockingStep: 'Awaiting Schedule Processing' };
-  return { status: schedule.status, blockingStep: schedule.status === 'Ready for Student Review' ? 'Awaiting Student Review' : 'Awaiting Draft Completion' };
+  if (schedule.status === 'Ready for Student Review' && extra.length && extra.every(r => !extraHoursBlocker(r))) return { status: 'Ready to Process', blockingStep: 'Awaiting Schedule Processing' };
+  return { status: draftStatus, blockingStep: schedule.status === 'Ready for Student Review' ? 'Awaiting Student Review' : 'Awaiting Draft Completion' };
 }
 
 export async function listWorkflowDashboard(query = {}) {
@@ -43,21 +47,23 @@ export async function listWorkflowDashboard(query = {}) {
     User.find({ role: 'Advisor' }).select('fullName').sort('fullName').lean(),
   ]);
   const ids = students.map(s => s._id), scope = { student: { $in: ids }, ...(term ? { term: term._id } : {}) };
-  const [schedules, swaps, slots, extras, removals, plans, exams] = await Promise.all([
+  const [schedules, swaps, slots, extras, removals, plans, exams, reversals] = await Promise.all([
     term ? Schedule.find({ ...scope }).lean() : [],
     term ? SwapRequest.find({ term: term._id, $or: [{ requesterStudent: { $in: ids } }, { responderStudent: { $in: ids } }] }).sort({ updatedAt: -1, _id: -1 }).lean() : [],
     term ? SlotChangeRequest.find(scope).lean() : [], term ? ExtraHoursRequest.find(scope).lean() : [],
     term ? MandatoryRemovalRequest.find(scope).lean() : [], GraduationPlan.find({ student: { $in: ids }, status: { $ne: 'Private Draft' } }).lean(),
     ExitExamRequest.find({ student: { $in: ids } }).lean(),
+    term ? FinancialReversalRequest.find(scope).lean() : [],
   ]);
   const requestRows = [
+    ...reversals.map(r => ({ ...r, type: 'Financial Reversal', link: '/coordinator/extra-hours-requests/financial-records' })),
     ...slots.map(r => ({ ...r, type: 'Slot Change', link: '/coordinator/slot-changes' })),
     ...extras.map(r => ({ ...r, type: 'Extra Hours', status: r.coordinatorDecision, link: '/coordinator/extra-hours-requests' })),
     ...removals.map(r => ({ ...r, type: 'Mandatory Removal', link: '/coordinator/mandatory-removal-requests' })),
     ...plans.map(r => ({ ...r, type: 'Graduation Plan', link: '/coordinator/graduation-plans' })),
     ...exams.map(r => ({ ...r, type: 'Exit Exam', link: '/coordinator/exit-exams' })),
   ];
-  const requestTypes = ['Group Swap', 'Slot Change', 'Extra Hours', 'Mandatory Removal', 'Graduation Plan', 'Exit Exam'];
+  const requestTypes = ['Group Swap', 'Slot Change', 'Extra Hours', 'Mandatory Removal', 'Graduation Plan', 'Exit Exam', 'Financial Reversal'];
   if (query.requestType) enumeration(query.requestType, ['None', ...requestTypes], 'request type');
   let items = students.map(student => {
     const schedule = schedules.find(s => id(s.student) === id(student));

@@ -1,3 +1,6 @@
+import { creditAllowance, standardCreditAllowance, isProbation } from '../utils/creditHourRules.js';
+export { creditAllowance, standardCreditAllowance, isProbation } from '../utils/creditHourRules.js';
+import { currentHourPolicy } from './extraHoursLimitService.js';
 import mongoose from 'mongoose';
 import { notifyCoordinators } from './coordinatorNotificationService.js';
 import User from '../models/User.js';
@@ -14,6 +17,7 @@ import { requireActor } from '../utils/advisingRules.js';
 import { academicResults, mandatoryCourseState } from '../utils/academicRecords.js';
 import { CORE_CURRICULUM, normalizeOfferingCode, normalizeOfferingMajor, defaultOfferingGroups } from '../utils/offeringValidation.js';
 import { checkDeadline, assertTermEditable, deadlineAvailability } from './academicTermService.js';
+import { slotAllowsMajor, effectiveSlotMajor } from '../utils/slotMajor.js';
 
 // Keep season intentions independent of draft creation, without changing the shared User schema.
 const selectionSchema = new mongoose.Schema({
@@ -29,6 +33,13 @@ const english = ['AS102', 'SM101', 'CPS402', 'RPW401'];
 const ref = value => String(value?._id ?? value ?? '');
 const norm = normalizeOfferingCode;
 const isProject = row => row.isBachelorProject === true;
+const allowsStudent = (slot, offering, student) => student.major
+  ? slotAllowsMajor(slot, student.major, offering.eligibleMajorGroups)
+  : effectiveSlotMajor(slot, offering.eligibleMajorGroups) === 'Both';
+// Legacy payment activation copied meetings without reserving them. Ordinary
+// legacy editor assignments retain their historical reservation semantics.
+const ownsSeat = (schedule, slot) => slot.capacityReserved === true || (slot.capacityReserved !== false
+  && !schedule.selectedCourses.some(row => ref(row.course) === ref(slot.course) && row.extraHoursRequest));
 
 function staff(actor) {
   requireActor(actor, ['Advisor', 'Coordinator']);
@@ -55,11 +66,6 @@ export function bachelorEligibility(student, courses) {
     reason: eligible ? 'Eligible under the bachelor-project completion rules.'
       : missingEnglish.length ? 'Complete all English courses, including RPW, before registering the bachelor project.'
         : 'Complete semesters 1–6. Only one or two outstanding failed courses are permitted; missing or unattended courses do not qualify for that exception.' };
-}
-export function creditAllowance(student) {
-  const semester = student.currentSemester;
-  const standard = semester >= 8 ? 24 : semester === 7 ? 28 : semester >= 5 ? 30 : 34;
-  return student.gpa >= 3.7 || student.academicStanding === 'Probation' ? Math.ceil(standard * 0.75) : standard;
 }
 function publicSchedule(schedule, courses = []) {
   if (!schedule) return null;
@@ -211,7 +217,7 @@ export async function addBachelorProjectToDraft(actor, studentId, body) {
 }
 
 const hours = value => Math.round(value * 1e6) / 1e6;
-const isProbation = student => student.gpa >= 3.7 || student.academicStanding === 'Probation';
+
 function companionKind(course) {
   const code = norm(course.code);
   if (/^DE\d+$/.test(code) || ['MNGT601', 'HUMA1001', 'SEMINAR'].includes(code) || /\bseminar\b/i.test(course.name || '')) return 'humanities';
@@ -292,7 +298,8 @@ async function draftCourseRules(ctx, session) {
   }
   const baseAllowance = creditAllowance(student);
   const approvedExtraHours = hours(Math.max(0, Math.min(34 - baseAllowance, requestedExtra, [...approvedByCourse.values()].reduce((a, b) => a + b, 0))));
-  const allowedHours = hours(baseAllowance + approvedExtraHours);
+  const policy = await currentHourPolicy({ student, term, selectedCourses: schedule.selectedCourses, catalogue: courses, session });
+  const allowedHours = hours(Math.min(policy.maxAllowed, baseAllowance + approvedExtraHours));
   const consumedHours = registeredHours(schedule.selectedCourses);
   const selectedIds = new Set(schedule.selectedCourses.filter(row => !isProject(row)).map(row => ref(row.course) || ref(byCode.get(norm(row.courseCode)))));
   const offeringsByCourse = new Map();
@@ -465,6 +472,7 @@ export async function removeDraftCourse(actor, studentId, courseIdParam, body) {
     const removedSlots = ctx.schedule.assignedSlots.filter(matchesSlot);
     const seen = new Set();
     for (const slot of removedSlots) {
+      if (!ownsSeat(ctx.schedule, slot)) continue;
       const key = ref(slot.courseOffering) + ':' + ref(slot.slotId);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -542,7 +550,7 @@ export async function getDraftCourseSlots(actor, studentId, courseIdParam) {
   const assignedSlotIds = new Set((ctx.schedule?.assignedSlots || []).map(s => ref(s.slotId)));
   const assignedForCourse = (ctx.schedule?.assignedSlots || []).filter(s => ref(s.course) === ref(course));
 
-  const slots = offering.slots.map(slot => {
+  const slots = offering.slots.filter(slot => allowsStudent(slot, offering, ctx.student)).map(slot => {
     const isAssigned = assignedSlotIds.has(ref(slot._id));
     const clash = !isAssigned && (ctx.schedule?.assignedSlots || []).find(existing =>
       ref(existing.slotId) !== ref(slot._id) && slotsOverlap(existing, slot)
@@ -638,6 +646,7 @@ export async function assignDraftSlots(actor, studentId, body) {
     for (const slotId of slotIdsToAssign) {
       const offeringSlot = offering.slots.id(slotId);
       if (!offeringSlot) throw new ApiError(404, 'Slot not found in course offering.');
+      if (!allowsStudent(offeringSlot, offering, ctx.student)) throw new ApiError(409, 'This slot is not open to the student major.');
 
       if (ctx.schedule.assignedSlots.some(s => ref(s.slotId) === ref(offeringSlot._id))) {
         throw new ApiError(409, `${offeringSlot.componentType} slot on ${offeringSlot.day} ${offeringSlot.startTime} is already assigned.`);
@@ -753,6 +762,7 @@ export async function changeDraftSlot(actor, studentId, slotIdParam, body) {
 
     const newOfferingSlot = offering.slots.id(newSlotId);
     if (!newOfferingSlot) throw new ApiError(404, 'The replacement slot was not found in this course offering.');
+    if (!allowsStudent(newOfferingSlot, offering, ctx.student)) throw new ApiError(409, 'This slot is not open to the student major.');
 
     if (newOfferingSlot.componentType !== oldSlot.componentType) {
       throw new ApiError(400, `Cannot replace a ${oldSlot.componentType} slot with a ${newOfferingSlot.componentType} slot.`);
@@ -767,7 +777,7 @@ export async function changeDraftSlot(actor, studentId, slotIdParam, body) {
       }
     }
 
-    const released = await CourseOffering.updateOne(
+    const released = ownsSeat(ctx.schedule, oldSlot) ? await CourseOffering.updateOne(
       {
         _id: offering._id,
         slots: {
@@ -785,7 +795,7 @@ export async function changeDraftSlot(actor, studentId, slotIdParam, body) {
         }
       },
       { session }
-    );
+    ) : { modifiedCount: 1 };
     if (released.modifiedCount !== 1) {
       throw new ApiError(409, 'The original slot state has changed. Please refresh and retry.');
     }
@@ -865,7 +875,7 @@ export async function removeDraftSlot(actor, studentId, slotIdParam, body) {
     }
     const targetSlot = ctx.schedule.assignedSlots[slotIndex];
 
-    const released = await CourseOffering.updateOne(
+    const released = ownsSeat(ctx.schedule, targetSlot) ? await CourseOffering.updateOne(
       {
         _id: targetSlot.courseOffering,
         slots: {
@@ -883,7 +893,7 @@ export async function removeDraftSlot(actor, studentId, slotIdParam, body) {
         }
       },
       { session }
-    );
+    ) : { modifiedCount: 1 };
     if (released.modifiedCount !== 1) {
       throw new ApiError(409, 'The slot state has changed. Please refresh and retry.');
     }

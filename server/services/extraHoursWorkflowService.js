@@ -1,252 +1,148 @@
+import mongoose from 'mongoose';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import User from '../models/User.js';
 import { notifyCoordinators } from './coordinatorNotificationService.js';
 import { notifyStudent } from './studentNotificationService.js';
 import { chooseSettlement, payMyRequest } from './extraHoursSettlementService.js';
-import CourseOffering from '../models/CourseOffering.js';
-import Schedule from '../models/Schedule.js';
+import { assessExtraHours, assertExtraHoursEligible, lockExtraHoursStudent } from './extraHoursEligibilityService.js';
 import { ApiError } from '../utils/ApiError.js';
-import { cents, requireActor } from '../utils/advisingRules.js';
-import mongoose from 'mongoose';
+import { cents, requireActor, referenceId as id, validateId } from '../utils/advisingRules.js';
+import { extraHoursHistory } from './extraHoursHistoryService.js';
 
-/**
- * Logic for calculating standard credit hour allowance based on semester.
- */
-function getStandardAllowance(semester) {
-  if (semester >= 3 && semester <= 4) return 34;
-  if (semester >= 5 && semester <= 6) return 30;
-  if (semester === 7) return 28;
-  if (semester >= 8) return 24;
-  return 34; // Default
+const staff = ['Advisor', 'Coordinator', 'Administrator'];
+const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const populateRequest = query => query.populate('student', 'fullName studentId academicStanding currentSemester')
+  .populate('advisor', 'fullName email').populate('reviewedBy', 'fullName');
+
+function validateCourses(courses) {
+  if (!Array.isArray(courses) || !courses.length || courses.length > 100) throw new ApiError(400, 'Select at least one course for the extra-hours request.');
+  for (const row of courses) {
+    validateId(id(row?.courseId ?? row?.course));
+    if (row.isRepeated !== undefined && typeof row.isRepeated !== 'boolean') throw new ApiError(400, 'Repeat selection must be true or false.');
+  }
 }
 
-function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+async function assessRequest(request, session = null) {
+  const result = await assessExtraHours({ studentId: id(request.student), termId: id(request.term),
+    courses: request.requestedCourses, excludeRequestId: request._id, session });
+  const quoteMatches = result.items.length === request.requestedCourses.length
+    && result.assessment.requestedHours === request.totalRequestedHours && cents(result.assessment.totalCost) === cents(request.totalCost)
+    && request.requestedCourses.every(row => result.items.some(item => id(item.course) === id(row.course)
+      && item.creditHours === row.creditHours && item.pricePerHour === row.pricePerHour && cents(item.subtotal) === cents(row.subtotal)));
+  result.assessment.checks.push({ key: 'quotedCost', label: 'Quoted hours and itemized cost', passed: quoteMatches,
+    message: quoteMatches ? 'Quoted hours and charges match current catalogue and repeat-course pricing.'
+      : 'Requested hours or pricing changed. Reject this request and submit a new request with current itemized costs.' });
+  result.assessment.eligible = result.assessment.checks.every(check => check.passed);
+  return result;
 }
 
 export async function createRequest(actor, { studentId, termId, courses }) {
-  requireActor(actor, ['Advisor']);
+  requireActor(actor, ['Advisor']); validateId(studentId); validateId(termId); validateCourses(courses);
   return mongoose.connection.transaction(async session => {
-    if (!mongoose.isValidObjectId(studentId) || !mongoose.isValidObjectId(termId)) {
-      throw new ApiError(400, 'A valid student and academic term are required.');
-    }
-    if (!Array.isArray(courses) || courses.length === 0) {
-      throw new ApiError(400, 'Select at least one course for the extra-hours request.');
-    }
-
-    const student = await User.findById(studentId).session(session);
-    if (!student) throw new ApiError(404, 'Student not found.');
-
-    if (student.role !== 'Advising Student') {
-      throw new ApiError(400, 'Extra credit hours can only be requested for an advising student.');
-    }
-    if (student.assignedAdvisor && student.assignedAdvisor.toString() !== actor._id.toString()) {
-      throw new ApiError(403, 'You can only request extra hours for a student assigned to you.');
-    }
-
-    if (student.academicStanding === 'Probation') {
-      throw new ApiError(400, 'Probation students are not eligible for extra credit hours.');
-    }
-
-    const standardAllowance = getStandardAllowance(student.currentSemester);
-
-    // The request adds courses to the term schedule. Enforce the limit against
-    // the student's existing and already-requested courses, not against this
-    // request in isolation.
-    const schedule = await Schedule.findOne({ student: studentId, term: termId }).session(session).lean();
-    const scheduledCourses = schedule?.selectedCourses ?? [];
-    const scheduledIds = new Set(scheduledCourses.map(row => String(row.course?._id ?? row.course ?? '')));
-    const scheduledCodes = new Set(scheduledCourses.map(row => String(row.courseCode ?? '').trim().toUpperCase()).filter(Boolean));
-    const scheduledHours = scheduledCourses.length
-      ? scheduledCourses.reduce((sum, row) => sum + Number(row.creditHours || 0), 0)
-      : Number(schedule?.totalRegisteredHours || 0);
-
-    const openRequests = await ExtraHoursRequest.find({
-      student: studentId,
-      term: termId,
-      coordinatorDecision: { $in: ['Pending', 'Approved'] },
-    }).select('requestedCourses').session(session).lean();
-    const reservedIds = new Set();
-    const reservedCodes = new Set();
-    let reservedHours = 0;
-    for (const request of openRequests) {
-      for (const row of request.requestedCourses ?? []) {
-        const id = String(row.course?._id ?? row.course ?? '');
-        const code = String(row.courseCode ?? '').trim().toUpperCase();
-        if ((id && scheduledIds.has(id)) || (code && scheduledCodes.has(code))) continue;
-        if ((id && reservedIds.has(id)) || (code && reservedCodes.has(code))) continue;
-        if (id) reservedIds.add(id);
-        if (code) reservedCodes.add(code);
-        reservedHours += Number(row.creditHours || 0);
-      }
-    }
-
-    const courseIds = courses.map(row => row?.courseId ?? row?.course?._id ?? row?.course);
-    if (courseIds.some(id => !mongoose.isValidObjectId(id)) || new Set(courseIds.map(String)).size !== courseIds.length) {
-      throw new ApiError(400, 'The course selection is invalid or contains duplicates.');
-    }
-    const offerings = await CourseOffering.find({
-      term: termId,
-      isPublished: true,
-      course: { $in: courseIds },
-    }).populate('course').session(session).lean();
-    const offeringByCourseId = new Map(offerings
-      .filter(row => row.course)
-      .map(row => [String(row.course._id), row]));
-
-    let totalRequestedHours = 0;
-    let totalCostCents = 0;
-    const itemizedCourses = courses.map((input, index) => {
-      const courseId = String(courseIds[index]);
-      const offering = offeringByCourseId.get(courseId);
-      const course = offering?.course;
-      if (!course || !offering.eligibleMajorGroups?.some(group =>
-        (group.major === 'Both' || group.major === student.major) && group.semester === student.currentSemester)) {
-        throw new ApiError(400, 'One or more selected courses are not eligible for this student in the selected term.');
-      }
-
-      const courseCode = String(course.code).trim().toUpperCase();
-      if (scheduledIds.has(courseId) || scheduledCodes.has(courseCode)
-        || reservedIds.has(courseId) || reservedCodes.has(courseCode)) {
-        throw new ApiError(409, `${courseCode} is already scheduled or included in another extra-hours request.`);
-      }
-
-      const creditHours = Number(course.creditHours);
-      if (!Number.isFinite(creditHours) || creditHours <= 0) {
-        throw new ApiError(400, `${courseCode} has invalid credit-hour data.`);
-      }
-      const hasPriorAttempt = (student.academicResults ?? []).some(result =>
-        String(result.course?._id ?? result.course ?? '') === courseId
-        || String(result.courseCode ?? '').trim().toUpperCase() === courseCode)
-        || (student.failedCourses ?? []).some(value => String(value?._id ?? value) === courseId)
-        || (student.unattendedCourses ?? []).some(value => String(value?._id ?? value) === courseId);
-      if (input.isRepeated && !hasPriorAttempt) {
-        throw new ApiError(400, `${courseCode} cannot be marked as repeated because the student has no recorded prior attempt.`);
-      }
-      const isRepeated = Boolean(input.isRepeated || hasPriorAttempt);
-      const pricePerHour = isRepeated ? 1000 : 800;
-      const subtotal = creditHours * pricePerHour;
-      totalRequestedHours += creditHours;
-      totalCostCents += cents(subtotal);
-      return {
-        course: course._id,
-        courseCode,
-        courseName: course.name,
-        creditHours,
-        isRepeated,
-        pricePerHour,
-        subtotal,
-      };
-  });
-
-  const isGraduatingWithinYear = Number(student.currentSemester) >= 7;
-  const maxAllowed = Math.min(34, isGraduatingWithinYear ? 34 : standardAllowance + 3);
-  const projectedTotalHours = scheduledHours + reservedHours + totalRequestedHours;
-  if (projectedTotalHours > maxAllowed) {
-    throw new ApiError(400, `This request would bring the student's term total to ${projectedTotalHours} hours. The maximum for this student is ${maxAllowed} hours.`);
-  }
-
-  const [request] = await ExtraHoursRequest.create([{
-    student: studentId,
-    advisor: actor._id,
-    term: termId,
-    requestedCourses: itemizedCourses,
-    totalRequestedHours,
-    totalCost: totalCostCents / 100,
-    coordinatorDecision: 'Pending',
-    settlementStatus: 'Awaiting Coordinator Approval',
-  }], { session });
-  await notifyCoordinators({ type: 'extraHours', requestId: request._id, studentId,
-    actionLink: '/coordinator/extra-hours-requests', session });
-
-  return request;
+    const { student, items, assessment } = await assessExtraHours({ studentId, termId, courses, session });
+    if (student.assignedAdvisor && id(student.assignedAdvisor) !== id(actor)) throw new ApiError(403, 'You can only request extra hours for a student assigned to you.');
+    assertExtraHoursEligible(assessment);
+    await lockExtraHoursStudent(student, session);
+    const [request] = await ExtraHoursRequest.create([{
+      student: studentId, advisor: actor._id, term: termId, requestedCourses: items,
+      totalRequestedHours: assessment.requestedHours, totalCost: assessment.totalCost,
+      coordinatorDecision: 'Pending', settlementStatus: 'Awaiting Coordinator Approval', eligibilitySnapshot: assessment,
+    }], { session });
+    await notifyCoordinators({ type: 'extraHours', requestId: request._id, studentId,
+      actionLink: '/coordinator/extra-hours-requests', session });
+    return request;
   });
 }
 
-export async function listRequests(actor, filters) {
+export async function requestFilterOptions(actor) {
+  requireActor(actor, staff);
+  const advisors = await User.find({ role: 'Advisor' }).select('_id fullName email').sort({ fullName: 1, _id: 1 }).lean();
+  return { advisors, decisions: ExtraHoursRequest.schema.path('coordinatorDecision').enumValues,
+    settlementOptions: ExtraHoursRequest.schema.path('settlementOption').enumValues,
+    settlementStatuses: ExtraHoursRequest.schema.path('settlementStatus').enumValues };
+}
+
+export async function listRequests(actor, filters = {}) {
+  requireActor(actor, [...staff, 'Advising Student']);
+  if (Object.keys(filters).some(key => !['studentId', 'advisorId', 'decision', 'settlementOption', 'settlementStatus'].includes(key))) {
+    throw new ApiError(400, 'Unsupported extra-hours request filter.');
+  }
   const query = {};
   if (actor.role === 'Advising Student') {
     query.student = actor._id;
-    query.coordinatorDecision = 'Approved';
   } else {
     if (actor.role === 'Advisor') query.advisor = actor._id;
+    if (filters.studentId !== undefined && typeof filters.studentId !== 'string') throw new ApiError(400, 'Invalid student ID search.');
     const studentSearch = String(filters.studentId ?? '').trim();
+    if (studentSearch.length > 120) throw new ApiError(400, 'Student ID search is too long.');
     if (studentSearch) {
-      const matchedStudents = await User.find({
-        studentId: { $regex: `^${escapeRegex(studentSearch)}`, $options: 'i' },
-      }).select('_id').lean();
-      const studentIds = matchedStudents.map(student => student._id);
+      const students = await User.find({ studentId: { $regex: `^${escapeRegex(studentSearch)}`, $options: 'i' } }).select('_id').lean();
+      const studentIds = students.map(student => student._id);
       if (mongoose.isValidObjectId(studentSearch)) studentIds.push(studentSearch);
-      if (!studentIds.length) return [];
       query.student = { $in: studentIds };
     }
-    if (actor.role !== 'Advisor' && filters.advisorId) query.advisor = filters.advisorId;
-    if (filters.decision) query.coordinatorDecision = filters.decision;
-    if (filters.settlementStatus) query.settlementStatus = filters.settlementStatus;
+    if (filters.advisorId) {
+      validateId(filters.advisorId);
+      if (actor.role === 'Advisor' && filters.advisorId !== id(actor)) throw new ApiError(403, 'You can only view your own extra-hours requests.');
+      query.advisor = filters.advisorId;
+    }
+    for (const [parameter, field] of [['decision', 'coordinatorDecision'], ['settlementOption', 'settlementOption'], ['settlementStatus', 'settlementStatus']]) {
+      const value = filters[parameter];
+      if (value === undefined || value === '') continue;
+      if (typeof value !== 'string' || !ExtraHoursRequest.schema.path(field).enumValues.includes(value)) throw new ApiError(400, `Invalid ${parameter} filter.`);
+      query[field] = value;
+    }
   }
+  return populateRequest(ExtraHoursRequest.find(query)).sort({ createdAt: -1, _id: -1 });
+}
 
-  return await ExtraHoursRequest.find(query)
-    .populate('student', 'fullName studentId academicStanding currentSemester')
-    .populate('advisor', 'fullName')
-    .populate('reviewedBy', 'fullName')
-    .sort({ createdAt: -1 });
+export async function getRequestDetails(actor, requestId) {
+  requireActor(actor, [...staff, 'Advising Student']); validateId(requestId);
+  const scope = actor.role === 'Advisor' ? { advisor: actor._id }
+    : actor.role === 'Advising Student' ? { student: actor._id } : {};
+  const request = await populateRequest(ExtraHoursRequest.findOne({ _id: requestId, ...scope })).lean();
+  if (!request) throw new ApiError(404, 'Extra-hours request not found.');
+  const eligibility = request.coordinatorDecision === 'Pending' ? (await assessRequest(request)).assessment : request.eligibilitySnapshot;
+  return { ...request, eligibility: eligibility || null, history: await extraHoursHistory(request) };
 }
 
 export async function decideRequest(actor, requestId, { decision, note }) {
-  requireActor(actor, ['Coordinator', 'Administrator']);
-  if (!mongoose.isValidObjectId(requestId)) throw new ApiError(400, 'A valid request is required.');
+  requireActor(actor, ['Coordinator', 'Administrator']); validateId(requestId);
   if (!['Approved', 'Rejected'].includes(decision)) throw new ApiError(400, 'Choose Approved or Rejected.');
-  if (note != null && typeof note !== 'string') throw new ApiError(400, 'The response note must be text.');
+  if (typeof note !== 'string' || !note.trim() || note.trim().length > 1000) throw new ApiError(400, 'Enter a response note of 1 to 1000 characters.');
   return mongoose.connection.transaction(async session => {
     const request = await ExtraHoursRequest.findById(requestId).session(session);
     if (!request) throw new ApiError(404, 'Request not found.');
-
-    if (request.coordinatorDecision !== 'Pending') {
-      throw new ApiError(400, 'Only pending requests can be adjudicated.');
-    }
-
-    request.coordinatorDecision = decision;
-    request.coordinatorResponseNote = note;
-    request.reviewedBy = actor._id;
-    request.reviewedAt = new Date();
-
+    if (request.coordinatorDecision !== 'Pending') throw new ApiError(400, 'Only pending requests can be adjudicated.');
     if (decision === 'Approved') {
-      request.settlementStatus = 'Awaiting Payment Choice';
-    } else {
-      request.settlementStatus = 'Cancelled';
+      const { student, assessment } = await assessRequest(request, session);
+      assertExtraHoursEligible(assessment, 409);
+      await lockExtraHoursStudent(student, session);
+      request.eligibilitySnapshot = assessment;
     }
-
+    request.coordinatorDecision = decision; request.coordinatorResponseNote = note.trim();
+    request.reviewedBy = actor._id; request.reviewedAt = new Date();
+    request.settlementStatus = decision === 'Approved' ? 'Awaiting Payment Choice' : 'Cancelled';
     await request.save({ session });
     await notifyStudent({ studentId: request.student, event: 'extraHours', sourceId: request._id,
-      message: `Your extra-hours request was ${decision.toLowerCase()}.${note?.trim() ? ` ${note.trim()}` : ''}`, session });
+      message: `Your extra-hours request was ${decision.toLowerCase()}. ${note.trim()}`, session });
     return request;
   });
 }
 
 export async function withdrawRequest(actor, requestId) {
+  requireActor(actor, ['Advisor']); validateId(requestId);
   return mongoose.connection.transaction(async session => {
     const request = await ExtraHoursRequest.findById(requestId).session(session);
     if (!request) throw new ApiError(404, 'Request not found.');
-
-    // Only the requesting advisor can withdraw, and only if pending
-    if (request.advisor.toString() !== actor._id.toString()) {
-      throw new ApiError(403, 'Only the requesting advisor can withdraw this request.');
-    }
-    if (request.coordinatorDecision !== 'Pending' || request.settlementStatus !== 'Awaiting Coordinator Approval') {
-      throw new ApiError(400, 'Approved or rejected requests cannot be withdrawn.');
-    }
-
-    request.coordinatorDecision = 'Rejected';
-    request.coordinatorResponseNote = 'Withdrawn by requesting Advisor.';
-    request.settlementStatus = 'Cancelled';
-
-    return await request.save({ session });
+    if (id(request.advisor) !== id(actor)) throw new ApiError(403, 'Only the requesting advisor can withdraw this request.');
+    if (request.coordinatorDecision !== 'Pending' || request.settlementStatus !== 'Awaiting Coordinator Approval') throw new ApiError(400, 'Approved or rejected requests cannot be withdrawn.');
+    request.coordinatorDecision = 'Rejected'; request.coordinatorResponseNote = 'Withdrawn by requesting Advisor.';
+    request.settlementStatus = 'Cancelled'; return request.save({ session });
   });
 }
 
 export async function settlePayment(actor, requestId, { option }) {
-  // Keep the older endpoint on the authoritative settlement path. It must not
-  // debit a wallet or mark hours paid independently of receipts and activation.
   requireActor(actor, ['Advising Student']);
   if (option === 'Deferred Installment') return chooseSettlement(actor, requestId, { choice: 'Defer' });
   if (option === 'Wallet') {

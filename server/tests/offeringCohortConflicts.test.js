@@ -9,7 +9,7 @@ import { createCourseOffering, updateCourseOffering } from '../controllers/cours
 import { offeringSlotConflictError } from '../utils/offeringConflicts.js';
 import { defaultOfferingGroups } from '../utils/offeringValidation.js';
 
-const slot = (type, extras = {}) => ({ componentType: type, groupNumber: '1', tutorialNumber: type === 'lecture' ? undefined : '1',
+const slot = (type, extras = {}) => ({ componentType: type, major: 'Both', groupNumber: '1', tutorialNumber: type === 'lecture' ? undefined : '1',
   day: 'Monday', startTime: '08:00', endTime: '09:00', room: type, instructor: type, maxCapacity: 20, ...extras });
 test('curriculum cohort conflicts allow different semesters, majors, groups and adjacent times', () => {
   const groups = defaultOfferingGroups({ code: 'CSEN 503' });

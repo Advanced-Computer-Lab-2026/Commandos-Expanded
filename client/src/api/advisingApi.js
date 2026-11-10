@@ -2,11 +2,13 @@ import axiosClient from './axiosClient';
 
 export const loadAdvisingResource = (path, signal) => axiosClient.get(path, { signal }).then(response => response.data);
 export const saveMySchedulingPreferences = body => axiosClient.put('/advising/me/preferences', body).then(response => response.data);
-export const getMyExtraHoursSettlements = signal => axiosClient.get('/financial/me/extra-hours', { signal }).then(response => response.data);
+export const getMyExtraHoursSettlements = signal => axiosClient.get('/financial/me/extra-hours', { signal, params: { includeDecisions: 'true' } }).then(response => response.data);
 export const getMyFinancialHistory = signal => axiosClient.get('/financial/me/history', { signal }).then(response => response.data);
 export const chooseExtraHoursSettlement = (id, choice) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/choice`, { choice }).then(response => response.data);
-export const payExtraHoursRequest = (id, method, details = {}) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/pay`, { method, ...details }).then(response => response.data);
-export const retryExtraHoursPayment = (id, details = {}) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/retry`, details).then(response => response.data);
+const sandboxRequestConfig = { timeout: 60000 };
+export const payExtraHoursRequest = (id, method, details = {}) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/pay`, { method, ...details }, sandboxRequestConfig).then(response => response.data);
+export const retryExtraHoursPayment = (id, details = {}) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/retry`, details, sandboxRequestConfig).then(response => response.data);
+export const resetSandboxExtraHoursPayment = id => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/reset-sandbox`, undefined, sandboxRequestConfig).then(response => response.data);
 
 export async function downloadFinancialDocument(recordId) {
   try {

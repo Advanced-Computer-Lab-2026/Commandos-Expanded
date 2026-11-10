@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getMySlotChangeRequests } from '../../api/studentSlotChangeApi';
+import WithdrawSlotChangeButton from './WithdrawSlotChangeButton';
 
 const labels = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
 const dateLabel = value => {
@@ -83,6 +84,7 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
         {request.resolvedBy && <p>{request.resolvedBy.fullName}{request.resolvedBy.role ? ` (${request.resolvedBy.role})` : ''}</p>}
         {request.resolvedAt && <p>Decision date: {dateLabel(request.resolvedAt)}</p>}
         {request.status === 'Approved' && <><h4>Approved replacement slot</h4><SlotDetails slot={request.approvedReplacementSlot} /></>}
+        <WithdrawSlotChangeButton request={request} onWithdrawn={refresh} />
       </article>)}
       {data.total > data.limit && <nav aria-label="Slot-change request pages" className="actions">
         <button type="button" className="secondary" disabled={result.loading || page <= 1} onClick={() => changePage(page - 1)}>Previous</button>

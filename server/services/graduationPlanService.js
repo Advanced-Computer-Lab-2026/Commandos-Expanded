@@ -28,15 +28,15 @@ const seasons = ['Winter', 'Spring', 'Summer'];
 const advisor = actor => requireActor(actor, ['Advisor']);
 const termKey = term => `${term.academicYear}:${term.termSeason}`;
 
-async function planningContext(actor, studentId) {
+async function planningContext(actor, studentId, session = null) {
   validateId(studentId);
-  const { student, results } = await getAcademicRecord(actor, studentId);
+  const { student, results } = await getAcademicRecord(actor, studentId, { session });
   const [current, catalogue, allowance] = await Promise.all([
-    AcademicTerm.findOne({ isCurrent: true }).lean(),
+    AcademicTerm.findOne({ isCurrent: true }).session(session).lean(),
     Course.find({ isDeleted: { $ne: true }, faculty: student.faculty,
       major: { $in: student.major ? [student.major, 'Both', 'None'] : ['Both', 'None'] } })
-      .populate('prerequisites', 'code').sort({ code: 1 }).lean(),
-    User.findById(studentId).select('creditHourAllowance academicStanding gpa').lean(),
+      .populate('prerequisites', 'code').sort({ code: 1 }).session(session).lean(),
+    User.findById(studentId).select('creditHourAllowance academicStanding gpa').session(session).lean(),
   ]);
   if (!current || !/^\d{4}\/\d{4}$/.test(current.academicYear)
     || Number(current.academicYear.slice(5)) !== Number(current.academicYear.slice(0, 4)) + 1
@@ -51,7 +51,7 @@ async function planningContext(actor, studentId) {
   const standard = semester >= 8 ? 24 : semester === 7 ? 28 : semester >= 5 ? 30 : 34;
   const standardLimit = probation ? Math.ceil(standard * 0.75) : standard;
   const baseLimit = Math.min(standardLimit, allowance.creditHourAllowance);
-  const schedule = await Schedule.findOne({ student: studentId, term: current._id }).select('selectedCourses').lean();
+  const schedule = await Schedule.findOne({ student: studentId, term: current._id }).select('selectedCourses').session(session).lean();
   const completed = completedResults(results);
   const completedCodes = new Set(completed.map(row => row.courseCode));
   const currentIds = new Set((schedule?.selectedCourses || []).map(row => id(row.course)));
@@ -61,10 +61,10 @@ async function planningContext(actor, studentId) {
   const failedIds = new Set((student.failedCourses || []).map(id));
   const failedCodes = new Set(results.filter(row => row.outcome === 'Failed').map(row => row.courseCode));
   const [exams, futureTerms, extraRequests] = await Promise.all([
-    ExitExamRequest.find({ student: studentId, status: 'Approved' }).select('course').lean(),
-    AcademicTerm.find().select('academicYear season').lean(),
+    ExitExamRequest.find({ student: studentId, status: 'Approved' }).select('course').session(session).lean(),
+    AcademicTerm.find().select('academicYear season').session(session).lean(),
     ExtraHoursRequest.find({ student: studentId, coordinatorDecision: 'Approved', isHoursActivated: true,
-      settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } }).select('term totalRequestedHours').lean(),
+      settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } }).select('term totalRequestedHours').session(session).lean(),
   ]);
   const examIds = new Set(exams.map(exam => id(exam.course)));
   const terms = [];
@@ -83,7 +83,7 @@ async function planningContext(actor, studentId) {
   // Course seasons alone do not prove that a repeat is actually available.
   const publishedOfferings = await CourseOffering.find({ course: { $in: remaining.map(course => course._id) },
     term: { $in: futureTerms.filter(term => terms.some(planned => planned.academicYear === term.academicYear
-      && planned.termSeason === term.season)).map(term => term._id) }, isPublished: true }).select('course term').lean();
+      && planned.termSeason === term.season)).map(term => term._id) }, isPublished: true }).select('course term').session(session).lean();
   return {
     student: { id: id(student), fullName: student.fullName, studentId: student.studentId },
     terms,
@@ -129,8 +129,9 @@ export async function getExitExamEligibility(actor, studentId) {
 }
 
 // Reusable by Req 107: strict=true rejects any missing remaining-course assignment.
-export async function validateGraduationPlan(actor, studentId, input, strict = false, allowApprovedExitExam = false) {
-  const context = await getGraduationPlanContext(actor, studentId);
+export async function validateGraduationPlan(actor, studentId, input, strict = false, allowApprovedExitExam = false, { session = null } = {}) {
+  requireActor(actor, ['Advisor', 'Coordinator']);
+  const context = await planningContext(actor, studentId, session);
   if (!Array.isArray(input) || input.length > 3) throw new ApiError(400, 'Plan up to the next three terms.');
   // Req 107 explicitly permits the only unassigned failed course when approved.
   // Materialize that exemption in the submitted plan so Req 110/114 can show it.

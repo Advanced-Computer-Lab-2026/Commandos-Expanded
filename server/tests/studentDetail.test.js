@@ -114,7 +114,8 @@ describe('Req 9 — student detail view', () => {
     assert.equal(student.studentId, '64-12345');
     assert.equal(student.studentType, 'Advising Student');
     assert.equal(student.assignedAdvisor.email, 'alice@guc.edu.eg');
-    assert.equal(student.workflowStatus, 'Draft');
+    // A stored user label cannot create a schedule that does not exist.
+    assert.equal(student.workflowStatus, 'Not Started');
     assert.equal(student.accountStatus, 'Active');
     assert.equal(student.recentActivity.length, 1);
   });

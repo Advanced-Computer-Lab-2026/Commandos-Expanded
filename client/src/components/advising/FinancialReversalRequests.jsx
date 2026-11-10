@@ -4,7 +4,9 @@ import client from '../../api/axiosClient';
 export function ReversalRequestForm({ record, onSubmitted }) {
   const [open, setOpen] = useState(false), [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   if (!['Completed', 'Deferred'].includes(record.status)) return null;
-  return <div>{!open ? <button type="button" className="secondary" onClick={() => setOpen(true)}>{record.status === 'Deferred' ? 'Request charge cancellation' : 'Request refund'}</button>
+  const label = record.status === 'Deferred' ? 'Request charge cancellation'
+    : record.paymentMethod === 'Simulated test-card checkout' ? 'Request sandbox cancellation' : 'Request refund';
+  return <div>{!open ? <button type="button" className="secondary" onClick={() => setOpen(true)}>{label}</button>
     : <form onSubmit={async event => {
       event.preventDefault(); setBusy(true); setError('');
       try { await client.post(`/financial/me/documents/${record.id}/reversal-request`, { reason }); setOpen(false); setReason(''); onSubmitted?.(); }

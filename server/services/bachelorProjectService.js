@@ -1,3 +1,6 @@
+import { creditAllowance, standardCreditAllowance, isProbation } from '../utils/creditHourRules.js';
+export { creditAllowance, standardCreditAllowance, isProbation } from '../utils/creditHourRules.js';
+import { currentHourPolicy } from './extraHoursLimitService.js';
 import mongoose from 'mongoose';
 import { notifyCoordinators } from './coordinatorNotificationService.js';
 import User from '../models/User.js';
@@ -63,14 +66,6 @@ export function bachelorEligibility(student, courses) {
     reason: eligible ? 'Eligible under the bachelor-project completion rules.'
       : missingEnglish.length ? 'Complete all English courses, including RPW, before registering the bachelor project.'
         : 'Complete semesters 1–6. Only one or two outstanding failed courses are permitted; missing or unattended courses do not qualify for that exception.' };
-}
-export function creditAllowance(student) {
-  const standard = standardCreditAllowance(student);
-  return isProbation(student) ? Math.ceil(standard * 0.75) : standard;
-}
-export function standardCreditAllowance(student) {
-  const semester = student.currentSemester;
-  return semester >= 8 ? 24 : semester === 7 ? 28 : semester >= 5 ? 30 : 34;
 }
 function publicSchedule(schedule, courses = []) {
   if (!schedule) return null;
@@ -222,7 +217,7 @@ export async function addBachelorProjectToDraft(actor, studentId, body) {
 }
 
 const hours = value => Math.round(value * 1e6) / 1e6;
-export const isProbation = student => student.gpa >= 3.7 || student.academicStanding === 'Probation';
+
 function companionKind(course) {
   const code = norm(course.code);
   if (/^DE\d+$/.test(code) || ['MNGT601', 'HUMA1001', 'SEMINAR'].includes(code) || /\bseminar\b/i.test(course.name || '')) return 'humanities';
@@ -303,7 +298,8 @@ async function draftCourseRules(ctx, session) {
   }
   const baseAllowance = creditAllowance(student);
   const approvedExtraHours = hours(Math.max(0, Math.min(34 - baseAllowance, requestedExtra, [...approvedByCourse.values()].reduce((a, b) => a + b, 0))));
-  const allowedHours = hours(baseAllowance + approvedExtraHours);
+  const policy = await currentHourPolicy({ student, term, selectedCourses: schedule.selectedCourses, catalogue: courses, session });
+  const allowedHours = hours(Math.min(policy.maxAllowed, baseAllowance + approvedExtraHours));
   const consumedHours = registeredHours(schedule.selectedCourses);
   const selectedIds = new Set(schedule.selectedCourses.filter(row => !isProject(row)).map(row => ref(row.course) || ref(byCode.get(norm(row.courseCode)))));
   const offeringsByCourse = new Map();

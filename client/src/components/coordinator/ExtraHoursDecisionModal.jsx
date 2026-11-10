@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Clock3, CreditCard, X } from 'lucide-react';
+import ExtraHoursHistory from '../advising/ExtraHoursHistory';
 
 function formatDate(value) {
   if (!value) return '—';
@@ -146,8 +147,8 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
               <div className="eh-response-note"><span>Coordinator response note</span><p>{request.coordinatorResponseNote?.trim() || 'No response note was recorded.'}</p></div>
             </section>
           )}
+          <ExtraHoursHistory history={request.history} />
         </div>
-
         {error && <p className="eh-modal-error" role="alert">{error}</p>}
         <footer className="eh-modal-footer">
           {canAdjudicate ? <>

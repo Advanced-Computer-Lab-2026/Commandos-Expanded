@@ -8,6 +8,7 @@ import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
 import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
+import { lockHourPolicy } from './extraHoursLimitService.js';
 import { ApiError } from '../utils/ApiError.js';
 import { bodyFields, objectId } from '../utils/adminValidation.js';
 import { requireActor } from '../utils/advisingRules.js';
@@ -100,6 +101,7 @@ async function lockContext({ student, term }, session, workflowStatus, blockingS
 }
 
 async function lockValidation(ctx, checked, session) {
+  await lockHourPolicy(ctx.hourPolicy, session);
   // Concurrent catalogue, capacity, approval and transcript changes must cause
   // the transaction to retry validation against the authoritative records.
   await Course.updateMany({ _id: { $in: [...checked.referencedCourseIds].filter(Boolean) } },

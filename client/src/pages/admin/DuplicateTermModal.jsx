@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Copy, Loader2 } from 'lucide-react';
 import Modal from '../../components/admin/Modal';
 import { getTermReplicationOptions, previewTermReplication, replicateTerm } from '../../api/termReplicationApi';
 import { errorMessage } from '../../api/errorMessage';
+const termOrder = term => Number(term.academicYear.slice(0, 4)) * 3 + ['Winter', 'Spring', 'Summer'].indexOf(term.season);
 
 export default function DuplicateTermModal({ onClose, onSuccess }) {
   const [terms, setTerms] = useState([]);
@@ -33,18 +34,20 @@ export default function DuplicateTermModal({ onClose, onSuccess }) {
     };
   }, []);
 
+  const sourceTerms = useMemo(() => terms.filter(source => terms.some(target => termOrder(target) > termOrder(source))), [terms]);
   const years = useMemo(
-    () => [...new Set(terms.map(term => term.academicYear))].sort().reverse(),
-    [terms],
+    () => [...new Set(sourceTerms.map(term => term.academicYear))].sort().reverse(),
+    [sourceTerms],
   );
   const seasons = useMemo(
-    () => [...new Set(terms.filter(term => term.academicYear === sourceAcademicYear).map(term => term.season))],
-    [terms, sourceAcademicYear],
+    () => [...new Set(sourceTerms.filter(term => term.academicYear === sourceAcademicYear).map(term => term.season))],
+    [sourceTerms, sourceAcademicYear],
   );
   const targetTerms = useMemo(
-    () => terms.filter(term => String(term._id) !== String(
-      terms.find(candidate => candidate.academicYear === sourceAcademicYear && candidate.season === sourceSeason)?._id ?? '',
-    )),
+    () => terms.filter(term => {
+      const source = terms.find(candidate => candidate.academicYear === sourceAcademicYear && candidate.season === sourceSeason);
+      return source && termOrder(term) > termOrder(source);
+    }),
     [terms, sourceAcademicYear, sourceSeason],
   );
   const selectedTarget = terms.find(term => String(term._id) === String(targetTermId));
@@ -54,12 +57,14 @@ export default function DuplicateTermModal({ onClose, onSuccess }) {
   const changeSourceYear = (value) => {
     setSourceAcademicYear(value);
     setSourceSeason('');
+    setTargetTermId('');
     setPreview(null);
     setError('');
   };
 
   const changeSourceSeason = (value) => {
     setSourceSeason(value);
+    setTargetTermId('');
     setPreview(null);
     setError('');
   };

@@ -53,7 +53,7 @@ export const getAvailableCourses = asyncHandler(async (req, res) => {
     // Check eligibleMajorGroups
     return offering.eligibleMajorGroups.some(group =>
       (group.major === 'Both' || group.major === student.major) &&
-      (group.semester === student.currentSemester)
+      (group.semester <= student.currentSemester)
     );
   }).map(offering => ({
     courseCode: offering.course.code,

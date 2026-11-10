@@ -3,36 +3,20 @@ import { useAuth } from '../../context/authSession';
 import ResourceState from '../../components/admin/ResourceState';
 import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
 import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
-import MandatoryCoursesPanel from '../../components/advising/MandatoryCoursesPanel';
 import StudentAdvisingOverviewBanner from '../../components/advisor/StudentAdvisingOverviewBanner';
 import RequestExtraHoursModal from '../../pages/advisor/RequestExtraHoursModal';
 import { fetchStudentOverview } from '../../api/advisingOverviewApi';
-import { fetchExtraHoursRequests } from '../../api/extraHoursWorkflowApi';
+import { fetchExtraHoursRequests, fetchRequestDetails } from '../../api/extraHoursWorkflowApi';
+import ExtraHoursHistory from '../../components/advising/ExtraHoursHistory';
+import Modal from '../../components/admin/Modal';
 import WithdrawExtraHoursButton from '../../components/advisor/WithdrawExtraHoursButton';
 import { useState, useEffect } from 'react';
 import '../../components/advising/advising.css';
 
-export function StudentAdvisingInformation({ studentId }) {
+export function StudentAdvisingInformation() {
   const { user } = useAuth();
   if (!['Advisor', 'Coordinator'].includes(user.role)) return null;
   return <div className="advising-content"></div>;
-}
-
-function TermContext({ studentId }) {
-  const { user } = useAuth();
-  const canViewAdvisingRecords = ['Advisor', 'Coordinator'].includes(user.role);
-  const resource = useAdvisingResource('/advising/terms');
-  const terms = resource.data?.terms ?? [];
-  const current = terms.filter(item => item.isCurrent);
-  const termId = current.length === 1 ? current[0]._id : terms[0]?._id;
-  return (
-    <>
-      <ResourceState {...resource} retry={resource.reload} />
-      {resource.data && (!terms.length ? (
-        <section className="data-card"><p>No academic terms are configured. The coordinator must configure a term before preferences or mandatory removals can be inspected.</p></section>
-      ) : null)}
-    </>
-  );
 }
 
 export default function AdvisingStudentDetailPage() {
@@ -49,6 +33,14 @@ export default function AdvisingStudentDetailPage() {
   const [extraHoursLoading, setExtraHoursLoading] = useState(false);
   const [extraHoursError, setExtraHoursError] = useState('');
   const [extraHoursReloadKey, setExtraHoursReloadKey] = useState(0);
+  const [historyRequest, setHistoryRequest] = useState(null);
+  const [historyBusy, setHistoryBusy] = useState('');
+  async function openHistory(requestId) {
+    setHistoryBusy(requestId); setExtraHoursError('');
+    try { setHistoryRequest(await fetchRequestDetails(requestId)); }
+    catch (failure) { setExtraHoursError(failure.response?.data?.message || 'Could not load request history.'); }
+    finally { setHistoryBusy(''); }
+  }
 
   useEffect(() => {
     if (id) {
@@ -59,6 +51,8 @@ export default function AdvisingStudentDetailPage() {
   useEffect(() => {
     if (!id || user.role !== 'Advisor') return undefined;
     let cancelled = false;
+    // Reset the request indicators when switching students, before the async fetch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setExtraHoursLoading(true);
     setExtraHoursError('');
     fetchExtraHoursRequests({ studentId: id })
@@ -163,7 +157,8 @@ export default function AdvisingStudentDetailPage() {
                           <td>{Number(request.totalCost || 0).toLocaleString()} EGP</td>
                           <td><span className={`advisor-extra-hours-status ${decision.toLowerCase()}`}>{decision}</span></td>
                           <td>{request.settlementStatus}</td>
-                          <td>{canWithdraw ? <WithdrawExtraHoursButton requestId={request._id} onWithdrawSuccess={() => setExtraHoursReloadKey(value => value + 1)} /> : <span className="advisor-extra-hours-locked">Not withdrawable</span>}</td>
+                          <td><button type="button" className="secondary" disabled={!!historyBusy} onClick={() => openHistory(request._id)}>{historyBusy === request._id ? 'Loading history…' : 'View history'}</button>
+                            {canWithdraw ? <WithdrawExtraHoursButton requestId={request._id} onWithdrawSuccess={() => setExtraHoursReloadKey(value => value + 1)} /> : <span className="advisor-extra-hours-locked">Not withdrawable</span>}</td>
                         </tr>
                       );
                     })}</tbody>
@@ -247,6 +242,9 @@ export default function AdvisingStudentDetailPage() {
           `}</style>
         </div>
       )}
+      {historyRequest && <Modal title="Extra-hours request history" onClose={() => setHistoryRequest(null)}>
+        <div style={{ padding: 20 }}><ExtraHoursHistory history={historyRequest.history} /><button type="button" className="secondary" onClick={() => setHistoryRequest(null)}>Close history</button></div>
+      </Modal>}
     </div>
   );
 }

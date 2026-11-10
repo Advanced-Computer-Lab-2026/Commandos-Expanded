@@ -227,7 +227,8 @@ function ReversalForm({ record, onSuccess }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const refund = record.reversalAvailability.action === 'refund';
-  const action = refund ? 'Cancel request and refund' : 'Cancel deferred charge';
+  const simulated = record.reversalAvailability.action === 'cancel-sandbox';
+  const action = refund ? 'Cancel request and refund' : simulated ? 'Cancel sandbox payment' : 'Cancel deferred charge';
   return <section className="financial-reversal" aria-label="Reverse charge">
     {!confirming ? <button type="button" className="secondary" onClick={() => setConfirming(true)}>{action}</button> :
       <form onSubmit={async event => {
@@ -239,15 +240,17 @@ function ReversalForm({ record, onSuccess }) {
         setError('');
         try {
           await reverseFinancialRecord(record.id, reason);
-          onSuccess(refund ? 'The payment was refunded to the student wallet.' : 'The deferred charge was cancelled.');
+          onSuccess(refund ? 'The payment was refunded to the student wallet.'
+            : simulated ? 'The sandbox payment was cancelled. The wallet balance was not changed.' : 'The deferred charge was cancelled.');
         } catch (failure) {
           setError(failure.response?.data?.message || 'The reversal could not be completed. Refresh the record and try again.');
           setSaving(false);
         }
       }}>
-        <h3>Confirm {refund ? 'wallet refund' : 'charge cancellation'}</h3>
+        <h3>Confirm {refund ? 'wallet refund' : simulated ? 'sandbox cancellation' : 'charge cancellation'}</h3>
         <p>{refund ? `${amount(record.amount)} will be credited to the student’s wallet.`
-          : `${amount(record.amount)} will be removed from the next installment. No money will be added to the wallet.`}</p>
+          : simulated ? 'No money was taken during the simulation. The wallet balance will stay the same.'
+            : `${amount(record.amount)} will be removed from the next installment. No money will be added to the wallet.`}</p>
         <p>The request will be closed and its unapplied schedule additions and extra hours will be revoked.</p>
         <label>Reason<textarea name="reason" rows={3} maxLength={500} required disabled={saving} /></label>
         {error && <p className="audit-export-status error" role="alert">{error}</p>}

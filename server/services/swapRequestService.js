@@ -6,7 +6,7 @@ import AcademicTerm from '../models/AcademicTerm.js';
 import { loadMySchedule } from './studentScheduleViewService.js';
 import { findEligibleSwapGroups } from './findEligibleSwapGroupsService.js';
 import { registeredCourseCodes } from '../utils/standardScheduleDestinations.js';
-import { checkDeadline } from './academicTermService.js';
+import { checkDeadline, deadlineAvailability } from './academicTermService.js';
 import { ApiError } from '../utils/ApiError.js';
 
 const id = value => String(value?._id ?? value ?? '');
@@ -59,6 +59,15 @@ export async function createSwapRequest(userId, body) {
   if (!codes.length || codes.length !== schedule.selectedCourses.length) throw new ApiError(409, 'Your schedule has missing or duplicate course codes. Contact your coordinator.');
   try {
     return await SwapRequest.db.transaction(async session => {
+      const liveTerm = await AcademicTerm.findOne({ _id: term._id, isCurrent: true }).session(session);
+      checkDeadline(liveTerm, 'swap');
+      const liveSchedule = await Schedule.findOne({ _id: schedule._id, student: userId, term: term._id })
+        .populate('selectedCourses.course', 'code').session(session);
+      const liveCodes = validateProcessedStandard(liveSchedule, term._id);
+      if (liveSchedule.version !== schedule.version || group(liveSchedule.studyGroup) !== currentGroup || !exactCodes(liveCodes, codes)) {
+        throw new ApiError(409, 'Your processed schedule changed. Refresh before submitting a swap request.');
+      }
+      await Schedule.updateOne({ _id: liveSchedule._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
       const [request] = await SwapRequest.create([{ requesterStudent: userId, term: term._id, requesterGroup: currentGroup,
         requesterSchedule: schedule._id, requesterCourseCodes: codes, desiredGroups }], { session });
       await notifyStudent({ studentId: userId, event: 'swapOpen', sourceId: request._id, message: 'Your group-based schedule swap request is open.', session });
@@ -74,16 +83,18 @@ export async function listEligibleSwapRequests(userId) {
   const { schedule, term } = await loadMySchedule({ _id: userId, role: 'Normal Student' });
   if (!schedule || schedule.scheduleType !== 'Standard' || schedule.status !== 'Processed') throw new ApiError(409, 'A processed standard schedule is required to view swap requests.');
   await expireOverdue(term);
+  const publicTerm = { id: id(term), name: term.name, academicYear: term.academicYear, season: term.season };
+  if (!deadlineAvailability(term, 'swap').allowed) return { term: publicTerm, items: [] };
   const viewerCodes = validateProcessedStandard(schedule, term._id);
   const requests = await SwapRequest.find({ term: term._id, status: 'Open', requesterStudent: { $ne: userId }, desiredGroups: group(schedule.studyGroup) })
     .populate({ path: 'requesterSchedule', populate: [{ path: 'selectedCourses.course', select: 'code name' }, { path: 'assignedSlots.course', select: 'code name' }] }).sort({ createdAt: 1 }).lean();
   const items = requests.filter(request => request.requesterSchedule
-    && id(request.requesterSchedule.student) !== id(userId)
+    && id(request.requesterSchedule.student) === id(request.requesterStudent)
     && id(request.requesterSchedule.term) === id(term._id)
     && validateScheduleSilently(request.requesterSchedule, term._id, viewerCodes, request, schedule.studyGroup))
     .map(request => ({ id: id(request), requesterGroup: request.requesterGroup, desiredGroups: request.desiredGroups,
       createdAt: request.createdAt, schedule: scheduleProjection(request.requesterSchedule) }));
-  return { term: { id: id(term), name: term.name, academicYear: term.academicYear, season: term.season }, items };
+  return { term: publicTerm, items };
 }
 
 function validateScheduleSilently(other, termId, viewerCodes, request, viewerGroup) {
@@ -100,8 +111,6 @@ export async function listMySwapRequests(userId) {
   if (!term) return { items: [] };
   await expireOverdue(term);
   const requests = await SwapRequest.find({ term: term._id, $or: [{ requesterStudent: userId }, { responderStudent: userId }] })
-    .populate({ path: 'requesterSchedule', populate: [{ path: 'selectedCourses.course', select: 'code name' }, { path: 'assignedSlots.course', select: 'code name' }] })
-    .populate({ path: 'responderStudent', select: '_id' })
     .sort({ updatedAt: -1 }).lean();
   return { items: requests.map(request => ({ id: id(request), status: request.status, requesterGroup: request.requesterGroup,
     responderGroup: request.responderGroup, desiredGroups: request.desiredGroups, createdAt: request.createdAt,
@@ -109,7 +118,6 @@ export async function listMySwapRequests(userId) {
     role: id(request.requesterStudent) === id(userId) ? 'requester' : 'responder',
     myGroup: id(request.requesterStudent) === id(userId) ? request.requesterGroup : request.responderGroup,
     otherGroup: id(request.requesterStudent) === id(userId) ? request.responderGroup : request.requesterGroup,
-    schedule: request.requesterSchedule ? scheduleProjection(request.requesterSchedule) : null,
   })) };
 }
 
@@ -130,8 +138,14 @@ export async function completeSwapRequest(userId, requestId) {
     if (!exactCodes(requestCodes, responderCodes) || !exactCodes(requestCodes, [...request.requesterCourseCodes].sort())) throw new ApiError(409, 'The schedules no longer have the same registered courses.');
     if (!request.desiredGroups.includes(group(responder.studyGroup))) throw new ApiError(409, 'Your current group is not one of this request’s desired groups.');
     if (group(request.requesterGroup) !== group(requester.studyGroup)) throw new ApiError(409, 'The requester’s current group changed.');
+    const withdrawnAt = new Date();
+    // The responder's former request closes before the replacement swap.
+    await SwapRequest.updateMany({ requesterStudent: userId, term: term._id, status: 'Open' },
+      { $set: { status: 'Withdrawn', withdrawnAt, updatedAt: withdrawnAt } }, { session, timestamps: false });
+    const completedAt = new Date(Math.max(Date.now(), +withdrawnAt + 1));
     const changed = await SwapRequest.updateOne({ _id: request._id, status: 'Open', term: term._id, requesterSchedule: requester._id },
-      { $set: { status: 'Completed', responderStudent: userId, responderGroup: group(responder.studyGroup), completedAt: new Date() } }, { session });
+      { $set: { status: 'Completed', responderStudent: userId, responderGroup: group(responder.studyGroup), completedAt, updatedAt: completedAt } },
+      { session, timestamps: false });
     if (changed.modifiedCount !== 1) throw new ApiError(409, 'This swap request has already been completed or withdrawn.');
     const requesterUpdate = await Schedule.updateOne({ _id: requester._id, status: 'Processed', version: requester.version },
       { $set: { studyGroup: responder.studyGroup, tutorialNumber: responder.tutorialNumber, assignedSlots: responder.assignedSlots }, $inc: { version: 1 } }, { session });
@@ -140,7 +154,7 @@ export async function completeSwapRequest(userId, requestId) {
     if (requesterUpdate.modifiedCount !== 1 || responderUpdate.modifiedCount !== 1) throw new ApiError(409, 'A schedule changed during the swap. No changes were applied.');
     for (const studentId of [request.requesterStudent, userId]) await notifyStudent({ studentId, event: 'swapCompleted', sourceId: request._id,
       message: 'Your whole-schedule group swap is complete. Your updated schedule is available.', session });
-    return { id: id(request._id), status: 'Completed', myGroup: group(request.requesterGroup), otherGroup: group(responder.studyGroup), completedAt: new Date() };
+    return { id: id(request._id), status: 'Completed', myGroup: group(request.requesterGroup), otherGroup: group(responder.studyGroup), completedAt };
   });
 }
 

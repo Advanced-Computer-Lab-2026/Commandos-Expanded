@@ -268,10 +268,11 @@ test('120 notification failure rolls back reversal submission', async () => {
 });
 const hmacFields = ['amount_cents','created_at','currency','error_occured','has_parent_transaction','id','integration_id','is_3d_secure','is_auth','is_capture','is_refunded','is_standalone_payment','is_voided','order.id','owner','pending','source_data.pan','source_data.sub_type','source_data.type','success'];
 async function gatewayFixture() {
+  let orderId = 455;
   Object.assign(process.env, { PAYMOB_SECRET_KEY: 'egy_sk_test_fixture', PAYMOB_PUBLIC_KEY: 'egy_pk_test_fixture', PAYMOB_HMAC_SECRET: 'test-hmac', PAYMOB_INTEGRATION_ID: '123', APP_URL: 'https://api.example.test', CLIENT_URL: 'http://localhost:5173' });
   mock.method(paymobProvider, 'createCheckout', async (config, payload) => {
     assert.equal(payload.amount, 240000); assert.equal(payload.notification_url, 'https://api.example.test/api/financial/paymob/callback');
-    return { orderId: '456', checkoutUrl: 'https://accept.paymob.com/unifiedcheckout/?test=1' };
+    return { orderId: String(++orderId), checkoutUrl: 'https://accept.paymob.com/unifiedcheckout/?test=1' };
   });
   const created = await approvedPayment();
   const result = await http(student, `/api/financial/me/extra-hours/${created._id}/pay`, 'POST', { method: 'Paymob', phoneNumber: '01012345678' });
@@ -306,6 +307,17 @@ test('91 failed provider checkout leaves retryable request without courses or re
   assert.equal((await ExtraHoursRequest.findById(created._id)).settlementStatus, 'Failed');
   assert.equal(await FinancialRecord.countDocuments(), 0);
   assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 0);
+});
+test('93 a cancelled Paymob payment can retry with a different provider order', async () => {
+  const { created, obj } = await gatewayFixture();
+  const cancelled = await callback({ ...obj, success: false, is_voided: true });
+  assert.equal(cancelled.body.status, 'Failed');
+  const retried = await http(student, `/api/financial/me/extra-hours/${created._id}/retry`, 'POST', { method: 'Paymob', phoneNumber: '01012345678' });
+  assert.equal(retried.status, 200, JSON.stringify(retried.body));
+  assert.equal(await FinancialRecord.countDocuments(), 0);
+  assert.equal((await callback({ ...obj, order: { id: 457 }, id: 790 })).body.status, 'Completed');
+  assert.equal(await FinancialRecord.countDocuments(), 1);
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
 });
 test('91 successful callback rolls back all writes if notification fails', async () => {
   const { created, obj } = await gatewayFixture();

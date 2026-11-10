@@ -959,8 +959,13 @@ function MandatoryRemovalForm({ data, busy, error, onSubmit }) {
   const [details, setDetails] = useState('');
   const [message, setMessage] = useState('');
   const requests = data.courseSelection.removalRequests || [];
-  const candidates = data.courseSelection.mandatoryItems.filter(c => /^[a-f0-9]{24}$/i.test(c.id)
-    && !requests.some(r => r.courseId === c.id && ['Pending', 'Approved'].includes(r.status)));
+  const mandatoryCandidates = data.courseSelection.mandatoryItems.filter(c => /^[a-f0-9]{24}$/i.test(c.id));
+  const candidates = mandatoryCandidates.filter(c =>
+    !requests.some(r => r.courseId === c.id && ['Pending', 'Approved'].includes(r.status)));
+  const selectedCandidate = candidates.find(candidate => candidate.id === courseId);
+  const failedCourseCount = data.courseSelection.mandatoryItems.filter(candidate => candidate.reasons.includes('Failed')).length;
+  const makeupEligible = Boolean(selectedCandidate?.reasons.includes('Failed'));
+  const secondMakeupEligible = makeupEligible && failedCourseCount >= 1 && failedCourseCount <= 2;
   const editable = data.availability.allowed && (!data.schedule || ['Draft', 'Reopened'].includes(data.schedule.status));
   async function submit(event) {
     event.preventDefault(); setMessage('');
@@ -983,9 +988,13 @@ function MandatoryRemovalForm({ data, busy, error, onSubmit }) {
       </div>
       {category === 'Makeup Eligibility' && <p className="muted">First makeup is available to all students. Second makeup requires one or two failed courses.</p>}
       {category === 'Deferral (>157 hours)' && <p className="muted">Deferral requires more than 157 completed credit hours.</p>}
-      <label>Reason details<textarea aria-label="Reason details" required maxLength={2000} rows={3} value={details} disabled={busy || !editable} onChange={e => setDetails(e.target.value)} placeholder={category === 'Restricted Course Pair' ? 'Identify the restricted CS, Math or Physics pair and explain why deferral is needed.' : 'Explain why this mandatory designation should be removed.'} /></label>
-      <button type="submit" className="primary" disabled={busy || !editable || !courseId || !details.trim()}>Send removal request</button>
-    </form> : <p>No mandatory courses are available for a new request. Existing pending or approved requests are listed below.</p>}
+        <label>Reason details<textarea aria-label="Reason details" required maxLength={2000} rows={3} value={details} disabled={busy || !editable} onChange={e => setDetails(e.target.value)} placeholder={category === 'Restricted Course Pair' ? 'Name both restricted CS, Math or Physics courses and explain why they would be taken in the same term.' : 'Explain why this mandatory designation should be removed.'} /></label>
+      {category === 'Makeup Eligibility' && <p className="muted">A first makeup is available for every failed course. A second makeup is available only when the student has one or two failed courses. Unattended courses are not makeup eligible.</p>}
+      {category === 'Restricted Course Pair' && <p className="muted">Identify both courses in the restricted pair and explain why they would be taken in the same term.</p>}
+      <button type="submit" className="primary" disabled={busy || !editable || !courseId || !details.trim() || (category === 'Makeup Eligibility' && (!makeupEligible || (attempt === 'Second Makeup' && !secondMakeupEligible)))} >Send removal request</button>
+    </form> : <p role="status">{mandatoryCandidates.length === 0
+      ? 'This student has no recorded failed or unattended courses with a valid course record, so there is no course to select for removal.'
+      : 'Every currently failed or unattended course already has a pending or approved removal request, so none is available for a new request.'} Existing requests are listed below.</p>}
     {message && <p role="status" className="success-message">{message}</p>}
     {error && <p role="alert" className="form-error">{error}</p>}
     {requests.length > 0 && <div className="table-scroll mandatory-table-scroll" style={{ marginTop: 20 }}><table className="mandatory-requests-table"><thead><tr><th>Course</th><th>Reason</th><th>Status</th><th>Coordinator response</th></tr></thead><tbody>{requests.map(r => <tr key={r.id}><td>{r.courseCode}</td><td>{r.reasonCategory}<p>{r.reasonDetails}</p></td><td>{r.status}</td><td>{r.responseNote || 'Awaiting decision'}</td></tr>)}</tbody></table></div>}

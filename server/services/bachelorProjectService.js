@@ -952,8 +952,11 @@ export async function requestMandatoryRemoval(actor, studentId, body) {
     let reason = details;
     if (input.reasonCategory === 'Makeup Eligibility') {
       enumeration(input.makeupAttempt, ['First Makeup', 'Second Makeup'], 'makeup attempt');
+      if (!candidate.reasons.includes('Failed')) {
+        throw new ApiError(409, 'Makeup eligibility applies to failed courses. Unattended courses are not eligible for a makeup-based removal request.');
+      }
       const failures = [...rules.reasons.values()].filter(reasons => reasons.has('Failed')).length;
-      if (input.makeupAttempt === 'Second Makeup' && (!candidate.reasons.includes('Failed') || failures < 1 || failures > 2)) throw new ApiError(409, 'A second makeup is available only for a student with one or two failed courses.');
+      if (input.makeupAttempt === 'Second Makeup' && (failures < 1 || failures > 2)) throw new ApiError(409, 'A second makeup is available only for a student with one or two failed courses.');
       reason = input.makeupAttempt + ': ' + details;
     } else if (input.makeupAttempt !== undefined) throw new ApiError(400, 'A makeup attempt applies only to makeup eligibility.');
     if (input.reasonCategory === 'Deferral (>157 hours)') {

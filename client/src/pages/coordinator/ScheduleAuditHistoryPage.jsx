@@ -94,7 +94,7 @@ export default function ScheduleAuditHistoryPage() {
   const totalPages = Math.max(1, Math.ceil((data?.total || 0) / PAGE_SIZE));
 
   return (
-    <div className="schedule-audit-page">
+    <div className="schedule-audit-page schedule-audit-history">
       <div className="page-heading">
         <div>
           <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
@@ -102,7 +102,6 @@ export default function ScheduleAuditHistoryPage() {
           <p>Review recorded schedule activity, who performed it, and when it happened.</p>
           {studentId && <Link to={`/coordinator/students/${studentId}`}>Back to student details</Link>}
         </div>
-        <ExportAuditCsvButton filters={{ ...appliedFilters, search: appliedSearch, studentId, historyType }} />
       </div>
 
       <section className="data-card audit-card">
@@ -112,16 +111,45 @@ export default function ScheduleAuditHistoryPage() {
             <h2>Activity records</h2>
             <p>Records are shown newest first. Date filters include the full selected days.</p>
           </div>
+          <div className="audit-header-controls">
+            <label className="audit-view-select" htmlFor="audit-history-view">
+              <span>History view</span>
+              <select id="audit-history-view" value={historyType} onChange={event => {
+                setHistoryType(event.target.value);
+                setFilters(EMPTY_FILTERS);
+                setAppliedFilters(EMPTY_FILTERS);
+                setPage(1);
+                setLoading(true);
+              }}>
+                <option value="processing">Processing and reopening</option>
+                <option value="">All recorded activity</option>
+              </select>
+            </label>
+            <ExportAuditCsvButton filters={{ ...appliedFilters, search: appliedSearch, studentId, historyType }} />
+          </div>
         </div>
-        <label>History view<select value={historyType} onChange={event=>{setHistoryType(event.target.value);setFilters(EMPTY_FILTERS);setAppliedFilters(EMPTY_FILTERS);setPage(1);setLoading(true);}}><option value="processing">Processing and reopening</option><option value="">All recorded activity</option></select></label>
-        <AuditHistorySearchBar value={search} onChange={setSearch} onSearch={applySearch} />
-        <AuditHistoryFilters
-          filters={filters}
-          actions={data?.actions || []}
-          onChange={updateFilter}
-          onApply={applyFilters}
-          onClear={clearFilters}
-        />
+        <div className="audit-controls">
+          <section className="audit-search-section" aria-labelledby="audit-search-heading">
+            <div className="audit-section-heading">
+              <h3 id="audit-search-heading">Search records</h3>
+              <p>Find activity by student ID, staff member name, or GUC email.</p>
+            </div>
+            <AuditHistorySearchBar value={search} onChange={setSearch} onSearch={applySearch} />
+          </section>
+          <section className="audit-filter-section" aria-labelledby="audit-filter-heading">
+            <div className="audit-section-heading">
+              <h3 id="audit-filter-heading">Filter records</h3>
+              <p>Combine an action type with an inclusive date range.</p>
+            </div>
+            <AuditHistoryFilters
+              filters={filters}
+              actions={data?.actions || []}
+              onChange={updateFilter}
+              onApply={applyFilters}
+              onClear={clearFilters}
+            />
+          </section>
+        </div>
         {error ? (
           <div className="resource-state audit-error" role="alert">
             <p>{error}</p>

@@ -73,11 +73,15 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
   const registered = data.schedule?.selectedCourses.some(row => row.isBachelorProject);
   const editable = !data.schedule || ['Draft', 'Reopened'].includes(data.schedule.status);
   const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
+  const schedulePath = base + '/students/' + studentId + '/draft';
+  const openLabel = data.schedule?.status === 'Processed' ? 'Open processed schedule'
+    : data.schedule?.status === 'Ready for Student Review' ? 'Open review-ready schedule'
+      : editable ? 'Open Draft Schedule' : 'Open schedule';
   async function createDraft() {
     const result = await resource.run(() => createOpenDraft(studentId));
     if (!result) return;
     onDraftChanged?.();
-    navigate(base + '/students/' + studentId + '/draft', { state: { returnTo: location.pathname } });
+    navigate(schedulePath, { state: { returnTo: location.pathname } });
   }
   async function openCourses(phase = 'mandatory') {
     const result = await resource.run(async () => {
@@ -109,7 +113,9 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
   }
   return <section className="data-card" aria-label="Draft schedule setup" style={{ padding: 24, marginTop: 24, marginBottom: 24 }}>
     <h2>Schedule course selection</h2>
-    <p>Select failed/unattended courses, eligible term courses, and register an eligible Bachelor Project before opening the draft timetable.</p>
+    <p>{editable
+      ? 'Select courses and register an eligible Bachelor Project, then open the schedule to assign slots and continue the schedule workflow.'
+      : `The schedule is ${data.schedule.status}. Open it to view the timetable and available workflow actions.`}</p>
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 }}>
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('mandatory')}>Select mandatory courses</button>
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('other')}>Select eligible courses</button>
@@ -124,9 +130,11 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
         </select>
       </label>
       <button type="button" className="primary" disabled={resource.busy || !data.projectRegistration?.allowed} onClick={addProject}>{registered ? 'Bachelor Project Added' : 'Add Bachelor Project'}</button>
-      <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={createDraft}>
-        {data.schedule ? 'Open Draft Schedule' : 'Create a New Draft Schedule'}
-      </button>
+      {data.schedule
+        ? <Link className="secondary" to={schedulePath} state={{ returnTo: location.pathname }}>{openLabel}</Link>
+        : <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed} onClick={createDraft}>
+          Create a New Draft Schedule
+        </button>}
     </div>
     {data.term && <p className="muted">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
     {data.selection.season && <p className="muted">Recorded Bachelor Project season: {data.selection.season}.</p>}
@@ -170,7 +178,8 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     {notice && <p className="success-message" role="status">{notice}</p>}
     {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
     {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
-    {!editable && <p>This schedule is {data.schedule.status}. Reopen it through the schedule workflow before editing.</p>}
+    {data.schedule?.status === 'Processed' && <p>Open the processed schedule and choose Reopen schedule, with a reason, to resume editing while advising is open.</p>}
+    {data.schedule?.status === 'Ready for Student Review' && <p>Open the review-ready schedule to process it after student review and resolution of any pending requests.</p>}
     {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} />}
     {user.role === 'Advisor' && data.courseSelection && <MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} />}
     <div style={{ marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
@@ -471,13 +480,13 @@ function RegisteredCoursesSidebar({
   }
 
   return (
-    <section className="data-card" aria-label="Draft registered courses" style={{ padding: 18, height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <section className="data-card" aria-label="Draft registered courses" style={{ padding: 18, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14, borderBottom: '1px solid #e2e8f0', paddingBottom: 12 }}>
         <div>
           <h2 style={{ fontSize: 18, margin: 0, fontWeight: 700, color: '#1e293b' }}>
             Registered Courses ({schedule.selectedCourses.length})
           </h2>
-          <small style={{ color: '#64748b' }}>Click a course to view and assign/unassign slots</small>
+          <small style={{ color: '#64748b' }}>Expand a course, then scroll within the list to view its lecture, tutorial and lab slots.</small>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button
@@ -534,7 +543,10 @@ function RegisteredCoursesSidebar({
           </div>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', maxHeight: 'calc(100vh - 270px)', paddingRight: 4 }}>
+        <div role="region" aria-label="Registered courses and available slots" tabIndex={0}
+          style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0,
+            overflowY: 'auto', overflowX: 'hidden', maxHeight: 'clamp(280px, calc(100dvh - 270px), 720px)',
+            scrollbarGutter: 'stable', WebkitOverflowScrolling: 'touch', paddingRight: 4 }}>
           {schedule.selectedCourses.map(course => {
             const courseKey = course.courseId || course.id;
             const isExpanded = String(expandedCourseId) === String(courseKey);
@@ -552,6 +564,9 @@ function RegisteredCoursesSidebar({
                   backgroundColor: '#ffffff',
                   boxShadow: isExpanded ? '0 2px 8px rgba(59, 130, 246, 0.12)' : '0 1px 3px rgba(0, 0, 0, 0.05)',
                   transition: 'border-color 150ms ease, box-shadow 150ms ease',
+                  // Keep expanded slot content at full height so the list scrolls
+                  // instead of shrinking the card and clipping its tutorial/lab rows.
+                  flex: '0 0 auto',
                   overflow: 'hidden'
                 }}
               >

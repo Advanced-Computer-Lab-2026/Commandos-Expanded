@@ -6,6 +6,7 @@ import { useAuth } from '../../context/authSession';
 import { fetchExtraHoursRequests, settleExtraHoursRequest } from '../../api/extraHoursWorkflowApi';
 import ApprovedExtraHoursCostCard from '../../components/student/ApprovedExtraHoursCostCard';
 import '../../components/student/approvedExtraHours.css';
+import PortalState from '../../components/layout/PortalState';
 
 export function StudentDashboard() {
   const { user } = useAuth();
@@ -124,52 +125,22 @@ export function StudentDashboard() {
         </div>
       </div>
 
-      {/* Standing Banner */}
-      <div
-        className="info-strip"
-        style={{
-          borderColor: isProbation ? '#fecaca' : '#dfe9fc',
-          backgroundColor: isProbation ? '#fef2f2' : '#edf4ff',
-          color: isProbation ? '#991b1b' : '#345b91',
-        }}
-      >
-        {isProbation ? <AlertTriangle size={24} color="#b91c1c" /> : <CheckCircle2 size={24} color="#047857" />}
+      <div className={`info-strip ed-standing ${isProbation ? "ed-standing--probation" : ""}`}>
+        {isProbation ? <AlertTriangle size={22} /> : <CheckCircle2 size={22} />}
         <div>
-          <strong>Academic Standing: {profile.academicStanding || 'Good Standing'}</strong>
-          <p style={{ color: isProbation ? '#7f1d1d' : '#6b82a4' }}>
-            {isProbation
-              ? 'You are on academic probation. Please coordinate with your assigned academic advisor before finalizing course registration.'
-              : 'Your academic standing is in good order. You may register for your scheduled courses as per the academic calendar.'}
-          </p>
+          <strong>Academic standing: {profile.academicStanding || "Good Standing"}</strong>
+          <p>{isProbation
+            ? "You are on academic probation. Please coordinate with your assigned advisor before finalizing course registration."
+            : "Your academic standing is in good order. You may register for your scheduled courses as per the academic calendar."}</p>
         </div>
       </div>
-
-      {/* Live Database Metrics */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-        <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>STUDENT ID</small>
-          <div style={{ fontSize: '20px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>
-            {profile.studentId || '—'}
-          </div>
-        </div>
-        <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>MAJOR</small>
-          <div style={{ fontSize: '20px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>
-            {profile.major || 'Undeclared'}
-          </div>
-        </div>
-        <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>CURRENT SEMESTER</small>
-          <div style={{ fontSize: '20px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>
-            Semester {profile.currentSemester || '—'}
-          </div>
-        </div>
-        <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>ASSIGNED ADVISOR</small>
-          <div style={{ fontSize: '18px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>
-            {profile.assignedAdvisor?.fullName || 'Academic Office'}
-          </div>
-        </div>
+      <div className="ed-student-facts">
+        {[
+          ["Student ID", profile.studentId || "—"],
+          ["Major", profile.major || "Undeclared"],
+          ["Current semester", `Semester ${profile.currentSemester || "—"}`],
+          ["Assigned advisor", profile.assignedAdvisor?.fullName || "Academic Office"],
+        ].map(([label, value]) => <div key={label}><small>{label}</small><strong>{value}</strong></div>)}
       </div>
 
       {user?.role === 'Advising Student' && (
@@ -182,10 +153,10 @@ export function StudentDashboard() {
             </div>
             {extraHoursRequests.length > 0 && <span>{extraHoursRequests.length} {extraHoursRequests.length === 1 ? 'request' : 'requests'}</span>}
           </div>
-          {extraHoursLoading ? <p className="student-extra-hours-message" role="status">Loading your approved requests…</p> : null}
-          {extraHoursError && <p className="student-extra-hours-error" role="alert">{extraHoursError}</p>}
+          {extraHoursLoading ? <PortalState tone="loading" title="Checking approved requests" /> : null}
+          {extraHoursError && <PortalState tone="error" title="Approved requests couldn’t be loaded" description={extraHoursError} />}
           {!extraHoursLoading && !extraHoursError && extraHoursRequests.length === 0 && (
-            <p className="student-extra-hours-message">No Coordinator-approved extra-hours requests yet.</p>
+            <PortalState title="No approved extra-hours requests" description="When a coordinator approves your request, its charges and settlement options will appear here." />
           )}
           <div className="student-extra-hours-list">
             {extraHoursRequests.map(request => (

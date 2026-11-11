@@ -1,4 +1,5 @@
-import { ArrowUpRight, ClipboardList } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import PortalState from '../layout/PortalState';
 
 const statusClass = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -10,14 +11,10 @@ function formatDate(value) {
   }).format(date);
 }
 
-const ExtraHoursRequestsTable = ({ requests, onSelectRequest }) => {
+const ExtraHoursRequestsTable = ({ requests, onSelectRequest, filtered = false, onClearFilters }) => {
   if (!requests?.length) {
     return (
-      <div className="eh-empty-state">
-        <span className="eh-empty-icon"><ClipboardList size={23} /></span>
-        <h2>No requests to review</h2>
-        <p>New extra-hours applications will appear here when an Advisor submits them.</p>
-      </div>
+      <PortalState tone={filtered ? 'filtered' : 'empty'} title={filtered ? 'No matching extra-hours requests' : 'No extra-hours requests yet'} description={filtered ? 'No requests match the current student ID and filters. Clear them to see all requests.' : 'Applications will appear here when an advisor submits an extra-hours request.'} actionLabel={filtered ? 'Clear search and filters' : undefined} onAction={filtered ? onClearFilters : undefined} />
     );
   }
 
@@ -27,12 +24,9 @@ const ExtraHoursRequestsTable = ({ requests, onSelectRequest }) => {
         <thead>
           <tr>
             <th>Student</th>
-            <th>Requesting Advisor</th>
-            <th>Requested</th>
-            <th>Total cost</th>
-            <th>Decision</th>
-            <th>Settlement</th>
-            <th>Submitted</th>
+            <th>Request</th>
+            <th>Advisor</th>
+            <th>Decision & settlement</th>
             <th><span className="eh-sr-only">Actions</span></th>
           </tr>
         </thead>
@@ -41,17 +35,14 @@ const ExtraHoursRequestsTable = ({ requests, onSelectRequest }) => {
             const pending = request.coordinatorDecision === 'Pending';
             return (
               <tr key={request._id}>
-                <td>
+                <td data-label="Student">
                   <span className="eh-primary-cell">{request.student?.fullName || 'Unknown student'}</span>
                   {request.student?.studentId && <span className="eh-secondary-cell">{request.student.studentId}</span>}
                 </td>
-                <td>{request.advisor?.fullName || 'Unknown Advisor'}</td>
-                <td><strong>{request.totalRequestedHours ?? 0}h</strong></td>
-                <td>{Number(request.totalCost || 0).toLocaleString()} EGP</td>
-                <td><span className={`eh-status eh-decision-${statusClass(request.coordinatorDecision)}`}>{request.coordinatorDecision || 'Unknown'}</span></td>
-                <td><span className={`eh-status eh-settlement-${statusClass(request.settlementStatus)}`}>{request.settlementStatus || 'Unknown'}</span></td>
-                <td className="eh-date-cell">{formatDate(request.createdAt)}</td>
-                <td className="eh-action-cell">
+                <td data-label="Request"><strong>{request.totalRequestedHours ?? 0} hours · {Number(request.totalCost || 0).toLocaleString()} EGP</strong><span className="eh-secondary-cell">{formatDate(request.createdAt)}</span></td>
+                <td data-label="Advisor">{request.advisor?.fullName || 'Unknown Advisor'}</td>
+                <td data-label="Decision & settlement"><span className={`eh-status eh-decision-${statusClass(request.coordinatorDecision)}`}>{request.coordinatorDecision || 'Unknown'}</span><span className="eh-secondary-cell">{request.settlementStatus || 'Unknown'}</span></td>
+                <td className="eh-action-cell" data-label="Action">
                   <button type="button" className={pending ? 'eh-action-btn eh-action-primary' : 'eh-action-btn'} onClick={() => onSelectRequest(request)}>
                     {pending ? 'Review' : 'Details'} <ArrowUpRight size={15} />
                   </button>

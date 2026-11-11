@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import client from '../../api/axiosClient';
+import { RefreshCw } from 'lucide-react';
+import PortalState from '../layout/PortalState';
 
 export function ReversalRequestForm({ record, onSubmitted }) {
   const [open, setOpen] = useState(false), [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -38,9 +40,10 @@ export default function FinancialReversalRequests({ staff = false, revision = 0,
       .catch(failure => { if (!controller.signal.aborted) setResult({ error: failure.response?.data?.message || 'Could not load financial-reversal requests.' }); });
     return () => controller.abort();
   }, [refresh, revision]);
-  return <section className="data-card" aria-label="Financial-reversal requests" style={{ padding: 20, marginBlock: 20 }}>
-    <h2>Financial-reversal requests</h2><button type="button" onClick={() => setRefresh(value => value + 1)}>Refresh reversal requests</button>
-    {!result ? <p role="status">Loading reversal requests…</p> : result.error ? <p role="alert">{result.error}</p> : !result.items.length ? <p>No financial-reversal requests.</p>
+  const reload = () => { setResult(null); setRefresh(value => value + 1); };
+  return <section className="portal-secondary-panel" aria-label="Financial-reversal requests">
+    <header><div><h2>Refunds & cancellations</h2><p>Student requests to reverse an extra-hours charge.</p></div><button type="button" className="portal-quiet-icon" onClick={reload} disabled={!result} aria-label="Refresh reversal requests" title="Refresh reversal requests"><RefreshCw size={15} /></button></header>
+    {!result ? <PortalState tone="loading" title="Checking reversal requests" description="Loading the latest refund and cancellation requests." /> : result.error ? <PortalState tone="error" title="Reversal requests couldn’t be loaded" description={result.error} actionLabel="Try again" onAction={reload} /> : !result.items.length ? <PortalState title="No reversal requests" description="Refund and charge-cancellation requests will appear here when a student submits one. No action is needed." />
       : result.items.map(request => <article key={request._id} style={{ borderTop: '1px solid #ddd', padding: 16 }}>
         <h3>{request.student?.fullName} {request.student?.studentId}</h3><p>{request.financialRecord?.recordType} · EGP {Number(request.financialRecord?.amount || 0).toFixed(2)} · {request.status}</p>
         <p>Requested: {new Date(request.createdAt).toLocaleString()}</p><p>{request.reason}</p>{request.responseNote && <p>Response: {request.responseNote}</p>}

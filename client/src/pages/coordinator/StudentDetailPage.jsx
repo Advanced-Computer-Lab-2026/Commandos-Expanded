@@ -107,7 +107,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         ))}
       </section>
 
-      <section className="data-card activity-card"><h2>Recent activity</h2>
+      <details className="portal-detail-section activity-card"><summary>Recent activity ({student.recentActivity.length})</summary>
       {student.recentActivity.length === 0 ? (
         <p>No activity recorded yet.</p>
       ) : (
@@ -120,7 +120,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         </ul>
       )}
 
-      </section>
+      </details>
       {student.studentType === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) && <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={() => setReloadKey(key => key + 1)} />}
       {student.studentType === 'Advising Student' && user.role === 'Coordinator' && <section aria-label="Student advising information"><h2>Student advising details</h2><StudentAdvisingInformation studentId={id} /></section>}
       {assigning && (

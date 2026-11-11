@@ -27,7 +27,7 @@ const StudentSchedulePage = () => {
   if (!schedule) return <div className="resource-state">Loading your schedule…</div>;
 
   return (
-    <div className="page-container" style={{ padding: '24px' }}>
+    <div className="page-container ed-schedule-page">
       <div className="page-heading">
         {id && <Link to={`${base}/students/${id}`} className="secondary">Back to student details</Link>}
         <h1>{id ? 'Student Academic Schedule' : 'My Academic Schedule'}</h1>

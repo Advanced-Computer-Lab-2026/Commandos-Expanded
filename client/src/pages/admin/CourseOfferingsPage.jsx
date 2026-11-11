@@ -1,5 +1,6 @@
 import SlotTimeSelect from '../../components/admin/SlotTimeSelect';
-import { OFFERING_PERIODS as SLOTS } from '../../utils/offeringPeriods';
+import OfferingPlanningGrid from '../../components/admin/OfferingPlanningGrid';
+import PortalState from '../../components/layout/PortalState';
 import SlotMajorSelect from '../../components/admin/SlotMajorSelect';
 import { defaultSlotMajor } from '../../utils/slotMajor';
 import { offeringSlotConflictError } from '../../utils/offeringConflicts';
@@ -8,28 +9,16 @@ import OfferingTable from '../../components/admin/OfferingTable';
 import OfferingSlotListDrawer from '../../components/admin/OfferingSlotListDrawer';
 import DeleteOfferingDialog from '../../components/admin/DeleteOfferingDialog';
 import { offeringEligibilityError } from '../../utils/offeringValidation';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Plus, Pencil, Trash2, Check, Copy } from 'lucide-react';
 import { getCourseOfferingsByTerm, deleteCourseOffering, updateCourseOffering } from '../../api/courseOfferingApi';
 import { listTerms } from '../../api/academicTermApi';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/admin/Modal';
 import DuplicateTermModal from './DuplicateTermModal';
-import { replicateTerm } from '../../api/termReplicationApi';
 import { errorMessage } from '../../api/errorMessage';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-
-function getSlotIndex(startTime) {
-  if (!startTime) return 0;
-  const [h, m] = startTime.split(':').map(Number);
-  const totalMins = h * 60 + m;
-  if (totalMins <= 9 * 60 + 45) return 0; // 1st
-  if (totalMins <= 11 * 60 + 30) return 1; // 2nd
-  if (totalMins <= 13 * 60 + 15) return 2; // 3rd
-  if (totalMins <= 15 * 60 + 15) return 3; // 4th
-  return 4; // 5th
-}
 
 export default function CourseOfferingsPage() {
   const [terms, setTerms] = useState([]);
@@ -37,6 +26,8 @@ export default function CourseOfferingsPage() {
   const [selectedCourseId, setSelectedCourseId] = useState('');
   const [offerings, setOfferings] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [termsLoading, setTermsLoading] = useState(true);
   const [viewOffering, setViewOffering] = useState(null);
   const [deleteOffering, setDeleteOffering] = useState(null);
   const [deleteError, setDeleteError] = useState('');
@@ -45,6 +36,7 @@ export default function CourseOfferingsPage() {
   const navigate = useNavigate();
 
   const [isEditMode, setIsEditMode] = useState(false);
+  const [view, setView] = useState('list');
   const [draftOfferings, setDraftOfferings] = useState([]);
   const [selectedSlots, setSelectedSlots] = useState(new Set());
   const [slotEditor, setSlotEditor] = useState(null);
@@ -52,23 +44,26 @@ export default function CourseOfferingsPage() {
   const [saving, setSaving] = useState(false);
   const [showDuplicateModal, setShowDuplicateModal] = useState(false);
 
-  useEffect(() => {
-    listTerms({ limit: 100 })
-      .then(data => {
-        setTerms(data.items);
-        if (data.items.length > 0) {
-          const current = data.items.find(t => t.isCurrent) || data.items[0];
-          setSelectedTerm(current._id);
-        }
-      })
-      .catch(err => console.error("Error loading terms", err));
+  const loadTerms = useCallback(() => {
+    setTermsLoading(true);
+    setLoadError('');
+    listTerms({ limit: 100 }).then(data => {
+      setTerms(data.items);
+      if (data.items.length) setSelectedTerm(current => current || (data.items.find(t => t.isCurrent) || data.items[0])._id);
+    }).catch(err => setLoadError(errorMessage(err, 'Unable to load academic terms.')))
+      .finally(() => setTermsLoading(false));
   }, []);
+  useEffect(() => { let active = true; queueMicrotask(() => { if (active) loadTerms(); }); return () => { active = false; }; }, [loadTerms]);
 
-  const loadOfferings = () => {
+  const offeringRequest = useRef(0);
+  const loadOfferings = useCallback(() => {
     if (!selectedTerm) return;
+    const request = ++offeringRequest.current;
     setLoading(true);
+    setLoadError('');
     getCourseOfferingsByTerm(selectedTerm)
       .then(data => {
+        if (request !== offeringRequest.current) return;
         // Normalize data: handle both { items: [...] } and [...] formats
         const offeringsData = Array.isArray(data) ? data : (data?.items || []);
         setOfferings(offeringsData);
@@ -84,13 +79,16 @@ export default function CourseOfferingsPage() {
           return offeringsData.find(item => item._id === current._id) || null;
         });
       })
-      .catch(err => setError(err.response?.data?.message || err.message))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    loadOfferings();
+      .catch(err => { if (request === offeringRequest.current) setLoadError(errorMessage(err, 'Unable to load offerings.')); })
+      .finally(() => { if (request === offeringRequest.current) setLoading(false); });
   }, [selectedTerm]);
+
+  const cancelOfferingRequest = useCallback(() => { offeringRequest.current++; }, []);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => { if (active) loadOfferings(); });
+    return () => { active = false; cancelOfferingRequest(); };
+  }, [loadOfferings, cancelOfferingRequest]);
 
   const handleDelete = async (offering) => {
     setSaving(true);
@@ -111,7 +109,7 @@ export default function CourseOfferingsPage() {
       setNotice(`Course offering ${!currentStatus ? 'published' : 'unpublished'} successfully.`);
       loadOfferings();
     } catch (err) {
-      alert(err.response?.data?.message || err.message);
+      setError(errorMessage(err, 'Unable to change publication status.'));
     }
   };
 
@@ -124,7 +122,7 @@ export default function CourseOfferingsPage() {
       setNotice(`Successfully published ${unpublished.length} offering(s).`);
       loadOfferings();
     } catch (err) {
-      alert(err.message || 'Error publishing offerings');
+      setError(errorMessage(err, 'Unable to publish offerings.'));
     } finally {
       setSaving(false);
     }
@@ -135,6 +133,7 @@ export default function CourseOfferingsPage() {
     setDraftOfferings(JSON.parse(JSON.stringify(offerings.filter(offering => String(offering.course?._id || offering.course) === selectedCourseId))));
     setSelectedSlots(new Set());
     setIsEditMode(true);
+    setView('plan');
   };
 
   const startSlotEdit = (offeringId, slotIdx, slot) => {
@@ -315,29 +314,6 @@ export default function CourseOfferingsPage() {
     return offerings.some(o => !o.isPublished);
   }, [offerings]);
 
-  const grid = useMemo(() => {
-    const matrix = {};
-    DAYS.forEach(day => {
-      matrix[day] = [[], [], [], [], []];
-    });
-
-    currentOfferings.forEach(offering => {
-      if (selectedCourseId && offering.course._id !== selectedCourseId) return;
-
-      offering.slots?.forEach((slot, slotIdx) => {
-        const day = slot.day;
-        if (matrix[day]) {
-          const slotIndex = getSlotIndex(slot.startTime);
-          if (slotIndex >= 0 && slotIndex < 5) {
-            matrix[day][slotIndex].push({ offering, slot, slotIdx });
-          }
-        }
-      });
-    });
-
-    return matrix;
-  }, [currentOfferings, selectedCourseId]);
-
   return (
     <>
       <div className="page-heading">
@@ -365,24 +341,12 @@ export default function CourseOfferingsPage() {
             </button>
           </div>
         ) : (
-          <div style={{ display: 'flex', gap: '10px' }}>
-            {!selectedCourseId && (
-              <button 
-                className="secondary" 
-                onClick={handleBulkPublish} 
-                disabled={saving || !hasUnpublished}
-                title={!hasUnpublished ? "All offerings are already published" : "Publish all drafts in this term"}
-              >
-                Publish All Drafts
-              </button>
-            )}
-            <button className="secondary" onClick={handleEditClick} disabled={!selectedTerm || !selectedCourseId}>
-              <Pencil size={16} /> Edit Schedule
-            </button>
-            <button className="secondary" onClick={loadOfferings} disabled={loading || saving}>Refresh offerings</button>
-            <button className="secondary" onClick={() => setShowDuplicateModal(true)} disabled={loading || saving}>
-              <Copy size={16} /> Duplicate Offerings
-            </button>
+          <div className="offering-page-actions">
+            <button className="text-button" onClick={loadOfferings} disabled={loading || saving || !selectedTerm}>Refresh</button>
+            <details className="portal-row-options offering-page-options"><summary>Term actions</summary><div>
+              <button className="text-button" onClick={handleBulkPublish} disabled={saving || !hasUnpublished}>Publish all drafts</button>
+              <button className="text-button" onClick={handleDuplicateOfferings} disabled={loading || saving || !selectedTerm}><Copy size={14} /> Duplicate offerings</button>
+            </div></details>
             <button className="primary" onClick={() => navigate('new')} disabled={!selectedTerm}>
               <Plus size={18} /> Add Course Offering
             </button>
@@ -391,11 +355,11 @@ export default function CourseOfferingsPage() {
       </div>
 
       {notice && <p role="status" className="success-message">{notice}</p>}
-      {error && <p role="status" style={{ color: 'var(--danger)' }}>{error}</p>}
+      {error && <PortalState tone="error" title="Changes could not be applied" description={error} />}
 
-      <section className="data-card">
-        <div className="toolbar" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-          <label style={{ minWidth: '200px' }}>
+      <section className="data-card offering-workspace">
+        <div className="toolbar offering-filters">
+          <label>
             Academic Year / Term
             <select value={selectedTerm} onChange={e => { setSelectedTerm(e.target.value); setSelectedCourseId(''); }} disabled={isEditMode}>
               {terms.map(t => (
@@ -404,8 +368,8 @@ export default function CourseOfferingsPage() {
             </select>
           </label>
 
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px' }}>
-            <label style={{ minWidth: '250px' }}>
+          <div className="offering-course-filter">
+            <label>
               Filter by Course
               <select value={selectedCourseId} onChange={e => setSelectedCourseId(e.target.value)} disabled={isEditMode}>
                 <option value="">All Courses</option>
@@ -419,7 +383,7 @@ export default function CourseOfferingsPage() {
                 <button 
                   className="secondary icon-button" 
                   onClick={() => navigate(`/admin/course-offerings/edit/${uniqueCourses.find(c => c._id === selectedCourseId)?.offeringId}`)}
-                  title="Edit Course Offering Details"
+                  title="Edit Course Offering Details" aria-label="Edit course offering details"
                   style={{ padding: '10px' }}
                 >
                   <Pencil size={18} />
@@ -439,117 +403,19 @@ export default function CourseOfferingsPage() {
           </div>
         </div>
 
-        {!loading && <OfferingTable offerings={currentOfferings.filter(offering => !selectedCourseId || String(offering.course?._id || offering.course) === selectedCourseId)} busy={saving || isEditMode} onView={setViewOffering} onEdit={offering => navigate('/admin/course-offerings/edit/' + offering._id)} onDelete={offering => { setDeleteError(''); setDeleteOffering(offering); }} onToggle={togglePublish} />}
-
-        {loading && <p style={{ padding: '1.5rem', textAlign: 'center', color: '#8590a2' }}>Loading schedule...</p>}
-        
-        {!loading && (
-          <div className="table-scroll" style={{ padding: '20px' }}>
-            <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: '1000px', border: '1px solid #e1e7ef' }}>
-              <thead>
-                <tr>
-                  <th style={{ border: '1px solid #e1e7ef', padding: '12px', background: '#f8fafd', textAlign: 'center', width: '100px' }}>Day\Slot</th>
-                  {SLOTS.map((s, i) => (
-                    <th key={i} style={{ border: '1px solid #e1e7ef', padding: '12px', background: '#f8fafd', textAlign: 'center' }}>
-                      {s.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {DAYS.map(day => (
-                  <tr key={day}>
-                    <td style={{ border: '1px solid #e1e7ef', padding: '12px', fontWeight: 'bold', background: '#f8fafd', textAlign: 'center' }}>
-                      {day}
-                    </td>
-                    {SLOTS.map((_, slotIndex) => {
-                      const items = grid[day][slotIndex];
-                      return (
-                        <td 
-                          key={slotIndex} 
-                          onDragOver={isEditMode ? handleDragOver : undefined}
-                          onDrop={isEditMode ? (e) => handleDrop(e, day, slotIndex) : undefined}
-                          style={{ 
-                            border: '1px solid #e1e7ef', 
-                            padding: '8px', 
-                            verticalAlign: 'top', 
-                            height: '100px', 
-                            minWidth: '150px',
-                            background: isEditMode ? '#fdfdff' : 'white',
-                            transition: 'background 0.2s'
-                          }}
-                        >
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '200px', overflowY: 'auto' }}>
-                            {items.map((item) => {
-                              let slotIdentifier;
-                              const pad = (str) => (str ? String(str).padStart(2, '0') : '00');
-                              if (item.slot.componentType === 'lecture') {
-                                slotIdentifier = `L${pad(item.slot.groupNumber)}`;
-                              } else if (item.slot.componentType === 'lab') {
-                                slotIdentifier = `P${pad(item.slot.groupNumber)}`;
-                              } else {
-                                slotIdentifier = `T${pad(item.slot.groupNumber)}`;
-                              }
-
-                              slotIdentifier += ` / ${item.slot.major === 'CS' ? 'MET' : item.slot.major === 'DMET' ? 'DMET' : 'MET and DMET'}`;
-                              if (item.slot.componentType !== 'lecture') slotIdentifier += ` / Tutorial ${item.slot.tutorialNumber || 'Not set'}`;
-                              const isSelected = selectedSlots.has(`${item.offering._id}-${item.slotIdx}`);
-
-                              return (
-                                <div 
-                                  key={`${item.offering._id}-${item.slotIdx}`} 
-                                  draggable={isEditMode}
-                                  onDragStart={(e) => handleDragStart(e, item.offering._id, item.slotIdx)}
-                                  style={{ 
-                                    padding: '8px', 
-                                    background: isSelected ? '#fff4f5' : (item.slot.componentType === 'lecture' ? '#eaf2ff' : item.slot.componentType === 'tutorial' ? '#f3edfc' : '#e9f6f0'), 
-                                    border: isSelected ? '1px solid #bd3341' : '1px solid #dce3ed', 
-                                    borderRadius: '8px', 
-                                    fontSize: '11px',
-                                    position: 'relative',
-                                    cursor: isEditMode ? 'grab' : 'default',
-                                    opacity: isEditMode ? 0.95 : 1
-                                  }}
-                                >
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px' }}>
-                                    <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-                                      <strong>{item.offering.course.code}</strong>
-                                      <span style={{ fontSize: '9px', padding: '1px 4px', background: item.offering.isPublished ? '#e4f6ed' : '#ffe4e6', borderRadius: '4px', color: item.offering.isPublished ? '#28764f' : '#e11d48', fontWeight: 'bold' }}>{item.offering.isPublished ? 'PUBLISHED' : 'UNPUBLISHED'}</span>
-                                    </div>
-                                    <span style={{ fontWeight: 'bold', color: '#2663dc' }}>{slotIdentifier}</span>
-                                  </div>
-                                  <div style={{ color: '#182844', fontWeight: '600', marginBottom: '2px' }}>{item.offering.course.name}</div>
-                                  <div style={{ color: '#53627a', marginBottom: '2px' }}>{item.offering.course.faculty} / Eligible: {(item.offering.eligibleMajorGroups || []).map(group => `${group.major} S${group.semester}`).join(', ') || 'All majors and semesters'}</div>
-                                  <div style={{ color: '#53627a', marginBottom: '2px' }}>{item.slot.componentType} · {item.slot.day} {item.slot.startTime}-{item.slot.endTime}</div>
-                                  <div style={{ color: '#53627a', marginBottom: '2px' }}>Room: <strong>{item.slot.room}</strong> · Instructor: {item.slot.instructor || 'None'}</div>
-                                  <div style={{ color: '#53627a', marginBottom: '2px' }}>Max: {item.slot.maxCapacity} · Assigned: {item.slot.assignedStudentCount || 0} · Remaining: {item.slot.remainingCapacity ?? (item.slot.maxCapacity - (item.slot.assignedStudentCount || 0))}</div>
-
-                                  {isEditMode && (
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '7px' }}>
-                                      <button className="text-button" onClick={() => startSlotEdit(item.offering._id, item.slotIdx, item.slot)}><Pencil size={13} /> Edit slot</button>
-                                      <input 
-                                        type="checkbox" 
-                                        checked={isSelected}
-                                        onChange={() => toggleSelection(item.offering._id, item.slotIdx)}
-                                        disabled={(item.slot.assignedStudentCount || 0) > 0}
-                                        style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: '#bd3341' }}
-                                        title={(item.slot.assignedStudentCount || 0) > 0 ? 'Cannot delete a slot with assigned students' : 'Select for deletion'}
-                                      />
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="offering-view-bar">
+          <div className="portal-view-switch" role="group" aria-label="Offering view">
+            <button type="button" aria-pressed={view === 'list'} disabled={isEditMode} onClick={() => setView('list')}>Offering list</button>
+            <button type="button" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>Weekly plan</button>
           </div>
-        )}
+          <span>{currentOfferings.filter(o => !selectedCourseId || String(o.course?._id || o.course) === selectedCourseId).length} offerings · {isEditMode ? 'Unsaved schedule changes' : 'Select a course to edit its schedule'}</span>
+          {!isEditMode && view === 'plan' && <button type="button" className="secondary" onClick={handleEditClick} disabled={!selectedCourseId || loading}><Pencil size={14} /> Edit schedule</button>}
+        </div>
+        {loadError ? <PortalState tone="error" title="Offerings could not be loaded" description={loadError} actionLabel="Try again" onAction={selectedTerm ? loadOfferings : loadTerms} /> : termsLoading || loading ? <PortalState tone="loading" title="Loading course offerings" /> : !terms.length ? <PortalState title="No academic terms" description="Create an academic term before adding course offerings." /> : !currentOfferings.length ?
+          <PortalState title="No offerings in this term" description="Add a course offering or duplicate offerings from another term to begin planning." /> : view === 'list' ?
+          <OfferingTable key={`${selectedTerm}:${selectedCourseId}`} offerings={currentOfferings.filter(offering => !selectedCourseId || String(offering.course?._id || offering.course) === selectedCourseId)} busy={saving || isEditMode} onView={setViewOffering} onEdit={offering => navigate('/admin/course-offerings/edit/' + offering._id)} onDelete={offering => { setDeleteError(''); setDeleteOffering(offering); }} /> :
+          <OfferingPlanningGrid offerings={currentOfferings.filter(o => !selectedCourseId || String(o.course?._id || o.course) === selectedCourseId)} isEditMode={isEditMode} selectedSlots={selectedSlots} onDragStart={handleDragStart} onDragOver={handleDragOver} onDrop={handleDrop} onEdit={startSlotEdit} onSelect={toggleSelection} />}
+
       </section>
       {viewOffering && <OfferingSlotListDrawer onRefresh={loadOfferings} busy={loading} offering={viewOffering} onClose={() => setViewOffering(null)} />}
       {deleteOffering && <DeleteOfferingDialog offering={deleteOffering} busy={saving} error={deleteError} onConfirm={handleDelete} onClose={() => setDeleteOffering(null)} />}

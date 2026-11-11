@@ -1,4 +1,5 @@
 import ResourceState from '../admin/ResourceState';
+import PortalState from '../layout/PortalState';
 import { useAdvisingResource } from './useAdvisingResource';
 import './advising.css';
 
@@ -12,7 +13,7 @@ export default function MandatoryCoursesPanel({ studentId, termId }) {
       {resource.data && <>
         <p className="muted">{resource.data.term.name} · Mandatory unless an approved removal applies.</p>
         {resource.data.issues?.length > 0 && <p role="alert">Some failed or unattended results have no matching course record. Contact the coordinator to correct: {resource.data.issues.map(issue => issue.courseCode || 'Unknown course').join(', ')}.</p>}
-        {!resource.data.candidates.length ? <p>No failed or unattended courses recorded.</p> : <div className="table-scroll"><table className="mandatory-table">
+        {!resource.data.candidates.length ? <PortalState title="No failed or unattended courses" description="There are no mandatory-course candidates in this student’s current record." /> : <div className="table-scroll"><table className="mandatory-table">
           <caption className="sr-only">Mandatory-course candidates and approved removals</caption>
           <thead><tr><th>Course</th><th>Name</th><th>Hours</th><th>Reason</th><th>Status</th></tr></thead>
           <tbody>{resource.data.candidates.map(course => <tr key={course.id}>
@@ -22,7 +23,7 @@ export default function MandatoryCoursesPanel({ studentId, termId }) {
           </tr>)}</tbody>
         </table></div>}
       </>}
-      <style jsx>{`
+      <style>{`
         .section-title {
           font-size: 1.25rem;
           margin-bottom: 1rem;

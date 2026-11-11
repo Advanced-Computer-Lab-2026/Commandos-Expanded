@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { Download, ReceiptText } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { listFinancialRecords, getFinancialRecord, exportFinancialRecords, reverseFinancialRecord } from '../../api/staffFinancialRecordsApi';
 import { useAuth } from '../../context/authSession';
 import '../coordinator/scheduleAuditHistory.css';
 import './financialRecords.css';
 import FinancialReversalRequests from '../../components/advising/FinancialReversalRequests';
+import FilterDisclosure from '../../components/layout/FilterDisclosure';
+import PortalState from '../../components/layout/PortalState';
 
 const options = ['Wallet', 'Payment Gateway', 'Deferred Installment'];
 const statuses = ['Completed', 'Deferred', 'Refunded', 'Cancelled'];
@@ -36,6 +38,7 @@ function Filters({ params, onApply }) {
         <input name="search" type="search" maxLength={120} defaultValue={params.get('search') || ''}
           placeholder="Student ID, request ID or payment reference" />
       </label>
+      <FilterDisclosure count={['startDate','endDate','settlementOption','status'].filter(key => params.get(key)).length}>
       <label>From date (Cairo)<input name="startDate" type="date" defaultValue={params.get('startDate') || ''} /></label>
       <label>To date (Cairo)<input name="endDate" type="date" defaultValue={params.get('endDate') || ''} /></label>
       <div>
@@ -50,6 +53,7 @@ function Filters({ params, onApply }) {
           <option value="">All statuses</option>{statuses.map(item => <option key={item}>{item}</option>)}
         </select>
       </div>
+      </FilterDisclosure>
       <div className="audit-filter-actions">
         <button type="submit">Apply filters</button>
         <button type="button" className="secondary" onClick={event => {
@@ -122,37 +126,29 @@ export default function FinancialRecordsPage() {
           <p>Review payments, deferred charges, and reversals.</p>
         </div>
         <div className="audit-export">
-          <button type="button" className="secondary audit-export-button" onClick={download} disabled={!data || exporting}>
+          <button type="button" className="secondary audit-export-button" title="Export all financial records matching the applied search and filters" onClick={download} disabled={!data || exporting}>
             <Download size={16} aria-hidden="true" /> {exporting ? 'Preparing CSV…' : 'Export CSV'}
           </button>
           {exportError && <span className="audit-export-status error" role="alert">{exportError}</span>}
         </div>
       </div>
       <section className="data-card audit-card" aria-label="Financial record results">
-        <div className="audit-card-heading">
-          <div className="audit-heading-icon"><ReceiptText size={20} aria-hidden="true" /></div>
-          <div><h2>Financial records</h2><p>Export includes all records matching the applied filters.</p></div>
-        </div>
-        <FinancialReversalRequests staff onDecided={() => setReload(value => value + 1)} />
         <Filters key={query} params={params} onApply={next => { setExportError(''); setParams(next); setReload(value => value + 1); }} />
-        {!current ? <div className="resource-state" role="status">Loading financial records…</div>
-          : current.error ? <div className="resource-state audit-error" role="alert">
-            <p>{current.error}</p><button type="button" className="secondary" onClick={() => setReload(value => value + 1)}>Retry</button>
-          </div> : <>
+        {!current ? <PortalState tone="loading" title="Loading financial records" description="Retrieving payments and deferred charges." />
+          : current.error ? <PortalState tone="error" title="Financial records couldn’t be loaded" description={current.error} actionLabel="Try again" onAction={() => setReload(value => value + 1)} /> : <>
             <div className="audit-result-count" role="status">{data.total} {data.total === 1 ? 'record' : 'records'} found</div>
             {data.items.length ? <div className="table-scroll audit-table-scroll">
-              <table className="audit-history-table">
-                <thead><tr>{['Student', 'Request ID', 'Amount', 'Settlement option', 'Reference', 'Date (Cairo)', 'Status', 'Details'].map(label =>
+              <table className="audit-history-table portal-financial-table">
+                <thead><tr>{['Student / request', 'Amount', 'Settlement', 'Reference / date (Cairo)', 'Details'].map(label =>
                   <th scope="col" key={label}>{label}</th>)}</tr></thead>
                 <tbody>{data.items.map(record => <tr key={record.id}>
-                  <td><strong>{record.student?.name || 'Unavailable'}</strong><span className="audit-cell-subtitle">{record.student?.studentId || '—'}</span></td>
-                  <td>{record.requestId || '—'}</td><td>{amount(record.amount)}</td><td>{record.settlementOption}</td>
-                  <td>{reference(record)}</td><td>{date(record.date)}</td>
-                  <td><span className="audit-action-badge">{record.status}</span></td>
-                  <td><Link to={{ pathname: `${pathname.replace(/\/$/, '')}/${record.id}`, search }} aria-label={`View details for ${reference(record)}`}>View details</Link></td>
+                  <td data-label="Student / request"><strong>{record.student?.name || 'Unavailable'}</strong><span className="audit-cell-subtitle">{record.student?.studentId || '—'}</span><span className="audit-cell-subtitle">Request: {record.requestId || '—'}</span></td>
+                  <td data-label="Amount">{amount(record.amount)}</td><td data-label="Settlement">{record.settlementOption}<span className="audit-cell-subtitle">{record.status}</span></td>
+                  <td data-label="Reference / date"><span>{reference(record)}</span><span className="audit-cell-subtitle">{date(record.date)}</span></td>
+                  <td data-label="Details"><Link to={{ pathname: `${pathname.replace(/\/$/, '')}/${record.id}`, search }} aria-label={`View details for ${reference(record)}`}>View details →</Link></td>
                 </tr>)}</tbody>
               </table>
-            </div> : <div className="resource-state audit-empty"><p>No financial records match this view.</p></div>}
+            </div> : <PortalState tone={params.size ? 'filtered' : 'empty'} title={params.size ? 'No matching financial records' : 'No financial records yet'} description={params.size ? 'Try a different student ID or reference, or clear the filters to see all records.' : 'Payments and confirmed installment deferrals will appear here after a student settles an approved request.'} actionLabel={params.size ? 'Clear search and filters' : undefined} onAction={params.size ? () => setParams(new URLSearchParams()) : undefined} />}
             {(totalPages > 1 || page > 1) && <div className="financial-pagination" aria-label="Results pages">
               <button type="button" className="secondary" disabled={page <= 1} onClick={() => changePage(page - 1)}>Previous</button>
               <span>Page {page} of {totalPages}</span>
@@ -160,6 +156,7 @@ export default function FinancialRecordsPage() {
             </div>}
           </>}
       </section>
+      <FinancialReversalRequests staff onDecided={() => setReload(value => value + 1)} />
     </div>
   );
 }

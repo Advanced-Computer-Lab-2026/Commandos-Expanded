@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import PortalState from '../../components/layout/PortalState';
+import FilterDisclosure from '../../components/layout/FilterDisclosure';
 import { RefreshCw } from 'lucide-react';
 import { getSlotChangeFilterOptions, listSlotChangeRequests } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -69,15 +71,14 @@ export default function SlotChangeAdjudicationPage() {
 
     <div className="sc-results">
       <SlotChangeSearchBar value={search} onChange={changeSearch} />
-      <SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
-        onChange={changeFilters} onClear={() => changeFilters(emptyFilters)} />
-      {list.loading && <p role="status">Loading requests…</p>}
-      {list.error && <div role="alert"><p className="form-error">{list.error}</p>
-        <button type="button" className="secondary" onClick={reload}>Retry</button></div>}
-      {data && !list.error && <section className="data-card" aria-label="Request results">
+      <FilterDisclosure count={Object.values(filters).filter(Boolean).length}><SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
+        onChange={changeFilters} onClear={() => changeFilters(emptyFilters)} /></FilterDisclosure>
+      {list.loading && <PortalState tone="loading" title="Loading slot-change requests" description="Retrieving requests for your workspace." />}
+      {list.error && <PortalState tone="error" title="Requests couldn’t be loaded" description={list.error} actionLabel="Try again" onAction={reload} />}
+      {data && !list.error && !list.loading && <section className="data-card" aria-label="Request results">
         {data.items.length
           ? <SlotChangeTable items={data.items} selectedId={selectedId} onSelect={setSelectedId} />
-          : <p className="sc-empty">{search || Object.values(filters).some(Boolean) ? 'No requests match your search or filters.' : 'There are no slot-change requests to review.'}</p>}
+          : <PortalState tone={search || Object.values(filters).some(Boolean) ? 'filtered' : 'empty'} title={search || Object.values(filters).some(Boolean) ? 'No matching slot-change requests' : 'No slot-change requests yet'} description={search || Object.values(filters).some(Boolean) ? 'Try a different student ID, name or course code, or adjust the filters.' : 'Requests will appear here when an advising student asks to change an assigned slot.'} />}
       </section>}
       {data && data.total > PAGE_SIZE && <nav className="sc-pagination" aria-label="Request pages">
         <button type="button" className="secondary" disabled={list.loading || page <= 1} onClick={() => changePage(page - 1)}>Previous</button>

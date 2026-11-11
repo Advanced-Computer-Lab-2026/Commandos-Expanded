@@ -4,6 +4,8 @@ import { getAdvisorStudents } from '../../api/advisorStudentDirectoryApi';
 import AdvisingStudentTable from '../../components/advisor/AdvisingStudentTable';
 import StudentSearchBar from '../../components/common/StudentSearchBar';
 import { useAuth } from '../../context/authSession';
+import FilterDisclosure from '../../components/layout/FilterDisclosure';
+import PortalState from '../../components/layout/PortalState';
 import StudentFilters from '../../components/common/StudentFilters';
 
 export default function AdvisingStudentListPage() {
@@ -92,17 +94,17 @@ export default function AdvisingStudentListPage() {
       <div className="advisor-roster-layout">
         <div>
           <StudentSearchBar value={search.text} onChange={changeSearch} />
-          {loading && <p role="status">Loading students…</p>}
-          {error && <p role="alert">{error} <button onClick={() => { setLoading(true); setError(null); setReloadKey(k => k + 1); }}>Retry</button></p>}
-          {!loading && !error && <AdvisingStudentTable
-            students={students}
-            onStudentClick={handleStudentClick}
-          />}
-          {!loading && !error && !students.length && <p>No students found.</p>}
+          <FilterDisclosure label="Filter advising students" count={Object.entries(filters).filter(([key, value]) => key === 'advisorId' ? value !== 'all' : !!value).length}>
+            <StudentFilters filters={filters} setFilters={changeFilters} showSemesterFilter={false} showPendingRequestFilter showMyStudents={user.role === 'Advisor'} />
+            <button className="text-button" onClick={() => changeFilters({ advisorId: 'all', major: '', pendingRequestType: '', workflowStatus: '', advisingReason: '' })}>Clear filters</button>
+          </FilterDisclosure>
+          {loading && <PortalState tone="loading" title="Loading advising students" />}
+          {error && <PortalState tone="error" title="Roster could not be loaded" description={error} actionLabel="Try again" onAction={() => { setLoading(true); setError(null); setReloadKey(k => k + 1); }} />}
+          {!loading && !error && (students.length ? <AdvisingStudentTable students={students} onStudentClick={handleStudentClick} /> : <PortalState tone="filtered" title="No students match" description="Try another name or adjust the roster filters." />)}
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '24px' }}>
             <button
-              disabled={loading || pagination.page === 1}
+              disabled={loading || !!error || pagination.page === 1}
               onClick={() => changePage(pagination.page - 1)}
               className="secondary"
             >
@@ -110,7 +112,7 @@ export default function AdvisingStudentListPage() {
             </button>
             <span style={{ alignSelf: 'center' }}>Page {pagination.page}</span>
             <button
-              disabled={loading || pagination.page * pagination.limit >= total}
+              disabled={loading || !!error || pagination.page * pagination.limit >= total}
               onClick={() => changePage(pagination.page + 1)}
               className="secondary"
             >
@@ -119,17 +121,7 @@ export default function AdvisingStudentListPage() {
           </div>
         </div>
 
-        <div className="data-card advisor-roster-filters" style={{ padding: '20px', height: 'fit-content' }}>
-          <h3 style={{ marginTop: 0, marginBottom: '16px' }}>Roster Filters</h3>
-          <StudentFilters filters={filters} setFilters={changeFilters} showSemesterFilter={false} showPendingRequestFilter showMyStudents={user.role === 'Advisor'} />
-          <button
-            className="secondary"
-            style={{ width: '100%', marginTop: '16px' }}
-            onClick={() => changeFilters({ advisorId: 'all', major: '', pendingRequestType: '', workflowStatus: '', advisingReason: '' })}
-          >
-            Clear Filters
-          </button>
-        </div>
+
       </div>
     </div>
   );

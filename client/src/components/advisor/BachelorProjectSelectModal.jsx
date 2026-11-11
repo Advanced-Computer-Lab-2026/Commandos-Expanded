@@ -115,14 +115,21 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     if (result) onDraftChanged?.();
     return result;
   }
-  return <section className="data-card schedule-setup-card" aria-label="Draft schedule setup" style={{ padding: 24, marginTop: 24, marginBottom: 24 }}>
+  return <section className="schedule-setup-card academic-course-planning" aria-label="Draft schedule setup">
     <h2>Schedule course selection</h2>
     <p>{editable
-      ? 'Select courses and register an eligible Bachelor Project, then open the schedule to assign slots and continue the schedule workflow.'
+      ? 'Select courses here, then open the schedule to assign slots and continue review.'
       : `The schedule is ${data.schedule.status}. Open it to view the timetable and available workflow actions.`}</p>
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 }}>
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('mandatory')}>Select mandatory courses</button>
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('other')}>Select eligible courses</button>
+      {data.schedule
+        ? <Link className="primary academic-open-schedule" to={schedulePath} state={{ returnTo: location.pathname }}>{openLabel}</Link>
+        : <button type="button" className="primary" disabled={resource.busy || !data.availability.allowed} onClick={createDraft}>
+          Create a New Draft Schedule
+        </button>}
+    </div>
+    <details className="academic-project-options"><summary>Bachelor project · {registered ? 'Registered' : data.eligibility?.eligible ? 'Eligible' : 'Not eligible'}</summary><div className="academic-project-controls">
       <label>Bachelor Project season
         <select aria-label="Bachelor Project season" value={data.selection.season || ''}
           disabled={resource.busy || !data.availability.allowed || !editable || registered || !data.eligibility?.eligible}
@@ -134,15 +141,10 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
         </select>
       </label>
       <button type="button" className="primary" disabled={resource.busy || !data.projectRegistration?.allowed} onClick={addProject}>{registered ? 'Bachelor Project Added' : 'Add Bachelor Project'}</button>
-      {data.schedule
-        ? <Link className="secondary" to={schedulePath} state={{ returnTo: location.pathname }}>{openLabel}</Link>
-        : <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed} onClick={createDraft}>
-          Create a New Draft Schedule
-        </button>}
-    </div>
+    </div>{data.projectRegistration?.reason && <p>{data.projectRegistration.reason}</p>}
+      {data.selection.season && <p className="muted">Recorded season: {data.selection.season}.</p>}
+    </details>
     {data.term && <p className="muted">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
-    {data.selection.season && <p className="muted">Recorded Bachelor Project season: {data.selection.season}.</p>}
-    {data.projectRegistration?.reason && <p role="status">{data.projectRegistration.reason}</p>}
     {data.courseSelection && <CreditHoursSummary budget={data.courseSelection.budget} consumed={data.courseSelection.budget.consumedHours} />}
     {data.schedule?.selectedCourses.length > 0 && <div className="table-scroll"><table>
       <thead><tr>
@@ -186,7 +188,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     {data.schedule?.status === 'Ready for Student Review' && <p>Open the review-ready schedule to process it after student review and resolution of any pending requests.</p>}
     {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} />}
     <div className="mandatory-sections">
-    {user.role === 'Advisor' && data.courseSelection && <MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} />}
+    {user.role === 'Advisor' && data.courseSelection && <details className="academic-project-options"><summary>Request a mandatory-course removal</summary><MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} /></details>}
       <MandatoryCoursesPanel studentId={studentId} termId={data.term?.id} />
     </div>
   </section>;
@@ -852,38 +854,14 @@ function CreditHoursSummary({ budget, consumed }) {
   const base = budget.baseAllowance ?? allowed;
   const extra = budget.approvedExtraHours ?? 0;
   const remaining = Math.max(0, Math.round((allowed - consumed) * 1e6) / 1e6);
-  return (
-    <div aria-label="Credit hours summary" style={{ margin: '12px 0 16px' }}>
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-        gap: 12
-      }}>
-        <div className="data-card" style={{ padding: '10px 14px', background: '#f8fafc' }}>
-          <small style={{ color: '#64748b', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Allowed (Base)</small>
-          <div style={{ fontSize: 20, fontWeight: 700, color: '#1e293b', marginTop: 2 }} aria-label="Allowed credit hours">{base}</div>
-        </div>
-        <div className="data-card" style={{ padding: '10px 14px', background: '#f8fafc' }}>
-          <small style={{ color: '#64748b', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Approved Extra</small>
-          <div style={{ fontSize: 20, fontWeight: 700, color: extra > 0 ? '#2563eb' : '#1e293b', marginTop: 2 }} aria-label="Approved extra credit hours">{extra}</div>
-        </div>
-        <div className="data-card" style={{ padding: '10px 14px', background: '#f8fafc' }}>
-          <small style={{ color: '#64748b', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Total Allowed</small>
-          <div style={{ fontSize: 20, fontWeight: 700, color: '#1e293b', marginTop: 2 }} aria-label="Total allowed credit hours">{allowed}</div>
-        </div>
-        <div className="data-card" style={{ padding: '10px 14px', background: '#f8fafc' }}>
-          <small style={{ color: '#64748b', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Selected (Registered)</small>
-          <div style={{ fontSize: 20, fontWeight: 700, color: '#1e293b', marginTop: 2 }} aria-label="Selected credit hours">{consumed}</div>
-        </div>
-        <div className="data-card" style={{ padding: '10px 14px', background: remaining === 0 ? '#fef2f2' : '#f0fdf4' }}>
-          <small style={{ color: remaining === 0 ? '#b91c1c' : '#15803d', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Remaining</small>
-          <div style={{ fontSize: 20, fontWeight: 700, color: remaining === 0 ? '#b91c1c' : '#15803d', marginTop: 2 }} aria-label="Remaining credit hours">{remaining}</div>
-        </div>
-      </div>
-      {extra > 0 && <p className="muted" style={{ marginTop: 6, fontSize: 12 }}>Base allowance: {base} hrs + {extra} approved extra hrs = {allowed} hrs total allowance.</p>}
-      {consumed > allowed && <p className="form-error" role="alert" style={{ marginTop: 6 }}>This draft exceeds its current credit-hour allowance.</p>}
-    </div>
-  );
+  return <section className="academic-credit-summary" aria-label="Credit hours summary"><dl>{[
+    ['Allowed (base)', base, 'Allowed credit hours'], ['Approved extra', extra, 'Approved extra credit hours'],
+    ['Total allowed', allowed, 'Total allowed credit hours'], ['Selected (registered)', consumed, 'Selected credit hours'],
+    ['Remaining', remaining, 'Remaining credit hours'],
+  ].map(([label, value, aria]) => <div key={label}><dt>{label}</dt><dd aria-label={aria}>{value}</dd></div>)}</dl>
+    {consumed > allowed && <p className="form-error" role="alert">This draft exceeds its current credit-hour allowance.</p>}
+  </section>;
+
 }
 
 function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, onSave }) {

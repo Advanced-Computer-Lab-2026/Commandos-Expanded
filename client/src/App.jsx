@@ -1,3 +1,4 @@
+import NotificationBell from './components/common/NotificationBell';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AdminLayout from './components/admin/AdminLayout';
 import AcademicTermsPage from './pages/admin/AcademicTermsPage';
@@ -75,6 +76,7 @@ export default function App() {
             {/* Dynamic Profile Redirect */}
             <Route element={<ProtectedRoute />}>
               <Route path="/profile" element={<ProfileRedirect />} />
+              <Route element={<AdminLayout />}><Route path="/notifications" element={<NotificationBell fullPage />} /></Route>
             </Route>
 
             {/* Admin Workspace */}

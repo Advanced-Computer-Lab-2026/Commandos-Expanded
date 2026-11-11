@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 export default function StudentSearchBar({ value, onChange }) {
   const [searchBy, setSearchBy] = useState('fullName');
@@ -21,6 +21,7 @@ export default function StudentSearchBar({ value, onChange }) {
   return (
     <div style={{ marginBottom: '16px', display: 'flex', gap: '8px' }}>
       <select
+        aria-label="Search students by"
         value={searchBy}
         onChange={(e) => handleSearchByChange(e.target.value)}
         style={{
@@ -38,7 +39,8 @@ export default function StudentSearchBar({ value, onChange }) {
         <option value="studentId">Student ID</option>
       </select>
       <input
-        type="text"
+        type="search"
+        aria-label="Search students"
         placeholder={`Search by ${searchBy === 'fullName' ? 'name' : searchBy === 'email' ? 'email' : 'student ID'}...`}
         value={value}
         onChange={(e) => handleSearchChange(e.target.value)}

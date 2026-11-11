@@ -7,6 +7,7 @@ import StudentFilterPanel from '../../components/coordinator/StudentFilterPanel'
 import StudentDirectoryTable from '../../components/coordinator/StudentDirectoryTable';
 import { listAdvisors } from '../../api/advisorManagementApi';
 import { useAuth } from '../../context/authSession';
+import FilterDisclosure from '../../components/layout/FilterDisclosure';
 
 const loadStudents = (params, signal) => client.get('/student-details', { params, signal }).then(response => response.data);
 const loadAdvisors = () => listAdvisors().then(items => items.filter(advisor => advisor.role === 'Advisor'));
@@ -58,6 +59,12 @@ return (
           value={query.search}
           onChange={handleSearchChange}
         />
+        <FilterDisclosure label="Filter students" count={['studentType','major','advisor','standing','semester','status','blockingStep','accountStatus'].filter(key => query[key]).length}>
+          {advisorResource.error && <p className="form-error" role="alert">Unable to load advisor names. <button className="text-button" onClick={advisorResource.reload}>Retry</button></p>}
+          <StudentFilterPanel filters={query} advisors={advisorResource.data || []}
+            setFilters={(key,value) => setQuery(previous => ({...previous,[key]:value,page:1,...(key === 'studentType' ? {status:'',blockingStep:''} : {})}))}
+            onClear={() => setQuery(previous => ({page:1,search:previous.search,searchBy:previous.searchBy,studentType:'',advisor:'',major:'',semester:'',standing:'',status:'',blockingStep:'',accountStatus:''}))} />
+        </FilterDisclosure>
         <section className="data-card">
           <StudentDirectoryTable
             students={resource.data?.items || []}
@@ -77,15 +84,6 @@ return (
           )}
         </section>
       </div>
-      <section className="data-card staff-directory-filter-card" aria-label="Student filters">
-        {advisorResource.error && <p className="form-error" role="alert">Unable to load advisor names. <button className="text-button" onClick={advisorResource.reload}>Retry</button></p>}
-        <StudentFilterPanel
-          filters={query}
-          advisors={advisorResource.data || []}
-          setFilters={(key, value) => setQuery(previous => ({ ...previous, [key]: value, page: 1, ...(key === 'studentType' ? { status: '', blockingStep: '' } : {}) }))}
-          onClear={() => setQuery(previous => ({ page: 1, search: previous.search, searchBy: previous.searchBy, studentType: '', advisor: '', major: '', semester: '', standing: '', status: '', blockingStep: '', accountStatus: '' }))}
-        />
-      </section>
     </div>
 
 

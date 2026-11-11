@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Clock3, CreditCard, X } from 'lucide-react';
 import ExtraHoursHistory from '../advising/ExtraHoursHistory';
+import { containDialogFocus } from '../layout/dialogFocus';
 
 function formatDate(value) {
   if (!value) return '—';
@@ -15,6 +16,12 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const closeButton = useRef(null);
+  useEffect(() => {
+    const opener = document.activeElement;
+    closeButton.current?.focus();
+    return () => opener?.focus();
+  }, []);
   const courses = request.requestedCourses ?? [];
   const canAdjudicate = request.coordinatorDecision === 'Pending';
   const eligibility = request.eligibility;
@@ -41,14 +48,14 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
 
   return (
     <div className="eh-modal-backdrop" onMouseDown={event => event.target === event.currentTarget && !loading && onClose()}>
-      <section className="eh-decision-modal" role="dialog" aria-modal="true" aria-labelledby="eh-modal-title" aria-describedby="eh-modal-description">
+      <section className="eh-decision-modal" role="dialog" aria-modal="true" aria-labelledby="eh-modal-title" aria-describedby="eh-modal-description" onKeyDown={event => { containDialogFocus(event); if (event.key === 'Escape' && !loading) onClose(); }}>
         <header className="eh-modal-header">
           <div>
             <p className="eh-eyebrow">COORDINATOR REVIEW</p>
             <h2 id="eh-modal-title">{canAdjudicate ? 'Review extra-hours request' : 'Extra-hours request details'}</h2>
             <p id="eh-modal-description">{canAdjudicate ? 'Check the course breakdown and record your decision.' : 'View the submitted application and its recorded outcome.'}</p>
           </div>
-          <button type="button" className="eh-icon-button" onClick={onClose} disabled={loading} aria-label="Close review">
+          <button ref={closeButton} type="button" className="eh-icon-button" onClick={onClose} disabled={loading} aria-label="Close review">
             <X size={19} />
           </button>
         </header>
@@ -65,7 +72,8 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
                 <div><dt>Can graduate within one year</dt><dd>{eligibility.graduatingWithinYear ? 'Yes' : 'Not established'}</dd></div>
               </dl>
               <p>{eligibility.graduationBasis}</p>
-              <ul>{eligibility.checks.map(check => <li key={check.key}><strong>{check.passed ? 'Pass' : 'Blocked'}: {check.label}</strong> — {check.message}</li>)}</ul>
+              {eligibility.checks.some(check => !check.passed) && <ul className="portal-blocking-checks">{eligibility.checks.filter(check => !check.passed).map(check => <li key={check.key}><strong>Blocked: {check.label}</strong> — {check.message}</li>)}</ul>}
+              <details className="portal-detail-section"><summary>{eligibility.checks.filter(check => check.passed).length} checks passed · View checks</summary><ul>{eligibility.checks.filter(check => check.passed).map(check => <li key={check.key}><strong>{check.label}</strong> — {check.message}</li>)}</ul></details>
               {canAdjudicate && <p>These checks are repeated when the decision is saved. Approval does not activate courses before payment or confirmed deferral.</p>}
             </> : <p>This older request has no recorded eligibility assessment.</p>}
           </section>
@@ -147,7 +155,7 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
               <div className="eh-response-note"><span>Coordinator response note</span><p>{request.coordinatorResponseNote?.trim() || 'No response note was recorded.'}</p></div>
             </section>
           )}
-          <ExtraHoursHistory history={request.history} />
+          <details className="portal-detail-section"><summary>Request history</summary><ExtraHoursHistory history={request.history} /></details>
         </div>
         {error && <p className="eh-modal-error" role="alert">{error}</p>}
         <footer className="eh-modal-footer">

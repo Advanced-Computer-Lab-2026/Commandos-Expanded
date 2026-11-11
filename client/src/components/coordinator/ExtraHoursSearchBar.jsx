@@ -23,7 +23,6 @@ const ExtraHoursSearchBar = ({ value, onChange, onSearch }) => {
         onChange={(e) => onChange(e.target.value)}
       />
       {value && <button type="button" className="eh-search-clear" onClick={() => onChange('')} aria-label="Clear student ID search"><X size={16} /></button>}
-      <span className="eh-search-hint">Auto-updates</span>
     </form>
   );
 };

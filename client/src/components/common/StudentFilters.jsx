@@ -1,3 +1,4 @@
+import PortalSelect from './PortalSelect';
 import { useEffect, useState } from 'react';
 import { listAdvisors } from '../../api/advisorManagementApi';
 import client from '../../api/axiosClient';
@@ -40,38 +41,38 @@ export default function StudentFilters({ filters, setFilters, showAdvisorFilter 
       {showAdvisorFilter && (
         <div className="filter-group">
           <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>ADVISOR</label>
-          <select aria-label="Advisor name" onFocus={() => window.dispatchEvent(new Event('advisor-filter-open'))} value={filters.advisorId} onChange={(e) => updateFilter('advisorId', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
+          <PortalSelect aria-label="Advisor name" onFocus={() => window.dispatchEvent(new Event('advisor-filter-open'))} value={filters.advisorId} onChange={(e) => updateFilter('advisorId', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
             <option value="all">All Advisors</option>
             {showMyStudents && <option value="me">My assigned students</option>}
             {advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.fullName}</option>)}
-          </select>
+          </PortalSelect>
           {advisorError && <p role="alert" className="form-error">{advisorError}</p>}
         </div>
       )}
 
       <div className="filter-group">
         <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>MAJOR</label>
-        <select aria-label="Major" value={filters.major} onChange={(e) => updateFilter('major', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
+        <PortalSelect aria-label="Major" value={filters.major} onChange={(e) => updateFilter('major', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
           <option value="">All Majors</option>
           <option value="CS">Computer Science</option>
           <option value="DMET">Digital Media Engineering</option>
-        </select>
+        </PortalSelect>
       </div>
 
       {!showPendingRequestFilter && <div className="filter-group">
         <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>STANDING</label>
-        <select value={filters.academicStanding} onChange={(e) => updateFilter('academicStanding', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
+        <PortalSelect value={filters.academicStanding} onChange={(e) => updateFilter('academicStanding', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
           <option value="">All Standings</option>
           <option value="Good Academic Standing">Good Standing</option>
           <option value="Probation">Probation</option>
-        </select>
+        </PortalSelect>
       </div>}
       {showPendingRequestFilter && <div className="filter-group">
         <label htmlFor="pending-request-type" style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>PENDING REQUEST TYPE</label>
-        <select id="pending-request-type" value={filters.pendingRequestType || ''} onFocus={() => window.dispatchEvent(new Event('request-filter-open'))} onChange={event => updateFilter('pendingRequestType', event.target.value)}>
+        <PortalSelect label="PENDING REQUEST TYPE" id="pending-request-type" value={filters.pendingRequestType || ''} onFocus={() => window.dispatchEvent(new Event('request-filter-open'))} onChange={event => updateFilter('pendingRequestType', event.target.value)}>
           <option value="">All request types</option>
           {requestTypes.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
-        </select>
+        </PortalSelect>
         {requestError && <p role="alert" className="form-error">{requestError}</p>}
       </div>}
 
@@ -88,18 +89,18 @@ export default function StudentFilters({ filters, setFilters, showAdvisorFilter 
 
       <div className="filter-group">
         <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>WORKFLOW STATUS</label>
-        <select aria-label="Workflow status" value={filters.workflowStatus || ''} onChange={(e) => updateFilter('workflowStatus', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
+        <PortalSelect aria-label="Workflow status" value={filters.workflowStatus || ''} onChange={(e) => updateFilter('workflowStatus', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
           <option value="">All Statuses</option>
           {advisingStatuses.map(status => <option key={status} value={status}>{status}</option>)}
-        </select>
+        </PortalSelect>
       </div>
 
       <div className="filter-group">
         <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>ADVISING REASON</label>
-        <select aria-label="Advising reason" value={filters.advisingReason || ''} onChange={(e) => updateFilter('advisingReason', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
+        <PortalSelect aria-label="Advising reason" value={filters.advisingReason || ''} onChange={(e) => updateFilter('advisingReason', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
           <option value="">All Reasons</option>
           {['Probation', 'More than two failed courses in a season', 'Unattended courses', 'Undeclared CS or DMET major', 'Transfer from another major/university'].map(reason => <option key={reason} value={reason}>{reason}</option>)}
-        </select>
+        </PortalSelect>
       </div>
     </div>
   );

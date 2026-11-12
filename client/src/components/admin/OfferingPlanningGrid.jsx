@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
 import { OFFERING_PERIODS } from '../../utils/offeringPeriods';
 import { offeringMajorLabel } from '../../utils/offeringValidation';
@@ -32,7 +33,7 @@ export default function OfferingPlanningGrid({ offerings, ...actions }) {
   const selected = inspected && items.find(item => item.offering._id === inspected.offering._id && (inspected.slot._id ? item.slot._id === inspected.slot._id : item.slot === inspected.slot));
   return <>
     <p className="planning-help">Select a slot for full details. * Exact times differ from the period heading.{actions.isEditMode ? ' Drag to move a slot, or use Edit slot to change its day and time with the keyboard. Changes are saved only when you confirm.' : ' Open a busy period to inspect all its sessions.'}</p>
-    <label className="planning-day-select">Day agenda<select value={day} onChange={event => setDay(event.target.value)}>{DAYS.map(value => <option key={value}>{value}</option>)}</select></label>
+    <label className="planning-day-select">Day agenda<PortalSelect label="Day agenda" value={day} onChange={event => setDay(event.target.value)}>{DAYS.map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
     <section className="planning-day-agenda" aria-label={`${day} agenda`}>{items.filter(item => item.slot.day === day).map(item => <SlotSummary key={`${item.offering._id}-${item.slotIdx}`} item={item} {...actions} onInspect={setInspected} />)}{!items.some(item => item.slot.day === day) && <p>Day off · No sessions on {day}.</p>}</section>
     <div className="table-scroll planning-grid-scroll" tabIndex={0} role="region" aria-label="Weekly offering plan, scroll horizontally for later periods">
       <table className="planning-grid"><caption className="sr-only">Course offering weekly plan</caption><thead><tr><th scope="col">Day</th>{OFFERING_PERIODS.map(period => <th scope="col" key={period.label}>{period.label}</th>)}</tr></thead>

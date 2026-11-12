@@ -1,10 +1,15 @@
+import { formatDateTime } from '../../utils/presentation';
+import StatusBadge from '../../components/layout/StatusBadge';
+import RefreshButton from '../../components/layout/RefreshButton';
+import PortalState from '../../components/layout/PortalState';
+import { formatMoney } from '../../utils/presentation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { downloadFinancialDocument, getMyExtraHoursSettlements, getMyFinancialHistory, chooseExtraHoursSettlement, payExtraHoursRequest, retryExtraHoursPayment, resetSandboxExtraHoursPayment } from '../../api/advisingApi';
 import '../../components/advising/advising.css';
 import './ExtraHoursSettlementPage.css';
 import FinancialReversalRequests, { ReversalRequestForm } from '../../components/advising/FinancialReversalRequests';
 
-const money = value => new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(value);
+const money = formatMoney;
 const blankCheckout = { cardholder: '', cardNumber: '', expiry: '', securityCode: '' };
 const TEST_CARDS = {
   '4242424242424242': 'approved',
@@ -131,11 +136,12 @@ export default function ExtraHoursSettlementPage() {
   const activeRequest = requests.find(item => item.id === checkoutRequestId);
   return <div className="advising-content extra-hours-settlement-page">
     <div className="page-heading eh-page-heading"><div><p className="eyebrow">STUDENT WORKSPACE</p><h1>Extra-hours payment</h1>
-      <p>Choose when to settle an approved request. In development, use test cards to preview the gateway flow; no real payment is made.</p></div>
-      <button className="eh-button eh-button-secondary" type="button" onClick={() => reload()} disabled={loading}>Refresh</button>
+      <p>Choose when and how to settle an approved extra-hours request.</p></div>
+      <RefreshButton label="Refresh" onClick={() => reload()} disabled={loading} />
     </div>
+    {import.meta.env.DEV && <p className="info-strip"><strong>Test mode</strong> · Sandbox card payments use test cards and do not charge real money.</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    {loading ? <p role="status">Loading approved requests…</p> : requests.length === 0 ? <section className="data-card"><p>No approved extra-hours requests are awaiting settlement.</p></section> : <div style={{ display: 'grid', gap: 16 }}>
+    {loading ? <p role="status">Loading approved requests…</p> : requests.length === 0 ? <PortalState title="No payments due" description="Approved extra-hours requests will appear here when they are ready for settlement." /> : <div style={{ display: 'grid', gap: 16 }}>
       {requests.map(request => {
         const id = request.id;
         const sandboxPaid = request.records?.some(record => record.recordType === 'Payment Receipt' && record.paymentMethod === 'Simulated test-card checkout' && record.status === 'Completed');
@@ -149,17 +155,17 @@ export default function ExtraHoursSettlementPage() {
           <div className="eh-request-header">
             <div><p className="eh-kicker">EXTRA HOURS REQUEST</p><h2 className="eh-request-title">{request.coordinatorDecision === 'Approved' ? 'Payment request' : 'Request decision'}</h2>
               <p className="eh-summary">{request.term?.name || 'Academic term'} <span>·</span> {money(request.totalCost)} <span>·</span> {request.totalRequestedHours} extra hours</p></div>
-            <span className={`eh-status eh-status-${request.settlementStatus.toLowerCase().replaceAll(' ', '-')}`}>{request.coordinatorDecision !== 'Approved' ? request.coordinatorDecision : sandboxPaid ? 'Paid · Sandbox' : request.settlementStatus}</span>
+            <StatusBadge>{request.coordinatorDecision !== 'Approved' ? request.coordinatorDecision : sandboxPaid ? 'Paid · Sandbox' : request.settlementStatus}</StatusBadge>
           </div>
           <ul className="eh-course-list">{request.requestedCourses.map((course, index) => <li key={`${course.courseCode}-${index}`}>
             <strong>{course.courseCode}</strong><span>{course.creditHours} hours</span><span>{Number.isFinite(course.pricePerHour) ? `${money(course.pricePerHour)} / hour` : 'Rate not recorded'}</span><span>{money(course.subtotal)}</span>
           </li>)}</ul>
           {request.coordinatorResponseNote && <p className="eh-coordinator-note"><strong>Coordinator note</strong>{request.coordinatorResponseNote}</p>}
           <details className="eh-payment-panel"><summary>Decision and payment history</summary>
-            <p>Submitted: {request.createdAt ? new Date(request.createdAt).toLocaleString() : 'Not recorded'}</p>
-            <p>Coordinator decision: {request.coordinatorDecision}{request.reviewedAt ? ` · ${new Date(request.reviewedAt).toLocaleString()}` : ''}</p>
+            <p>Submitted: {request.createdAt ? formatDateTime(request.createdAt) : 'Not recorded'}</p>
+            <p>Coordinator decision: {request.coordinatorDecision}{request.reviewedAt ? ` · ${formatDateTime(request.reviewedAt)}` : ''}</p>
             <p>Current settlement: {request.coordinatorDecision === 'Approved' ? request.settlementStatus : 'Not available until approval'}</p>
-            <ul>{request.attempts?.map(attempt => <li key={`${attempt.attemptNumber}:${attempt.attemptedAt}`}>{new Date(attempt.attemptedAt).toLocaleString()} · {attempt.provider} · {attempt.status}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul>
+            <ul>{request.attempts?.map(attempt => <li key={`${attempt.attemptNumber}:${attempt.attemptedAt}`}>{formatDateTime(attempt.attemptedAt)} · {attempt.provider} · {attempt.status}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul>
           </details>
           {canChoose && <div className="eh-actions">
             <button type="button" className="eh-button eh-button-primary" disabled={busy === id} onClick={() => run(id, () => chooseExtraHoursSettlement(id, 'Pay Now'))}>Pay now</button>
@@ -173,7 +179,7 @@ export default function ExtraHoursSettlementPage() {
               ? <button type="button" className="eh-button eh-button-secondary" disabled={busy === id} onClick={() => startSimulation(id)}>Pay by sandbox card</button>
               : <p className="eh-sandbox-availability">Sandbox card checkout is available in development mode.</p>}
           </div>}
-          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Refresh this page to see the result.</p><button type="button" className="eh-button eh-button-secondary" onClick={() => reload()} disabled={loading}>Refresh payment status</button></div>}
+          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Refresh this page to see the result.</p><RefreshButton label="Refresh payment status" onClick={() => reload()} disabled={loading} /></div>}
           {canRetry && <div className="eh-payment-panel">
             {paymobAvailable && <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => setPaymobRequest(id)}>Retry Paymob sandbox</button>}
             <p role="status">The previous payment attempt was declined or cancelled. You can retry the sandbox card checkout.</p>
@@ -196,7 +202,7 @@ export default function ExtraHoursSettlementPage() {
             {openDocument === record.id && <dl className="detail-grid" style={{ marginTop: 10 }}>
               <div><dt>Document</dt><dd>{record.recordType === 'Payment Receipt' ? 'Paid receipt' : 'Deferred-payment confirmation'}</dd></div>
               <div><dt>Amount</dt><dd>{money(record.amount)}</dd></div>
-              <div><dt>Confirmation date</dt><dd>{new Date(record.confirmationDate || record.createdAt).toLocaleString()}</dd></div>
+              <div><dt>Confirmation date</dt><dd>{formatDateTime(record.confirmationDate || record.createdAt)}</dd></div>
               {record.recordType === 'Payment Receipt'
                 ? <><div><dt>Payment method</dt><dd>{record.paymentMethod || record.settlementOption}</dd></div><div><dt>Transaction reference</dt><dd>{record.transactionReference}</dd></div></>
                 : <><div><dt>Related installment</dt><dd>{record.linkedInstallmentTerm}</dd></div><div><dt>Amount due</dt><dd>{money(record.amount)}</dd></div><div><dt>Deferred charge</dt><dd>{record.deferredChargeReference}</dd></div></>}
@@ -302,11 +308,11 @@ export default function ExtraHoursSettlementPage() {
     </div>}
     {!loading && <section className="data-card eh-history-card" aria-labelledby="financial-history-heading">
       <h2 className="section-title" id="financial-history-heading">Payment and deferred-charge history</h2>
-      {!history.length ? <p>No payment or deferred-charge history is recorded.</p> : <div className="table-scroll"><table>
+      {!history.length ? <PortalState title="No payment history yet" description="Receipts and deferred charges will appear here after a settlement is recorded." /> : <div className="table-scroll"><table>
         <caption className="sr-only">Your extra-hours payment receipts and deferred charges</caption>
         <thead><tr><th>Date</th><th>Academic term</th><th>Record</th><th>Amount</th><th>Settlement option</th><th>Status</th><th>Reference</th></tr></thead>
         <tbody>{history.map(item => <tr key={item.id}>
-          <td>{new Date(item.confirmationDate).toLocaleString()}</td>
+          <td>{formatDateTime(item.confirmationDate)}</td>
           <td>{item.term?.name || 'Term unavailable'}</td>
           <td>{item.recordType === 'Payment Receipt' ? 'Payment receipt' : 'Deferred-payment confirmation'}</td>
           <td>{money(item.amount)}</td>

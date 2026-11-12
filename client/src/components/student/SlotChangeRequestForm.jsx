@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import { useRef, useState } from 'react';
 import { createSlotChangeRequest } from '../../api/studentSlotChangeApi';
 import { useDeadline } from '../../hooks/useDeadline';
@@ -43,13 +44,13 @@ export default function SlotChangeRequestForm({ data, onSubmitted }) {
       <legend><h2>Request a change to one assigned slot</h2></legend>
       <div className="form-grid">
         <label htmlFor="slot-change-assignment">Assigned course and slot
-          <select id="slot-change-assignment" required value={selection}
+          <PortalSelect label="Assigned course and slot" id="slot-change-assignment" required value={selection}
             onChange={event => { setSelection(event.target.value); setError(''); }}>
             <option value="">Select one assigned lecture, tutorial or lab</option>
             {data.slots.map(item => <option key={slotKey(item)} value={slotKey(item)}>
               {item.courseCode} - {item.courseName} | {componentLabels[item.componentType]} | Group {item.groupNumber} | {item.day} {item.startTime}-{item.endTime} | {item.room}
             </option>)}
-          </select>
+          </PortalSelect>
         </label>
         {slot && <div className="info-strip">
           <strong>{slot.courseCode} - {slot.courseName}</strong>

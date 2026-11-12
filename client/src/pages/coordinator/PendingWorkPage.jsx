@@ -1,3 +1,6 @@
+import { formatDateTime } from '../../utils/presentation';
+import RefreshButton from '../../components/layout/RefreshButton';
+import PortalSelect from '../../components/common/PortalSelect';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import client from '../../api/axiosClient';
@@ -27,15 +30,15 @@ export default function PendingWorkPage() {
   }
   const groups = data?.groups.filter(group => data.items.some(student => student.groupKeys.includes(group.key))) || [];
   return <div className="advising-content pending-work-page">
-    <div className="page-heading"><div><p className="eyebrow">COORDINATION</p><h1>Review queue</h1><p>Recorded workflows, blocking steps and requests for all students.</p></div><button className="text-button" onClick={() => setRevision(value => value + 1)}>Refresh</button></div>
+    <div className="page-heading"><div><p className="eyebrow">COORDINATION</p><h1>Review queue</h1><p>Recorded workflows, blocking steps and requests for all students.</p></div><RefreshButton label="Refresh" onClick={() => setRevision(value => value + 1)} /></div>
     <form key={query.toString()} className="workspace-controls" onSubmit={apply}>
       <label>Search students<input name="search" type="search" defaultValue={params.search || ''} maxLength={200} placeholder="Name, ID or email" /></label>
-      <label>Group by<select name="groupBy" defaultValue={params.groupBy || 'studentType'}><option value="studentType">Student type</option><option value="requestType">Request type</option><option value="advisor">Advisor</option></select></label>
-      <button type="submit" className="secondary">Apply filters</button><button type="button" className="text-button" onClick={() => setQuery({})}>Clear</button>
+      <label>Group by<PortalSelect label="Group by" name="groupBy" defaultValue={params.groupBy || 'studentType'}><option value="studentType">Student type</option><option value="requestType">Request type</option><option value="advisor">Advisor</option></PortalSelect></label>
+      <button type="submit" className="secondary">Apply filters</button><button type="button" className="text-button" onClick={() => setQuery({})}>Clear filters</button>
       <FilterDisclosure label="Advanced filters" count={['studentType','advisorId','requestType'].filter(key => params[key]).length}>
-        <div className="workspace-filter-grid"><label>Student type<select name="studentType" defaultValue={params.studentType || ''}><option value="">All student types</option><option>Normal Student</option><option>Advising Student</option></select></label>
-          <label>Advisor<select name="advisorId" defaultValue={params.advisorId || ''}><option value="">All advisors</option><option value="unassigned">Unassigned</option>{data?.advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.fullName}</option>)}</select></label>
-          <label>Request type<select name="requestType" defaultValue={params.requestType || ''}><option value="">All request types</option><option>None</option>{data?.requestTypes.map(type => <option key={type}>{type}</option>)}</select></label>
+        <div className="workspace-filter-grid"><label>Student type<PortalSelect label="Student type" name="studentType" defaultValue={params.studentType || ''}><option value="">All student types</option><option>Normal Student</option><option>Advising Student</option></PortalSelect></label>
+          <label>Advisor<PortalSelect label="Advisor" name="advisorId" defaultValue={params.advisorId || ''}><option value="">All advisors</option><option value="unassigned">Unassigned</option>{data?.advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.fullName}</option>)}</PortalSelect></label>
+          <label>Request type<PortalSelect label="Request type" name="requestType" defaultValue={params.requestType || ''}><option value="">All request types</option><option>None</option>{data?.requestTypes.map(type => <option key={type}>{type}</option>)}</PortalSelect></label>
         </div>
       </FilterDisclosure>
     </form>
@@ -46,7 +49,7 @@ export default function PendingWorkPage() {
           {data.items.filter(student => student.groupKeys.includes(group.key)).map(student => <tr key={student.id}>
             <td data-label="Student"><Link state={{returnTo:`/coordinator/pending-work?${query}`}} to={`/coordinator/students/${student.id}`}>{student.fullName}</Link><small>{student.studentId} · {student.studentType}</small></td><td data-label="Advisor">{student.advisor?.fullName || 'Unassigned'}</td>
             <td data-label="Workflow"><strong>{student.workflowStatus}</strong></td><td data-label="Blocking step">{student.blockingStep}</td><td data-label="Requests / action">{student.requests.length ? student.requests.map(request => <div key={request.id}>{request.link ? <Link to={request.link}>{request.type}</Link> : request.type}<small>{request.status}{request.awaitingAction ? ' · Awaiting action' : ''}</small></div>) : 'None'}</td>
-            <td data-label="Updated">{student.lastUpdate ? new Date(student.lastUpdate).toLocaleString() : '—'}</td>
+            <td data-label="Updated">{student.lastUpdate ? formatDateTime(student.lastUpdate) : '—'}</td>
           </tr>)}
         </Fragment>)}
       </tbody></table></div>}

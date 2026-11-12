@@ -1,3 +1,6 @@
+import { formatMoney, formatDateTime } from '../../utils/presentation';
+import StatusBadge from '../../components/layout/StatusBadge';
+import PortalSelect from '../../components/common/PortalSelect';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Download } from 'lucide-react';
@@ -11,10 +14,8 @@ import PortalState from '../../components/layout/PortalState';
 
 const options = ['Wallet', 'Payment Gateway', 'Deferred Installment'];
 const statuses = ['Completed', 'Deferred', 'Refunded', 'Cancelled'];
-const date = value => value ? new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo',
-}).format(new Date(value)) : '—';
-const amount = value => value == null ? '—' : `EGP ${Number(value).toFixed(2)}`;
+const date = formatDateTime;
+const amount = value => value == null ? '—' : formatMoney(value);
 const reference = record => record.transactionReference || record.deferredChargeReference || '—';
 
 export function CoordinatorExtraHoursTabs() {
@@ -43,15 +44,15 @@ function Filters({ params, onApply }) {
       <label>To date (Cairo)<input name="endDate" type="date" defaultValue={params.get('endDate') || ''} /></label>
       <div>
         <label htmlFor="financial-option">Settlement option</label>
-        <select id="financial-option" name="settlementOption" defaultValue={params.get('settlementOption') || ''}>
+        <PortalSelect label="Settlement option" id="financial-option" name="settlementOption" defaultValue={params.get('settlementOption') || ''}>
           <option value="">All options</option>{options.map(item => <option key={item}>{item}</option>)}
-        </select>
+        </PortalSelect>
       </div>
       <div>
         <label htmlFor="financial-status">Status</label>
-        <select id="financial-status" name="status" defaultValue={params.get('status') || ''}>
+        <PortalSelect label="Status" id="financial-status" name="status" defaultValue={params.get('status') || ''}>
           <option value="">All statuses</option>{statuses.map(item => <option key={item}>{item}</option>)}
-        </select>
+        </PortalSelect>
       </div>
       </FilterDisclosure>
       <div className="audit-filter-actions">
@@ -61,7 +62,7 @@ function Filters({ params, onApply }) {
             if (field.name) field.value = '';
           }
           onApply(new URLSearchParams());
-        }}>Clear</button>
+        }}>Clear filters</button>
       </div>
     </form>
   );
@@ -143,7 +144,7 @@ export default function FinancialRecordsPage() {
                   <th scope="col" key={label}>{label}</th>)}</tr></thead>
                 <tbody>{data.items.map(record => <tr key={record.id}>
                   <td data-label="Student / request"><strong>{record.student?.name || 'Unavailable'}</strong><span className="audit-cell-subtitle">{record.student?.studentId || '—'}</span><span className="audit-cell-subtitle">Request: {record.requestId || '—'}</span></td>
-                  <td data-label="Amount">{amount(record.amount)}</td><td data-label="Settlement">{record.settlementOption}<span className="audit-cell-subtitle">{record.status}</span></td>
+                  <td data-label="Amount">{amount(record.amount)}</td><td data-label="Settlement">{record.settlementOption}<StatusBadge>{record.status}</StatusBadge></td>
                   <td data-label="Reference / date"><span>{reference(record)}</span><span className="audit-cell-subtitle">{date(record.date)}</span></td>
                   <td data-label="Details"><Link to={{ pathname: `${pathname.replace(/\/$/, '')}/${record.id}`, search }} aria-label={`View details for ${reference(record)}`}>View details →</Link></td>
                 </tr>)}</tbody>

@@ -1,3 +1,4 @@
+import RefreshButton from '../layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { getDraftValidation, validateDraftSchedule } from '../../api/scheduleValidationApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -37,7 +38,7 @@ export default function DraftValidationErrorsAlert({ studentId, schedule, busy =
         <ul>{data.issues.map((issue, index) => <li key={`${issue.code}:${index}`}>{issue.message}</li>)}</ul>
       </div>)}
     {studentId && schedule && <div className="actions">
-      <button type="button" className="secondary" disabled={busy} onClick={() => setRetry(value => value + 1)}>Refresh validation</button>
+      <RefreshButton label="Refresh validation" disabled={busy} onClick={() => setRetry(value => value + 1)} />
       <button type="button" className="secondary" disabled={busy || !data?.availability?.allowed} onClick={check}>Validate draft</button>
     </div>}
     {data?.availability?.reason && <p role="status">{data.availability.reason}</p>}

@@ -1,15 +1,11 @@
+import { formatMoney, formatDateTime } from "../../utils/presentation";
+import StatusBadge from '../layout/StatusBadge';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock3, CreditCard, X } from 'lucide-react';
 import ExtraHoursHistory from '../advising/ExtraHoursHistory';
 import { containDialogFocus } from '../layout/dialogFocus';
 
-function formatDate(value) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat(undefined, {
-    day: 'numeric', month: 'long', year: 'numeric',
-  }).format(date);
-}
+const formatDate = formatDateTime;
 
 const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false }) => {
   const [decision, setDecision] = useState('');
@@ -95,7 +91,7 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
 
           <section className="eh-request-summary" aria-label="Request totals">
             <div><Clock3 size={17} /><span>Requested hours</span><strong>{request.totalRequestedHours ?? 0}h</strong></div>
-            <div><CreditCard size={17} /><span>Total cost</span><strong>{Number(request.totalCost || 0).toLocaleString()} EGP</strong></div>
+            <div><CreditCard size={17} /><span>Total cost</span><strong>{formatMoney(request.totalCost || 0)}</strong></div>
           </section>
 
           <section className="eh-course-section">
@@ -112,12 +108,12 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
                       <td><strong>{course.courseCode || 'Course'}</strong>{course.courseName && <small>{course.courseName}</small>}</td>
                       <td><span className={`eh-course-type ${course.isRepeated ? 'eh-course-repeat' : ''}`}>{course.isRepeated ? 'Repeated' : 'New'}</span></td>
                       <td>{course.creditHours ?? 0}h</td>
-                      <td>{Number(course.pricePerHour ?? 0).toLocaleString()} EGP</td>
-                      <td><strong>{Number(course.subtotal ?? 0).toLocaleString()} EGP</strong></td>
+                      <td>{formatMoney(course.pricePerHour ?? 0)}</td>
+                      <td><strong>{formatMoney(course.subtotal ?? 0)}</strong></td>
                     </tr>
                   ))}
                 </tbody>
-                <tfoot><tr><td colSpan="4">Total requested</td><td>{Number(request.totalCost || 0).toLocaleString()} EGP</td></tr></tfoot>
+                <tfoot><tr><td colSpan="4">Total requested</td><td>{formatMoney(request.totalCost || 0)}</td></tr></tfoot>
               </table>
             </div>
           </section>
@@ -146,7 +142,7 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
             <div className="eh-note-hint"><span>This note will be included with the decision.</span><span>{note.length}/1000</span></div>
           </form> : (
             <section className="eh-recorded-outcome" aria-label="Recorded decision details">
-              <div className="eh-recorded-heading"><h3>Recorded outcome</h3><span className={`eh-status eh-decision-${String(request.coordinatorDecision || '').toLowerCase()}`}>{request.coordinatorDecision || 'Not reviewed'}</span></div>
+              <div className="eh-recorded-heading"><h3>Recorded outcome</h3><StatusBadge>{request.coordinatorDecision || 'Not reviewed'}</StatusBadge></div>
               <dl className="eh-outcome-grid">
                 <div><dt>Settlement status</dt><dd>{request.settlementStatus || '—'}</dd></div>
                 <div><dt>Reviewed by</dt><dd>{request.reviewedBy?.fullName || '—'}</dd></div>

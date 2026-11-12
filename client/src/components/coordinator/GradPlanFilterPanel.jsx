@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
 import { RotateCcw, Search } from 'lucide-react';
 import { useResource } from '../admin/adminHooks';
@@ -31,17 +32,17 @@ export default function GradPlanFilterPanel({ filters, onApply, onClear, loading
       <form className="grad-plan-filter-form" onSubmit={apply}>
         <label>
           Status
-          <select value={values.status} onChange={(event) => update('status', event.target.value)}>
+          <PortalSelect label="Status" value={values.status} onChange={(event) => update('status', event.target.value)}>
             <option value="">All statuses</option>
             <option value="Submitted">Submitted</option>
             <option value="Accepted">Accepted</option>
             <option value="Rejected">Rejected</option>
-          </select>
+          </PortalSelect>
         </label>
 
         <label>
           Advisor
-          <select
+          <PortalSelect label="Advisor"
             value={values.advisorId}
             onChange={(event) => update('advisorId', event.target.value)}
             disabled={advisorsResource.loading || Boolean(advisorsResource.error)}
@@ -50,7 +51,7 @@ export default function GradPlanFilterPanel({ filters, onApply, onClear, loading
             {advisorsResource.data?.advisors.map((advisor) => (
               <option key={advisor._id} value={advisor._id}>{advisor.fullName}</option>
             ))}
-          </select>
+          </PortalSelect>
         </label>
 
         <label>

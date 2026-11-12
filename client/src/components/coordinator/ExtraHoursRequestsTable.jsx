@@ -1,15 +1,7 @@
+import { formatDate, formatMoney } from '../../utils/presentation';
+import StatusBadge from '../layout/StatusBadge';
 import { ArrowUpRight } from 'lucide-react';
 import PortalState from '../layout/PortalState';
-
-const statusClass = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-function formatDate(value) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat(undefined, {
-    day: 'numeric', month: 'short', year: 'numeric',
-  }).format(date);
-}
 
 const ExtraHoursRequestsTable = ({ requests, onSelectRequest, filtered = false, onClearFilters }) => {
   if (!requests?.length) {
@@ -39,9 +31,9 @@ const ExtraHoursRequestsTable = ({ requests, onSelectRequest, filtered = false, 
                   <span className="eh-primary-cell">{request.student?.fullName || 'Unknown student'}</span>
                   {request.student?.studentId && <span className="eh-secondary-cell">{request.student.studentId}</span>}
                 </td>
-                <td data-label="Request"><strong>{request.totalRequestedHours ?? 0} hours · {Number(request.totalCost || 0).toLocaleString()} EGP</strong><span className="eh-secondary-cell">{formatDate(request.createdAt)}</span></td>
+                <td data-label="Request"><strong>{request.totalRequestedHours ?? 0} hours · {formatMoney(request.totalCost)}</strong><span className="eh-secondary-cell">{formatDate(request.createdAt)}</span></td>
                 <td data-label="Advisor">{request.advisor?.fullName || 'Unknown Advisor'}</td>
-                <td data-label="Decision & settlement"><span className={`eh-status eh-decision-${statusClass(request.coordinatorDecision)}`}>{request.coordinatorDecision || 'Unknown'}</span><span className="eh-secondary-cell">{request.settlementStatus || 'Unknown'}</span></td>
+                <td data-label="Decision & settlement"><StatusBadge>{request.coordinatorDecision || 'Unknown'}</StatusBadge><span className="eh-secondary-cell">{request.settlementStatus || 'Unknown'}</span></td>
                 <td className="eh-action-cell" data-label="Action">
                   <button type="button" className={pending ? 'eh-action-btn eh-action-primary' : 'eh-action-btn'} onClick={() => onSelectRequest(request)}>
                     {pending ? 'Review' : 'Details'} <ArrowUpRight size={15} />

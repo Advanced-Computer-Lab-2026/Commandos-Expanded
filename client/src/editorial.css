@@ -52,8 +52,6 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-student-facts small { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--sub); margin-bottom:10px; }
 .ed-student-facts strong { font-size:20px; font-weight:600; color:var(--ink); }
 .ed-shell .student-extra-hours-section { padding:26px; }
-.ed-shell .ed-schedule-page>.page-heading { display:block; }
-.ed-shell .ed-schedule-page>.page-heading>p { margin-top:8px; }
 .ed-shell .timetable { border-color:var(--line-strong); color:var(--ink); }
 .ed-shell :is(.timetable-header,.timetable-times) { background:#f2f4ef; border-color:var(--line); }
 .ed-shell .timetable-slot-lecture { background:#e1ece5; border-color:#4e7b66; }
@@ -119,3 +117,20 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
   .ed-shell :is(.ed-sidebar,.ed-topbar,.ed-mobile-trigger,.ed-scrim,.ed-skip) { display:none; }
   .ed-shell .ed-main { padding:0; max-width:none; }
 }
+/* Repeated controls share one hierarchy across academic workspaces. */
+.ed-shell .ed-main .portal-refresh { display:inline-flex; align-items:center; justify-content:center; gap:7px; justify-self:end; align-self:center; width:auto; min-height:36px; padding:7px 10px; background:transparent; border:0; color:var(--forest); white-space:nowrap; font-weight:500; }
+.ed-shell .ed-main .portal-refresh:hover { background:var(--forest-wash); }
+.ed-shell .ed-main .portal-row-action { display:inline-flex; align-items:center; justify-content:center; min-height:36px; white-space:nowrap; overflow-wrap:normal; padding:7px 10px; }
+.ed-shell .portal-return { display:inline-flex; align-items:center; gap:7px; width:fit-content; margin-bottom:16px; font-size:12px; color:var(--forest); text-decoration:none; }
+.ed-shell .portal-return:hover { text-decoration:underline; }
+.ed-shell .portal-page-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+.ed-shell .portal-status { display:inline-block; width:fit-content; max-width:100%; padding:4px 7px; border-radius:4px; font-size:11px; line-height:1.4; font-weight:550; background:var(--sidebar); color:var(--sub); }
+.ed-shell .portal-status--success { background:var(--forest-wash); color:var(--forest-dark); }
+.ed-shell .portal-status--warning { background:#fcf3df; color:#79520d; }
+.ed-shell .portal-status--danger { background:#faeeea; color:var(--danger); }
+.ed-shell .ed-main .danger-text { color:var(--danger); }
+.ed-shell .ed-crumb { display:inline-flex; align-items:center; gap:10px; }
+.ed-shell .page-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+.ed-shell .page-heading>div:first-child { flex:1 1 360px; min-width:0; }
+.ed-shell .page-heading h1 { color:var(--ink); font:400 30px/1.2 Georgia,'Times New Roman',serif; letter-spacing:-.6px; margin:0 0 8px; }
+.ed-shell .page-heading p:not(.eyebrow) { font-size:13px; line-height:1.5; color:var(--sub); }

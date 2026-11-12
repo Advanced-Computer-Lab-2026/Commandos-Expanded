@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import SlotTimeSelect from './SlotTimeSelect';
 import { offeringPeriodTimes } from '../../utils/offeringPeriods';
 import SlotMajorSelect from './SlotMajorSelect';
@@ -120,7 +121,7 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
         <fieldset disabled={loading} className="form-grid" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
           <label className="span-two">
             Course
-            <select 
+            <PortalSelect label="Course"
               required 
               value={formData.course} 
               onChange={e => setFormData({...formData, course: e.target.value, eligibleMajorGroups: defaultOfferingGroups(courses.find(course => course._id === e.target.value))})}
@@ -128,7 +129,7 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
             >
               <option value="">Select a course...</option>
               {courses.map(c => <option key={c._id} value={c._id}>{c.code} - {c.name}</option>)}
-            </select>
+            </PortalSelect>
           </label>
 
           <div className="span-two"><EligibilityGroupEditor groups={formData.eligibleMajorGroups} onChange={eligibleMajorGroups => setFormData(previous => ({ ...previous, eligibleMajorGroups }))} /></div>
@@ -170,11 +171,11 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
               formData.slots.map((slot, index) => (
                 <div key={index} style={{ padding: '16px', border: '1px solid #dce3ed', borderRadius: '8px', background: '#fbfcfe', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', position: 'relative' }}>
                   <label>Type
-                    <select required value={slot.componentType} onChange={e => handleSlotChange(index, 'componentType', e.target.value)}>
+                    <PortalSelect label="Type" required value={slot.componentType} onChange={e => handleSlotChange(index, 'componentType', e.target.value)}>
                       <option value="lecture" disabled={!((courses.find(c => c._id === formData.course) || offering?.course)?.lectureHours > 0)}>Lecture</option>
                       <option value="tutorial" disabled={!((courses.find(c => c._id === formData.course) || offering?.course)?.tutorialHours > 0)}>Tutorial</option>
                       <option value="lab" disabled={!((courses.find(c => c._id === formData.course) || offering?.course)?.labHours > 0)}>Lab</option>
-                    </select>
+                    </PortalSelect>
                   </label>
                   
                   <SlotMajorSelect groups={formData.eligibleMajorGroups} value={slot.major} onChange={value => handleSlotChange(index, 'major', value)} />
@@ -190,9 +191,9 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
                   </label>
 
                   <label>Day
-                    <select required value={slot.day} onChange={e => handleSlotChange(index, 'day', e.target.value)}>
+                    <PortalSelect label="Day" required value={slot.day} onChange={e => handleSlotChange(index, 'day', e.target.value)}>
                       {['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(d => <option key={d}>{d}</option>)}
-                    </select>
+                    </PortalSelect>
                   </label>
                   
                   <SlotTimeSelect slot={slot} onChange={times => setFormData(previous => ({ ...previous, slots: previous.slots.map((item, slotIndex) => slotIndex === index ? { ...item, ...times } : item) }))} />

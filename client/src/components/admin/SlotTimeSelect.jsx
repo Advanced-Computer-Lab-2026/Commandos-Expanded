@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import { OFFERING_PERIODS, offeringPeriodTimes } from '../../utils/offeringPeriods';
 
 export default function SlotTimeSelect({ slot, onChange }) {
@@ -5,13 +6,13 @@ export default function SlotTimeSelect({ slot, onChange }) {
   // Preserve existing custom timings until an admin explicitly selects a fixed slot.
   const legacy = !current && Boolean(slot.startTime && slot.endTime);
   return <label>Slot
-    <select required value={current?.s || (legacy ? 'current' : '')} onChange={event => {
+    <PortalSelect label="Slot" required value={current?.s || (legacy ? 'current' : '')} onChange={event => {
       const times = offeringPeriodTimes(event.target.value);
       if (times) onChange(times);
     }}>
       {legacy ? <option value="current" disabled>Current timing ({slot.startTime}-{slot.endTime})</option>
         : <option value="" disabled>Choose a slot</option>}
       {OFFERING_PERIODS.map(period => <option key={period.s} value={period.s}>{period.label}</option>)}
-    </select>
+    </PortalSelect>
   </label>;
 }

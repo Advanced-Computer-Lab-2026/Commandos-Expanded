@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import ConfirmDialog from '../layout/ConfirmDialog';
 import UnsavedChangesDialog from '../layout/UnsavedChangesDialog';
 import { useUnsavedChanges } from '../layout/useUnsavedChanges';
@@ -474,11 +475,11 @@ function RightPanelTabs({
           <div>
             <label style={{ display: 'block', marginBottom: '15px' }}>
               <strong style={{ display: 'block', marginBottom: '5px' }}>Academic Term</strong>
-          <select aria-invalid={invalidFields.includes('term') || undefined} value={formData.term} onChange={event => setFormData(previous => ({ ...previous, term: event.target.value }))} style={{ width: '100%', borderColor: invalidFields.includes('term') ? 'var(--danger)' : undefined }}>
+          <PortalSelect label="Academic Term" aria-invalid={invalidFields.includes('term') || undefined} value={formData.term} onChange={event => setFormData(previous => ({ ...previous, term: event.target.value }))} style={{ width: '100%', borderColor: invalidFields.includes('term') ? 'var(--danger)' : undefined }}>
                 {terms?.map(t => (
                   <option key={t._id} value={t._id}>{t.academicYear} - {t.season} ({t.name})</option>
                 ))}
-              </select>
+              </PortalSelect>
             </label>
             <p style={{ fontSize: '12px', color: '#8590a2' }}>Changing the term updates the offering if no current schedule is assigned to it and no matching offering already exists.</p>
             <EligibilityGroupEditor
@@ -490,10 +491,10 @@ function RightPanelTabs({
             />
             <label style={{ display: 'block', marginTop: '18px' }}>
               Publication status
-              <select value={formData.isPublished ? 'published' : 'unpublished'} onChange={event => setFormData(previous => ({ ...previous, isPublished: event.target.value === 'published' }))}>
+              <PortalSelect label="Publication status" value={formData.isPublished ? 'published' : 'unpublished'} onChange={event => setFormData(previous => ({ ...previous, isPublished: event.target.value === 'published' }))}>
                 <option value="unpublished">Unpublished</option>
                 <option value="published">Published</option>
-              </select>
+              </PortalSelect>
             </label>
           </div>
         )}
@@ -516,9 +517,9 @@ function RightPanelTabs({
 
                         <SlotMajorSelect groups={formData.eligibleMajorGroups} value={editForm.major} onChange={major => setEditForm({ ...editForm, major })} />
                         <label>Slot type
-                          <select value={editForm.componentType} onChange={e => setEditForm({ ...editForm, componentType: e.target.value })}>
+                          <PortalSelect label="Slot type" value={editForm.componentType} onChange={e => setEditForm({ ...editForm, componentType: e.target.value })}>
                             {['lecture', 'tutorial', 'lab'].filter(type => course?.[type + 'Hours'] > 0).map(type => <option value={type} key={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
-                          </select>
+                          </PortalSelect>
                         </label>
                         <label>Group number
                           <input type="text" required value={editForm.groupNumber || ''} onChange={e => setEditForm({ ...editForm, groupNumber: e.target.value })} />
@@ -527,9 +528,9 @@ function RightPanelTabs({
 
 
                         <label>Day
-                          <select value={editForm.day} onChange={e => setEditForm({...editForm, day: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                          <PortalSelect label="Day" value={editForm.day} onChange={e => setEditForm({...editForm, day: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                             {DAYS.map(d => <option key={d}>{d}</option>)}
-                          </select>
+                          </PortalSelect>
                         </label>
 
                         <SlotTimeSelect slot={editForm} onChange={times => setEditForm({ ...editForm, ...times })} />
@@ -539,14 +540,14 @@ function RightPanelTabs({
                         </label>
 
                         <label>Instructor
-                          <select value={editForm.instructor} onChange={e => setEditForm({...editForm, instructor: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                          <PortalSelect label="Instructor" value={editForm.instructor} onChange={e => setEditForm({...editForm, instructor: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                             <option value="">Select...</option>
                             {formData.assignedInstructors
                               .filter(inst => editForm.componentType === 'lecture' ? inst.role === 'Lecturer' : inst.role !== 'Lecturer')
                               .map(inst => (
                                 <option key={inst._id} value={inst.fullName || inst.name}>{inst.fullName || inst.name}</option>
                               ))}
-                          </select>
+                          </PortalSelect>
                         </label>
 
                         <label>Capacity
@@ -686,27 +687,27 @@ function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, major, tut
             </strong>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 15px' }}>
               <label>Day
-                <select value={f.day} onChange={e => updateForm(idx, 'day', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                <PortalSelect label="Day" value={f.day} onChange={e => updateForm(idx, 'day', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                   {DAYS.map(d => <option key={d}>{d}</option>)}
-                </select>
+                </PortalSelect>
               </label>
               <label>Time
-                <select value={f.startTime} onChange={e => updateForm(idx, 'startTime', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                <PortalSelect label="Time" value={f.startTime} onChange={e => updateForm(idx, 'startTime', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                   {SLOTS.map(s => <option key={s.s} value={s.s}>{s.label}</option>)}
-                </select>
+                </PortalSelect>
               </label>
               <label>Room
                 <input type="text" value={f.room} onChange={e => updateForm(idx, 'room', e.target.value)} placeholder="Room" style={{ display: 'block', width: '100%', marginTop: '3px' }} />
               </label>
               <label>Instructor
-                <select value={f.instructor} onChange={e => updateForm(idx, 'instructor', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                <PortalSelect label="Instructor" value={f.instructor} onChange={e => updateForm(idx, 'instructor', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                   <option value="">Select...</option>
                   {assignedInstructors
                     .filter(i => type === 'lecture' ? i.role === 'Lecturer' : i.role !== 'Lecturer')
                     .map(i => (
                       <option key={i._id} value={i.fullName || i.name}>{i.fullName || i.name}</option>
                     ))}
-                </select>
+                </PortalSelect>
               </label>
               <AssignedStudentCount count={0} />
               <label>Maximum capacity

@@ -1,4 +1,7 @@
-import { RefreshCw } from 'lucide-react';
+import StatusBadge from '../../components/layout/StatusBadge';
+import RefreshButton from '../../components/layout/RefreshButton';
+import PortalState from '../../components/layout/PortalState';
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { displayDate, useResource } from '../../components/admin/adminHooks';
@@ -13,9 +16,6 @@ function termCount(plan) {
   return `${count} ${count === 1 ? 'term' : 'terms'}`;
 }
 
-function statusClass(status) {
-  return `badge ${status.toLowerCase().replaceAll(' ', '-')}`;
-}
 
 export default function AdvisorGraduationPlansPage() {
   const [editingPlan, setEditingPlan] = useState(null);
@@ -30,13 +30,11 @@ export default function AdvisorGraduationPlansPage() {
       <div className="page-heading">
         <div>
           <p className="eyebrow">ACADEMIC ADVISING</p>
-          <h1>My Graduation Plans</h1>
+          <h1>My graduation plans</h1>
           <p>Review your submitted plans and private drafts.</p>
         </div>
-        <Link className="secondary" to="/advisor/graduation-plans/drafts">Create or edit private drafts</Link>
-        <button className="secondary" type="button" onClick={plansResource.reload} disabled={plansResource.loading}>
-          <RefreshCw size={16} /> Refresh
-        </button>
+        <div className="portal-page-actions"><Link className="primary" to="/advisor/graduation-plans/drafts">Create or edit private drafts</Link>
+          <RefreshButton label="Refresh" onClick={plansResource.reload} disabled={plansResource.loading} /></div>
       </div>
 
       <section className="graduation-summary" aria-label="My graduation plan summary">
@@ -58,20 +56,17 @@ export default function AdvisorGraduationPlansPage() {
       <section className="data-card">
         <div className="graduation-card-heading">
           <div>
-            <h2>My Graduation Plans</h2>
+            <h2>Plan results</h2>
             <p>Only plans assigned to your advisor account are shown.</p>
           </div>
         </div>
 
         {plansResource.loading ? (
-          <div className="resource-state" role="status">Loading graduation plans…</div>
+          <PortalState tone="loading" title="Loading graduation plans" />
         ) : plansResource.error ? (
-          <div className="resource-state" role="alert">
-            <p>{plansResource.error}</p>
-            <button type="button" className="secondary" onClick={plansResource.reload}>Retry</button>
-          </div>
+          <PortalState tone="error" title="Could not load graduation plans" description={plansResource.error} actionLabel="Retry" onAction={plansResource.reload} />
         ) : plans.length === 0 ? (
-          <div className="resource-state">No graduation plans found.</div>
+          <PortalState title="No graduation plans" description="Create a private draft to start planning for an assigned student." />
         ) : (
           <div className="table-scroll">
             <table className="advisor-graduation-plans-table">
@@ -98,7 +93,7 @@ export default function AdvisorGraduationPlansPage() {
                         </div>
                       )}
                     </td>
-                    <td><span className={statusClass(plan.status)}>{plan.status}</span></td>
+                    <td><StatusBadge>{plan.status}</StatusBadge></td>
                     <td>{termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
                     <td>

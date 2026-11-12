@@ -1,3 +1,4 @@
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyProfile } from '../../api/profileApi';
@@ -51,13 +52,12 @@ export function StudentDashboard() {
   }, [reloadKey]);
 
   useEffect(() => {
-    if (user?.role !== 'Advising Student') {
-      setExtraHoursRequests([]);
-      return undefined;
-    }
     let cancelled = false;
-    setExtraHoursLoading(true);
-    setExtraHoursError('');
+    if (user?.role !== 'Advising Student') {
+      queueMicrotask(() => { if (!cancelled) setExtraHoursRequests([]); });
+      return () => { cancelled = true; };
+    }
+    queueMicrotask(() => { if (!cancelled) { setExtraHoursLoading(true); setExtraHoursError(''); } });
     fetchExtraHoursRequests({})
       .then(requests => {
         if (!cancelled) setExtraHoursRequests(requests.filter(request => request.coordinatorDecision === 'Approved'));
@@ -113,15 +113,13 @@ export function StudentDashboard() {
         <div>
           <p className="eyebrow">ACADEMIC WORKSPACE</p>
           <h1>Welcome, {profile.fullName}</h1>
-          <p>Semester overview, advising status, and registered courses.</p>
+          <p>{user.role === 'Advising Student' ? 'Semester overview, advising status, and registered courses.' : 'Semester overview and registered courses.'}</p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <Link to="/student/profile" className="secondary" style={{ textDecoration: 'none' }}>
-            <User size={16} /> View Profile
+            <User size={16} /> View profile
           </Link>
-          <button type="button" className="secondary" onClick={reload} title="Refresh records">
-            <RefreshCw size={16} />
-          </button>
+          <RefreshButton label="Refresh records" onClick={reload} disabled={loading} />
         </div>
       </div>
 
@@ -139,7 +137,7 @@ export function StudentDashboard() {
           ["Student ID", profile.studentId || "—"],
           ["Major", profile.major || "Undeclared"],
           ["Current semester", `Semester ${profile.currentSemester || "—"}`],
-          ["Assigned advisor", profile.assignedAdvisor?.fullName || "Academic Office"],
+          [user.role === "Advising Student" ? "Assigned advisor" : "Academic support", profile.assignedAdvisor?.fullName || (user.role === "Advising Student" ? "Not assigned" : "Academic Office")],
         ].map(([label, value]) => <div key={label}><small>{label}</small><strong>{value}</strong></div>)}
       </div>
 

@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import { slotAllowsMajor } from '../../utils/slotMajor';
 import { sameOfferingGroup } from '../../utils/offeringTracks';
 import { offeringSlotsForTemplateGroup, groupTemplateSlots, selectedTemplateReferences, templateMeetingError, templateSelectionKey as selectionKey } from '../../utils/templateSlots';
@@ -107,13 +108,13 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
   return <Modal title={title} subtitle="Select lectures and tutorial/lab options belonging to this group number. Student assignment selects the matching tutorial number." onClose={onClose} busy={busy}>
     <form onSubmit={handleSubmit} className="schedule-template-form">
       <fieldset className="form-grid" disabled={busy}>
-        <label className="span-two">Academic term<select data-autofocus value={values.term} required onChange={event => change('term', event.target.value)} disabled={options.loading || Boolean(options.error)}>
+        <label className="span-two">Academic term<PortalSelect label="Academic term" data-autofocus value={values.term} required onChange={event => change('term', event.target.value)} disabled={options.loading || Boolean(options.error)}>
           <option value="">Select an academic term</option>
           {missingTerm && <option value={values.term}>{template?.term?.name || 'Unavailable term'}</option>}
           {terms.map(term => <option key={term._id} value={term._id}>{term.name} / {term.academicYear}{term.isCurrent ? ' (current)' : ''}</option>)}
-        </select></label>
-        <label>Major<select value={values.major} onChange={event => change('major', event.target.value)}><option value="CS">Computer Science</option><option value="DMET">Digital Media Engineering</option></select></label>
-        <label>Semester<select value={values.semester} onChange={event => change('semester', Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1} disabled={Boolean(semesterSeasonError(index + 1, terms.find(term => term._id === values.term)?.season))}>{index + 1}</option>)}</select></label>
+        </PortalSelect></label>
+        <label>Major<PortalSelect label="Major" value={values.major} onChange={event => change('major', event.target.value)}><option value="CS">Computer Science</option><option value="DMET">Digital Media Engineering</option></PortalSelect></label>
+        <label>Semester<PortalSelect label="Semester" value={values.semester} onChange={event => change('semester', Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1} disabled={Boolean(semesterSeasonError(index + 1, terms.find(term => term._id === values.term)?.season))}>{index + 1}</option>)}</PortalSelect></label>
         <label className="span-two">Group Number<input value={values.studyGroup} onChange={event => change('studyGroup', event.target.value)} required maxLength={50} placeholder="1" /></label>
         <p className="span-two template-name-preview">MET {majorNames[values.major]} Semester {values.semester} Group {values.studyGroup.trim() || '…'}</p>
       </fieldset>
@@ -139,15 +140,15 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
                 return <div className="template-slot" key={component}>
                   <strong className="component-name">{component}{course[component + 'Hours'] > 0 ? '' : ' (no longer required)'}</strong>
                   <div className="template-slot-picker">
-                  <label>{course.code} {component} day<select value={selectedDay} disabled={!slots.length} onChange={event => selectDay(courseId, component, event.target.value)}>
+                  <label>{course.code} {component} day<PortalSelect label="day" value={selectedDay} disabled={!slots.length} onChange={event => selectDay(courseId, component, event.target.value)}>
                     <option value="">Choose a day</option>
                     {selectedDay && !dayOptions.includes(selectedDay) && <option value={selectedDay}>{selectedDay} (unavailable)</option>}
                     {dayOptions.map(day => <option key={day} value={day}>{day}</option>)}
-                  </select></label>
-                  <label>{course.code} {component} slot<select value="" disabled={!selectedDay || !offering} onChange={event => selectSlot(courseId, component, offering, event.target.value)}>
+                  </PortalSelect></label>
+                  <label>{course.code} {component} slot<PortalSelect label="slot" value="" disabled={!selectedDay || !offering} onChange={event => selectSlot(courseId, component, offering, event.target.value)}>
                     <option value="">Add an existing {component} slot</option>
                     {slots.filter(slot => slot.day === selectedDay).map(slot => <option key={slot._id} value={slot._id} disabled={slot.reservedByOtherTemplate || references.some(reference => reference.slotId === slot._id)}>{slotLabel(slot)}{slot.reservedByOtherTemplate ? ' (used by another template)' : references.some(reference => reference.slotId === slot._id) ? ' (selected)' : ''}</option>)}
-                  </select></label>
+                  </PortalSelect></label>
                   </div>
                   <ul>
                     {references.map(reference => {

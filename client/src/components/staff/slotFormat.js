@@ -7,8 +7,4 @@ export function formatSlot(slot) {
   return `Group ${slot.groupNumber ?? '?'} · ${slot.day ?? '?'} ${slot.startTime ?? '?'}–${slot.endTime ?? '?'} · Room ${slot.room ?? '?'}`;
 }
 
-export function formatDateTime(value) {
-  const date = new Date(value);
-  return value && Number.isFinite(date.getTime())
-    ? date.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', timeZoneName: 'short' }) : 'Unavailable';
-}
+export { formatDateTime } from '../../utils/presentation.js';

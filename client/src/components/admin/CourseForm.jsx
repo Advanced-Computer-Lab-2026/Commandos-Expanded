@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
 import Modal from './Modal';
 import { useResource, useSubmission } from './adminHooks';
@@ -25,13 +26,13 @@ export default function CourseForm({ course, title, save, onClose, onSuccess }) 
     <form onSubmit={event => { event.preventDefault(); if (hoursMismatch) return; submit(() => save({ ...values, ...Object.fromEntries(numeric.map(key => [key, Number(values[key])])), totalHours: total, ...(course ? { updatedAt: course.updatedAt } : {}) })); }}>
       <fieldset disabled={busy} className="form-grid">
         <label>Course code<input name="code" value={values.code} onChange={change} required maxLength={40} placeholder="CSEN 102" /></label>
-        <label>Course type<select name="courseType" value={values.courseType} onChange={change}>{['core', 'elective', 'huma'].map(x => <option key={x}>{x}</option>)}</select></label>
+        <label>Course type<PortalSelect label="Course type" name="courseType" value={values.courseType} onChange={change}>{['core', 'elective', 'huma'].map(x => <option key={x}>{x}</option>)}</PortalSelect></label>
         <label className="span-two">Course name<input name="name" value={values.name} onChange={change} required maxLength={200} /></label>
         <label>Faculty<input name="faculty" value={values.faculty} onChange={change} required /></label>
-        <label>Major<select name="major" value={values.major} onChange={change}>{['CS', 'DMET', 'Both', 'None'].map(x => <option key={x}>{x}</option>)}</select></label>
+        <label>Major<PortalSelect label="Major" name="major" value={values.major} onChange={change}>{['CS', 'DMET', 'Both', 'None'].map(x => <option key={x}>{x}</option>)}</PortalSelect></label>
         <label>Credit hours<input name="creditHours" type="number" min="0.5" step="0.5" value={values.creditHours} onChange={change} required /></label>
         <label>Recommended semester<input name="recommendedSemester" type="number" min="1" max="10" step="1" value={values.recommendedSemester} onChange={change} required /></label>
-        <label>Offering season<select name="offeringSeason" value={values.offeringSeason} onChange={change}>{['Winter', 'Spring', 'Summer', 'Both', 'All'].map(x => <option key={x}>{x}</option>)}</select><small>Both = Winter and Spring. All includes Summer.</small></label>
+        <label>Offering season<PortalSelect label="Offering season Both = Winter and Spring. All includes Summer." name="offeringSeason" value={values.offeringSeason} onChange={change}>{['Winter', 'Spring', 'Summer', 'Both', 'All'].map(x => <option key={x}>{x}</option>)}</PortalSelect><small>Both = Winter and Spring. All includes Summer.</small></label>
         <div className="form-section span-two"><h3>Weekly contact hours</h3><p>Lecture + tutorial + lab = {total} total hours. This must equal Credit Hours.</p>{hoursMismatch && <p className="form-error" role="alert">Credit hours must equal the sum of lecture, tutorial and lab hours.</p>}</div>
         {['lectureHours', 'tutorialHours', 'labHours'].map((key, i) => <label key={key}>{['Lecture hours', 'Tutorial hours', 'Lab hours'][i]}<input name={key} type="number" min="0" step="0.5" value={values[key]} onChange={change} required /></label>)}
         <div className="span-two"><h3>Prerequisites</h3><p className="help">Select existing courses. Leave empty if none are required.</p>

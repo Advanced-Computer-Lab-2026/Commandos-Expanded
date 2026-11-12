@@ -1,7 +1,8 @@
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useState } from 'react';
 import PortalState from '../../components/layout/PortalState';
 import FilterDisclosure from '../../components/layout/FilterDisclosure';
-import { RefreshCw } from 'lucide-react';
+
 import { getSlotChangeFilterOptions, listSlotChangeRequests } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
 import { useAuth } from '../../context/authSession';
@@ -66,7 +67,7 @@ export default function SlotChangeAdjudicationPage() {
         <h1>Slot-change requests</h1>
         <p>{isCoordinator ? 'Review slot-change requests from every advising student.' : 'Review slot-change requests from the students assigned to you.'}</p>
       </div>
-      <button type="button" className="secondary" onClick={reload} disabled={list.loading}><RefreshCw size={16} />Refresh</button>
+      <RefreshButton label="Refresh" onClick={reload} disabled={list.loading} />
     </div>
 
     <div className="sc-results">

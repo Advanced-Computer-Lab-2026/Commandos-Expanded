@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import ConfirmDialog from '../layout/ConfirmDialog';
 import UnsavedChangesDialog from '../layout/UnsavedChangesDialog';
 import { useUnsavedChanges } from '../layout/useUnsavedChanges';
@@ -172,7 +173,7 @@ export default function CreateOfferingModal() {
       <div className="page-heading">
         <div>
           <p className="eyebrow">COURSE OFFERING WIZARD</p>
-          <h1>Create New Course Offering</h1>
+          <h1>Create course offering</h1>
           <p role="status">Publication status: <strong>{formData.isPublished ? 'Published' : 'Unpublished'}</strong></p>
           <p>Step {step} of 3: {step === 1 ? 'Course & Term' : step === 2 ? 'Instructors' : 'Schedule Builder'}</p>
         </div>
@@ -182,18 +183,18 @@ export default function CreateOfferingModal() {
 
       {step === 1 && (
         <div className="data-card" style={{ padding: '30px', maxWidth: '600px', margin: '0 auto' }}>
-          <h2>1. Assign Course to Term</h2>
+          <h2>1. Assign course to term</h2>
           <fieldset className="form-grid" style={{ marginTop: '20px' }}>
             <label className="span-two">
               Academic Term
-              <select aria-invalid={invalidFields.includes('term') || undefined} style={{ borderColor: invalidFields.includes('term') ? 'var(--danger)' : undefined }} value={formData.term} onChange={e => { setError(''); setFormData({...formData, term: e.target.value}); }} required>
+              <PortalSelect label="Academic Term" aria-invalid={invalidFields.includes('term') || undefined} style={{ borderColor: invalidFields.includes('term') ? 'var(--danger)' : undefined }} value={formData.term} onChange={e => { setError(''); setFormData({...formData, term: e.target.value}); }} required>
                 <option value="">Select a term...</option>
                 {terms.map(t => <option key={t._id} value={t._id}>{t.academicYear} - {t.season} ({t.name})</option>)}
-              </select>
+              </PortalSelect>
             </label>
             <label className="span-two">
               Course
-              <select aria-invalid={invalidFields.includes('course') || undefined} style={{ borderColor: invalidFields.includes('course') ? 'var(--danger)' : undefined }} value={formData.course} onChange={e => {
+              <PortalSelect label="Course" aria-invalid={invalidFields.includes('course') || undefined} style={{ borderColor: invalidFields.includes('course') ? 'var(--danger)' : undefined }} value={formData.course} onChange={e => {
                 setError('');
                 const courseId = e.target.value;
                 const course = courses.find(item => item._id === courseId);
@@ -212,7 +213,7 @@ export default function CreateOfferingModal() {
                     </option>
                   );
                 })}
-              </select>
+              </PortalSelect>
             </label>
             {selectedCourse && <div className="span-two">
               <EligibilityGroupEditor
@@ -226,7 +227,7 @@ export default function CreateOfferingModal() {
           </fieldset>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '30px' }}>
             <button className="primary" onClick={handleNext} disabled={!formData.term || !formData.course || !formData.eligibleMajorGroups.length || formData.eligibleMajorGroups.some(group => !group.semester)}>
-              Next Step <ChevronRight size={16} />
+              Next step <ChevronRight size={16} />
             </button>
           </div>
         </div>
@@ -234,7 +235,7 @@ export default function CreateOfferingModal() {
 
       {step === 2 && (
         <div className="data-card" style={{ padding: '30px', maxWidth: '600px', margin: '0 auto' }}>
-          <h2>2. Add Instructors</h2>
+          <h2>2. Add instructors</h2>
           <fieldset className="form-grid" style={{ marginTop: '20px' }}>
             <div className="span-two">
               <label style={{ display: 'block', marginBottom: '5px' }}>Assigned Instructors</label>
@@ -265,7 +266,7 @@ export default function CreateOfferingModal() {
           </fieldset>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '30px' }}>
             <button className="secondary" onClick={handleBack}><ChevronLeft size={16} /> Back</button>
-            <button className="primary" onClick={handleNext}>Next Step <ChevronRight size={16} /></button>
+            <button className="primary" onClick={handleNext}>Next step <ChevronRight size={16} /></button>
           </div>
         </div>
       )}
@@ -331,10 +332,10 @@ export default function CreateOfferingModal() {
 
             <label style={{ display: 'block', marginBottom: '18px' }}>
               Publication status
-              <select value={formData.isPublished ? 'published' : 'unpublished'} onChange={event => setFormData(previous => ({ ...previous, isPublished: event.target.value === 'published' }))}>
+              <PortalSelect label="Publication status" value={formData.isPublished ? 'published' : 'unpublished'} onChange={event => setFormData(previous => ({ ...previous, isPublished: event.target.value === 'published' }))}>
                 <option value="unpublished">Unpublished</option>
                 <option value="published">Published</option>
-              </select>
+              </PortalSelect>
             </label>
 
             <RightPanelTabs onError={setError} course={selectedCourse}
@@ -350,7 +351,7 @@ export default function CreateOfferingModal() {
             <div style={{ display: 'flex', gap: '10px', marginTop: '30px', borderTop: '1px solid #e1e7ef', paddingTop: '20px' }}>
               <button className="secondary" onClick={handleBack} disabled={saving}>Back</button>
               <button className="primary" style={{ flex: 1 }} onClick={handleConfirm} disabled={saving}>
-                <Check size={16} /> {saving ? 'Saving...' : 'Confirm Course Offering'}
+                <Check size={16} /> {saving ? 'Saving...' : 'Create offering'}
               </button>
             </div>
           </div>
@@ -549,9 +550,9 @@ function RightPanelTabs({
 
                         <SlotMajorSelect groups={formData.eligibleMajorGroups} value={editForm.major} onChange={major => setEditForm({ ...editForm, major })} />
                         <label>Slot type
-                          <select value={editForm.componentType} onChange={e => setEditForm({ ...editForm, componentType: e.target.value })}>
+                          <PortalSelect label="Slot type" value={editForm.componentType} onChange={e => setEditForm({ ...editForm, componentType: e.target.value })}>
                             {['lecture', 'tutorial', 'lab'].filter(type => course?.[type + 'Hours'] > 0).map(type => <option value={type} key={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
-                          </select>
+                          </PortalSelect>
                         </label>
                         <label>Group number
                           <input type="text" required value={editForm.groupNumber || ''} onChange={e => setEditForm({ ...editForm, groupNumber: e.target.value })} />
@@ -560,9 +561,9 @@ function RightPanelTabs({
 
 
                         <label>Day
-                          <select value={editForm.day} onChange={e => setEditForm({...editForm, day: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                          <PortalSelect label="Day" value={editForm.day} onChange={e => setEditForm({...editForm, day: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                             {DAYS.map(d => <option key={d}>{d}</option>)}
-                          </select>
+                          </PortalSelect>
                         </label>
 
                         <SlotTimeSelect slot={editForm} onChange={times => setEditForm({ ...editForm, ...times })} />
@@ -572,14 +573,14 @@ function RightPanelTabs({
                         </label>
 
                         <label>Instructor
-                          <select value={editForm.instructor} onChange={e => setEditForm({...editForm, instructor: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                          <PortalSelect label="Instructor" value={editForm.instructor} onChange={e => setEditForm({...editForm, instructor: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                             <option value="">Select...</option>
                             {formData.assignedInstructors
                               .filter(inst => editForm.componentType === 'lecture' ? inst.role === 'Lecturer' : inst.role !== 'Lecturer')
                               .map(inst => (
                                 <option key={inst._id} value={inst.fullName || inst.name}>{inst.fullName || inst.name}</option>
                               ))}
-                          </select>
+                          </PortalSelect>
                         </label>
 
                         <label>Capacity
@@ -712,27 +713,27 @@ function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, major, tut
             </strong>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 15px' }}>
               <label>Day
-                <select value={f.day} onChange={e => updateForm(idx, 'day', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                <PortalSelect label="Day" value={f.day} onChange={e => updateForm(idx, 'day', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                   {DAYS.map(d => <option key={d}>{d}</option>)}
-                </select>
+                </PortalSelect>
               </label>
               <label>Time
-                <select value={f.startTime} onChange={e => updateForm(idx, 'startTime', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                <PortalSelect label="Time" value={f.startTime} onChange={e => updateForm(idx, 'startTime', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                   {SLOTS.map(s => <option key={s.s} value={s.s}>{s.label}</option>)}
-                </select>
+                </PortalSelect>
               </label>
               <label>Room
                 <input type="text" value={f.room} onChange={e => updateForm(idx, 'room', e.target.value)} placeholder="Room" style={{ display: 'block', width: '100%', marginTop: '3px' }} />
               </label>
               <label>Instructor
-                <select value={f.instructor} onChange={e => updateForm(idx, 'instructor', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                <PortalSelect label="Instructor" value={f.instructor} onChange={e => updateForm(idx, 'instructor', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                   <option value="">Select...</option>
                   {assignedInstructors
                     .filter(i => type === 'lecture' ? i.role === 'Lecturer' : i.role !== 'Lecturer')
                     .map(i => (
                       <option key={i._id} value={i.fullName || i.name}>{i.fullName || i.name}</option>
                     ))}
-                </select>
+                </PortalSelect>
               </label>
               <label>Maximum capacity
                 <input type="number" min={Math.max(1, f.assignedStudentCount || 0)} value={f.capacity} onChange={e => updateForm(idx, 'capacity', Number(e.target.value))} style={{ display: 'block', width: '100%', marginTop: '3px', padding: '4px' }} />

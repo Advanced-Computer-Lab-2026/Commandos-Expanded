@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
 import client from '../../api/axiosClient';
 
@@ -34,8 +35,8 @@ export default function CalendarConnectionPage() {
       <p>A separate GUC schedule calendar is created. Only processed schedules are synchronized. Your Google password is entered only on Google’s consent page.</p>
       {!data.configured && <p>Google Calendar connections have not been configured yet. Please contact the administrator.</p>}
       {data.message && <p role="status">{data.message}</p>}
-      {data.lastSyncedAt && <p>Last checked: {new Date(data.lastSyncedAt).toLocaleString()}</p>}
-      <div className="actions"><button disabled={busy || !data.configured} onClick={() => act('connect')}>{data.connected ? 'Reconnect Google Calendar' : 'Connect Google Calendar'}</button>
+      {data.lastSyncedAt && <p>Last checked: {formatDateTime(data.lastSyncedAt)}</p>}
+      <div className="actions"><button className="primary" disabled={busy || !data.configured} onClick={() => act('connect')}>{data.connected ? 'Reconnect Google Calendar' : 'Connect Google Calendar'}</button>
         {data.connected && <><button disabled={busy || !data.configured || data.status === 'Reconnect Required'} onClick={() => act('sync')}>Sync now</button>
           <button className="secondary" disabled={busy} onClick={() => act('disconnect')}>Disconnect</button></>}
       </div><p className="muted">Changes to a processed schedule are checked automatically about once a minute. Reopened schedules are removed from the synchronized calendar until processed again. Disconnecting stops future updates and leaves existing events in place.</p>

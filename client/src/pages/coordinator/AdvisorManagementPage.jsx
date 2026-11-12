@@ -42,7 +42,7 @@ export default function AdvisorManagementPage() {
     <div className="advisor-directory">
       <div className="page-heading">
         <div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Advisor management</h1><p>Manage the advising roster and support your students.</p></div>
-        <div style={{ display: 'flex', gap: 8 }}><button type="button" className="danger" onClick={() => setRemovingByEmail(true)}><Trash2 size={18} />Remove Advisor</button>
+        <div style={{ display: 'flex', gap: 8 }}><button type="button" className="danger" onClick={() => setRemovingByEmail(true)}><Trash2 size={18} />Remove advisor</button>
         <button type="button" className="primary" onClick={() => setAdding({ email: '' })}><Plus size={18} />Add advisor</button></div>
       </div>
       <div className="info-strip"><UserRoundCheck size={22} /><div><strong>The right support for every student</strong><p>Add advisors using their GUC email. Roster changes notify the advisor automatically.</p></div></div>
@@ -69,7 +69,7 @@ export default function AdvisorManagementPage() {
               <td style={cell}>{a.email}</td>
               <td style={cell}>{a.isAdvisingActive ? 'In advising roster' : 'Not in advising roster'}</td>
               <td style={{ ...cell, textAlign: 'right' }}>
-                {a.isAdvisingActive ? <button type="button" className="secondary" onClick={() => setRemoving(a)}><Trash2 size={15} />Remove</button> : <button type="button" className="secondary" onClick={() => setAdding(a)}><Plus size={15} />Add to roster</button>}
+                {a.isAdvisingActive ? <button type="button" className="text-button danger-text portal-row-action" onClick={() => setRemoving(a)}><Trash2 size={15} />Remove</button> : <button type="button" className="secondary" onClick={() => setAdding(a)}><Plus size={15} />Add to roster</button>}
               </td>
             </tr>
           ))}

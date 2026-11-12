@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import { useId, useState } from 'react';
 const keyOf = term => `${term.academicYear}:${term.termSeason}`;
 const idOf = item => String(item.course?._id ?? item.course);
@@ -22,7 +23,7 @@ export default function PlanTermAssignmentGrid({ context, termsPlan, onChange, d
     return <article className="plan-course" key={course.id}><strong>{course.code}</strong><span>{course.name} · {course.creditHours} hours · {course.offeringSeason}</span>
       <small>Prerequisites: {course.prerequisiteCodes.join(', ') || 'None'}</small>
       {!course.availableTerms?.length && <small className="plan-warning">No published offering in the next three terms.</small>}
-      <label>Planned term<select aria-label={`Term for ${course.code}`} value={index < 0 ? '' : String(index)} onChange={event => assign(course.id,event.target.value)}><option value="">Unassigned</option>{context.terms.map((term,i) => <option key={keyOf(term)} value={i}>{term.termSeason} {term.academicYear}{!course.availableTerms?.includes(keyOf(term)) ? ' · No published offering' : ''}</option>)}</select></label>
+      <label>Planned term<PortalSelect aria-label={`Term for ${course.code}`} value={index < 0 ? '' : String(index)} onChange={event => assign(course.id,event.target.value)}><option value="">Unassigned</option>{context.terms.map((term,i) => <option key={keyOf(term)} value={i}>{term.termSeason} {term.academicYear}{!course.availableTerms?.includes(keyOf(term)) ? ' · No published offering' : ''}</option>)}</PortalSelect></label>
       {course.exitExamApproved ? <label className="plan-exam"><input type="checkbox" disabled={index < 0} checked={planned?.isExitExam === true} onChange={event => assign(course.id,String(index),event.target.checked)} />Use approved exit exam</label> : <small>Exit exam: no approval</small>}
     </article>;
   }

@@ -1,3 +1,6 @@
+import PortalState from '../../components/layout/PortalState';
+import RefreshButton from '../../components/layout/RefreshButton';
+import PortalSelect from '../../components/common/PortalSelect';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Modal from '../../components/admin/Modal';
@@ -32,8 +35,8 @@ export default function ExitExamDecisionModal({ request, onClose, onSuccess }) {
     {eligibilityError && <p role="alert" className="form-error">{eligibilityError}</p>}
     {!eligibility && !eligibilityError && <p role="status">Checking current eligibility...</p>}
     <form onSubmit={submit}><fieldset disabled={busy} style={{ border: 0, padding: 0 }}>
-      <label>Decision<select value={decision} onChange={event => setDecision(event.target.value)}>
-        <option value="Approved">Approve</option><option value="Rejected">Reject</option></select></label>
+      <label>Decision<PortalSelect label="Decision" value={decision} onChange={event => setDecision(event.target.value)}>
+        <option value="Approved">Approve</option><option value="Rejected">Reject</option></PortalSelect></label>
       <label>Response note<textarea required maxLength={2000} rows={4} value={note} onChange={event => setNote(event.target.value)} /></label>
       <button type="submit" className="primary" disabled={!note.trim() || (decision === 'Approved' && !eligibility?.eligible)}>{busy ? 'Saving...' : 'Save decision'}</button>
     </fieldset></form>
@@ -47,20 +50,20 @@ export function ExitExamReviewPage() {
   const [status, setStatus] = useState('Pending'), [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null), [notice, setNotice] = useState('');
   const resource = useResource(loadRequests, { ...(status ? { status } : {}), page });
-  return <div><div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Exit-exam requests</h1></div>
-    <Link className="secondary" to="/coordinator/graduation-plans">Graduation plans</Link></div>
-    <label>Status<select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}>
+  return <div className="advising-content"><div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Exit-exam requests</h1></div>
+    <div className="portal-page-actions"><Link className="secondary" to="/coordinator/graduation-plans">Graduation plans</Link><RefreshButton label="Refresh requests" disabled={resource.loading} onClick={resource.reload} /></div></div>
+    <div className="workspace-controls"><label>Status<PortalSelect label="Status" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}>
       <option value="">All statuses</option>{['Pending', 'Approved', 'Rejected'].map(value => <option key={value}>{value}</option>)}
-    </select></label>
-    <button type="button" className="secondary" disabled={resource.loading} onClick={resource.reload}>Refresh requests</button>
+    </PortalSelect></label>
+    </div>
     {notice && <p role="status">{notice}</p>}{resource.loading && <p role="status">Loading requests...</p>}
     {resource.error && <p role="alert" className="form-error">{resource.error}</p>}
-    {resource.data?.items.length === 0 && <p>No matching requests.</p>}
+    {resource.data?.items.length === 0 && <PortalState tone={status ? "filtered" : "empty"} title={status ? "No matching exit-exam requests" : "No exit-exam requests yet"} description={status ? "No requests match the selected status. Choose all statuses to see other requests." : "Advisor exit-exam requests will appear here when submitted."} actionLabel={status ? "Clear filters" : undefined} onAction={status ? ()=>{setStatus('');setPage(1);} : undefined} />}
     {resource.data?.items.map(request => <article className="data-card" style={{ padding: 20, marginTop: 16 }} key={request._id}>
       <h2>{request.student?.fullName || 'Student unavailable'} | {request.course?.code || 'Course unavailable'}</h2>
       <p>{request.status} | Advisor: {request.advisor?.fullName || 'Unavailable'}</p><p>{request.reasonWhyCannotBeRepeated}</p>
       {request.coordinatorResponseNote && <p>Response: {request.coordinatorResponseNote}</p>}
-      {request.status === 'Pending' && <button type="button" className="primary" onClick={() => setSelected(request)}>Review request</button>}
+      {request.status === 'Pending' && <button type="button" className="text-button portal-row-action" onClick={() => setSelected(request)}>Review request</button>}
     </article>)}
     {resource.data && <nav className="actions" aria-label="Exit-exam request pages">
       <button type="button" className="secondary" disabled={resource.loading || page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button>

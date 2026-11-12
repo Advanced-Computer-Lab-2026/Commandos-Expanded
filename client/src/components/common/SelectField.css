@@ -30,3 +30,6 @@
 @media(max-width:1280px) { .ed-shell .ed-main .portal-filter-fields .student-directory-filters { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:1000px) { .ed-shell .ed-main .portal-filter-fields .student-directory-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .ed-shell .ed-main .portal-filter-fields .student-directory-filters { grid-template-columns:minmax(0,1fr); } }
+.portal-select-wrap { display:block; min-width:0; max-width:100%; }
+.portal-select-popup [aria-disabled=true] { color:var(--sub); opacity:.6; cursor:default; }
+.portal-select-popup { text-transform:none; letter-spacing:normal; }

@@ -1,3 +1,5 @@
+import RefreshButton from '../../components/layout/RefreshButton';
+import PortalSelect from '../../components/common/PortalSelect';
 import ActionMenu from '../../components/layout/ActionMenu';
 import ConfirmDialog from '../../components/layout/ConfirmDialog';
 import UnsavedChangesDialog from '../../components/layout/UnsavedChangesDialog';
@@ -307,7 +309,7 @@ export default function CourseOfferingsPage() {
       <div className="page-heading">
         <div>
           <p className="eyebrow">ACADEMIC MANAGEMENT</p>
-          <h1>Course Offerings</h1>
+          <h1>Course offerings</h1>
           <p>Manage the weekly schedule for the academic term.</p>
         </div>
         
@@ -330,13 +332,13 @@ export default function CourseOfferingsPage() {
           </div>
         ) : (
           <div className="offering-page-actions">
-            <button className="text-button" onClick={loadOfferings} disabled={loading || saving || !selectedTerm}>Refresh</button>
+            <RefreshButton label="Refresh" onClick={loadOfferings} disabled={loading || saving || !selectedTerm} />
             <ActionMenu label="Term actions" className="offering-page-options">
               <button className="text-button" onClick={handleBulkPublish} disabled={saving || !hasUnpublished}>Publish all drafts</button>
               <button className="text-button" onClick={handleDuplicateOfferings} disabled={loading || saving || !selectedTerm}><Copy size={14} /> Duplicate offerings</button>
             </ActionMenu>
             <button className="primary" onClick={() => navigate('new')} disabled={!selectedTerm}>
-              <Plus size={18} /> Add Course Offering
+              <Plus size={18} /> Create offering
             </button>
           </div>
         )}
@@ -350,22 +352,22 @@ export default function CourseOfferingsPage() {
         <div className="toolbar offering-filters">
           <label>
             Academic Year / Term
-            <select value={selectedTerm} onChange={e => { const value = e.target.value; guard.request(() => { discardDraft(); changeWorkspace({term:value,course:'',offering:''}); }); }} disabled={saving}>
+            <PortalSelect label="Academic Year / Term" value={selectedTerm} onChange={e => { const value = e.target.value; guard.request(() => { discardDraft(); changeWorkspace({term:value,course:'',offering:''}); }); }} disabled={saving}>
               {terms.map(t => (
                 <option key={t._id} value={t._id}>{t.academicYear} - {t.season} ({t.name})</option>
               ))}
-            </select>
+            </PortalSelect>
           </label>
 
           <div className="offering-course-filter">
             <label>
               Filter by Course
-              <select value={selectedCourseId} onChange={e => { const value = e.target.value; guard.request(() => { discardDraft(); changeWorkspace({course:value,offering:''}); }); }} disabled={saving}>
+              <PortalSelect label="Filter by Course" value={selectedCourseId} onChange={e => { const value = e.target.value; guard.request(() => { discardDraft(); changeWorkspace({course:value,offering:''}); }); }} disabled={saving}>
                 <option value="">All Courses</option>
                 {uniqueCourses.map(c => (
                   <option key={c._id} value={c._id}>{c.code} - {c.name}</option>
                 ))}
-              </select>
+              </PortalSelect>
             </label>
             {selectedOffering && !isEditMode && (
               <div style={{ display: 'flex', gap: '8px' }}>
@@ -392,7 +394,7 @@ export default function CourseOfferingsPage() {
         <label className="offering-keyword">Find an offering<input type="search" value={keyword} onChange={event=>{const value=event.target.value;guard.request(()=>changeWorkspace({search:value}));}} placeholder="Course code or name" /></label>
         </div>
 
-        {selectedCourseId && matches.length > 1 && <label>Offering record<select value={selectedOfferingId} disabled={saving} onChange={event => { const value = event.target.value; guard.request(() => { discardDraft(); changeWorkspace({offering:value}); }); }}><option value="">All matching offerings — choose a record to edit</option>{matches.map(item => <option key={item._id} value={item._id}>{item.course?.code} · {item.term?.name || item.season} · {item.slots?.length || 0} slots · {item._id}</option>)}</select></label>}
+        {selectedCourseId && matches.length > 1 && <label>Offering record<PortalSelect label="Offering record" value={selectedOfferingId} disabled={saving} onChange={event => { const value = event.target.value; guard.request(() => { discardDraft(); changeWorkspace({offering:value}); }); }}><option value="">All matching offerings — choose a record to edit</option>{matches.map(item => <option key={item._id} value={item._id}>{item.course?.code} · {item.term?.name || item.season} · {item.slots?.length || 0} slots · {item._id}</option>)}</PortalSelect></label>}
         <div className="offering-view-bar">
           <div className="portal-view-switch" role="group" aria-label="Offering view">
             <button type="button" aria-pressed={view === 'list'} disabled={saving} onClick={() => guard.request(() => { discardDraft(); changeWorkspace({view:'list'}); })}>Offering list</button>

@@ -1,3 +1,5 @@
+import StatusBadge from '../../components/layout/StatusBadge';
+import PortalSelect from '../../components/common/PortalSelect';
 import { useEffect, useState } from 'react';
 import { listUserAccounts } from '../../api/userAccountApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -45,8 +47,8 @@ export default function UserAccountsPage() {
     <section className="data-card">
       <div className="toolbar">
         <label className="search-label">Search accounts<input type="search" maxLength={200} placeholder="Name, GUC email or student ID" value={query.search} onChange={event => filter('search', event.target.value)} /></label>
-        <label>Role<select value={query.role} onChange={event => filter('role', event.target.value)}><option value="">All roles</option>{ROLES.map(role => <option key={role}>{role}</option>)}</select></label>
-        <label>Account status<select value={query.accountStatus} onChange={event => filter('accountStatus', event.target.value)}><option value="">All statuses</option><option>Active</option><option>Inactive</option></select></label>
+        <label>Role<PortalSelect label="Role" value={query.role} onChange={event => filter('role', event.target.value)}><option value="">All roles</option>{ROLES.map(role => <option key={role}>{role}</option>)}</PortalSelect></label>
+        <label>Account status<PortalSelect label="Account status" value={query.accountStatus} onChange={event => filter('accountStatus', event.target.value)}><option value="">All statuses</option><option>Active</option><option>Inactive</option></PortalSelect></label>
       </div>
       {loading ? <div className="resource-state" role="status">Loading accounts…</div>
         : error ? <div className="resource-state" role="alert"><p>{error}</p><button type="button" className="secondary" onClick={reload}>Retry</button></div>
@@ -54,7 +56,7 @@ export default function UserAccountsPage() {
         : <div className="table-scroll"><table><caption className="sr-only">University user accounts</caption><thead><tr><th>Name</th><th>GUC email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>
           {result?.items.map(account => <tr key={account._id}>
             <td>{account.fullName}{account.studentId && <small className="account-student-id">{account.studentId}</small>}</td>
-            <td>{account.email}</td><td>{account.role}</td><td><span className={`account-badge ${account.isActive ? 'active' : 'inactive'}`}>{account.isActive ? 'Active' : 'Inactive'}</span></td>
+            <td>{account.email}</td><td>{account.role}</td><td><StatusBadge>{account.isActive ? 'Active' : 'Inactive'}</StatusBadge></td>
             <td>{account._id === user._id ? <span className="help">Your account</span> : <button type="button" className={account.isActive ? 'danger' : 'secondary'} aria-label={`${account.isActive ? 'Deactivate' : 'Activate'} ${account.fullName}`} onClick={() => setSelected(account)}>{account.isActive ? 'Deactivate' : 'Activate'}</button>}</td>
           </tr>)}
         </tbody></table></div>}

@@ -1,5 +1,6 @@
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import * as api from '../../api/extraHoursWorkflowApi';
 import ExtraHoursRequestsTable from '../../components/coordinator/ExtraHoursRequestsTable';
 import ExtraHoursSearchBar from '../../components/coordinator/ExtraHoursSearchBar';
@@ -89,9 +90,7 @@ const ExtraHoursRequestsPage = () => {
           <h1>Extra-hours requests</h1>
           <p>Review applications, verify course charges, and record your decision.</p>
         </div>
-        <button type="button" className="eh-button eh-button-secondary eh-refresh-button" onClick={fetchRequests} disabled={loading}>
-          <RefreshCw size={16} className={loading ? 'eh-spinning' : ''} /> Refresh
-        </button>
+        <RefreshButton label="Refresh" onClick={fetchRequests} disabled={loading} />
       </header>
 
       <section className="eh-toolbar" aria-label="Search and filter requests">

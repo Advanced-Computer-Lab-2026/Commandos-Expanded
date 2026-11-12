@@ -5,7 +5,7 @@ import { useResource } from '../../components/admin/adminHooks';
 import ResourceState from '../../components/admin/ResourceState';
 import { homeForRole } from '../../context/authSession';
 import PortalState from '../../components/layout/PortalState';
-import { ArrowLeft } from 'lucide-react';
+import { ReturnLink } from '../../components/layout/PageHeader';
 
 const loadHistory = ({ studentId }, signal) => getStudentAcademicHistory(studentId, signal).then(response => response.data);
 function Courses({ title, courses, kind }) {
@@ -28,7 +28,7 @@ export default function AcademicHistoryPage() {
   const fields = [['Advisor', student.advisor?.fullName || 'Unassigned'], ['Major', student.major || 'Undeclared'], ['GPA', student.gpa ?? '—'], ['Completed hours', student.completedHours], ['Current semester', student.currentSemester ?? '—']];
   return <div className="academic-history-page">
     <div style={{ marginBottom: '24px' }}>
-      <Link className="text-button" state={state} to={studentId !== 'me' && ['Advisor','Coordinator'].includes(user.role) ? user.role === 'Advisor' ? `/advisor/advising-students/${studentId}` : `/coordinator/students/${studentId}` : homeForRole(user.role)}><ArrowLeft size={16} /> Return to {studentId === 'me' ? 'workspace' : 'student record'}</Link>
+      <ReturnLink state={state} to={studentId !== 'me' && ['Advisor','Coordinator'].includes(user.role) ? user.role === 'Advisor' ? `/advisor/advising-students/${studentId}` : `/coordinator/students/${studentId}` : homeForRole(user.role)}>Return to {studentId === 'me' ? 'workspace' : 'student record'}</ReturnLink>
     </div>
     <div className="page-heading">
       <div>
@@ -37,11 +37,12 @@ export default function AcademicHistoryPage() {
         <p>{student.fullName} · {student.studentId || 'No student ID'}</p>
       </div>
     </div>
+    {['Advisor', 'Coordinator'].includes(user.role) &&
+      <Link className="secondary" to={`${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${student.id}/transcript`}>View transcript</Link>}
     <dl className="academic-workflow-facts" aria-label="Academic summary">{fields.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     <nav className="academic-record-navigation" aria-label="History sections"><a href="#completed">Completed</a><a href="#current">Current courses</a><a href="#remaining">Remaining courses</a></nav>
     <Courses title="Completed courses" courses={history.completed} kind="completed" />
-    {['Advisor', 'Coordinator'].includes(user.role) &&
-      <Link className="secondary" to={`${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${student.id}/transcript`}>View transcript / download PDF</Link>}
+
     <Courses title="Current courses" courses={history.current} kind="current" />
     <p>{history.currentTerm ? `Current term: ${history.currentTerm}` : 'No current academic term is configured.'}</p>
     <Courses title="Remaining courses" courses={history.remaining} kind="remaining" />

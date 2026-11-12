@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../utils/presentation';
 import ResourceState from '../admin/ResourceState';
 import PortalState from '../layout/PortalState';
 import { useAdvisingResource } from './useAdvisingResource';
@@ -19,7 +20,7 @@ export default function MandatoryCoursesPanel({ studentId, termId }) {
           <tbody>{resource.data.candidates.map(course => <tr key={course.id}>
             <td>{course.code}</td><td>{course.name}{course.courseMissing && <p className="muted" style={{ fontSize: '0.7rem', margin: 0 }}>Contact the coordinator to restore this course record.</p>}</td>
             <td>{course.creditHours ?? 'Unavailable'}</td><td>{course.reasons.join(', ')}</td>
-            <td>{course.mandatory ? 'Mandatory' : 'Removal approved'}{course.removal && <p className="muted" style={{ fontSize: '0.7rem', margin: 0 }}>{course.removal.note || 'Approved removal'}{course.removal.reviewedAt ? ` · ${new Date(course.removal.reviewedAt).toLocaleString()}` : ''}</p>}</td>
+            <td>{course.mandatory ? 'Mandatory' : 'Removal approved'}{course.removal && <p className="muted" style={{ fontSize: '0.7rem', margin: 0 }}>{course.removal.note || 'Approved removal'}{course.removal.reviewedAt ? ` · ${formatDateTime(course.removal.reviewedAt)}` : ''}</p>}</td>
           </tr>)}</tbody>
         </table></div>}
       </>}

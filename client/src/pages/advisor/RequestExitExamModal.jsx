@@ -1,3 +1,4 @@
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useRef, useState } from 'react';
 import Modal from '../../components/admin/Modal';
 import { getExitExamContext, getExitExamRequests, createExitExamRequest } from '../../api/exitExamApi';
@@ -29,9 +30,9 @@ export default function RequestExitExamModal({ studentId, onClose, onSuccess }) 
   return <Modal title="Request an exit exam" onClose={onClose} busy={busy}>
     {resource.loading && <p role="status">Checking remaining courses and valid placements...</p>}
     {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
-    <button type="button" className="secondary" disabled={busy || resource.loading} onClick={() => {
+    <RefreshButton label="Refresh eligibility and requests" disabled={busy || resource.loading} onClick={() => {
       setResource(previous => ({ ...previous, loading: true, error: '' })); setRevision(value => value + 1);
-    }}>Refresh eligibility and requests</button>
+    }} />
     {resource.data && <>
       <p><strong>{resource.data.student.fullName}</strong></p><p>{resource.data.reason}</p>
       {resource.data.course && <p>{resource.data.course.code} - {resource.data.course.name} ({resource.data.course.creditHours} credits)</p>}

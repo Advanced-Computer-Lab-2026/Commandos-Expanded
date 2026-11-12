@@ -1,3 +1,5 @@
+import RefreshButton from '../../components/layout/RefreshButton';
+import PortalSelect from '../../components/common/PortalSelect';
 import { flushSync } from 'react-dom';
 import { useUnsavedChanges } from '../../components/layout/useUnsavedChanges';
 import UnsavedChangesDialog from '../../components/layout/UnsavedChangesDialog';
@@ -77,18 +79,18 @@ export default function GraduationPlanBuilderPage() {
       </form>
       {students.loading && <p role="status">Loading students...</p>}
       {students.error && <p role="alert" className="form-error">{students.error}</p>}
-      <label>Student<select value={studentId} disabled={busy || students.loading} onChange={event => { const value = event.target.value; guard.request(() => selectStudent(value)); }}>
+      <label>Student<PortalSelect label="Student" value={studentId} disabled={busy || students.loading} onChange={event => { const value = event.target.value; guard.request(() => selectStudent(value)); }}>
         <option value="">Select an advising student</option>{students.items.map(student => <option key={student._id} value={student._id}>{student.fullName} ({student.studentId || student.email})</option>)}
-      </select></label>
+      </PortalSelect></label>
       <p className="muted">Up to 100 matching students. Search to narrow the list; private drafts remain advisor-only.</p>
       {studentId && !resource.data && !resource.error && <p role="status">Loading remaining courses and planning limits...</p>}
       {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
-      {resource.data && <><PlanTermAssignmentGrid context={resource.data} termsPlan={terms} onChange={setTerms} disabled={busy} />
-        <SavePrivateDraftButton busy={busy} onSave={save} />
-        <button type="button" className="secondary" disabled={busy} onClick={() => setExamStudent(studentId)}>Exit-exam eligibility and requests</button></>}
+      {resource.data && <><div className="portal-form-actions"><SavePrivateDraftButton busy={busy} onSave={save} />
+        <button type="button" className="secondary" disabled={busy} onClick={() => setExamStudent(studentId)}>Exit-exam eligibility and requests</button></div>
+        <PlanTermAssignmentGrid context={resource.data} termsPlan={terms} onChange={setTerms} disabled={busy} /></>}
     </section>
     <section className="private-plans-section"><h2>My private drafts</h2>
-      <button type="button" className="secondary" onClick={drafts.reload} disabled={drafts.loading}>Refresh drafts</button>
+      <RefreshButton label="Refresh drafts" onClick={drafts.reload} disabled={drafts.loading} />
       {drafts.loading && <p role="status">Loading drafts...</p>}
       {drafts.error && <p role="alert" className="form-error">{drafts.error}</p>}
       {drafts.data?.plans.length === 0 && <PortalState title="No private drafts" description="Select a student above to begin a private graduation plan." />}

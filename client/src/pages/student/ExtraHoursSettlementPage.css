@@ -1,9 +1,9 @@
 .extra-hours-settlement-page {
-  --eh-ink: #28345e;
-  --eh-muted: #59678a;
-  --eh-border: #d9d8f2;
-  --eh-lilac: #f0edff;
-  --eh-blue: #e9f2ff;
+  --eh-ink: var(--ink);
+  --eh-muted: var(--sub);
+  --eh-border: var(--line);
+  --eh-lilac: var(--forest-wash);
+  --eh-blue: var(--forest-wash);
   max-width: 1120px;
   margin: 0 auto;
   gap: 24px;
@@ -12,10 +12,10 @@
 
 .extra-hours-settlement-page .eh-page-heading {
   align-items: center;
-  padding: 25px 28px;
-  border: 1px solid #d9d8f2;
-  border-radius: 16px;
-  background: linear-gradient(120deg, #f1edff 0%, #eef5ff 100%);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .extra-hours-settlement-page .eh-page-heading h1 {
@@ -225,7 +225,7 @@
   padding: 18px;
   border: 1px solid #d8d2f0;
   border-radius: 12px;
-  background: linear-gradient(130deg, #f6f3ff 0%, #f0f6ff 100%);
+  background: var(--forest-wash);
 }
 
 .extra-hours-settlement-page .eh-payment-panel p {

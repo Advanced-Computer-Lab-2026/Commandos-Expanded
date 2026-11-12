@@ -1,7 +1,8 @@
+import StatusBadge from '../layout/StatusBadge';
 export default function StudentAdvisingOverviewBanner({ data }) {
   if (!data) return null;
   return <section className="academic-workflow-summary" aria-label="Current advising status">
-    <div className="portal-section-heading"><h2>Advising status</h2><span className={data.academicStanding === 'Probation' ? 'academic-standing-warning' : 'academic-standing'}>{data.academicStanding || 'Standing not recorded'}</span></div>
+    <div className="portal-section-heading"><h2>Advising status</h2><StatusBadge>{data.academicStanding || 'Standing not recorded'}</StatusBadge></div>
     <dl className="academic-workflow-facts">{Object.entries({
       Workflow: data.workflowStatus, 'Blocking step': data.blockingStep,
       'Calculated allowance': data.calculatedAllowance == null ? 'Not recorded' : `${data.calculatedAllowance} hours`,

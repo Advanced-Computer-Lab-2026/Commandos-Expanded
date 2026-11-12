@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -10,7 +11,7 @@ import { useAuth } from '../../context/authSession';
 import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
 import { StudentAdvisingInformation } from '../advisor/AdvisingStudentDetailPage';
 
-const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');
+const fmt = (d) => (d ? formatDateTime(d) : '—');
 
 export default function StudentDetailPage({ basePath = '/coordinator/students' }) {
   const { id } = useParams();

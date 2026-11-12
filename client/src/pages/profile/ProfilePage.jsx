@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
+import { useAuth, homeForRole } from '../../context/authSession';
 import { getMyProfile } from '../../api/profileApi.js';
 import UserProfileCard from '../../components/profile/UserProfileCard.jsx';
 
@@ -10,6 +11,7 @@ export default function ProfilePage() {
   const [dbError, setDbError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const reload = () => {
     setLoading(true);
@@ -51,29 +53,7 @@ export default function ProfilePage() {
     };
   }, [reloadKey]);
 
-  const handleBackNavigation = () => {
-    if (!profile) {
-      navigate(-1);
-      return;
-    }
-    switch (profile.role) {
-      case 'Normal Student':
-      case 'Advising Student':
-        navigate('/student/dashboard');
-        break;
-      case 'Advisor':
-        navigate('/advisor/dashboard');
-        break;
-      case 'Coordinator':
-        navigate('/coordinator/students');
-        break;
-      case 'Administrator':
-        navigate('/admin/academic-terms');
-        break;
-      default:
-        navigate(-1);
-    }
-  };
+  const handleBackNavigation = () => navigate(homeForRole(user.role));
 
   return (
     <div style={pageStyles.container}>
@@ -137,7 +117,7 @@ const pageStyles = {
     width: '36px',
     height: '36px',
     border: '3px solid #e5e7eb',
-    borderTop: '3px solid #2663dc',
+    borderTop: '3px solid var(--forest)',
     borderRadius: '50%',
     margin: '0 auto 14px auto',
     animation: 'spin 1s linear infinite',

@@ -59,8 +59,8 @@ const StudentSchedulePage = () => {
         )}
         <TimetableGrid
           slots={schedule.assignedSlots}
-          showCourseName={Boolean(id)}
-          showDaysOff={Boolean(id && ['Processed', 'Ready for Student Review'].includes(schedule.status))}
+          showCourseName
+          showDaysOff={['Processed', 'Ready for Student Review'].includes(schedule.status)}
         />
       </div>
     </div>

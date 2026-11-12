@@ -11,7 +11,7 @@ function formatDate(value) {
   }).format(date);
 }
 
-const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
+const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false }) => {
   const [decision, setDecision] = useState('');
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
@@ -47,8 +47,8 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide }) => {
   };
 
   return (
-    <div className="eh-modal-backdrop" onMouseDown={event => event.target === event.currentTarget && !loading && onClose()}>
-      <section className="eh-decision-modal" role="dialog" aria-modal="true" aria-labelledby="eh-modal-title" aria-describedby="eh-modal-description" onKeyDown={event => { containDialogFocus(event); if (event.key === 'Escape' && !loading) onClose(); }}>
+    <div className={inline ? "eh-review-inspector" : "eh-modal-backdrop"} onMouseDown={event => event.target === event.currentTarget && !loading && onClose()}>
+      <section className="eh-decision-modal" role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-labelledby="eh-modal-title" aria-describedby="eh-modal-description" onKeyDown={event => { if (!inline) containDialogFocus(event); if (event.key === 'Escape' && !loading) onClose(); }}>
         <header className="eh-modal-header">
           <div>
             <p className="eh-eyebrow">COORDINATOR REVIEW</p>

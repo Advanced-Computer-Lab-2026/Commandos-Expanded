@@ -138,6 +138,7 @@ const ExtraHoursRequestsPage = () => {
 
       {selectedRequest && (
         <ExtraHoursDecisionModal
+          inline
           request={selectedRequest}
           onClose={() => setSelectedRequest(null)}
           onDecide={handleDecision}

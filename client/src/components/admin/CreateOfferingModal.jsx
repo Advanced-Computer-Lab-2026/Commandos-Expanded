@@ -1,3 +1,8 @@
+import ConfirmDialog from '../layout/ConfirmDialog';
+import UnsavedChangesDialog from '../layout/UnsavedChangesDialog';
+import { useUnsavedChanges } from '../layout/useUnsavedChanges';
+import { proposedMove } from '../../utils/offeringWorkspace';
+import { flushSync } from 'react-dom';
 import SlotTimeSelect from './SlotTimeSelect';
 import { OFFERING_PERIODS as SLOTS } from '../../utils/offeringPeriods';
 import SlotMajorSelect from './SlotMajorSelect';
@@ -8,7 +13,7 @@ import AssignedStudentCount from './AssignedStudentCount';
 import { offeringSlotDetailsError } from '../../utils/offeringValidation';
 import { validateOfferingEligibility, offeringEligibilityFeedback, defaultOfferingGroups } from '../../utils/offeringValidation';
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ChevronRight, ChevronLeft, Plus, Check, Trash2, Eye, EyeOff, Edit2 } from 'lucide-react';
 import { createCourseOffering } from '../../api/courseOfferingApi';
 import { listCourses } from '../../api/courseCatalogueApi';
@@ -33,6 +38,8 @@ const pad = (str) => (str ? String(str).padStart(2, '0') : '00');
 
 export default function CreateOfferingModal() {
   const navigate = useNavigate();
+  const {state} = useLocation();
+  const returnTo = typeof state?.returnTo === 'string' && state.returnTo.startsWith('/admin/course-offerings?') ? state.returnTo : '/admin/course-offerings';
   const [step, setStep] = useState(1);
   const [courses, setCourses] = useState([]);
   const [terms, setTerms] = useState([]);
@@ -49,7 +56,11 @@ export default function CreateOfferingModal() {
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [confirmation,setConfirmation] = useState(null);
+  const [saved,setSaved] = useState(false);
   const [eligibilityAttempted, setEligibilityAttempted] = useState(false);
+
+  const guard = useUnsavedChanges(!saved && (!!formData.course || !!formData.term || formData.slots.length > 0), () => { setSaved(true); });
 
   // Step 3 UI State
   const [tab, setTab] = useState('slots');
@@ -87,12 +98,14 @@ export default function CreateOfferingModal() {
   }, [step, formData.term, formData.course]);
 
   useEffect(() => {
+    let active = true;
     if (step === 3 && isAdding) {
       const defaultDay = initialSlot ? initialSlot.day : 'Sunday';
       const defaultStartTime = initialSlot ? initialSlot.startTime : '08:15';
 
-      setAddSlotFormsData(addSlotGroup.trim() ? [{ day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', capacity: addSlotType === 'lecture' ? 50 : 25, assignedStudentCount: 0 }] : []);
+      queueMicrotask(() => { if(active) setAddSlotFormsData(addSlotGroup.trim() ? [{ day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', capacity: addSlotType === 'lecture' ? 50 : 25, assignedStudentCount: 0 }] : []); });
     }
+    return () => { active = false; };
   }, [step, isAdding, addSlotType, addSlotGroup, initialSlot]);
 
   useEffect(() => {
@@ -144,7 +157,8 @@ export default function CreateOfferingModal() {
         slots: formData.slots
       };
       await createCourseOffering(payload);
-      navigate('/admin/course-offerings');
+      flushSync(() => setSaved(true));
+      navigate(returnTo);
     } catch (err) {
       setError(err.response?.data?.message || err.message);
       setSaving(false);
@@ -153,6 +167,8 @@ export default function CreateOfferingModal() {
 
   return (
     <div className="admin-main">
+      <UnsavedChangesDialog guard={guard} busy={saving} />
+      {confirmation && <ConfirmDialog title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label} onClose={()=>setConfirmation(null)} onConfirm={confirmation.action} busy={saving}>{error && <p role="alert">{error}</p>}</ConfirmDialog>}
       <div className="page-heading">
         <div>
           <p className="eyebrow">COURSE OFFERING WIZARD</p>
@@ -229,13 +245,14 @@ export default function CreateOfferingModal() {
                   const instrName = instr?.fullName || instr?.name;
                   const affectedSlots = formData.slots.filter(s => s.instructor === instrName);
                   if (affectedSlots.length > 0) {
-                    if (window.confirm(`This instructor is assigned to ${affectedSlots.length} schedule slot(s). Removing them will also delete those slots. Are you sure you want to proceed?`)) {
+                    setConfirmation({ title:`Remove ${instrName}?`, description:`Removing this instructor also removes their ${affectedSlots.length} unsaved slots from this new offering.`, label:'Remove instructor and draft slots', action:()=> {
                       setFormData({
                         ...formData,
                         assignedInstructors: formData.assignedInstructors.filter(i => i._id !== id),
                         slots: formData.slots.filter(s => s.instructor !== instrName)
                       });
-                    }
+                      setConfirmation(null);
+                    } });
                   } else {
                     setFormData({
                       ...formData,
@@ -266,14 +283,14 @@ export default function CreateOfferingModal() {
                   className="text-button"
                   onClick={() => setShowOtherCourses(!showOtherCourses)}
                   title={showOtherCourses ? "Hide other courses" : "Show other courses"}
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: showOtherCourses ? '#2663dc' : '#8590a2', background: 'none', border: 'none', cursor: 'pointer', padding: '6px 12px' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: showOtherCourses ? 'var(--forest)' : '#8590a2', background: 'none', border: 'none', cursor: 'pointer', padding: '6px 12px' }}
                 >
                   {showOtherCourses ? <Eye size={18} /> : <EyeOff size={18} />}
                   <span style={{ fontWeight: '500' }}>Other Courses</span>
                 </button>
               </div>
               <p style={{ fontSize: '12px', color: '#53627a', marginBottom: '15px' }}>Click any empty slot to add a class, or drag and drop existing slots to move them.</p>
-              <ScheduleGrid
+              <ScheduleGrid onError={setError}
                 slots={formData.slots}
                 otherSlots={showOtherCourses ? allTermSlots : []}
                 allTermSlots={allTermSlots}
@@ -320,7 +337,7 @@ export default function CreateOfferingModal() {
               </select>
             </label>
 
-            <RightPanelTabs course={selectedCourse}
+            <RightPanelTabs onError={setError} course={selectedCourse}
               formData={formData}
               setFormData={setFormData}
               tab={tab} setTab={setTab}
@@ -346,7 +363,8 @@ export default function CreateOfferingModal() {
 
 // Subcomponents
 
-function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }) {
+function ScheduleGrid({ onError, slots, otherSlots, allTermSlots, setSlots, onCellClick }) {
+  const [move,setMove] = useState(null);
   const handleDragStart = (e, slotIdx) => {
     e.dataTransfer.setData('text/plain', String(slotIdx));
     e.dataTransfer.effectAllowed = 'move';
@@ -357,22 +375,14 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
     e.currentTarget.style.backgroundColor = '';
     const slotIdx = Number(e.dataTransfer.getData('text/plain'));
 
-    const updatedSlots = slots.map((s, idx) => {
-      if (idx === slotIdx) {
-        return {
-          ...s,
-          day: targetDay,
-          startTime: SLOTS[targetSlotIndex].s,
-          endTime: SLOTS[targetSlotIndex].e
-        };
-      }
-      return s;
-    });
+    if (!Number.isInteger(slotIdx) || !slots[slotIdx]) return;
+    const next = proposedMove(slots[slotIdx],targetDay,targetSlotIndex);
+    if (!next) return;
+    const updated = slots.map((slot,index)=>index===slotIdx?next:slot);
+    const conflict = checkSlotConflicts(updated,allTermSlots);
+    if (conflict) { onError(conflict); return; }
+    setMove({updated,original:slots[slotIdx],next});
 
-    const conflict = checkSlotConflicts(updatedSlots, allTermSlots);
-    if (conflict) return alert(conflict);
-
-    setSlots(updatedSlots);
   };
 
   const handleDragOver = (e) => {
@@ -385,6 +395,7 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
 
   return (
     <div className="table-scroll">
+      {move && <ConfirmDialog title="Review session move" description={`${move.original.day} ${move.original.startTime}–${move.original.endTime} → ${move.next.day} ${move.next.startTime}–${move.next.endTime}. Only the local draft changes until you save the offering.`} confirmLabel="Apply move to draft" onClose={()=>setMove(null)} onConfirm={()=>{setSlots(move.updated);setMove(null);}} />}
       <style>{`
         .schedule-table tr:hover { background-color: transparent !important; }
         .schedule-table td.schedule-cell:hover { background-color: #f1f5f9 !important; }
@@ -455,7 +466,7 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
                           >
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold' }}>
                               <span>{id}</span>
-                              <span style={{ color: '#2663dc' }}>{slot.room}</span>
+                              <span style={{ color: 'var(--forest)' }}>{slot.room}</span>
                             </div>
                             <div style={{ color: '#53627a', marginTop: '2px' }}>{slot.instructor || 'No instr.'}</div>
                           </div>
@@ -474,6 +485,7 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
 }
 
 function RightPanelTabs({
+  onError,
   course, formData, setFormData, tab, setTab, isAdding, setIsAdding,
   addSlotType, setAddSlotType, addSlotGroup, setAddSlotGroup, addTutorialNumber, setAddTutorialNumber, addSlotMajor, setAddSlotMajor,
   allTermSlots
@@ -489,10 +501,10 @@ function RightPanelTabs({
   const saveEdit = (index) => {
     const updatedSlots = [...formData.slots];
     const validationError = offeringSlotDetailsError({ ...editForm, assignedStudentCount: 0 }, course, formData.eligibleMajorGroups);
-    if (validationError) return alert(validationError);
+    if (validationError) return onError(validationError);
     updatedSlots[index] = { ...editForm, assignedStudentCount: 0, remainingCapacity: editForm.maxCapacity };
     const conflict = checkSlotConflicts(updatedSlots, allTermSlots);
-    if (conflict) return alert(conflict);
+    if (conflict) return onError(conflict);
 
     setFormData({ ...formData, slots: updatedSlots });
     setEditSlotIndex(null);
@@ -508,7 +520,7 @@ function RightPanelTabs({
             style={{
               flex: 1, padding: '10px', border: 'none', background: 'none',
               borderBottom: tab === t ? '2px solid #2663dc' : '2px solid transparent',
-              color: tab === t ? '#2663dc' : '#53627a', fontWeight: tab === t ? 'bold' : 'normal',
+              color: tab === t ? 'var(--forest)' : '#53627a', fontWeight: tab === t ? 'bold' : 'normal',
               textTransform: 'capitalize'
             }}
           >
@@ -587,7 +599,7 @@ function RightPanelTabs({
                           {s.componentType !== 'lecture' && <small>Tutorial {s.tutorialNumber}</small>}
                           <strong>{s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.groupNumber)}` : `T${pad(s.groupNumber)}`}</strong>
                           <div style={{ display: 'flex', gap: '8px' }}>
-                            <button className="text-button" style={{ color: '#2663dc' }} onClick={() => startEdit(i, s)}>
+                            <button className="text-button" style={{ color: 'var(--forest)' }} onClick={() => startEdit(i, s)}>
                               <Edit2 size={12} />
                             </button>
                             <button className="text-button" style={{ color: '#bd3341' }} onClick={() => setFormData({...formData, slots: formData.slots.filter((_, idx) => idx !== i)})}>
@@ -651,9 +663,9 @@ function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, major, tut
   };
 
   const handleBulkSave = () => {
-    if (!(course?.[type + 'Hours'] > 0)) return alert('This course has zero hours for the selected component.');
-    if (formsData.length === 0) return alert("Enter a group number first.");
-    if (formsData.some(f => !f.room || !f.instructor)) return alert("Please fill room and instructor for all items.");
+    if (!(course?.[type + 'Hours'] > 0)) return setError('This course has zero hours for the selected component.');
+    if (formsData.length === 0) return setError("Enter a group number first.");
+    if (formsData.some(f => !f.room || !f.instructor)) return setError("Please fill room and instructor for all items.");
 
     const newSlots = formsData.map(f => {
       const sIndex = SLOTS.findIndex(s => s.s === f.startTime);
@@ -677,7 +689,7 @@ function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, major, tut
     if (validationError) { setError(validationError); return; }
     setError('');
     const conflict = checkSlotConflicts([...existingSlots, ...newSlots], allTermSlots);
-    if (conflict) return alert(conflict);
+    if (conflict) return setError(conflict);
 
     onSave(newSlots);
   };
@@ -695,7 +707,7 @@ function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, major, tut
       <div style={{ display: 'flex', flexDirection: 'row', gap: '15px', overflowX: 'auto', paddingBottom: '10px' }}>
         {formsData.map((f, idx) => (
           <div key={idx} style={{ minWidth: '340px', background: '#f8fafd', padding: '15px', borderRadius: '6px', border: '1px solid #dce3ed' }}>
-            <strong style={{ display: 'block', marginBottom: '12px', fontSize: '14px', color: '#2663dc' }}>
+            <strong style={{ display: 'block', marginBottom: '12px', fontSize: '14px', color: 'var(--forest)' }}>
               Group {group}{type !== 'lecture' && <> · Tutorial {tutorialNumber}</>}
             </strong>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 15px' }}>

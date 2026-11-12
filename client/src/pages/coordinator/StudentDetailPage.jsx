@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -16,7 +16,9 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const handleBack = () => navigate(basePath);
+  const {state} = useLocation();
+  const returnTo = typeof state?.returnTo === 'string' && (state.returnTo.startsWith(basePath+'?') || (basePath.startsWith('/coordinator/') && state.returnTo.startsWith('/coordinator/pending-work?'))) ? state.returnTo : basePath;
+  const handleBack = () => navigate(returnTo);
 
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -82,7 +84,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
       <Link to={`${basePath}/${id}/schedule`} className="secondary">View student schedule</Link>
       {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) &&
-        <Link to={`${basePath}/${id}/history`} className="secondary">View academic history</Link>}
+        <Link to={`${basePath}/${id}/history`} state={{returnTo}} className="secondary">View academic history</Link>}
       {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) &&
         <Link to={`${basePath}/${id}/transcript`} className="secondary">View transcript</Link>}
       <StudentDetailHeader

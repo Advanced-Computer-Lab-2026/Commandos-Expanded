@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SelectField from './SelectField';
 
 export default function StudentSearchBar({ value, onChange }) {
   const [searchBy, setSearchBy] = useState('fullName');
@@ -19,38 +20,15 @@ export default function StudentSearchBar({ value, onChange }) {
   };
 
   return (
-    <div style={{ marginBottom: '16px', display: 'flex', gap: '8px' }}>
-      <select
-        aria-label="Search students by"
-        value={searchBy}
-        onChange={(e) => handleSearchByChange(e.target.value)}
-        style={{
-          padding: '10px 12px',
-          borderRadius: '8px',
-          border: '1px solid #cbd5e1',
-          fontSize: '14px',
-          backgroundColor: 'white',
-          cursor: 'pointer',
-          width: '160px',
-        }}
-      >
-        <option value="fullName">Full Name</option>
-        <option value="email">Email</option>
-        <option value="studentId">Student ID</option>
-      </select>
+    <div className="student-search-bar">
+      <SelectField label="Search students by" value={searchBy} onChange={handleSearchByChange}
+        options={[{value:'fullName',label:'Full name'},{value:'email',label:'Email'},{value:'studentId',label:'Student ID'}]} />
       <input
         type="search"
         aria-label="Search students"
         placeholder={`Search by ${searchBy === 'fullName' ? 'name' : searchBy === 'email' ? 'email' : 'student ID'}...`}
         value={value}
         onChange={(e) => handleSearchChange(e.target.value)}
-        style={{
-          flex: 1,
-          padding: '10px 12px',
-          borderRadius: '8px',
-          border: '1px solid #cbd5e1',
-          fontSize: '14px',
-        }}
       />
     </div>
   );

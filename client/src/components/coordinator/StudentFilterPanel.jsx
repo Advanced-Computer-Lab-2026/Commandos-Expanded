@@ -1,4 +1,6 @@
 import { RotateCcw } from 'lucide-react';
+import { useId } from 'react';
+import SelectField from '../common/SelectField';
 
 const normalStatuses = ['Schedule Assigned', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired'];
 const advisingStatuses = ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'];
@@ -27,31 +29,23 @@ const filterOptions = [
 ];
 
 export default function StudentFilterPanel({ filters = {}, setFilters, advisors = [], onClear }) {
+  const id = useId();
   return (
     <div
       className="toolbar student-directory-filters"
     >
       {filterOptions.map(({ key, label, allLabel, options }) => (
-        <label key={key}>
-          <span className="eyebrow">{label}</span>
-          <select value={filters[key] || ''} onChange={event => setFilters(key, event.target.value)}>
-            <option value="">{allLabel}</option>
-            {(key === 'status' ? filters.studentType === 'Normal Student' ? normalStatuses : filters.studentType === 'Advising Student' ? advisingStatuses : workflowStatuses : options).map(option => {
-              const value = typeof option === 'string' ? option : option.value;
-              const text = typeof option === 'string' ? option : option.label;
-              return <option key={value} value={value}>{text}</option>;
-            })}
-          </select>
-        </label>
+        <div className="student-filter-field" key={key}>
+          <span className="eyebrow" id={`${id}-${key}`}>{label}</span>
+          <SelectField labelledBy={`${id}-${key}`} value={filters[key] || ''} onChange={value => setFilters(key,value)}
+            options={[{value:'',label:allLabel}, ...(key === 'status' ? filters.studentType === 'Normal Student' ? normalStatuses : filters.studentType === 'Advising Student' ? advisingStatuses : workflowStatuses : options).map(option => typeof option === 'string' ? {value:option,label:option} : option)]} />
+        </div>
       ))}
-      <label>
-        <span className="eyebrow">ASSIGNED ADVISOR</span>
-        <select value={filters.advisor || ''} onChange={event => setFilters('advisor', event.target.value)}>
-          <option value="">All assigned advisors</option>
-          <option value="unassigned">Unassigned</option>
-          {advisors.map(advisor => <option key={advisor.id || advisor._id} value={advisor.id || advisor._id}>{advisor.fullName || advisor.name}</option>)}
-        </select>
-      </label>
+      <div className="student-filter-field">
+        <span className="eyebrow" id={`${id}-advisor`}>ASSIGNED ADVISOR</span>
+        <SelectField labelledBy={`${id}-advisor`} value={filters.advisor || ''} onChange={value => setFilters('advisor',value)}
+          options={[{value:'',label:'All assigned advisors'},{value:'unassigned',label:'Unassigned'}, ...advisors.map(advisor => ({value:advisor.id || advisor._id,label:advisor.fullName || advisor.name}))]} />
+      </div>
       <button type="button" className="secondary student-filter-clear" onClick={onClear}>
         <RotateCcw size={15} aria-hidden="true" /> Clear filters
       </button>

@@ -62,6 +62,7 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell :is(.student-directory-filters,.audit-filter-panel,.sc-filters,.financial-filters) { background:transparent; border-color:var(--line); border-radius:6px; box-shadow:none; }
 .ed-shell :is(input,select,textarea), .admin-login :is(input,select,textarea) { background:#fff; color:var(--ink); border:1px solid var(--line-strong); border-radius:5px; font:inherit; }
 .ed-shell :is(input,select,textarea):focus, .admin-login input:focus { border-color:var(--forest); }
+.ed-shell select { appearance:none; padding:8px 36px 8px 12px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2359665e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; }
 .ed-shell input:not([type=checkbox]):not([type=radio]),.ed-shell select { min-height:38px; }
 .ed-shell label { color:var(--text); font-size:12px; }
 .ed-shell button { font:inherit; }
@@ -69,6 +70,8 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell form.actions { align-items:flex-end; }
 .ed-shell .actions > :is(button,a) { margin:0; }
 .ed-shell :is(button.primary,button.secondary,button.danger,a.primary,a.secondary,a.danger) { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:8px 14px; line-height:1.4; text-decoration:none; }
+.ed-shell :is(button.primary,button.secondary,button.danger,a.primary,a.secondary,a.danger) { height:auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.ed-shell :is(button.primary,button.secondary,button.danger,a.primary,a.secondary,a.danger)>svg { flex-shrink:0; }
 .ed-shell .plan-context > .actions + button { margin-top:12px; }
 .ed-shell :is(button.primary,a.primary,button[type=submit]), .admin-login button.primary { background:var(--forest-dark); border-color:var(--forest-dark); color:#fff; border-radius:5px; box-shadow:none; }
 .ed-shell :is(button.secondary,a.secondary) { background:var(--paper); color:var(--forest-dark); border:1px solid var(--line-strong); border-radius:5px; box-shadow:none; }

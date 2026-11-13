@@ -19,7 +19,11 @@ export default function SlotEditDialog({ moving, original, error, slot, offering
         <label>Group number<input required value={slot.groupNumber || ''} onChange={event => onChange({ ...slot, groupNumber: event.target.value })} /></label>
         {slot.componentType !== 'lecture' && <label>Tutorial Number<input required value={slot.tutorialNumber || ''} onChange={event => onChange({ ...slot, tutorialNumber: event.target.value })} /></label>}
         <label>Day<PortalSelect label="Day" required value={slot.day} onChange={event => onChange({ ...slot, day: event.target.value })}>{[...DAYS].map(day => <option key={day}>{day}</option>)}</PortalSelect></label>
-        <SlotTimeSelect slot={slot} onChange={times => onChange({ ...slot, ...times })} /><label>Exact start<input type="time" required value={slot.startTime} onChange={event => onChange({...slot,startTime:event.target.value})} /></label><label>Exact end<input type="time" required value={slot.endTime} onChange={event => onChange({...slot,endTime:event.target.value})} /></label>
+        <SlotTimeSelect slot={slot} onChange={times => onChange({ ...slot, ...times })} />
+        {slot.componentType === 'lab' && <>
+          <label>Exact start<input type="time" required value={slot.startTime} onChange={event => onChange({...slot,startTime:event.target.value})} /></label>
+          <label>Exact end<input type="time" required value={slot.endTime} onChange={event => onChange({...slot,endTime:event.target.value})} /></label>
+        </>}
         <label>Room<input required value={slot.room || ''} onChange={event => onChange({ ...slot, room: event.target.value })} /></label>
         <label>Instructor<input value={slot.instructor || ''} onChange={event => onChange({ ...slot, instructor: event.target.value })} /></label>
         <label>Maximum capacity<input required type="number" min={Math.max(1, slot.assignedStudentCount || 0)} value={slot.maxCapacity} onChange={event => onChange({ ...slot, maxCapacity: Number(event.target.value), remainingCapacity: Number(event.target.value) - (slot.assignedStudentCount || 0) })} /></label>

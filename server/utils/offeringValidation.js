@@ -1,4 +1,5 @@
 import { slotMajorError } from './slotMajor.js';
+import { isTeachingPeriod, FIXED_TEACHING_PERIOD_ERROR } from './teachingPeriods.js';
 // CS is the persisted name for MET/CSEN in scheduling records.
 export const CATALOGUE_ELIGIBILITY_ERROR = 'Selected major and semester do not match the course catalogue requirements.';
 export const UNIVERSAL_OFFERING_CODES = ['EDPT201', 'ENGD301', 'AS102', 'SM101', 'CPS402', 'RPW401', 'DE101', 'DE202', 'DE303', 'DE404'];
@@ -128,6 +129,7 @@ export function offeringSlotDetailsError(slot, course, groups) {
   if (!['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].includes(slot.day)) return 'Select a valid day.';
   const time = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (!time.test(slot.startTime) || !time.test(slot.endTime) || slot.startTime >= slot.endTime) return 'Slot end time must be after its start time, using valid times.';
+  if (['lecture', 'tutorial'].includes(slot.componentType) && !isTeachingPeriod(slot.startTime, slot.endTime)) return FIXED_TEACHING_PERIOD_ERROR;
   if (typeof slot.room !== 'string' || !slot.room.trim()) return 'Enter a room.';
   if (!Number.isInteger(slot.maxCapacity) || slot.maxCapacity < Math.max(1, slot.assignedStudentCount || 0)) return 'Maximum capacity must be a positive whole number and cannot be below assigned students.';
   return '';

@@ -3,7 +3,7 @@ import { OFFERING_PERIODS, offeringPeriodTimes } from '../../utils/offeringPerio
 
 export default function SlotTimeSelect({ slot, onChange }) {
   const current = OFFERING_PERIODS.find(period => period.s === slot.startTime && period.e === slot.endTime);
-  // Preserve existing custom timings until an admin explicitly selects a fixed slot.
+  // Display legacy values so an administrator can explicitly replace them with a fixed period.
   const legacy = !current && Boolean(slot.startTime && slot.endTime);
   return <label>Slot
     <PortalSelect label="Slot" required value={current?.s || (legacy ? 'current' : '')} onChange={event => {

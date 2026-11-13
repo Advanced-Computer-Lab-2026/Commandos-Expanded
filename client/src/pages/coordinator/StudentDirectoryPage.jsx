@@ -19,7 +19,6 @@ const { user } = useAuth();
 const [query, setQuery] = useState({
   page: 1,
   search: '',
-  searchBy: 'fullName',
   studentType: '',
   major: '',
   advisor: '',
@@ -34,11 +33,10 @@ const [query, setQuery] = useState({
 const resource = useResource(loadStudents, query);
 const advisorResource = useResource(loadAdvisors, {});
 
-function handleSearchChange(searchObj) {
+function handleSearchChange(search) {
   setQuery(previous => ({
     ...previous,
-    search: searchObj.text,
-    searchBy: searchObj.searchBy,
+    search,
     page: 1
   }));
 }
@@ -63,7 +61,7 @@ return (
           {advisorResource.error && <p className="form-error" role="alert">Unable to load advisor names. <button className="text-button" onClick={advisorResource.reload}>Retry</button></p>}
           <StudentFilterPanel filters={query} advisors={advisorResource.data || []}
             setFilters={(key,value) => setQuery(previous => ({...previous,[key]:value,page:1,...(key === 'studentType' ? {status:'',blockingStep:''} : {})}))}
-            onClear={() => setQuery(previous => ({page:1,search:previous.search,searchBy:previous.searchBy,studentType:'',advisor:'',major:'',semester:'',standing:'',status:'',blockingStep:'',accountStatus:''}))} />
+            onClear={() => setQuery(previous => ({page:1,search:previous.search,studentType:'',advisor:'',major:'',semester:'',standing:'',status:'',blockingStep:'',accountStatus:''}))} />
         </FilterDisclosure>
         <section className="data-card">
           <StudentDirectoryTable

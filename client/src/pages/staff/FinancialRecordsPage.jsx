@@ -36,7 +36,7 @@ function Filters({ params, onApply }) {
     }}>
       <label className="financial-search">Search
         <input name="search" type="search" maxLength={120} defaultValue={params.get('search') || ''}
-          placeholder="Student ID, request ID or payment reference" />
+          placeholder="Search by student ID, request ID or payment reference" />
       </label>
       <FilterDisclosure count={['startDate','endDate','settlementOption','status'].filter(key => params.get(key)).length}>
       <label>From date (Cairo)<input name="startDate" type="date" defaultValue={params.get('startDate') || ''} /></label>

@@ -44,7 +44,7 @@ export default function UserAccountsPage() {
     {notice && <p className="success-message" role="status">{notice}</p>}
     <section className="data-card">
       <div className="toolbar">
-        <label className="search-label">Search accounts<input type="search" maxLength={200} placeholder="Name, GUC email or student ID" value={query.search} onChange={event => filter('search', event.target.value)} /></label>
+        <label className="search-label">Search accounts<input type="search" maxLength={200} placeholder="Search by name, GUC email or student ID" value={query.search} onChange={event => filter('search', event.target.value)} /></label>
         <label>Role<select value={query.role} onChange={event => filter('role', event.target.value)}><option value="">All roles</option>{ROLES.map(role => <option key={role}>{role}</option>)}</select></label>
         <label>Account status<select value={query.accountStatus} onChange={event => filter('accountStatus', event.target.value)}><option value="">All statuses</option><option>Active</option><option>Inactive</option></select></label>
       </div>

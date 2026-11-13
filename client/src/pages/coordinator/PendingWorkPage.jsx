@@ -19,7 +19,7 @@ export default function PendingWorkPage() {
     <p>Workflow status, blocking steps and requests for every student. Statuses are calculated from recorded actions.</p></div>
     <button className="secondary" onClick={()=>{setLoading(true);setReload(v=>v+1);}}>Refresh</button></div>
     <form className="data-card" style={{padding:20,display:'flex',gap:16,flexWrap:'wrap'}} onSubmit={apply}>
-      <label>Search students<input value={filters.search} maxLength={200} onChange={e=>change('search',e.target.value)} /></label>
+      <label>Search students<input type="search" placeholder="Search by name, email or student ID" value={filters.search} maxLength={200} onChange={e=>change('search',e.target.value)} /></label>
       <label>Student type<select value={filters.studentType} onChange={e=>change('studentType',e.target.value)}><option value="">All student types</option><option>Normal Student</option><option>Advising Student</option></select></label>
       <label>Advisor<select value={filters.advisorId} onChange={e=>change('advisorId',e.target.value)}><option value="">All advisors</option><option value="unassigned">Unassigned</option>{data?.advisors.map(a=><option key={a.id} value={a.id}>{a.fullName}</option>)}</select></label>
       <label>Request type<select value={filters.requestType} onChange={e=>change('requestType',e.target.value)}><option value="">All request types</option><option>None</option>{data?.requestTypes.map(t=><option key={t}>{t}</option>)}</select></label>

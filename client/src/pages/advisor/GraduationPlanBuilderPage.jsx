@@ -62,7 +62,7 @@ export default function GraduationPlanBuilderPage() {
       <form onSubmit={event => { event.preventDefault(); setStudents(previous => ({ ...previous, loading: true }));
         setSearchRevision(value => value + 1);
         setSubmittedSearch(search.trim()); }} className="actions">
-        <label>Find an advising student<input value={search} maxLength={120} onChange={event => setSearch(event.target.value)} placeholder="Student name" disabled={busy} /></label>
+        <label>Find an advising student<input value={search} maxLength={120} onChange={event => setSearch(event.target.value)} placeholder="Search by name, email or student ID" disabled={busy} /></label>
         <button type="submit" className="secondary" disabled={busy || students.loading}>Search</button>
       </form>
       {students.loading && <p role="status">Loading students...</p>}

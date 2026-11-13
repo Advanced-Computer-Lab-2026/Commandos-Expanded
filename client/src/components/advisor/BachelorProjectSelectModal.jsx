@@ -916,7 +916,7 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
       {isOther && !options.mandatoryComplete && <p className="form-error" role="alert">All failed and unattended mandatory courses must be registered before adding other courses (or have an approved removal request).</p>}
       {options.removedMandatoryCount > 0 && <p className="muted">{options.removedMandatoryCount} course(s) excluded because removal was approved for this term.</p>}
       {options.budget.remainingHours === 0 && <p>No credit hours remain. Additional courses require approved, activated extra hours.</p>}
-      <label>Search courses<input type="search" value={search} disabled={busy} onChange={event => setSearch(event.target.value)} placeholder="Course code or name" /></label>
+      <label>Search courses<input type="search" value={search} disabled={busy} onChange={event => setSearch(event.target.value)} placeholder="Search by course code or course name" /></label>
       {!filtered.length ? <p>{isOther ? 'No eligible non-mandatory courses match this search or are available in this term.' : 'No failed or unattended courses match this search or require registration.'}</p> :
         <div className="table-scroll" style={{ maxHeight: 340, overflowY: 'auto', marginTop: 16 }}><table>
           <thead><tr><th><span className="sr-only">Select</span></th><th>Course</th><th>Name</th><th>Hours</th><th>Status</th></tr></thead>
@@ -1039,7 +1039,7 @@ export function MandatoryRemovalRequestsPage() {
     {notice && <p className="success-message" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <section className="data-card" aria-label="Removal request search and filters" style={{ padding: 24, marginBottom: 24 }}>
-      <label>Search removal requests<input type="search" aria-label="Search removal requests" value={search} onChange={e => setSearch(e.target.value)} placeholder="Student ID, course code, advisor name or GUC email" /></label>
+      <label>Search removal requests<input type="search" aria-label="Search removal requests" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by student ID, course code, advisor name or GUC email" /></label>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16, marginTop: 16 }}>
         <label>Advisor<select aria-label="Filter by advisor" value={advisorId} onChange={e => setAdvisorId(e.target.value)}><option value="">All advisors</option>{advisors.map(a => <option key={a.id} value={a.id}>{a.fullName}</option>)}</select></label>
         <label>Request status<select aria-label="Request status" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select></label>

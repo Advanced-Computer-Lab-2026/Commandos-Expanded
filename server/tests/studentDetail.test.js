@@ -20,6 +20,20 @@ beforeEach(async () => {
 const detail = (id, user) => app.call('GET', `/student-details/${id}`, user);
 
 describe('student directory navigation data', () => {
+  it('searches name, email and student ID together with no search-field selection', async () => {
+    for (const search of ['sArA sTuDeNt', 'sara@STUDENT.guc.edu.eg', '64-12345']) {
+      const result = await app.call('GET', `/student-details?${new URLSearchParams({ search, searchBy: 'fullName' })}`, f.coord);
+      assert.equal(result.status, 200);
+      assert.equal(result.body.total, 1, search);
+      assert.equal(result.body.items[0]._id, String(f.sara._id));
+    }
+    const combined = await app.call('GET', '/student-details?search=sara%40student&major=DMET', f.coord);
+    assert.equal(combined.body.total, 0);
+    const literal = await app.call('GET', '/student-details?search=' + encodeURIComponent('.*'), f.coord);
+    assert.equal(literal.body.total, 0);
+    const cleared = await app.call('GET', '/student-details?search=', f.coord);
+    assert.equal(cleared.body.total, 2);
+  });
   it('lists students with usable detail IDs, pagination and no credentials',async()=>{
     const result=await app.call('GET','/student-details?limit=1',f.coord);
     assert.equal(result.status,200);assert.equal(result.body.total,2);assert.equal(result.body.items.length,1);

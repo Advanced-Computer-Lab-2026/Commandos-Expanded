@@ -3,6 +3,7 @@ import client from '../../api/axiosClient';
 import { useResource } from '../admin/adminHooks';
 import ResourceState, { Pagination } from '../admin/ResourceState';
 import AssignAdvisorModal from './AssignAdvisorModal';
+import StudentSearchBar from '../common/StudentSearchBar';
 
 const loadStudents = (params, signal) => client.get('/student-details', { params, signal }).then(response => response.data);
 
@@ -19,43 +20,8 @@ export default function AdvisorAssignments() {
       <div className="toolbar" style={{ display: 'block', marginBottom: '24px' }}>
         <label className="search-label" style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', maxWidth: '800px' }}>
           <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>Search advising students</span>
-          <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
-            <select
-              value={query.searchBy || 'fullName'}
-              onChange={e => setQuery({ ...query, searchBy: e.target.value })}
-              style={{
-                padding: '0 12px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '14px',
-                backgroundColor: 'white',
-                cursor: 'pointer',
-                width: '180px',
-                fontWeight: 500,
-                height: '45px',
-                boxSizing: 'border-box'
-              }}
-            >
-              <option value="fullName">By Name</option>
-              <option value="email">By Email</option>
-              <option value="studentId">By Student ID</option>
-            </select>
-            <input
-              type="search"
-              placeholder={`Search by ${query.searchBy === 'fullName' ? 'name' : query.searchBy === 'email' ? 'email' : 'student ID'}...`}
-              value={query.search}
-              onChange={event => setQuery({ ...query, search: event.target.value, page: 1 })}
-              style={{
-                flex: 1,
-                padding: '0 16px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '14px',
-                boxSizing: 'border-box',
-                height: '45px'
-              }}
-            />
-          </div>
+          <StudentSearchBar value={query.search}
+            onChange={search => setQuery(previous => ({ ...previous, search, page: 1 }))} />
         </label>
       </div>
       <ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No advising students found." retry={resource.reload} />

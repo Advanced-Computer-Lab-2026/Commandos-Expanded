@@ -1,7 +1,7 @@
 export default function StudentSearchBar({
   value,
   onChange,
-  placeholder = 'Search by ID, name, or email',
+  placeholder = 'Search by name, email or student ID',
 }) {
   return (
     <input

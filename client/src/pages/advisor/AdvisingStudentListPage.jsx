@@ -15,7 +15,7 @@ export default function AdvisingStudentListPage() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [search, setSearch] = useState({ text: '', searchBy: 'fullName' });
+  const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({
     advisorId: 'all',
     major: '',
@@ -33,8 +33,7 @@ export default function AdvisingStudentListPage() {
     async function fetchStudents() {
       try {
         const params = {
-          search: search.text,
-          searchBy: search.searchBy,
+          search,
           ...filters,
           page: pagination.page,
           limit: pagination.limit,
@@ -93,7 +92,7 @@ export default function AdvisingStudentListPage() {
 
       <div className="advisor-roster-layout">
         <div>
-          <StudentSearchBar value={search.text} onChange={changeSearch} />
+          <StudentSearchBar value={search} onChange={changeSearch} />
           <FilterDisclosure label="Filter advising students" count={Object.entries(filters).filter(([key, value]) => key === 'advisorId' ? value !== 'all' : !!value).length}>
             <StudentFilters filters={filters} setFilters={changeFilters} showSemesterFilter={false} showPendingRequestFilter showMyStudents={user.role === 'Advisor'} />
             <button className="text-button" onClick={() => changeFilters({ advisorId: 'all', major: '', pendingRequestType: '', workflowStatus: '', advisingReason: '' })}>Clear filters</button>

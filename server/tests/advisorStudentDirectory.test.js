@@ -6,6 +6,31 @@ import { listPendingRequestTypes } from '../services/pendingRequestFilterService
 import { startTestApp, seed } from './helpers/testApp.js';
 import { listStudents } from '../services/advisorStudentDirectoryService.js';
 
+test('one advisor roster search matches names, emails and IDs while retaining filters and pagination', async () => {
+  const app = await startTestApp();
+  try {
+    const fixtures = await seed();
+    await User.updateOne({ _id: fixtures.alice._id }, { $set: { isAdvisingActive: true } });
+    const student = await fixtures.makeUser({ fullName: 'Unique Student', email: 'different.email@student.guc.edu.eg',
+      studentId: '96-12345', role: 'Advising Student', major: 'CS', assignedAdvisor: fixtures.alice._id });
+    for (const search of ['uNiQuE', 'different.EMAIL@STUDENT', '96-12345']) {
+      const result = await app.call('GET', `/advisor-students?${new URLSearchParams({ search, searchBy: 'fullName' })}`, fixtures.alice);
+      assert.equal(result.status, 200);
+      assert.equal(result.body.total, 1, search);
+      assert.equal(result.body.items[0]._id, String(student._id));
+    }
+    assert.equal((await listStudents(fixtures.alice._id, { search: 'different.email', major: 'DMET' })).total, 0);
+    assert.equal((await listStudents(fixtures.alice._id, { search: 'different.email', advisorId: 'me' })).total, 1);
+    assert.equal((await listStudents(fixtures.alice._id, { search: 'different.email', advisorId: String(fixtures.bob._id) })).total, 0);
+    assert.equal((await listStudents(fixtures.alice._id, { search: '.*' })).total, 0);
+    assert.equal((await listStudents(fixtures.alice._id, { search: 'Alice' })).total, 0);
+    const first = await listStudents(fixtures.alice._id, { search: '', page: 1, limit: 1 });
+    const second = await listStudents(fixtures.alice._id, { search: '', page: 2, limit: 1 });
+    assert.equal(first.total, 2);
+    assert.notEqual(String(first.items[0]._id), String(second.items[0]._id));
+  } finally { await app.stop(); }
+});
+
 test('Req 50 lists all advising students by default and filters my students only when requested', async () => {
   const app = await startTestApp();
   try {

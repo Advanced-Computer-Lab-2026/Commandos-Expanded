@@ -25,7 +25,7 @@ export default function AssignStudentGroupModal({ template, onClose, onAssigned 
         {!template.isPublished && <p className="form-error" role="alert">Publish this template before assigning students.</p>}
         <fieldset disabled={busy || !template.isPublished} className="template-student-fields">
           <label>Tutorial Number<input required type="text" value={tutorialNumber} onChange={event => setTutorialNumber(event.target.value)} placeholder="e.g. 10" /></label>
-          <label>Search students<input type="search" data-autofocus placeholder="Name, email or student ID" value={query.search} onChange={event => filter(event.target.value)} /></label>
+          <label>Search students<input type="search" data-autofocus placeholder="Search by name, email or student ID" value={query.search} onChange={event => filter(event.target.value)} /></label>
           <ResourceState loading={students.loading} error={students.error} retry={reloadStudents} />
           {!students.loading && !students.error && students.data?.items.length === 0 && <p className="help">No matching normal students were found.</p>}
           {!students.loading && !students.error && <div className="template-student-list">

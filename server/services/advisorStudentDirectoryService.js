@@ -38,8 +38,8 @@ export async function listStudents(advisorId, query) {
 
   // Search
   if (query.search) {
-    const searchField = query.searchBy === 'email' ? 'email' : query.searchBy === 'studentId' ? 'studentId' : 'fullName';
-    filter[searchField] = { $regex: searchText(query.search), $options: 'i' };
+    const text = searchText(query.search);
+    filter.$or = ['fullName', 'email', 'studentId'].map(field => ({ [field]: { $regex: text, $options: 'i' } }));
   }
 
 

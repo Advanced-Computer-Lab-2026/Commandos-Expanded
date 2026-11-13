@@ -14,15 +14,11 @@ export async function listStudents(query) {
   const {page,limit} = pagination(query);
   const filter = {role:{$in:STUDENT_ROLES}};
   if(query.studentType)filter.role=enumeration(query.studentType,STUDENT_ROLES,'studentType');
-// 1. Precise Search (Your Feature: Req 51)
-    if (query.search) {
-      const text = searchText(query.search);
-      if (!query.searchBy) filter.$or = ['fullName', 'email', 'studentId'].map(field => ({ [field]: { $regex: text, $options: 'i' } }));
-      else {
-      const searchField = query.searchBy === 'email' ? 'email' : query.searchBy === 'studentId' ? 'studentId' : 'fullName';
-      filter[searchField] = { $regex: text, $options: 'i' };
-      }
-    }
+  // One search box matches all supported student fields together.
+  if (query.search) {
+    const text = searchText(query.search);
+    filter.$or = ['fullName', 'email', 'studentId'].map(field => ({ [field]: { $regex: text, $options: 'i' } }));
+  }
 
     // 2. Advisor Filter (from main)
     if (query.advisor) {

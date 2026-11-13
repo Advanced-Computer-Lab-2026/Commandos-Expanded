@@ -751,7 +751,7 @@ function InstructorPicker({ selected, onChange, onRemoveRequest }) {
       <div style={{ flex: 1 }}>
         <input
           type="search"
-          placeholder="Search instructors by name or email..."
+          placeholder="Search by instructor name or email"
           value={query}
           onChange={e => setQuery(e.target.value)}
           style={{ width: '100%' }}

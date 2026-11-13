@@ -23,7 +23,7 @@ export default function AuditHistorySearchBar({ value, onChange, onSearch }) {
             maxLength={200}
             value={value}
             onChange={event => onChange(event.target.value)}
-            placeholder="Student ID, staff name, or GUC email"
+            placeholder="Search by student ID, staff name or GUC email"
           />
         </span>
       </label>

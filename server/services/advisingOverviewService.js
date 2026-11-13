@@ -10,6 +10,7 @@ import { validateId } from '../utils/advisingRules.js';
 import { academicResults, mandatoryCourseState } from '../utils/academicRecords.js';
 import { bachelorEligibility, creditAllowance, isProbation } from './bachelorProjectService.js';
 import { deriveWorkflow } from './workflowDashboardService.js';
+import { summarizeHourPlan } from './studentHourPlanService.js';
 
 export async function getStudentOverview(studentId) {
   validateId(studentId);
@@ -49,6 +50,7 @@ export async function getStudentOverview(studentId) {
     academicStanding: isProbation(student) ? 'Probation' : 'Good Academic Standing',
     advisingReasons: [...reasons],
     calculatedAllowance: creditAllowance(student),
+    ...summarizeHourPlan(student, extras),
     bachelorProjectEligible: eligibility.eligible,
     bachelorProjectAssessment: eligibility,
     scheduleStatus: schedule?.status || 'Not Started',

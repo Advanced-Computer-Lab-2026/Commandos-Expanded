@@ -59,6 +59,15 @@ async function approved(courses) {
   const request = await createRequest(advisor, { studentId: id(student), termId: id(term), courses: courses.map(row => ({ courseId: id(row) })) });
   return decideRequest(coordinator, id(request), { decision: 'Approved', note: 'Reviewed eligibility' });
 }
+// Simulate approvals saved before the current validation rules.
+async function legacyApproved(courses) {
+  return ExtraHoursRequest.create({ student: student._id, advisor: advisor._id, term: term._id,
+    requestedCourses: courses.map(row => ({ course: row._id, courseCode: row.code, courseName: row.name,
+      creditHours: row.creditHours, pricePerHour: 800, subtotal: row.creditHours * 800 })),
+    totalRequestedHours: courses.reduce((sum, row) => sum + row.creditHours, 0),
+    totalCost: courses.reduce((sum, row) => sum + row.creditHours * 800, 0),
+    coordinatorDecision: 'Approved', settlementStatus: 'Awaiting Payment Choice' });
+}
 async function http(actor, path) {
   const response = await fetch(base + '/api' + path, { headers: { Authorization: `Bearer ${jwt.sign({ id: id(actor) }, process.env.JWT_SECRET)}` } });
   return { status: response.status, body: await response.json() };
@@ -74,15 +83,15 @@ async function addProject() {
   await addBachelorProjectToDraft(advisor, id(student), { expectedVersion: schedule.version });
 }
 
-test('60 rejects three-core submission alongside an existing project; permits two cores', async () => {
+test('60 validates project companion counts at activation without restricting requirement 83 submission', async () => {
   await addProject(); const courses = await Promise.all(['RCORE901','RCORE902','RCORE903'].map(code => course(code)));
-  await assert.rejects(approved(courses), error => error.status === 400 && /two core/.test(error.message));
-  assert.equal(await ExtraHoursRequest.countDocuments(), 0);
-  assert.equal((await approved(courses.slice(0,2))).coordinatorDecision, 'Approved');
+  const request = await approved(courses);
+  await assert.rejects(chooseSettlement(student, id(request), { choice: 'Defer' }), /two core/);
+  assert.equal((await ExtraHoursRequest.findById(request._id)).isHoursActivated, false);
 });
 for (const method of ['Defer','Wallet']) test(`60 ${method} cannot activate a stale approval with three core project companions`, async () => {
   const courses = await Promise.all(['RCORE901','RCORE902','RCORE903'].map(code => course(code)));
-  const request = await approved(courses); await addProject();
+  const request = await legacyApproved(courses); await addProject();
   const before = await Schedule.findOne({ student: student._id }).lean();
   if (method === 'Wallet') await chooseSettlement(student, id(request), { choice: 'Pay Now' });
   await assert.rejects(method === 'Defer' ? chooseSettlement(student, id(request), { choice: 'Defer' }) : payMyRequest(student, id(request), { method: 'Wallet' }), /two core/);
@@ -92,7 +101,7 @@ for (const method of ['Defer','Wallet']) test(`60 ${method} cannot activate a st
 });
 async function staleHourApproval() {
   const baseCourse = await course('RBASE901', 24);
-  const request = await approved(await Promise.all(['REX901','REX902'].map(code => course(code))));
+  const request = await legacyApproved(await Promise.all(['REX901','REX902'].map(code => course(code))));
   const schedule = await Schedule.findOne({ student: student._id });
   await addDraftCourses(advisor, id(student), { phase: 'other', courseIds: [id(baseCourse)], expectedVersion: schedule.version });
   return request;
@@ -126,10 +135,13 @@ test('83 a proven graduating student may still activate more than three extra ho
   assert.equal((await getDraftValidation(advisor, id(student))).budget.allowedHours, 30);
 });
 test('83/87 earlier-semester repeat is listed, priced and approved while future-semester course is rejected', async () => {
+  const baseCourse = await course('RBASE901', 24);
+  const schedule = await Schedule.findOne({ student: student._id });
+  await addDraftCourses(advisor, id(student), { phase: 'other', courseIds: [id(baseCourse)], expectedVersion: schedule.version });
   const repeat = await course('CSEN301', 3, 3, 'Both');
   await User.updateOne({ _id: student._id }, { $set: { failedCourses: [repeat._id] } });
   const list = await http(advisor, `/extra-hours/available-courses?studentId=${id(student)}&termId=${id(term)}`);
-  assert.equal(list.status, 200); assert.equal(list.body[0].isRepeated, true);
+  assert.equal(list.status, 200); assert.equal(list.body.find(row => row.courseCode === repeat.code).isRepeated, true);
   const request = await approved([repeat]); assert.equal(request.requestedCourses[0].pricePerHour, 1000);
   await assert.rejects(approved([await course('RFUTURE1001', 3, 10)]), { status: 400 });
 });
@@ -184,6 +196,9 @@ test('24 preview and execution reject later/equal source periods without copying
   assert.equal(await CourseOffering.countDocuments({ term: earlier._id }), 0);
 });
 test('95 staff history retains failure and successful retry and rejects foreign Advisor/Student access', async () => {
+  const baseCourse = await course('RBASE901', 24);
+  const schedule = await Schedule.findOne({ student: student._id });
+  await addDraftCourses(advisor, id(student), { phase: 'other', courseIds: [id(baseCourse)], expectedVersion: schedule.version });
   const request = await approved([await course('RHIST901')]); await chooseSettlement(student, id(request), { choice: 'Pay Now' });
   await payMyRequest(student, id(request), { method: 'Sandbox Gateway', scenario: 'declined' });
   await retryMyPayment(student, id(request), { method: 'Sandbox Gateway', scenario: 'approved' });
@@ -199,6 +214,9 @@ test('95 staff history retains failure and successful retry and rejects foreign 
   }
 });
 test('95 history distinguishes an Advisor withdrawal from a Coordinator rejection', async () => {
+  const baseCourse = await course('RBASE901', 24);
+  const schedule = await Schedule.findOne({ student: student._id });
+  await addDraftCourses(advisor, id(student), { phase: 'other', courseIds: [id(baseCourse)], expectedVersion: schedule.version });
   const request = await createRequest(advisor, { studentId: id(student), termId: id(term), courses: [{ courseId: id(await course('RWITH901')) }] });
   await withdrawRequest(advisor, id(request)); const details = await getRequestDetails(advisor, id(request));
   assert.ok(details.history.some(event => event.type === 'Advisor withdrawal'));

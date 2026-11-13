@@ -10,89 +10,65 @@ import { getStudentOverview } from './advisingOverviewService.js';
 
 const STUDENT_ROLES = ['Normal Student', 'Advising Student'];
 
+function filterSelections(value, label) {
+  if (value === undefined || value === '') return [];
+  const values = Array.isArray(value) ? value : [value];
+  if (values.length > 100 || values.some(item => typeof item !== 'string' || !item)) throw new ApiError(400, `Invalid ${label}.`);
+  return [...new Set(values)];
+}
+
 export async function listStudents(query) {
-  const {page,limit} = pagination(query);
-  const filter = {role:{$in:STUDENT_ROLES}};
-  if(query.studentType)filter.role=enumeration(query.studentType,STUDENT_ROLES,'studentType');
-// 1. Precise Search (Your Feature: Req 51)
-    if (query.search) {
-      const text = searchText(query.search);
-      if (!query.searchBy) filter.$or = ['fullName', 'email', 'studentId'].map(field => ({ [field]: { $regex: text, $options: 'i' } }));
-      else {
-      const searchField = query.searchBy === 'email' ? 'email' : query.searchBy === 'studentId' ? 'studentId' : 'fullName';
-      filter[searchField] = { $regex: text, $options: 'i' };
-      }
+  const { page, limit } = pagination(query);
+  const filter = { role: { $in: STUDENT_ROLES } };
+  const apply = (parameter, field, allowed, label = parameter) => {
+    const values = filterSelections(parameter, label).map(value => enumeration(value, allowed, label));
+    if (values.length) filter[field] = { $in: values };
+    return values;
+  };
+  apply(query.studentType, 'role', STUDENT_ROLES, 'studentType');
+  if (query.search) {
+    const text = searchText(query.search);
+    if (!query.searchBy) filter.$or = ['fullName', 'email', 'studentId'].map(field => ({ [field]: { $regex: text, $options: 'i' } }));
+    else {
+      const field = query.searchBy === 'email' ? 'email' : query.searchBy === 'studentId' ? 'studentId' : 'fullName';
+      filter[field] = { $regex: text, $options: 'i' };
     }
-
-    // 2. Advisor Filter (from main)
-    if (query.advisor) {
-      if (query.advisor === 'unassigned') filter.assignedAdvisor = null;
-      else if (mongoose.isValidObjectId(query.advisor)) filter.assignedAdvisor = new mongoose.Types.ObjectId(query.advisor);
-      else throw new ApiError(400, 'Invalid advisor.');
-    }
-
-    // 3. Major Filter (Merge: Support 'unset' and specific majors)
-    if (query.major) {
-      if (query.major === 'unset') {
-        filter.$and = [...(filter.$and || []), { $or: [{ major: null }, { major: { $exists: false } }] }];
-      } else {
-        filter.major = enumeration(query.major, ['CS', 'DMET'], 'major');
-      }
-    }
-
-    // 4. Semester Filter (from main)                                                                                                                                      
-    if (query.semester) {
-      if (query.semester === 'unset') {
-        filter.$and = [...(filter.$and || []), { $or: [{ currentSemester: null }, { currentSemester: { $exists: false } }] }];
-      } else {
-        const semester = Number(query.semester);
-        if (!Number.isInteger(semester) || semester < 1 || semester > 10) throw new ApiError(400, 'Invalid semester.');
-        filter.currentSemester = semester;
-      }
-    }
-
-    // 5. Academic Standing (Merge)
-    if (query.standing || query.academicStanding) {
-      const standingValue = query.standing || query.academicStanding;
-      filter.academicStanding = enumeration(standingValue, ['Good Academic Standing', 'Probation'], 'standing');
-    }
-
-    // 6. Account Status (from main)
-    if (query.accountStatus) {
-      filter.isActive = enumeration(query.accountStatus, ['Active', 'Inactive'], 'accountStatus') === 'Active';
-    }
-
-    // 7. Workflow Status (Merge: Support a wider range of statuses)
-    const statusValue = query.status || query.workflowStatus;
-    if (statusValue) {
-      enumeration(statusValue, [...normalStatuses, ...advisingStatuses], 'workflow status');
-    }
-
-    const blocking = query.blockingStep ? enumeration(query.blockingStep, blockingStatuses, 'blocking status') : '';
-    // 9. Advising Reason (Your Feature: Req 52)
-    if (query.advisingReason && query.advisingReason !== 'All Reasons') {
-      filter.advisingReasons = query.advisingReason;
-    }
-
-
-  const computedFilter = Boolean(statusValue || query.blockingStep);
-  const [items,total] = await Promise.all([
-    User.find(filter).select('_id fullName email studentId role major currentSemester academicStanding isActive workflowStatus blockingStep assignedAdvisor updatedAt').populate('assignedAdvisor','fullName email').sort({fullName:1,_id:1})
-      .skip(computedFilter ? 0 : (page-1)*limit).limit(computedFilter ? 0 : limit).lean(),
+  }
+  const advisors = filterSelections(query.advisor, 'advisor').map(value => {
+    if (value === 'unassigned') return null;
+    if (!mongoose.isValidObjectId(value)) throw new ApiError(400, 'Invalid advisor.');
+    return new mongoose.Types.ObjectId(value);
+  });
+  if (advisors.length) filter.assignedAdvisor = { $in: advisors };
+  const majors = filterSelections(query.major, 'major').map(value => enumeration(value, ['CS', 'DMET', 'unset'], 'major'));
+  if (majors.length) filter.major = { $in: majors.map(value => value === 'unset' ? null : value) };
+  const semesters = filterSelections(query.semester, 'semester').map(value => {
+    if (value === 'unset') return null;
+    const semester = Number(value);
+    if (!Number.isInteger(semester) || semester < 1 || semester > 10) throw new ApiError(400, 'Invalid semester.');
+    return semester;
+  });
+  if (semesters.length) filter.currentSemester = { $in: semesters };
+  apply(query.standing || query.academicStanding, 'academicStanding', ['Good Academic Standing', 'Probation'], 'standing');
+  const accountStatuses = filterSelections(query.accountStatus, 'accountStatus').map(value => enumeration(value, ['Active', 'Inactive'], 'accountStatus'));
+  if (accountStatuses.length) filter.isActive = { $in: accountStatuses.map(value => value === 'Active') };
+  const statuses = filterSelections(query.status || query.workflowStatus, 'workflow status').map(value => enumeration(value, [...normalStatuses, ...advisingStatuses], 'workflow status'));
+  const blocking = filterSelections(query.blockingStep, 'blocking status').map(value => enumeration(value, blockingStatuses, 'blocking status'));
+  const reasons = filterSelections(query.advisingReason, 'advising reason').filter(value => value !== 'All Reasons');
+  if (reasons.length) filter.advisingReasons = { $in: reasons };
+  const computedFilter = statuses.length > 0 || blocking.length > 0;
+  const [items, total] = await Promise.all([
+    User.find(filter).select('_id fullName email studentId role major currentSemester academicStanding isActive workflowStatus blockingStep assignedAdvisor updatedAt').populate('assignedAdvisor', 'fullName email').sort({ fullName: 1, _id: 1 })
+      .skip(computedFilter ? 0 : (page - 1) * limit).limit(computedFilter ? 0 : limit).lean(),
     User.countDocuments(filter),
   ]);
   let enriched = await withStudentWorkflows(items);
-  if (statusValue) enriched = enriched.filter(student => student.workflowStatus === statusValue);
-  if (blocking) enriched = enriched.filter(student => blocking === 'None' ? !student.blockingStep : student.blockingStep === blocking);
+  if (statuses.length) enriched = enriched.filter(student => statuses.includes(student.workflowStatus));
+  if (blocking.length) enriched = enriched.filter(student => blocking.some(value => value === 'None' ? !student.blockingStep : student.blockingStep === value));
   enriched = enriched.map(student => ({ ...student, studentType: student.role }));
-  if (computedFilter) {
-    const matchedTotal = enriched.length;
-    enriched = enriched.slice((page - 1) * limit, page * limit);
-    return { items: enriched, total: matchedTotal, page, limit };
-  }
-  return {items: enriched,total,page,limit};
+  if (computedFilter) return { items: enriched.slice((page - 1) * limit, page * limit), total: enriched.length, page, limit };
+  return { items: enriched, total, page, limit };
 }
-
 /* Req 9 — full detail of one GUC student, opened from the directory search/filter results. */
 export async function getStudentDetail(studentId) {
   if (!mongoose.isValidObjectId(studentId)) throw new ApiError(400, 'Invalid student id');
@@ -135,6 +111,9 @@ export async function getStudentDetail(studentId) {
     blockingStep: overview?.blockingStep ?? studentWithWorkflow.blockingStep,
     advisingReasons: overview?.advisingReasons ?? student.advisingReasons,
     creditHourAllowance: overview?.calculatedAllowance ?? student.creditHourAllowance,
+    standardAllowance: overview?.standardAllowance ?? null,
+    plannedOrdinaryHours: overview?.plannedOrdinaryHours ?? null,
+    plannedSemesterLoad: overview?.plannedSemesterLoad ?? null,
     bachelorProjectEligibility: overview?.bachelorProjectEligible ?? student.bachelorProjectEligibility,
     completedCoursesCount: completedResults(academicResults(student, academicCourses)).length,
     failedCoursesCount: mandatoryCourseState(student, academicCourses).failedCourses.length,

@@ -50,6 +50,23 @@ test('Req 50 lists all advising students by default and filters my students only
     assert.equal(String(matching.items[0]._id), String(fixtures.sara._id));
     await User.updateOne({ _id: fixtures.sara._id }, { $set: { advisingReasons: ['Probation'] } });
     const combined = { advisorId: String(fixtures.alice._id), major: 'CS', advisingReason: 'Probation', workflowStatus: 'Ready for Student Review', pendingRequestType: category.value };
+    await User.updateOne({ _id: other._id }, { $set: { major: 'DMET', advisingReasons: ['Unattended courses'], workflowStatus: 'Processed' } });
+    await mongoose.connection.db.collection('extrahoursrequests').insertOne({ student: other._id, coordinatorDecision: 'Pending' });
+    const multi = new URLSearchParams();
+    for (const [key, values] of Object.entries({ advisorId: ['me', String(fixtures.bob._id)], major: ['CS', 'DMET'], advisingReason: ['Probation', 'Unattended courses'], workflowStatus: ['Ready for Student Review', 'Processed'], pendingRequestType: ['Slot Change', 'Extra Hours'] })) {
+      values.forEach(value => multi.append(key, value));
+    }
+    const multiResult = await app.call('GET', `/advisor-students?${multi}`, fixtures.alice);
+    assert.equal(multiResult.status, 200); assert.equal(multiResult.body.total, 2, 'each filter supports several options');
+    multi.delete('major'); multi.append('major', 'CS');
+    const narrowed = await app.call('GET', `/advisor-students?${multi}`, fixtures.alice);
+    assert.equal(narrowed.status, 200); assert.equal(narrowed.body.total, 1, 'different filters combine');
+    const noneOrSlot = await listStudents(fixtures.alice._id, { pendingRequestType: ['None', 'Slot Change'] });
+    assert.equal(noneOrSlot.total, 2, 'None includes only students with no pending requests, alongside the selected request types');
+    assert.equal((await listStudents(fixtures.alice._id, { pendingRequestType: ['None', 'Slot Change'], search: 'Other Student' })).total, 0, 'request alternatives combine with search');
+    await assert.rejects(listStudents(fixtures.alice._id, { major: ['CS', 'invalid'] }), /major/);
+    await assert.rejects(listStudents(fixtures.alice._id, { advisorId: ['me', 'invalid'] }), /advisor/);
+    await mongoose.connection.db.collection('extrahoursrequests').deleteMany({});
     for (const viewer of [fixtures.alice, fixtures.coord]) {
       const response = await app.call('GET', `/advisor-students?${new URLSearchParams(combined)}`, viewer);
       assert.equal(response.status, 200);
@@ -64,6 +81,14 @@ test('Req 50 lists all advising students by default and filters my students only
       assert.equal((await app.call('GET', '/advisor-students/request-types', viewer)).status, 403);
     }
     assert.equal((await listStudents(fixtures.alice._id, { search: '.*' })).total, 0, 'search uses literal text');
+    await User.updateOne({ _id: other._id }, { $set: { studentId: '99-54321' } });
+    for (const search of ['Other Student', '99-54321', 'OTHER@STUDENT.GUC.EDU.EG']) {
+      const result = await listStudents(fixtures.alice._id, { search });
+      assert.equal(result.total, 1, `combined search matches ${search}`);
+      assert.equal(String(result.items[0]._id), String(other._id));
+    }
+    assert.equal((await listStudents(fixtures.alice._id, { search: '99-54321', searchBy: 'fullName' })).total, 0, 'explicit search fields remain supported');
+    assert.equal((await listStudents(fixtures.alice._id, { search: '99-54321', advisorId: 'me' })).total, 0, 'combined search respects advisor filters');
     await User.updateOne({ _id: other._id }, { $set: { workflowStatus: 'Processed' } });
     await User.updateOne({ _id: unassigned._id }, { $set: { workflowStatus: 'Reopened' } });
     assert.equal((await listStudents(fixtures.alice._id, { workflowStatus: 'Processed' })).total, 1);

@@ -18,7 +18,7 @@ const ExtraHoursSearchBar = ({ value, onChange, onSearch }) => {
       <input
         type="text"
         aria-label="Search by student ID"
-        placeholder="Search by student ID, e.g. 64-12345"
+        placeholder="Search by student ID"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />

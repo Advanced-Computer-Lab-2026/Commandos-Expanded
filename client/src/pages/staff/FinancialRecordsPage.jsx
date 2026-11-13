@@ -204,7 +204,7 @@ export function FinancialRecordDetailsPage() {
             </dl>
             {record.request?.courses.length > 0 && <><h3>Requested courses</h3>
               <ul>{record.request.courses.map((course, index) => <li key={`${course.courseCode}-${index}`}>
-                {course.courseCode} · {course.courseName} · {course.creditHours} hours · {amount(course.subtotal)}
+                {course.courseCode} · {course.courseName} · {course.creditHours} course hours · {course.extraCreditHours ?? course.creditHours} billable hours · {amount(course.subtotal)}
               </li>)}</ul></>}
             {success?.id === id && <p role="status">{success.message}</p>}
             {record.reversalAvailability?.action ? (

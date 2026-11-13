@@ -2,13 +2,11 @@ import User from '../models/User.js';
 import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import CourseOffering from '../models/CourseOffering.js';
-import Schedule from '../models/Schedule.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import { academicResults } from '../utils/academicRecords.js';
 import { normalizeOfferingCode as code } from '../utils/offeringValidation.js';
 import { referenceId as id, cents } from '../utils/advisingRules.js';
 import { ApiError } from '../utils/ApiError.js';
-import { validateCompanionCourses } from './bachelorProjectService.js';
 import { isProbation } from '../utils/creditHourRules.js';
 import { currentHourPolicy } from './extraHoursLimitService.js';
 export { assessGraduationWithinYear } from './extraHoursLimitService.js';
@@ -21,7 +19,6 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
   if (!student) throw new ApiError(404, 'Advising student not found.');
   const term = await AcademicTerm.findById(termId).session(session).lean();
   if (!term) throw new ApiError(404, 'Academic term not found.');
-  const schedule = await Schedule.findOne({ student: studentId, term: termId }).session(session).lean();
   const otherRequests = await ExtraHoursRequest.find({ student: studentId, term: termId, ...active,
     ...(excludeRequestId ? { _id: { $ne: excludeRequestId } } : {}) }).session(session).lean();
   const catalogue = await Course.find({}).session(session).lean();
@@ -33,17 +30,14 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
   for (const ref of [...(student.failedCourses || []), ...(student.unattendedCourses || [])]) {
     if (byId.has(id(ref))) previous.add(code(byId.get(id(ref)).code));
   }
-  const scheduled = schedule?.selectedCourses || [];
-  const scheduledIds = new Set(scheduled.map(courseId)), scheduledCodes = new Set(scheduled.map(row => code(row.courseCode)));
   const reserved = new Map();
   for (const request of otherRequests) for (const row of request.requestedCourses) {
     const key = courseId(row) || code(row.courseCode);
-    if (!scheduledIds.has(courseId(row)) && !scheduledCodes.has(code(row.courseCode))) reserved.set(key, row);
+    reserved.set(key, row);
   }
   const reservedCodes = new Set([...reserved.values()].map(row => code(row.courseCode)));
   const checks = [];
   const check = (key, label, passed, message) => checks.push({ key, label, passed: Boolean(passed), message });
-  check('scheduleState', 'Schedule editability', !schedule || schedule.status !== 'Processed', 'A processed schedule must be reopened with a reason before requesting or approving extra hours.');
   check('account', 'Student account', student.isActive, student.isActive ? 'Active advising student.' : 'The student account is inactive.');
   check('probation', 'Probation eligibility', !isProbation(student), isProbation(student)
     ? 'Probation students (GPA 3.70 or above, or a probation standing) cannot receive extra hours.' : 'The student is not on probation.');
@@ -61,8 +55,7 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
     const dependencies = [...(course.prerequisiteCodes || []).map(code), ...(course.prerequisites || []).map(ref => code(byId.get(id(ref))?.code))];
     check(`prerequisites:${id(course)}`, `${label}: prerequisites`, dependencies.every(value => value && passed.has(value)), `${label} requires all prerequisites to be completed.`);
     check(`completed:${id(course)}`, `${label}: remaining course`, !passed.has(normalized), `${label} must not already be completed.`);
-    check(`duplicate:${id(course)}`, `${label}: schedule/request duplication`, !scheduledIds.has(id(course)) && !scheduledCodes.has(normalized)
-      && !reserved.has(id(course)) && !reservedCodes.has(normalized), `${label} must not already be scheduled or reserved by another active extra-hours request.`);
+    check(`duplicate:${id(course)}`, `${label}: request duplication`, !reserved.has(id(course)) && !reservedCodes.has(normalized), `${label} is already included in another active extra-hours request.`);
     check(`hours:${id(course)}`, `${label}: credit hours`, Number.isFinite(course.creditHours) && course.creditHours > 0, `${label} must have positive valid credit hours.`);
     const repeated = previous.has(normalized);
     check(`repeat:${id(course)}`, `${label}: repeat pricing`, !input.isRepeated || repeated, `${label} can use repeat pricing only with a recorded prior attempt.`);
@@ -70,34 +63,39 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
     items.push({ course: course._id, courseCode: course.code, courseName: course.name, creditHours: course.creditHours,
       isRepeated: repeated, pricePerHour, subtotal: cents(course.creditHours * pricePerHour) / 100 });
   }
-  const scheduledHours = scheduled.reduce((sum, row) => sum + Number(row.creditHours), 0);
   const reservedHours = [...reserved.values()].reduce((sum, row) => sum + Number(row.creditHours), 0);
-  const requestedHours = items.reduce((sum, row) => sum + row.creditHours, 0);
+  const selectedCourseHours = items.reduce((sum, row) => sum + row.creditHours, 0);
+  const { graduatingWithinYear, standardAllowance, maxAllowed } = await currentHourPolicy({ student, term, catalogue, session, selectedCourses: [...reserved.values(), ...items] });
+  // All selected course hours are additional to the semester's standard load.
+  const ordinaryHours = standardAllowance;
+  const requestedHours = selectedCourseHours;
+  const projectedTotalHours = standardAllowance + reservedHours + requestedHours;
+  const maxExtraHours = Math.max(0, maxAllowed - standardAllowance);
+  check('hoursLimit', 'Extra-hour allowance', Number.isFinite(projectedTotalHours) && projectedTotalHours <= maxAllowed,
+    `Choose fewer courses. Only ${Math.max(0, maxExtraHours - reservedHours)} extra hours are available.`);
+  for (const item of items) item.extraCreditHours = item.creditHours;
   const totalCost = items.reduce((sum, row) => sum + cents(row.subtotal), 0) / 100;
-  if (scheduled.some(row => row.isBachelorProject)) {
-    try { validateCompanionCourses([...scheduled, ...reserved.values(), ...items], catalogue); }
-    catch (error) {
-      if (!(error instanceof ApiError)) throw error;
-      check('projectCompanions', 'Bachelor-project companion limits', false, error.message);
-    }
-  }
-  const { graduatingWithinYear, standardAllowance, maxAllowed } = await currentHourPolicy({ student, term, catalogue, session, selectedCourses: [...scheduled, ...reserved.values(), ...items] });
-  const projectedTotalHours = scheduledHours + reservedHours + requestedHours;
-  check('hoursLimit', 'Projected term hours', Number.isFinite(projectedTotalHours) && projectedTotalHours <= maxAllowed,
-    `Projected term total: ${projectedTotalHours} hours; maximum: ${maxAllowed} hours.`);
   const assessment = { eligible: checks.every(row => row.passed), checks, probation: isProbation(student), standardAllowance,
-    scheduledHours, reservedHours, requestedHours, projectedTotalHours, maxAllowed, graduatingWithinYear,
+    reservedHours, requestedHours, selectedCourseHours, plannedOrdinaryHours: ordinaryHours,
+    plannedSemesterLoad: projectedTotalHours, projectedTotalHours, maxAllowed, maxExtraHours, graduatingWithinYear,
     graduationBasis: graduatingWithinYear ? 'Remaining catalogue courses fit published offerings, prerequisite order and hour limits within one year.'
       : 'A valid one-year completion plan could not be established from the remaining courses and published terms; the standard allowance plus three-hour limit applies.',
     totalCost, assessedAt: new Date() };
   return { student, term, items, assessment };
 }
 
+export function extraHoursErrorMessage(assessment) {
+  const failures = assessment.checks.filter(check => !check.passed);
+  const failure = failures.find(check => check.key === 'probation') || failures[0];
+  if (failure?.key === 'probation') return 'Students on probation cannot request extra hours.';
+  return failure?.message || '';
+}
+
 export function assertExtraHoursEligible(assessment, status = 400) {
   if (!assessment.eligible) {
     const errors = assessment.checks.filter(check => !check.passed);
     const conflict = errors.some(check => check.key.startsWith('duplicate:'));
-    throw new ApiError(conflict ? 409 : status, errors.map(check => check.message).join(' '), { eligibility: assessment });
+    throw new ApiError(conflict ? 409 : status, extraHoursErrorMessage(assessment), { eligibility: assessment });
   }
 }
 

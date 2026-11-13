@@ -107,8 +107,8 @@ export async function getStaffFinancialRecord(actor, id) {
       term: record.request.term ? { name: record.request.term.name, academicYear: record.request.term.academicYear } : null,
       hours: record.request.totalRequestedHours,
       status: record.request.settlementStatus,
-      courses: (record.request.requestedCourses || []).map(({ courseCode, courseName, creditHours, subtotal }) =>
-        ({ courseCode, courseName, creditHours, subtotal })),
+      courses: (record.request.requestedCourses || []).map(({ courseCode, courseName, creditHours, extraCreditHours, subtotal }) =>
+        ({ courseCode, courseName, creditHours, extraCreditHours, subtotal })),
     } : null,
     reversal: record.reversedAt ? {
       date: record.reversedAt, by: record.reversedBy?.fullName ?? null, reason: record.reversalReason ?? null,

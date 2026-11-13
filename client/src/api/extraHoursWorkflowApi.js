@@ -14,8 +14,13 @@ export const createExtraHoursRequest = async (data) => {
   return response.data;
 };
 
+export const previewExtraHoursRequest = async (data, signal) => {
+  const response = await axiosClient.post(`${API_BASE_URL}/requests/preview`, data, { signal });
+  return response.data;
+};
+
 export const fetchExtraHoursRequests = async (filters) => {
-  const response = await axiosClient.get(`${API_BASE_URL}/requests`, { params: filters });
+  const response = await axiosClient.get(`${API_BASE_URL}/requests`, { params: filters, paramsSerializer: { indexes: null } });
   return response.data;
 };
 export const fetchExtraHoursFilterOptions = async () => {

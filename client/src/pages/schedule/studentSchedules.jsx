@@ -1,32 +1,24 @@
-import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import { viewStudentSchedule } from '../../api/viewStudentScheduleApi';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
 import PageHeader, { ReturnLink } from '../../components/layout/PageHeader';
 import PortalState from '../../components/layout/PortalState';
+import { useResource } from '../../components/admin/adminHooks';
 import './studentSchedules.css';
+
+const loadSchedule = ({ studentId }) => viewStudentSchedule(studentId);
 
 const StudentSchedulePage = () => {
   const { user } = useAuth();
   const { id } = useParams();
   const studentId = id || user?._id;
-  const [schedule, setSchedule] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (!studentId) return;
-
-    let cancelled = false;
-    viewStudentSchedule(studentId)
-      .then(data => { if (!cancelled) setSchedule(data); })
-      .catch(err => { if (!cancelled) setError(err.response?.data?.message || "Failed to load"); });
-    return () => { cancelled = true; };
-  }, [studentId]);
+  const resource = useResource(loadSchedule, { studentId });
+  const schedule = resource.data;
 
   const base = user?.role === 'Administrator' ? '/admin' : user?.role === 'Advisor' ? '/advisor' : '/coordinator';
-  if (error) return <PortalState tone="error" title="Schedule could not be loaded" description={error} />;
-  if (!schedule) return <PortalState tone="loading" title="Loading schedule" />;
+  if (resource.error) return <PortalState tone="error" title="Schedule could not be loaded" description={resource.error} actionLabel="Retry" onAction={resource.reload} />;
+  if (resource.loading || !schedule) return <PortalState tone="loading" title="Loading schedule" />;
 
   return (
     <div className="page-container ed-schedule-page">

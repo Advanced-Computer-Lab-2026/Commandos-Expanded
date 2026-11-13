@@ -25,16 +25,17 @@ export default function SlotChangeAdjudicationPage() {
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
   const [list, setList] = useState({ loading: true, data: null, error: '' });
-  const [options, setOptions] = useState(noOptions);
+  const [optionsState, setOptionsState] = useState({ data: noOptions, loading: true, error: '' });
+  const [optionsRevision, setOptionsRevision] = useState(0);
   const [selectedId, setSelectedId] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
     getSlotChangeFilterOptions(controller.signal)
-      .then(data => { if (!controller.signal.aborted) setOptions(data); })
-      .catch(() => {}); // the list still works without filter choices
+      .then(data => { if (!controller.signal.aborted) setOptionsState({ data, loading: false, error: '' }); })
+      .catch(error => { if (!controller.signal.aborted) setOptionsState(previous => ({ ...previous, loading: false, error: errorMessage(error, 'Filter options could not be loaded. The request list is still available.') })); });
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [reloadKey, optionsRevision]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -56,7 +57,8 @@ export default function SlotChangeAdjudicationPage() {
   const changeSearch = useCallback(value => { startLoading(); setSearch(value); setPage(1); }, []);
   const changeFilters = value => { startLoading(); setFilters(value); setPage(1); };
   const changePage = next => { startLoading(); setPage(next); };
-  const reload = () => { startLoading(); setReloadKey(value => value + 1); };
+  const reload = () => { startLoading(); setOptionsState(previous => ({ ...previous, loading: true, error: '' })); setReloadKey(value => value + 1); };
+  const retryOptions = () => { setOptionsState(previous => ({ ...previous, loading: true, error: '' })); setOptionsRevision(value => value + 1); };
   const closeDrawer = useCallback(() => setSelectedId(null), []);
 
   const data = list.data;
@@ -72,8 +74,12 @@ export default function SlotChangeAdjudicationPage() {
 
     <div className="sc-results">
       <SlotChangeSearchBar value={search} onChange={changeSearch} />
-      <FilterDisclosure count={Object.values(filters).filter(Boolean).length}><SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
+      <FilterDisclosure count={Object.values(filters).filter(Boolean).length}><SlotChangeFilterPanel filters={filters} options={optionsState.data} optionsDisabled={optionsState.loading || Boolean(optionsState.error)} optionsDescribedBy={optionsState.loading || optionsState.error ? 'slot-change-filter-status' : undefined} showAdvisorFilter={isCoordinator}
         onChange={changeFilters} onClear={() => changeFilters(emptyFilters)} /></FilterDisclosure>
+      <div id="slot-change-filter-status">
+        {optionsState.loading && <p role="status">Loading filter options…</p>}
+        {optionsState.error && <PortalState tone="error" title="Filter options could not be loaded" description={optionsState.error} actionLabel="Retry filter options" onAction={retryOptions} />}
+      </div>
       {list.loading && <PortalState tone="loading" title="Loading slot-change requests" description="Retrieving requests for your workspace." />}
       {list.error && <PortalState tone="error" title="Requests couldn’t be loaded" description={list.error} actionLabel="Try again" onAction={reload} />}
       {data && !list.error && !list.loading && <section className="data-card" aria-label="Request results">

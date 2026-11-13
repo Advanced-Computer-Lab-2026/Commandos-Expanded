@@ -1,0 +1,26 @@
+[
+  {
+    "antipattern": "overused-font",
+    "name": "Overused font",
+    "description": "Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\hp\\Documents\\GitHub\\Commandos-Expanded\\client\\src\\components\\layout\\appShell.css",
+    "line": 3,
+    "snippet": "font-family:Inter"
+  },
+  {
+    "antipattern": "side-tab",
+    "name": "Side-tab accent border",
+    "description": "Thick colored border on one side of a card — the most recognizable tell of AI-generated UIs. Use a subtler accent or remove it entirely.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\hp\\Documents\\GitHub\\Commandos-Expanded\\client\\src\\components\\schedule\\TimetableGrid.css",
+    "line": 10,
+    "snippet": "border-left: 3px solid #94a3b8",
+    "importedBy": [
+      "BachelorProjectSelectModal.jsx",
+      "TimetableGrid.jsx"
+    ]
+  }
+]

@@ -6,7 +6,7 @@ import { useDeadline } from '../../hooks/useDeadline';
 const componentLabels = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
 const slotKey = slot => `${slot.courseId}:${slot.componentType}:${slot.slotId}`;
 
-export default function SlotChangeRequestForm({ data, onSubmitted }) {
+export default function SlotChangeRequestForm({ data, onSubmitted, onPendingChange, refreshing = false }) {
   const [selection, setSelection] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -15,14 +15,15 @@ export default function SlotChangeRequestForm({ data, onSubmitted }) {
   const inFlight = useRef(false);
   const closed = useDeadline(data.term?.advisingDeadline, data.availability);
   const slot = data.slots.find(item => slotKey(item) === selection);
-  const disabled = closed || busy || Boolean(submitted);
+  const disabled = closed || busy || refreshing || Boolean(submitted);
 
   async function submit(event) {
     event.preventDefault();
-    if (inFlight.current || submitted) return;
+    if (inFlight.current || submitted || refreshing) return;
     if (closed) { setError('Slot-change requests are closed. Refresh to check availability.'); return; }
     if (!slot) { setError('Select one assigned slot.'); return; }
     inFlight.current = true;
+    onPendingChange?.(true);
     setBusy(true);
     setError('');
     try {
@@ -35,6 +36,7 @@ export default function SlotChangeRequestForm({ data, onSubmitted }) {
     } finally {
       inFlight.current = false;
       setBusy(false);
+      onPendingChange?.(false);
     }
   }
 
@@ -73,6 +75,7 @@ export default function SlotChangeRequestForm({ data, onSubmitted }) {
       <p>{slot?.courseCode} | {componentLabels[submitted.componentType]} | {submitted.currentSlot.day} {submitted.currentSlot.startTime}-{submitted.currentSlot.endTime}</p>
       {submitted.preferenceNote && <p>Preference: {submitted.preferenceNote}</p>}
       <p>Your current schedule remains assigned while the request is reviewed.</p>
+      <button type="button" className="secondary" disabled={busy || refreshing || closed} onClick={() => { setSubmitted(null); setSelection(''); setNote(''); setError(''); }}>Request another slot change</button>
     </div>}
   </form>;
 }

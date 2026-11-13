@@ -1,13 +1,14 @@
 import PageHeader from '../../components/layout/PageHeader';
 import RefreshButton from '../../components/layout/RefreshButton';
+import PortalState from '../../components/layout/PortalState';
+import ConfirmDialog from '../../components/layout/ConfirmDialog';
 import { formatDateTime } from '../../utils/presentation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDeadline } from '../../hooks/useDeadline';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
 import { completeSwapRequest, getEligibleSwapRequests, getEligibleSwaps, getMySwapRequests, submitSwapRequest, withdrawSwapRequest } from '../../api/viewStudentScheduleApi';
 
 const SwapSchedulesPage = () => {
-  const [revision, setRevision] = useState(0);
   const [data, setData] = useState(null);
   const [eligibleGroups, setEligibleGroups] = useState([]);
   const [incoming, setIncoming] = useState([]);
@@ -17,59 +18,85 @@ const SwapSchedulesPage = () => {
   const [busyId, setBusyId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
+  const [notice, setNotice] = useState('');
+  const inFlight = useRef(false);
+  const generation = useRef(0);
+  const mounted = useRef(false);
   const closed = useDeadline(data?.term?.normalStudentSwapDeadline, data?.availability);
-  const refresh = useCallback(() => setRevision(value => value + 1), []);
-
+  const load = useCallback(async (afterMutation = false) => {
+    const request = ++generation.current;
+    setLoading(true); setError(null);
+    try {
+      const [firstGroupPage, requestData, mineData] = await Promise.all([getEligibleSwaps(1, 100), getEligibleSwapRequests(), getMySwapRequests()]);
+      const pageCount = Math.ceil(firstGroupPage.total / firstGroupPage.limit);
+      const remainingPages = await Promise.all(Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) => getEligibleSwaps(index + 2, 100)));
+      const groupData = { ...firstGroupPage, items: [
+        ...firstGroupPage.items,
+        ...remainingPages.flatMap(page => page.items),
+      ] };
+      if (!mounted.current || request !== generation.current) return;
+      setError(null); setData(groupData); setEligibleGroups(groupData.items);
+      setIncoming(requestData.items); setMine(mineData.items); setLoading(false);
+      setNeedsRefresh(false);
+      setSelectedSchedule(previous => previous ? groupData.items.find(item => item._id === previous._id) || null : null);
+    } catch (err) {
+      if (mounted.current && request === generation.current) {
+        setError(afterMutation ? 'Your swap action was saved, but updated options could not be loaded. Retry before making another change.' : err.response?.data?.message || 'Failed to load swap options.');
+        setLoading(false);
+      }
+    }
+  }, []);
+  const refresh = useCallback(() => { if (!inFlight.current) return load(); }, [load]);
   useEffect(() => {
+    mounted.current = true;
+    let active = true;
+    queueMicrotask(() => { if (active) refresh(); });
     const refreshOnFocus = () => { if (!document.hidden) refresh(); };
     window.addEventListener('focus', refreshOnFocus);
     document.addEventListener('visibilitychange', refreshOnFocus);
     const timer = setInterval(refreshOnFocus, 30000);
-    return () => { window.removeEventListener('focus', refreshOnFocus); document.removeEventListener('visibilitychange', refreshOnFocus); clearInterval(timer); };
+    return () => { active = false; mounted.current = false; window.removeEventListener('focus', refreshOnFocus); document.removeEventListener('visibilitychange', refreshOnFocus); clearInterval(timer); };
   }, [refresh]);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([getEligibleSwaps(1, 100), getEligibleSwapRequests(), getMySwapRequests()])
-      .then(async ([firstGroupPage, requestData, mineData]) => {
-        const pageCount = Math.ceil(firstGroupPage.total / firstGroupPage.limit);
-        const remainingPages = await Promise.all(Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) => getEligibleSwaps(index + 2, 100)));
-        const groupData = { ...firstGroupPage, items: [
-          ...firstGroupPage.items,
-          ...remainingPages.flatMap(page => page.items),
-        ] };
-        if (cancelled) return;
-        setError(null); setData(groupData); setEligibleGroups(groupData.items);
-        setIncoming(requestData.items); setMine(mineData.items); setLoading(false);
-        setSelectedSchedule(previous => previous ? groupData.items.find(item => item._id === previous._id) || null : null);
-      })
-      .catch(err => { if (!cancelled) { setError(err.response?.data?.message || 'Failed to load swap options.'); setLoading(false); } });
-    return () => { cancelled = true; };
-  }, [revision]);
-
-  const act = async (id, action) => {
-    setBusyId(id); setError(null);
-    try { await action(id); setSelectedGroups([]); refresh(); }
-    catch (err) { setError(err.response?.data?.message || 'The swap request could not be updated.'); }
-    finally { setBusyId(null); }
+  const act = async (id, action, successMessage) => {
+    if (inFlight.current || closed || loading || needsRefresh) return;
+    inFlight.current = true;
+    setBusyId(id); setError(null); setNotice('');
+    try {
+      await action(id);
+      if (!mounted.current) return;
+      setNeedsRefresh(true); setSelectedGroups([]); setConfirmation(null); setNotice(successMessage);
+      await load(true);
+    } catch (err) {
+      if (mounted.current) setError(err.response?.data?.message || 'The swap request could not be updated. Try again.');
+    } finally { inFlight.current = false; if (mounted.current) setBusyId(null); }
   };
-  const submit = async () => {
-    setBusyId('submit'); setError(null);
-    try { await submitSwapRequest(selectedGroups); setSelectedGroups([]); refresh(); }
-    catch (err) { setError(err.response?.data?.message || 'The swap request could not be submitted.'); }
-    finally { setBusyId(null); }
+  const submit = () => {
+    if (!selectedGroups.length || activeRequest) return;
+    return act('submit', () => submitSwapRequest(selectedGroups), 'Swap request submitted. Your timetable remains unchanged until a swap is completed.');
   };
   const activeRequest = mine.find(item => item.role === 'requester' && item.status === 'Open');
   const groupNumbers = [...new Set(eligibleGroups.map(item => String(item.studyGroup)).filter(Boolean))];
+  const busy = busyId !== null;
+  const unavailable = closed || busy || loading || needsRefresh;
+  const confirmationAvailable = confirmation && incoming.some(request => request.id === confirmation.id);
+  const closeConfirmation = () => { if (!inFlight.current) setConfirmation(null); };
 
-  if (loading) return <div className="resource-state">Loading whole-schedule swap requests...</div>;
-  if (error && !data) return <div className="resource-state" role="alert">{error}</div>;
+  if (!data) return <div className="swap-workspace">
+    <PageHeader title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." />
+    {loading ? <PortalState tone="loading" title="Loading swap options" /> : <PortalState tone="error" title="Swap options could not be loaded" description={error} actionLabel="Retry" onAction={refresh} />}
+  </div>;
 
   return <div className="swap-workspace">
     <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." actions={<RefreshButton onClick={refresh} disabled={!!busyId} />} />
     {data?.term && <p className="info-strip">Swap deadline · {formatDateTime(data.term.normalStudentSwapDeadline)} · Cairo</p>}
     {closed && <p role="status">The swap deadline has passed. Open requests are expired and swaps are closed.</p>}
-    {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
+    {loading && <p role="status">Refreshing swap options…</p>}
+    {busy && <p role="status">Updating your swap request. Other swap actions are temporarily unavailable.</p>}
+    {notice && <p role="status">{notice}</p>}
+    {error && <PortalState tone="error" title="Swap action or refresh could not be completed" description={error} actionLabel="Retry refresh" onAction={busy ? undefined : refresh} />}
 
     <section aria-labelledby="new-swap-request-heading" >
       <h2 id="new-swap-request-heading">Request a different group</h2>
@@ -77,12 +104,12 @@ const SwapSchedulesPage = () => {
       {activeRequest && <p role="status">You have an open request for groups {activeRequest.desiredGroups.join(', ')}. Withdraw it before submitting another.</p>}
       {!groupNumbers.length ? <p>No eligible destination groups are available for your registered courses.</p> : <div className="swap-group-choices">
         {groupNumbers.map(group => <label key={group} className="swap-group-choice">
-          <input type="checkbox" checked={selectedGroups.includes(group)} disabled={closed || Boolean(activeRequest) || busyId === 'submit'}
+          <input type="checkbox" checked={selectedGroups.includes(group)} disabled={unavailable || Boolean(activeRequest)}
             onChange={event => setSelectedGroups(previous => event.target.checked ? [...previous, group] : previous.filter(item => item !== group))} />
           Group {group}
         </label>)}
       </div>}
-      <button type="button" className="primary" style={{ marginTop: 14 }} disabled={closed || Boolean(activeRequest) || !selectedGroups.length || busyId === 'submit'} onClick={submit}>
+      <button type="button" className="primary" style={{ marginTop: 14 }} disabled={unavailable || Boolean(activeRequest) || !selectedGroups.length} onClick={submit}>
         {busyId === 'submit' ? 'Submitting…' : 'Submit swap request'}
       </button>
     </section>
@@ -92,7 +119,7 @@ const SwapSchedulesPage = () => {
         <h2 id="eligible-groups-heading">Preview eligible schedules</h2>
         <p>Previewing does not change your schedule or submit a request.</p>
         {!eligibleGroups.length ? <p>No eligible schedules found.</p> : <div className="swap-preview-options">
-          {eligibleGroups.map(item => <button type="button" key={item._id} className="secondary" onClick={() => setSelectedSchedule(item)}>
+          {eligibleGroups.map(item => <button type="button" key={item._id} className="secondary" disabled={busy} onClick={() => setSelectedSchedule(item)}>
             Group {item.studyGroup}{item.tutorialNumber ? ` · Tutorial/Lab ${item.tutorialNumber}` : ''}
           </button>)}
         </div>}
@@ -115,7 +142,7 @@ const SwapSchedulesPage = () => {
           <h3>Current group {request.requesterGroup} · wants {request.desiredGroups.join(', ')}</h3>
           <p>Registered courses: {request.schedule.selectedCourses.map(course => course.courseCode).join(', ')}</p>
           <TimetableGrid slots={request.schedule.assignedSlots} />
-          <button type="button" className="primary" disabled={closed || busyId === request.id} onClick={() => act(request.id, completeSwapRequest)}>
+          <button type="button" className="primary" disabled={unavailable} onClick={() => { setError(null); setConfirmation(request); }}>
             {busyId === request.id ? 'Completing…' : `Move to group ${request.requesterGroup}`}
           </button>
         </article>)}
@@ -132,14 +159,21 @@ const SwapSchedulesPage = () => {
             : request.role === 'requester'
               ? `Your group ${request.requesterGroup}; requested groups ${request.desiredGroups.join(', ')}`
               : `You moved from group ${request.responderGroup} to group ${request.requesterGroup}`}</p>
-          {request.status === 'Open' && request.role === 'requester' && <button type="button" className="secondary" disabled={closed || busyId === request.id} onClick={() => act(request.id, withdrawSwapRequest)}>
+          {request.status === 'Open' && request.role === 'requester' && <button type="button" className="secondary" disabled={unavailable} onClick={() => act(request.id, withdrawSwapRequest, 'Swap request withdrawn.')}>
             {busyId === request.id ? 'Withdrawing…' : 'Withdraw request'}
           </button>}
         </article>)}
       </div>}
     </section>
-
-
+    {confirmation && <ConfirmDialog title="Confirm whole-schedule swap"
+      description={`Move from group ${data.currentSchedule?.studyGroup || 'your current group'} to group ${confirmation.requesterGroup}? This replaces your entire processed timetable.`}
+      confirmLabel={`Confirm move to group ${confirmation.requesterGroup}`} busy={busy} confirmDisabled={unavailable || !confirmationAvailable}
+      onClose={closeConfirmation} onConfirm={() => { if (confirmationAvailable) act(confirmation.id, completeSwapRequest, 'Whole-schedule swap completed.'); }}>
+      {activeRequest && <p>Your open swap request will also be withdrawn when this swap completes.</p>}
+      {closed && <p role="status">Swaps are closed. Cancel to return to your requests.</p>}
+      {!confirmationAvailable && <p role="status">This request is no longer available. Cancel and choose another request.</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </ConfirmDialog>}
   </div>;
 };
 

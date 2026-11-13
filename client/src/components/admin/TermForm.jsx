@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
 import Modal from './Modal';
 import { useSubmission } from './adminHooks';
@@ -24,7 +25,7 @@ export default function TermForm({ term, title, save, onClose, onSuccess }) {
       <fieldset disabled={busy || ended} className="form-grid">
         <label className="span-two">Term name<input name="name" value={values.name} onChange={change} required maxLength={120} placeholder="Winter 2026" /></label>
         <label>Academic year<input name="academicYear" value={values.academicYear} onChange={change} required pattern="[0-9]{4}/[0-9]{4}" placeholder="2026/2027" /></label>
-        <label>Season<select name="season" value={values.season} onChange={change}>{['Winter', 'Spring', 'Summer'].map(x => <option key={x}>{x}</option>)}</select></label>
+        <label>Season<PortalSelect label="Season" name="season" value={values.season} onChange={change}>{['Winter', 'Spring', 'Summer'].map(x => <option key={x}>{x}</option>)}</PortalSelect></label>
         {dateFields.map(([key, label]) => <label key={key}>{label}<input type="date" name={key} value={values[key]} onChange={change} required /></label>)}
         <div className="form-section span-two"><h3>Action deadlines</h3><p>Times use your local timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone}). Actions close after the selected time.</p></div>
         {deadlines.map(([key, label]) => <label key={key}>{label}<input type="datetime-local" name={key} value={values[key]} onChange={change} required /></label>)}

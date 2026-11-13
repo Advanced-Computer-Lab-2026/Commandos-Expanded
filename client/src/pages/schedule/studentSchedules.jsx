@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import { viewStudentSchedule } from '../../api/viewStudentScheduleApi';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
+import PageHeader, { ReturnLink } from '../../components/layout/PageHeader';
+import PortalState from '../../components/layout/PortalState';
 import './studentSchedules.css';
 
 const StudentSchedulePage = () => {
@@ -23,26 +25,16 @@ const StudentSchedulePage = () => {
   }, [studentId]);
 
   const base = user?.role === 'Administrator' ? '/admin' : user?.role === 'Advisor' ? '/advisor' : '/coordinator';
-  if (error) return <div className="resource-state">{error}</div>;
-  if (!schedule) return <div className="resource-state">Loading your schedule…</div>;
+  if (error) return <PortalState tone="error" title="Schedule could not be loaded" description={error} />;
+  if (!schedule) return <PortalState tone="loading" title="Loading schedule" />;
 
   return (
     <div className="page-container ed-schedule-page">
-      <div className="page-heading">
-        {id && <Link to={`${base}/students/${id}`} className="secondary">Back to student details</Link>}
-        <h1>{id ? 'Student Academic Schedule' : 'My Academic Schedule'}</h1>
-        <p>Registered courses and time slots for the current term.</p>
-        <p>Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
-        {user?.role === 'Normal Student' && (
-          <button
-            className="btn-primary"
-            onClick={() => window.location.href = '/student/swap'}
-            style={{ marginTop: '12px' }}
-          >
-            View Eligible Groups for Swap
-          </button>
-        )}
-      </div>
+      <PageHeader eyebrow="ACADEMIC SCHEDULE" title={id ? 'Student academic schedule' : 'My academic schedule'}
+        description="Registered courses and time slots for the current term."
+        back={id && <ReturnLink to={`${base}/${user?.role === 'Advisor' ? 'advising-students' : 'students'}/${id}`}>Return to student record</ReturnLink>}
+        actions={user?.role === 'Normal Student' && <Link className="secondary" to="/student/swap">View eligible groups for swap</Link>} />
+      <p>Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
       <div style={{ marginTop: '24px' }}>
         {user?.role === 'Advising Student' && schedule.scheduleType === 'Advising' && (
           <section className="data-card student-schedule-courses-card" style={{ marginBottom: 20 }} aria-labelledby="registered-schedule-courses">
@@ -59,8 +51,8 @@ const StudentSchedulePage = () => {
         )}
         <TimetableGrid
           slots={schedule.assignedSlots}
-          showCourseName={Boolean(id)}
-          showDaysOff={Boolean(id && ['Processed', 'Ready for Student Review'].includes(schedule.status))}
+          showCourseName
+          showDaysOff={['Processed', 'Ready for Student Review'].includes(schedule.status)}
         />
       </div>
     </div>

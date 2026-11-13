@@ -1,3 +1,4 @@
+import PageHeader from '../layout/PageHeader';
 import { useState } from 'react';
 import client from '../../api/axiosClient';
 import { useResource } from '../admin/adminHooks';
@@ -13,8 +14,8 @@ export default function AdvisorAssignments() {
   const [notice, setNotice] = useState('');
   const resource = useResource(loadStudents, query);
 
-  return <section style={{ marginTop: 28 }} aria-labelledby="advisor-assignments-title">
-    <div className="page-heading"><div><h2 id="advisor-assignments-title">Student advisor assignments</h2><p>Assign or reassign an advisor while keeping the student's schedule, requests, plans and advisor history.</p></div></div>
+  return <section>
+    <PageHeader eyebrow="COORDINATION" title="Student advisor assignments" description="Assign or reassign an advisor while preserving the student’s records and history." />
     {notice && <p role="status" className="success-message">{notice}</p>}
     <div className="data-card" style={{ padding: '24px' }}>
       <div className="toolbar" style={{ display: 'block', marginBottom: '24px' }}>

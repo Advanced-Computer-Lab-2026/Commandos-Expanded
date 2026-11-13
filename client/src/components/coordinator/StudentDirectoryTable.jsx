@@ -1,39 +1,8 @@
+import { formatDate } from '../../utils/presentation';
+import StatusBadge from '../layout/StatusBadge';
 import { Fragment, useState } from 'react';
 import PortalState from '../layout/PortalState';
 import { Link } from 'react-router-dom';
-
-const workflowTones = {
-  'Schedule Assigned': 'green',
-  'Not Started': 'gray',
-  'Swap Request Open': 'blue',
-  'Swap Completed': 'green',
-  'Swap Withdrawn': 'gray',
-  'Swap Expired': 'red',
-  Draft: 'yellow',
-  'Ready for Student Review': 'blue',
-  'Change Request Pending': 'yellow',
-  'Pending Approval': 'yellow',
-  'Awaiting Payment Choice': 'orange',
-  'Deferred to Next Installment': 'purple',
-  'Ready to Process': 'blue',
-  Processed: 'green', Reopened: 'red',
-  Normal: 'green',
-  Advising: 'yellow',
-};
-
-function formatDate(value) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
-}
-
-function StatusBadge({ value, tone = 'gray' }) {
-  return (
-    <span className={`badge ${tone}`}>
-      {value || '—'}
-    </span>
-  );
-}
 
 function AdvisorCell({ advisor }) {
   if (!advisor) return 'Unassigned';
@@ -70,10 +39,10 @@ function StudentRow({ student, basePath, showAcademicHistory }) {
   const detailsId = `student-row-${student._id}`;
   return <Fragment>
     <tr>
-      <td data-label="Student"><Link className="portal-record-link" to={`${basePath}/${student._id}`}>{student.fullName || "—"}</Link><span className="cell-subtitle">{student.studentId || "—"} · {student.studentType?.replace(" Student", "") || "—"}</span>{!student.isActive && <StatusBadge value="Inactive" tone="red" />}</td>
-      <td data-label="Academic profile"><strong>{student.major || "Not set"} · Semester {student.currentSemester ?? "—"}</strong><span className="cell-subtitle">{student.academicStanding || "Standing unavailable"}</span></td>
+      <td data-label="Student"><Link className="portal-record-link" to={`${basePath}/${student._id}`}>{student.fullName || "—"}</Link><span className="cell-subtitle">{student.studentId || "—"} · {student.studentType?.replace(" Student", "") || "—"}</span>{!student.isActive && <StatusBadge>Inactive</StatusBadge>}</td>
+      <td data-label="Academic profile"><strong>{student.major || "Not set"} · Semester {student.currentSemester ?? "—"}</strong><StatusBadge>{student.academicStanding || "Standing unavailable"}</StatusBadge></td>
       <td data-label="Advisor"><AdvisorCell advisor={student.assignedAdvisor}/></td>
-      <td data-label="Workflow"><StatusBadge value={student.workflowStatus} tone={workflowTones[student.workflowStatus] || "gray"}/><span className="cell-subtitle">{student.blockingStep && student.blockingStep !== "None" ? student.blockingStep : "No blocking step"}</span><small className="portal-update">Updated {formatDate(student.lastUpdate || student.updatedAt)}</small></td>
+      <td data-label="Workflow"><StatusBadge>{student.workflowStatus || "—"}</StatusBadge><span className="cell-subtitle">{student.blockingStep && student.blockingStep !== "None" ? student.blockingStep : "No blocking step"}</span><small className="portal-update">Updated {formatDate(student.lastUpdate || student.updatedAt)}</small></td>
       <td data-label="Actions"><button type="button" className="portal-text-action" aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Hide" : "Show"} details for ${student.fullName}`} onClick={() => setExpanded(!expanded)}>{expanded ? "Less −" : "Details +"}</button></td>
     </tr>
     {expanded && <tr className="portal-roster-expanded"><td colSpan={5} id={detailsId}><dl className="portal-record-facts">

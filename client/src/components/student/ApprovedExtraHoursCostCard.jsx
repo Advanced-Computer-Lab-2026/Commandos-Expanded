@@ -1,4 +1,4 @@
-import React from 'react';
+import { formatMoney } from "../../utils/presentation";
 import { CheckCircle2, CreditCard } from 'lucide-react';
 
 const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
@@ -33,13 +33,13 @@ const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
                   {course.isRepeated && <span className="approved-extra-hours-repeat">Repeated course</span>}
                 </td>
                 <td>{course.creditHours ?? 0}h</td>
-                <td>{Number(course.pricePerHour ?? 0).toLocaleString()} EGP</td>
-                <td><strong>{Number(course.subtotal ?? 0).toLocaleString()} EGP</strong></td>
+                <td>{formatMoney(course.pricePerHour ?? 0)}</td>
+                <td><strong>{formatMoney(course.subtotal ?? 0)}</strong></td>
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr><td colSpan="3">Total cost</td><td>{Number(request.totalCost || 0).toLocaleString()} EGP</td></tr>
+            <tr><td colSpan="3">Total cost</td><td>{formatMoney(request.totalCost || 0)}</td></tr>
           </tfoot>
         </table>
       </div>

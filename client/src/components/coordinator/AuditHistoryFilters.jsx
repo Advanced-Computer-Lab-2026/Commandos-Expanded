@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import { RotateCcw, Search } from 'lucide-react';
 
 export default function AuditHistoryFilters({ filters, actions, onChange, onApply, onClear }) {
@@ -10,10 +11,10 @@ export default function AuditHistoryFilters({ filters, actions, onChange, onAppl
     <form className="audit-filter-panel" onSubmit={submit} aria-label="Schedule audit filters">
       <label>
         <span className="eyebrow">ACTION TYPE</span>
-        <select value={filters.action} onChange={event => onChange('action', event.target.value)}>
+        <PortalSelect label="ACTION TYPE" value={filters.action} onChange={event => onChange('action', event.target.value)}>
           <option value="">All actions</option>
           {actions.map(action => <option key={action} value={action}>{action}</option>)}
-        </select>
+        </PortalSelect>
       </label>
       <label>
         <span className="eyebrow">START DATE</span>

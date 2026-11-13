@@ -1,3 +1,4 @@
+import PortalSelect from '../../components/common/PortalSelect';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Copy, Loader2 } from 'lucide-react';
 import Modal from '../../components/admin/Modal';
@@ -130,19 +131,19 @@ export default function DuplicateTermModal({ onClose, onSuccess }) {
         <fieldset disabled={busy} className="form-grid">
           <label>
             Source academic year
-            <select
+            <PortalSelect label="Source academic year"
               value={sourceAcademicYear}
               onChange={event => changeSourceYear(event.target.value)}
               required
             >
               <option value="">Select year...</option>
               {years.map(year => <option key={year} value={year}>{year}</option>)}
-            </select>
+            </PortalSelect>
           </label>
 
           <label>
             Source season
-            <select
+            <PortalSelect label="Source season"
               value={sourceSeason}
               onChange={event => changeSourceSeason(event.target.value)}
               required
@@ -150,12 +151,12 @@ export default function DuplicateTermModal({ onClose, onSuccess }) {
             >
               <option value="">Select season...</option>
               {seasons.map(season => <option key={season} value={season}>{season}</option>)}
-            </select>
+            </PortalSelect>
           </label>
 
           <label className="span-two">
             Target academic term
-            <select
+            <PortalSelect label="Target academic term"
               value={targetTermId}
               onChange={event => changeTarget(event.target.value)}
               required
@@ -166,7 +167,7 @@ export default function DuplicateTermModal({ onClose, onSuccess }) {
                   {term.name} ({term.academicYear} {term.season})
                 </option>
               ))}
-            </select>
+            </PortalSelect>
           </label>
         </fieldset>
 

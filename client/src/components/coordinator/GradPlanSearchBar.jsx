@@ -37,7 +37,7 @@ export default function GradPlanSearchBar({
             <Search size={16} /> Search
           </button>
           <button className="secondary" type="button" onClick={clear} disabled={loading && !searchText}>
-            <RotateCcw size={15} /> Clear
+            <RotateCcw size={15} /> Clear search
           </button>
         </div>
       </form>

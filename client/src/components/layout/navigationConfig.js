@@ -24,3 +24,30 @@ export const ROLE_NAV = {
     { group: 'My progress', items: [['Graduation plan & exit exams', '/student/graduation-plan', 'Layers'], ['Academic history', '/student/history', 'FileClock'], ['Transcript', '/student/transcript', 'FileText'], ['Wallet', '/student/wallet', 'Wallet'], ['Extra-hours payment', '/student/extra-hours-payment', 'Wallet']] }, account('/student'),
   ],
 };
+
+// Alternate student routes and nested workspaces share explicit navigation parents.
+export function workspaceNavigation(role, pathname) {
+  const items = (ROLE_NAV[role] || []).flatMap(group => group.items);
+  if (pathname === '/notifications') return { sectionPath:null, crumbs:[{label:'Notifications'}] };
+  const student = pathname.match(/^\/(admin|coordinator|advisor)\/(?:advising-students|students)\/([^/]+)(?:\/(history|transcript|schedule|draft))?$/);
+  if (student) {
+    const [, prefix, id, leaf] = student;
+    const sectionPath = prefix === 'advisor' ? '/advisor/advising-students' : `/${prefix}/students`;
+    const recordPath = `${sectionPath}/${id}`;
+    const crumbs = [{label:prefix === 'advisor' ? 'Advising students' : 'Students',to:sectionPath}];
+    if (leaf) crumbs.push({label:'Student record',to:recordPath},{label:({history:'Academic history',transcript:'Transcript',schedule:'Schedule',draft:'Draft schedule'})[leaf]});
+    else crumbs.push({label:'Student record'});
+    return {sectionPath,crumbs};
+  }
+  const selected = items.filter(([,path]) => pathname === path || pathname.startsWith(`${path}/`)).sort((a,b)=>b[1].length-a[1].length)[0];
+  if (!selected) return {sectionPath:null,crumbs:[{label:'Workspace'}]};
+  const [label,sectionPath] = selected;
+  if (pathname === sectionPath) return {sectionPath,crumbs:[{label}]};
+  const suffix = pathname.slice(sectionPath.length);
+  if (sectionPath.endsWith('/extra-hours-requests') && suffix.startsWith('/financial-records')) {
+    const crumbs=[{label,to:sectionPath},{label:'Financial records'}];
+    if (suffix !== '/financial-records') { crumbs[1].to=sectionPath+'/financial-records'; crumbs.push({label:'Financial record'}); }
+    return {sectionPath,crumbs};
+  }
+  return {sectionPath,crumbs:[{label,to:sectionPath},{label:suffix === '/new' ? 'Create offering' : suffix.startsWith('/edit/') ? 'Edit offering' : suffix === '/drafts' ? 'Plan builder' : 'Details'}]};
+}

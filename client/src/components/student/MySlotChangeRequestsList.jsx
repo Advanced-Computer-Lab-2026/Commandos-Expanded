@@ -1,13 +1,11 @@
+import { formatDateTime as dateLabel } from "../../utils/presentation";
+import RefreshButton from '../layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { getMySlotChangeRequests } from '../../api/studentSlotChangeApi';
 import WithdrawSlotChangeButton from './WithdrawSlotChangeButton';
 
 const labels = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
-const dateLabel = value => {
-  const date = new Date(value);
-  return value && Number.isFinite(date.getTime())
-    ? date.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', timeZoneName: 'short' }) : 'Unavailable';
-};
+
 
 function SlotDetails({ slot }) {
   return slot ? <p>Group {slot.groupNumber || 'Unavailable'} | {slot.day || 'Day unavailable'}{' '}
@@ -64,7 +62,7 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
     <div className="page-heading">
       <div><h2 id="my-slot-change-requests-heading">My slot-change requests</h2>
         <p>View requests from all academic terms and the advisor or coordinator response.</p></div>
-      <button type="button" className="secondary" disabled={result.loading} onClick={refresh}>Refresh requests</button>
+      <RefreshButton label="Refresh requests" disabled={result.loading} onClick={refresh} />
     </div>
     {result.loading && <p role="status">Loading requests...</p>}
     {result.error && <div role="alert"><p className="form-error">{result.error}</p>

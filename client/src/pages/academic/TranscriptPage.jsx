@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
+import { ReturnLink } from '../../components/layout/PageHeader';
+import { useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import TranscriptPanel from '../../components/advising/TranscriptPanel';
 
@@ -6,12 +7,12 @@ export default function TranscriptPage() {
   const { studentId } = useParams();
   const { user } = useAuth();
   const returnPath = studentId
-    ? `${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${studentId}`
+    ? user.role === 'Coordinator' ? `/coordinator/students/${studentId}` : `/advisor/advising-students/${studentId}`
     : '/student/history';
   return (
     <div className="advising-content">
       <div className="action-bar">
-        <Link className="secondary" to={returnPath}>{studentId ? 'Back to view profile' : 'Back to academic history'}</Link>
+        <ReturnLink to={returnPath}>{studentId ? 'Return to student record' : 'Return to academic history'}</ReturnLink>
       </div>
       <div className="page-heading">
         <div>

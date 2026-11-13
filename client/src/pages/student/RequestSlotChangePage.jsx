@@ -1,3 +1,5 @@
+import { formatDateTime } from '../../utils/presentation';
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import SlotChangeRequestForm from '../../components/student/SlotChangeRequestForm';
@@ -33,7 +35,7 @@ export default function RequestSlotChangePage() {
         <p>Choose one assigned lecture, tutorial or lab from your completed schedule for staff review.</p></div>
       <div className="actions">
         <Link className="secondary" to="/student/registered-courses">My registered courses</Link>
-        <button type="button" className="secondary" onClick={refresh} disabled={result.loading}>Refresh</button>
+        <RefreshButton label="Refresh" onClick={refresh} disabled={result.loading} />
       </div>
     </div>
     {result.loading && <div className="resource-state" role="status">Loading your assigned slots...</div>}
@@ -43,7 +45,7 @@ export default function RequestSlotChangePage() {
       <div className="info-strip">
         <strong>{result.data.term?.name || 'No current academic term'}</strong>
         {result.data.schedule && <p>Schedule status: {result.data.schedule.status}</p>}
-        {result.data.term?.advisingDeadline && <p>Advising deadline: {new Date(result.data.term.advisingDeadline).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', timeZoneName: 'short' })}</p>}
+        {result.data.term?.advisingDeadline && <p>Advising deadline: {formatDateTime(result.data.term.advisingDeadline)}</p>}
       </div>
       <SlotChangeRequestForm key={revision} data={result.data} onSubmitted={() => setHistoryRevision(value => value + 1)} />
     </>}

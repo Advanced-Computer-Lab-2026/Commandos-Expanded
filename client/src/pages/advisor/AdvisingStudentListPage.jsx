@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { getAdvisorStudents } from '../../api/advisorStudentDirectoryApi';
 import AdvisingStudentTable from '../../components/advisor/AdvisingStudentTable';
 import StudentSearchBar from '../../components/common/StudentSearchBar';
@@ -9,7 +8,6 @@ import PortalState from '../../components/layout/PortalState';
 import StudentFilters from '../../components/common/StudentFilters';
 
 export default function AdvisingStudentListPage() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
   const [students, setStudents] = useState([]);
@@ -68,17 +66,6 @@ export default function AdvisingStudentListPage() {
     setPagination(p => ({ ...p, page }));
   }
 
-  const handleStudentClick = (type, studentId) => {
-    if (type === 'history') {
-      navigate(`${base}/students/${studentId}/history`);
-    } else if (type === 'transcript') {
-      navigate(`${base}/students/${studentId}/transcript`);
-    } else {
-      // Handle cases where only studentId is passed (from the name click)
-      const id = typeof type === 'string' && type.length === 24 ? type : studentId;
-      navigate(`${base}/advising-students/${id}`);
-    }
-  };
 
   return (
     <div className="advisor-student-directory">
@@ -99,7 +86,7 @@ export default function AdvisingStudentListPage() {
           </FilterDisclosure>
           {loading && <PortalState tone="loading" title="Loading advising students" />}
           {error && <PortalState tone="error" title="Roster could not be loaded" description={error} actionLabel="Try again" onAction={() => { setLoading(true); setError(null); setReloadKey(k => k + 1); }} />}
-          {!loading && !error && (students.length ? <AdvisingStudentTable students={students} onStudentClick={handleStudentClick} /> : <PortalState tone="filtered" title="No students match" description="Try another name or adjust the roster filters." />)}
+          {!loading && !error && (students.length ? <AdvisingStudentTable students={students} basePath={base} /> : <PortalState tone="filtered" title="No students match" description="Try another name or adjust the roster filters." />)}
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '24px' }}>
             <button

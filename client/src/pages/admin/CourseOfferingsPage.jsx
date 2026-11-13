@@ -1,7 +1,13 @@
-import SlotTimeSelect from '../../components/admin/SlotTimeSelect';
+import RefreshButton from '../../components/layout/RefreshButton';
+import PortalSelect from '../../components/common/PortalSelect';
+import ActionMenu from '../../components/layout/ActionMenu';
+import ConfirmDialog from '../../components/layout/ConfirmDialog';
+import UnsavedChangesDialog from '../../components/layout/UnsavedChangesDialog';
+import { useUnsavedChanges } from '../../components/layout/useUnsavedChanges';
+import { changedOfferings, proposedMove, offeringUpdateBody, settleOfferingUpdates } from '../../utils/offeringWorkspace';
+import SlotEditDialog from '../../components/admin/SlotEditDialog';
 import OfferingPlanningGrid from '../../components/admin/OfferingPlanningGrid';
 import PortalState from '../../components/layout/PortalState';
-import SlotMajorSelect from '../../components/admin/SlotMajorSelect';
 import { defaultSlotMajor } from '../../utils/slotMajor';
 import { offeringSlotConflictError } from '../../utils/offeringConflicts';
 import { offeringSlotDetailsError } from '../../utils/offeringValidation';
@@ -13,17 +19,24 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Plus, Pencil, Trash2, Check, Copy } from 'lucide-react';
 import { getCourseOfferingsByTerm, deleteCourseOffering, updateCourseOffering } from '../../api/courseOfferingApi';
 import { listTerms } from '../../api/academicTermApi';
-import { useNavigate } from 'react-router-dom';
-import Modal from '../../components/admin/Modal';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import DuplicateTermModal from './DuplicateTermModal';
 import { errorMessage } from '../../api/errorMessage';
 
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
 export default function CourseOfferingsPage() {
+  const [query,setQuery] = useSearchParams();
   const [terms, setTerms] = useState([]);
-  const [selectedTerm, setSelectedTerm] = useState('');
-  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [selectedTerm, setSelectedTerm] = useState(query.get('term') || '');
+  const [selectedCourseId, setSelectedCourseId] = useState(query.get('course') || '');
+  const [selectedOfferingId, setSelectedOfferingId] = useState(query.get('offering') || '');
+  const [keyword,setKeyword] = useState(query.get('search') || '');
+  const [review, setReview] = useState(false);
+  const [confirmation, setConfirmation] = useState(null);
+  const [outcomes, setOutcomes] = useState([]);
+  const [retryKind, setRetryKind] = useState('');
+  const [failedPublish, setFailedPublish] = useState([]);
+  const mutation = useRef(false);
   const [offerings, setOfferings] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
@@ -36,7 +49,7 @@ export default function CourseOfferingsPage() {
   const navigate = useNavigate();
 
   const [isEditMode, setIsEditMode] = useState(false);
-  const [view, setView] = useState('list');
+  const [view, setView] = useState(query.get('view') === 'plan' ? 'plan' : 'list');
   const [draftOfferings, setDraftOfferings] = useState([]);
   const [selectedSlots, setSelectedSlots] = useState(new Set());
   const [slotEditor, setSlotEditor] = useState(null);
@@ -44,6 +57,25 @@ export default function CourseOfferingsPage() {
   const [saving, setSaving] = useState(false);
   const [showDuplicateModal, setShowDuplicateModal] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => { if(active) {
+      if(query.has('term'))setSelectedTerm(query.get('term'));
+      setSelectedCourseId(query.get('course') || ''); setSelectedOfferingId(query.get('offering') || '');
+      setView(query.get('view') === 'plan' ? 'plan' : 'list'); setKeyword(query.get('search') || '');
+    } });
+    return () => { active = false; };
+  },[query]);
+  function changeWorkspace(patch) {
+    const current = {term:selectedTerm,course:selectedCourseId,offering:selectedOfferingId,view,search:keyword};
+    if(Object.entries(patch).every(([key,value])=>current[key]===value))return;
+    const next = {...current,...patch};
+    setSelectedTerm(next.term); setSelectedCourseId(next.course); setSelectedOfferingId(next.offering); setView(next.view); setKeyword(next.search);
+    const params = new URLSearchParams(query);
+    Object.entries(next).forEach(([key,value])=> value ? params.set(key,value) : params.delete(key));
+    if('term' in patch || 'course' in patch || 'offering' in patch || 'search' in patch)params.delete('offeringPage');
+    setQuery(params,{replace:true});
+  }
   const loadTerms = useCallback(() => {
     setTermsLoading(true);
     setLoadError('');
@@ -61,7 +93,7 @@ export default function CourseOfferingsPage() {
     const request = ++offeringRequest.current;
     setLoading(true);
     setLoadError('');
-    getCourseOfferingsByTerm(selectedTerm)
+    return getCourseOfferingsByTerm(selectedTerm)
       .then(data => {
         if (request !== offeringRequest.current) return;
         // Normalize data: handle both { items: [...] } and [...] formats
@@ -78,6 +110,7 @@ export default function CourseOfferingsPage() {
           // current is an object, try to find by _id
           return offeringsData.find(item => item._id === current._id) || null;
         });
+        return offeringsData;
       })
       .catch(err => { if (request === offeringRequest.current) setLoadError(errorMessage(err, 'Unable to load offerings.')); })
       .finally(() => { if (request === offeringRequest.current) setLoading(false); });
@@ -103,40 +136,42 @@ export default function CourseOfferingsPage() {
     } finally { setSaving(false); }
   };
 
-  const togglePublish = async (offeringId, currentStatus) => {
-    try {
-      await updateCourseOffering(offeringId, { isPublished: !currentStatus });
-      setNotice(`Course offering ${!currentStatus ? 'published' : 'unpublished'} successfully.`);
-      loadOfferings();
-    } catch (err) {
-      setError(errorMessage(err, 'Unable to change publication status.'));
-    }
-  };
+  const matches = offerings.filter(item => String(item.course?._id || item.course) === selectedCourseId);
+  const selectedOffering = matches.length === 1 ? matches[0] : matches.find(item => item._id === selectedOfferingId);
+  const changed = changedOfferings(draftOfferings, offerings);
+  const slotDirty = !!slotEditor && JSON.stringify(slotDraft) !== JSON.stringify({ ...draftOfferings.find(item => item._id === slotEditor.offeringId)?.slots[slotEditor.slotIdx], major: draftOfferings.find(item => item._id === slotEditor.offeringId)?.slots[slotEditor.slotIdx]?.major || defaultSlotMajor(draftOfferings.find(item => item._id === slotEditor.offeringId)?.eligibleMajorGroups) });
+  const dirty = isEditMode && (changed.length > 0 || slotDirty);
+  function discardDraft() { setIsEditMode(false); setDraftOfferings([]); setSelectedSlots(new Set()); setSlotEditor(null); setSlotDraft(null); setError(''); }
+  const guard = useUnsavedChanges(dirty || saving, discardDraft);
 
-  const handleBulkPublish = async () => {
-    if (!window.confirm(`Are you sure you want to publish all unpublished offerings for this term?`)) return;
-    setSaving(true);
+  async function publishRecords(records) {
+    if (mutation.current) return;
+    mutation.current = true; setSaving(true); setError('');
     try {
-      const unpublished = offerings.filter(o => !o.isPublished);
-      await Promise.all(unpublished.map(o => updateCourseOffering(o._id, { isPublished: true })));
-      setNotice(`Successfully published ${unpublished.length} offering(s).`);
-      loadOfferings();
-    } catch (err) {
-      setError(errorMessage(err, 'Unable to publish offerings.'));
-    } finally {
-      setSaving(false);
-    }
+      const results = await settleOfferingUpdates(records, item => updateCourseOffering(item._id, { isPublished: !item.isPublished }));
+      setOutcomes(results); setRetryKind('publish'); setFailedPublish(records.filter(item => results.some(result => !result.success && result.id === item._id)));
+      setNotice(`${results.filter(item => item.success).length} succeeded · ${results.filter(item => !item.success).length} failed.`);
+      await loadOfferings();
+    } finally { mutation.current = false; setSaving(false); setConfirmation(null); }
+  }
+  const togglePublish = (id) => {
+    const offering = offerings.find(item => item._id === id);
+    if (offering) setConfirmation({ destructive:offering.isPublished, title: `${offering.isPublished ? 'Unpublish' : 'Publish'} ${offering.course?.code}?`,
+      description: `Offering ${offering._id} · ${offering.term?.name || offering.season}. Existing server assignment and scheduling rules still apply.`,
+      label: offering.isPublished ? 'Unpublish offering' : 'Publish offering', action: () => publishRecords([offering]) });
   };
-
+  const handleBulkPublish = () => {
+    const records = offerings.filter(item => !item.isPublished);
+    setConfirmation({ title: `Publish ${records.length} offerings?`, description: `All unpublished offerings in ${terms.find(item => item._id === selectedTerm)?.name || 'this term'} will be published. Each result will be reported separately.`, label: 'Publish offerings', records,
+      action: () => publishRecords(records) });
+  };
   const handleEditClick = () => {
-    if (!selectedCourseId) return;
-    setDraftOfferings(JSON.parse(JSON.stringify(offerings.filter(offering => String(offering.course?._id || offering.course) === selectedCourseId))));
-    setSelectedSlots(new Set());
-    setIsEditMode(true);
-    setView('plan');
+    if (!selectedOffering) return;
+    setDraftOfferings(structuredClone([selectedOffering])); setOutcomes([]); setSelectedSlots(new Set()); setIsEditMode(true); changeWorkspace({view:'plan'});
   };
 
   const startSlotEdit = (offeringId, slotIdx, slot) => {
+    setError('');
     setSlotEditor({ offeringId, slotIdx });
     setSlotDraft({ ...slot, major: slot.major || defaultSlotMajor(draftOfferings.find(item => item._id === offeringId)?.eligibleMajorGroups) });
   };
@@ -167,41 +202,20 @@ export default function CourseOfferingsPage() {
     e.dataTransfer.effectAllowed = 'move';
   };
 
-  const handleDrop = (e, targetDay, targetSlotIndex) => {
-    e.preventDefault();
-    if (!isEditMode) return;
-    const dataString = e.dataTransfer.getData('text/plain');
-    if (!dataString) return;
-    
-    const { offeringId, slotIdx } = JSON.parse(dataString);
-    
-    const updated = draftOfferings.map(offering => {
-      if (offering._id === offeringId) {
-        const slots = [...(offering.slots || [])];
-        if (slots[slotIdx]) {
-          const times = [
-            { s: '08:15', e: '09:45' },
-            { s: '10:00', e: '11:30' },
-            { s: '11:45', e: '13:15' },
-            { s: '13:45', e: '15:15' },
-            { s: '15:45', e: '17:15' }
-          ];
-          slots[slotIdx] = {
-            ...slots[slotIdx],
-            day: targetDay,
-            startTime: times[targetSlotIndex].s,
-            endTime: times[targetSlotIndex].e
-          };
-        }
-        return { ...offering, slots };
-      }
-      return offering;
-    });
-    const changed = updated.find(offering => offering._id === offeringId);
-    const conflict = changed && checkDraftConflicts(changed, changed.slots);
-    if (conflict) { setError(conflict); return; }
-    setError('');
-    setDraftOfferings(updated);
+  const handleDrop = (event, targetDay, targetPeriod) => {
+    event.preventDefault();
+    if (!isEditMode || saving) return;
+    try {
+      const { offeringId, slotIdx } = JSON.parse(event.dataTransfer.getData('text/plain'));
+      const offering = draftOfferings.find(item => item._id === offeringId);
+      const original = offering?.slots?.[slotIdx];
+      if (!original) return;
+      const proposed = proposedMove(original, targetDay, targetPeriod);
+      if (!proposed) return;
+      setError('');
+      setSlotEditor({ offeringId, slotIdx, moving: true, original });
+      setSlotDraft({ ...proposed, major: proposed.major || defaultSlotMajor(offering.eligibleMajorGroups) });
+    } catch { setError('The dragged session could not be identified. Use Edit slot to move it.'); }
   };
 
   const handleDragOver = (e) => {
@@ -224,13 +238,13 @@ export default function CourseOfferingsPage() {
       selectedSlots.has(offering._id + '-' + index) && slot.assignedStudentCount > 0))) {
       setError('Cannot delete a slot with assigned students. Move or remove their assignments first.'); return;
     }
-    if (!window.confirm(`Are you sure you want to delete all ${selectedSlots.size} selected items?`)) return;
-    
+    setConfirmation({ title: `Remove ${selectedSlots.size} slots from this draft?`, description: 'Only selected slots without assigned students are removed. Review and save is still required to update the offering.', label: 'Remove selected slots', action: () => {
     setDraftOfferings(prev => prev.map(offering => ({
       ...offering,
       slots: (offering.slots || []).filter((_, idx) => !selectedSlots.has(`${offering._id}-${idx}`))
     })));
-    setSelectedSlots(new Set());
+    setSelectedSlots(new Set()); setConfirmation(null);
+    } });
   };
 
   const handleConfirmEdit = async () => {
@@ -239,38 +253,19 @@ export default function CourseOfferingsPage() {
         checkDraftConflicts(offering, offering.slots);
       if (message) { setError(message); return; }
     }
-    setSaving(true);
-    setError('');
+    if (mutation.current) return false;
+    mutation.current = true; setSaving(true); setError('');
     try {
-      const updates = draftOfferings.map(draftOff => {
-        const originalOff = offerings.find(o => o._id === draftOff._id);
-        if (JSON.stringify(draftOff.slots) !== JSON.stringify(originalOff?.slots)) {
-          return updateCourseOffering(draftOff._id, {
-            updatedAt: draftOff.updatedAt,
-            course: draftOff.course?._id || draftOff.course,
-            term: draftOff.term?._id || draftOff.term,
-            academicYear: draftOff.term?.academicYear || draftOff.academicYear,
-            season: draftOff.term?.season || draftOff.season,
-            eligibleMajorGroups: draftOff.eligibleMajorGroups,
-            assignedInstructors: (draftOff.assignedInstructors || []).map(instructor => instructor._id || instructor),
-            isPublished: draftOff.isPublished,
-            slots: draftOff.slots,
-          });
-        }
-        return null;
-      }).filter(Boolean);
-      
-      if (updates.length > 0) {
-        await Promise.all(updates);
-        setNotice(`Successfully updated ${updates.length} offering(s).`);
-      }
-      setIsEditMode(false);
-      loadOfferings();
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Error saving changes');
-    } finally {
-      setSaving(false);
-    }
+      const results = await settleOfferingUpdates(changed, item => updateCourseOffering(item._id, offeringUpdateBody(item)));
+      setOutcomes(results); setRetryKind('edit');
+      const failed = new Set(results.filter(item => !item.success).map(item => item.id));
+      setNotice(`${results.filter(item => item.success).length} succeeded · ${failed.size} failed.`);
+      await loadOfferings();
+      setDraftOfferings(previous => previous.filter(item => failed.has(item._id)));
+      if (!failed.size) discardDraft();
+      setReview(false);
+      return !failed.size;
+    } finally { mutation.current = false; setSaving(false); }
   };
 
   const handleDuplicateOfferings = async () => {
@@ -283,14 +278,8 @@ export default function CourseOfferingsPage() {
 
   const handleDuplicateTermSuccess = (result) => {
     if (result && result.copied > 0) {
-      setNotice('Term replication completed successfully.');
+      setNotice(`Term replication: ${result.copied || 0} copied · ${result.skipped || 0} skipped · ${result.conflicted || 0} conflicted.`);
       loadOfferings();
-    }
-    if (result && result.skipped > 0) {
-      setNotice('Some offerings were skipped (already exist in target term).');
-    }
-    if (result && result.conflicted > 0) {
-      setNotice('Some offerings had conflicts and were saved as drafts for review.');
     }
     if (!result || (result.copied === 0 && result.skipped === 0 && result.conflicted === 0)) {
       setNotice('No offerings were replicated.');
@@ -299,16 +288,17 @@ export default function CourseOfferingsPage() {
   };
 
   const currentOfferings = isEditMode ? draftOfferings : offerings;
+  const visibleOfferings = currentOfferings.filter(item => (!selectedCourseId || String(item.course?._id || item.course) === selectedCourseId) && (!selectedOfferingId || item._id === selectedOfferingId) && `${item.course?.code} ${item.course?.name}`.toLowerCase().includes(keyword.toLowerCase()));
 
   const uniqueCourses = useMemo(() => {
     const courses = new Map();
-    currentOfferings.forEach(off => {
+    offerings.forEach(off => {
       if (off.course && !courses.has(off.course._id)) {
-        courses.set(off.course._id, { ...off.course, offeringId: off._id, isPublished: off.isPublished });
+        courses.set(off.course._id, { ...off.course });
       }
     });
     return Array.from(courses.values());
-  }, [currentOfferings]);
+  }, [offerings]);
 
   const hasUnpublished = useMemo(() => {
     return offerings.some(o => !o.isPublished);
@@ -319,7 +309,7 @@ export default function CourseOfferingsPage() {
       <div className="page-heading">
         <div>
           <p className="eyebrow">ACADEMIC MANAGEMENT</p>
-          <h1>Course Offerings</h1>
+          <h1>Course offerings</h1>
           <p>Manage the weekly schedule for the academic term.</p>
         </div>
         
@@ -333,117 +323,99 @@ export default function CourseOfferingsPage() {
             {selectedCourseId && <button className="secondary" onClick={() => navigate(`/admin/course-offerings/edit/${draftOfferings[0]?._id}`)} disabled={saving || !draftOfferings[0]}>
               <Pencil size={16} /> Edit Course Offering
             </button>}
-            <button className="secondary" onClick={() => { setIsEditMode(false); setSelectedSlots(new Set()); }} disabled={saving}>
+            <button className="secondary" onClick={() => guard.request(discardDraft)} disabled={saving}>
               Cancel
             </button>
-            <button className="primary" onClick={handleConfirmEdit} disabled={saving}>
-              <Check size={16}/> {saving ? 'Saving...' : 'Confirm Edit'}
+            <button className="primary" onClick={() => setReview(true)} disabled={saving || !changed.length}>
+              <Check size={16}/> {saving ? 'Saving…' : 'Review changes'}
             </button>
           </div>
         ) : (
           <div className="offering-page-actions">
-            <button className="text-button" onClick={loadOfferings} disabled={loading || saving || !selectedTerm}>Refresh</button>
-            <details className="portal-row-options offering-page-options"><summary>Term actions</summary><div>
+            <RefreshButton label="Refresh" onClick={loadOfferings} disabled={loading || saving || !selectedTerm} />
+            <ActionMenu label="Term actions" className="offering-page-options">
               <button className="text-button" onClick={handleBulkPublish} disabled={saving || !hasUnpublished}>Publish all drafts</button>
               <button className="text-button" onClick={handleDuplicateOfferings} disabled={loading || saving || !selectedTerm}><Copy size={14} /> Duplicate offerings</button>
-            </div></details>
+            </ActionMenu>
             <button className="primary" onClick={() => navigate('new')} disabled={!selectedTerm}>
-              <Plus size={18} /> Add Course Offering
+              <Plus size={18} /> Create offering
             </button>
           </div>
         )}
       </div>
 
       {notice && <p role="status" className="success-message">{notice}</p>}
+      {outcomes.some(item => !item.success) && <section className="portal-batch-results" aria-label="Failed offering updates"><h2>Updates needing attention</h2><ul>{outcomes.filter(item => !item.success).map(item => <li key={item.id}><strong>{item.label}</strong>: {item.error}</li>)}</ul><button type="button" className="secondary" disabled={saving} onClick={() => retryKind === 'edit' ? setReview(true) : publishRecords(failedPublish)}>Retry failed updates only</button></section>}
       {error && <PortalState tone="error" title="Changes could not be applied" description={error} />}
 
       <section className="data-card offering-workspace">
         <div className="toolbar offering-filters">
           <label>
             Academic Year / Term
-            <select value={selectedTerm} onChange={e => { setSelectedTerm(e.target.value); setSelectedCourseId(''); }} disabled={isEditMode}>
+            <PortalSelect label="Academic Year / Term" value={selectedTerm} onChange={e => { const value = e.target.value; guard.request(() => { discardDraft(); changeWorkspace({term:value,course:'',offering:''}); }); }} disabled={saving}>
               {terms.map(t => (
                 <option key={t._id} value={t._id}>{t.academicYear} - {t.season} ({t.name})</option>
               ))}
-            </select>
+            </PortalSelect>
           </label>
 
           <div className="offering-course-filter">
             <label>
               Filter by Course
-              <select value={selectedCourseId} onChange={e => setSelectedCourseId(e.target.value)} disabled={isEditMode}>
+              <PortalSelect label="Filter by Course" value={selectedCourseId} onChange={e => { const value = e.target.value; guard.request(() => { discardDraft(); changeWorkspace({course:value,offering:''}); }); }} disabled={saving}>
                 <option value="">All Courses</option>
                 {uniqueCourses.map(c => (
                   <option key={c._id} value={c._id}>{c.code} - {c.name}</option>
                 ))}
-              </select>
+              </PortalSelect>
             </label>
-            {selectedCourseId && !isEditMode && (
+            {selectedOffering && !isEditMode && (
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button 
                   className="secondary icon-button" 
-                  onClick={() => navigate(`/admin/course-offerings/edit/${uniqueCourses.find(c => c._id === selectedCourseId)?.offeringId}`)}
+                  onClick={() => navigate(`/admin/course-offerings/edit/${selectedOffering._id}`)}
                   title="Edit Course Offering Details" aria-label="Edit course offering details"
                   style={{ padding: '10px' }}
                 >
                   <Pencil size={18} />
                 </button>
                 <button 
-                  className={uniqueCourses.find(c => c._id === selectedCourseId)?.isPublished ? "danger" : "primary"}
+                  className={selectedOffering.isPublished ? "danger" : "primary"}
                   onClick={() => {
-                    const c = uniqueCourses.find(c => c._id === selectedCourseId);
-                    if(c) togglePublish(c.offeringId, c.isPublished);
+                    togglePublish(selectedOffering._id);
                   }}
                   style={{ padding: '8px 16px', fontWeight: 'bold' }}
                 >
-                  {uniqueCourses.find(c => c._id === selectedCourseId)?.isPublished ? 'Unpublish' : 'Publish'}
+                  {selectedOffering.isPublished ? 'Unpublish' : 'Publish'}
                 </button>
               </div>
             )}
           </div>
+        <label className="offering-keyword">Find an offering<input type="search" value={keyword} onChange={event=>{const value=event.target.value;guard.request(()=>changeWorkspace({search:value}));}} placeholder="Course code or name" /></label>
         </div>
 
+        {selectedCourseId && matches.length > 1 && <label>Offering record<PortalSelect label="Offering record" value={selectedOfferingId} disabled={saving} onChange={event => { const value = event.target.value; guard.request(() => { discardDraft(); changeWorkspace({offering:value}); }); }}><option value="">All matching offerings — choose a record to edit</option>{matches.map(item => <option key={item._id} value={item._id}>{item.course?.code} · {item.term?.name || item.season} · {item.slots?.length || 0} slots · {item._id}</option>)}</PortalSelect></label>}
         <div className="offering-view-bar">
           <div className="portal-view-switch" role="group" aria-label="Offering view">
-            <button type="button" aria-pressed={view === 'list'} disabled={isEditMode} onClick={() => setView('list')}>Offering list</button>
-            <button type="button" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>Weekly plan</button>
+            <button type="button" aria-pressed={view === 'list'} disabled={saving} onClick={() => guard.request(() => { discardDraft(); changeWorkspace({view:'list'}); })}>Offering list</button>
+            <button type="button" aria-pressed={view === 'plan'} onClick={() => { if(view!=='plan')guard.request(()=>changeWorkspace({view:'plan'})); }}>Weekly plan</button>
           </div>
-          <span>{currentOfferings.filter(o => !selectedCourseId || String(o.course?._id || o.course) === selectedCourseId).length} offerings · {isEditMode ? 'Unsaved schedule changes' : 'Select a course to edit its schedule'}</span>
-          {!isEditMode && view === 'plan' && <button type="button" className="secondary" onClick={handleEditClick} disabled={!selectedCourseId || loading}><Pencil size={14} /> Edit schedule</button>}
+          <span>{currentOfferings.filter(o => !selectedCourseId || String(o.course?._id || o.course) === selectedCourseId).length} offerings · {isEditMode ? dirty ? 'Unsaved schedule changes' : 'No changes yet' : 'Select a course to edit its schedule'}</span>
+          {!isEditMode && view === 'plan' && <button type="button" className="secondary" onClick={handleEditClick} disabled={!selectedOffering || loading}><Pencil size={14} /> Edit schedule</button>}
         </div>
         {loadError ? <PortalState tone="error" title="Offerings could not be loaded" description={loadError} actionLabel="Try again" onAction={selectedTerm ? loadOfferings : loadTerms} /> : termsLoading || loading ? <PortalState tone="loading" title="Loading course offerings" /> : !terms.length ? <PortalState title="No academic terms" description="Create an academic term before adding course offerings." /> : !currentOfferings.length ?
-          <PortalState title="No offerings in this term" description="Add a course offering or duplicate offerings from another term to begin planning." /> : view === 'list' ?
-          <OfferingTable key={`${selectedTerm}:${selectedCourseId}`} offerings={currentOfferings.filter(offering => !selectedCourseId || String(offering.course?._id || offering.course) === selectedCourseId)} busy={saving || isEditMode} onView={setViewOffering} onEdit={offering => navigate('/admin/course-offerings/edit/' + offering._id)} onDelete={offering => { setDeleteError(''); setDeleteOffering(offering); }} /> :
-          <OfferingPlanningGrid offerings={currentOfferings.filter(o => !selectedCourseId || String(o.course?._id || o.course) === selectedCourseId)} isEditMode={isEditMode} selectedSlots={selectedSlots} onDragStart={handleDragStart} onDragOver={handleDragOver} onDrop={handleDrop} onEdit={startSlotEdit} onSelect={toggleSelection} />}
+          <PortalState title="No offerings in this term" description="Add a course offering or duplicate offerings from another term to begin planning." /> : !visibleOfferings.length ? <PortalState tone="filtered" title="No matching offerings" description="Try another course code or name, or clear the course filter." /> : view === 'list' ?
+          <OfferingTable key={`${selectedTerm}:${selectedCourseId}`} offerings={visibleOfferings} busy={saving || isEditMode} onView={setViewOffering} onEdit={offering => navigate('/admin/course-offerings/edit/' + offering._id,{state:{returnTo:`/admin/course-offerings?${query}`}})} onToggle={togglePublish} onDelete={offering => { setDeleteError(''); setDeleteOffering(offering); }} /> :
+          <OfferingPlanningGrid offerings={visibleOfferings} isEditMode={isEditMode} selectedSlots={selectedSlots} onDragStart={handleDragStart} onDragOver={handleDragOver} onDrop={handleDrop} onEdit={startSlotEdit} onSelect={toggleSelection} />}
 
       </section>
+      <UnsavedChangesDialog guard={guard} busy={saving} onReview={changed.length && !slotEditor ? () => setReview(true) : undefined} />
+      {confirmation && <ConfirmDialog destructive={confirmation.destructive} title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label} onConfirm={confirmation.action} onClose={() => setConfirmation(null)} busy={saving}>{confirmation.records && <ul>{confirmation.records.map(item => <li key={item._id}>{item.course?.code} · {item._id}</li>)}</ul>}</ConfirmDialog>}
+      {review && <ConfirmDialog title={`Review ${changed.length} changed offerings`} description="Only these exact offering records will be updated. Server validation runs again before each save." confirmLabel="Save reviewed changes" onConfirm={handleConfirmEdit} onClose={() => setReview(false)} busy={saving}><ul>{changed.map(item => <li key={item._id}><strong>{item.course?.code} · {item._id}</strong><p>{offerings.find(original => original._id === item._id)?.slots.length || 0} original slots → {item.slots.length} draft slots</p>{item.slots.map((slot, index) => { const original = offerings.find(original => original._id === item._id)?.slots.find(old => old._id === slot._id) || offerings.find(original => original._id === item._id)?.slots[index]; return JSON.stringify(slot) !== JSON.stringify(original) ? <p key={slot._id || index}>{slot.componentType} G{slot.groupNumber}: {original?.day} {original?.startTime}–{original?.endTime} → {slot.day} {slot.startTime}–{slot.endTime}; room {original?.room} → {slot.room}; maximum {original?.maxCapacity} → {slot.maxCapacity}</p> : null; })}</li>)}</ul></ConfirmDialog>}
       {viewOffering && <OfferingSlotListDrawer onRefresh={loadOfferings} busy={loading} offering={viewOffering} onClose={() => setViewOffering(null)} />}
       {deleteOffering && <DeleteOfferingDialog offering={deleteOffering} busy={saving} error={deleteError} onConfirm={handleDelete} onClose={() => setDeleteOffering(null)} />}
       {showDuplicateModal && <DuplicateTermModal onClose={() => setShowDuplicateModal(false)} onSuccess={handleDuplicateTermSuccess} />}
-      {slotEditor && slotDraft && <SlotEditDialog error={error} slot={slotDraft} offering={draftOfferings.find(offering => offering._id === slotEditor.offeringId)} onChange={setSlotDraft} onSave={saveSlotEdit} onClose={() => { setSlotEditor(null); setSlotDraft(null); }} />}
+      {slotEditor && slotDraft && <SlotEditDialog moving={slotEditor.moving} original={slotEditor.original} error={error} slot={slotDraft} offering={draftOfferings.find(offering => offering._id === slotEditor.offeringId)} onChange={setSlotDraft} onSave={saveSlotEdit} onClose={() => { setSlotEditor(null); setSlotDraft(null); }} />}
     </>
   );
-}
-
-function SlotEditDialog({ error, slot, offering, onChange, onSave, onClose }) {
-  return <Modal title="Edit schedule slot" subtitle={`${offering?.course?.code || 'Course'} · assigned students: ${slot.assignedStudentCount || 0}`} onClose={onClose}>
-    <form onSubmit={onSave}>
-      <fieldset disabled={false} className="form-grid">
-        <label>Slot type<select required value={slot.componentType} onChange={event => onChange({ ...slot, componentType: event.target.value })}>
-          {['lecture', 'tutorial', 'lab'].filter(type => offering?.course?.[type + 'Hours'] > 0).map(type => <option value={type} key={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
-        </select></label>
-        <SlotMajorSelect groups={offering?.eligibleMajorGroups} value={slot.major} onChange={major => onChange({ ...slot, major })} />
-        <label>Group number<input required value={slot.groupNumber || ''} onChange={event => onChange({ ...slot, groupNumber: event.target.value })} /></label>
-        {slot.componentType !== 'lecture' && <label>Tutorial Number<input required value={slot.tutorialNumber || ''} onChange={event => onChange({ ...slot, tutorialNumber: event.target.value })} /></label>}
-        <label>Day<select required value={slot.day} onChange={event => onChange({ ...slot, day: event.target.value })}>{[...DAYS].map(day => <option key={day}>{day}</option>)}</select></label>
-        <SlotTimeSelect slot={slot} onChange={times => onChange({ ...slot, ...times })} />
-        <label>Room<input required value={slot.room || ''} onChange={event => onChange({ ...slot, room: event.target.value })} /></label>
-        <label>Instructor<input value={slot.instructor || ''} onChange={event => onChange({ ...slot, instructor: event.target.value })} /></label>
-        <label>Maximum capacity<input required type="number" min={Math.max(1, slot.assignedStudentCount || 0)} value={slot.maxCapacity} onChange={event => onChange({ ...slot, maxCapacity: Number(event.target.value), remainingCapacity: Number(event.target.value) - (slot.assignedStudentCount || 0) })} /></label>
-        <p className="help span-two">Assigned students: {slot.assignedStudentCount || 0} · Remaining capacity: {slot.maxCapacity - (slot.assignedStudentCount || 0)}</p>
-      </fieldset>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button type="submit" className="primary">Save slot</button></footer>
-    </form>
-  </Modal>;
 }

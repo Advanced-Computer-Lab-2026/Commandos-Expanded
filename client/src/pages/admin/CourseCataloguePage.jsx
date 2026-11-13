@@ -1,3 +1,4 @@
+import PortalSelect from '../../components/common/PortalSelect';
 import { useState } from 'react';
 import { BookOpen, Plus, UploadCloud } from 'lucide-react';
 import { listCourses, getCourse } from '../../api/courseCatalogueApi';
@@ -20,7 +21,7 @@ export default function CourseCataloguePage() {
     <div className="info-strip"><BookOpen size={22} /><div><strong>A connected curriculum</strong><p>Keep course details and prerequisite relationships up to date across the catalogue.</p></div></div>
     {notice && <p className="success-message" role="status">{notice}</p>}
     <section className="data-card"><div className="toolbar"><label className="search-label">Search courses<input type="search" placeholder="Search by course code or course name" value={query.search} onChange={e => filter('search', e.target.value)} /></label>
-      {[['courseType', 'Type', ['core', 'elective', 'huma']], ['major', 'Major', ['CS', 'DMET', 'Both', 'None']], ['offeringSeason', 'Season', ['Winter', 'Spring', 'Summer', 'Both', 'All']]].map(([key, label, options]) => <label key={key}>{label}<select value={query[key]} onChange={e => filter(key, e.target.value)}><option value="">Any {label.toLowerCase()}</option>{options.map(x => <option key={x}>{x}</option>)}</select></label>)}
+      {[['courseType', 'Type', ['core', 'elective', 'huma']], ['major', 'Major', ['CS', 'DMET', 'Both', 'None']], ['offeringSeason', 'Season', ['Winter', 'Spring', 'Summer', 'Both', 'All']]].map(([key, label, options]) => <label key={key}>{label}<PortalSelect label={label} value={query[key]} onChange={e => filter(key, e.target.value)}><option value="">Any {label.toLowerCase()}</option>{options.map(x => <option key={x}>{x}</option>)}</PortalSelect></label>)}
     </div><ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No courses found." retry={resource.reload} />
       {!resource.loading && !resource.error && resource.data?.items.length > 0 && <CourseCatalogueTable courses={resource.data.items} onAction={(action, id) => setModal({ action, id })} />}
       {!resource.loading && resource.data && <Pagination data={resource.data} page={query.page} onPage={page => setQuery(q => ({ ...q, page }))} />}

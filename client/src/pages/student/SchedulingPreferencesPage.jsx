@@ -1,3 +1,5 @@
+import { formatDateTime } from '../../utils/presentation';
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import ResourceState from '../../components/admin/ResourceState';
 import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
@@ -37,12 +39,12 @@ function PreferenceForm({ data }) {
       for (const key of ['preferredTimeRanges', 'avoidedTimeRanges']) body[key] = form[key].map(({ startTime, endTime }) => ({ startTime, endTime }));
       const result = await saveMySchedulingPreferences(body);
       setSubmitted(true);
-      setSaved(`Preferences saved at ${new Date(result.preference.updatedAt).toLocaleString()}.`);
+      setSaved(`Preferences saved at ${formatDateTime(result.preference.updatedAt)}.`);
     } catch (failure) { setError(failure.response?.data?.message || 'Could not save preferences.'); }
     finally { setBusy(false); }
   }
   return <form onSubmit={submit} className="data-card">
-    <p className="muted">{data.term.name} · Advising deadline: {new Date(data.term.advisingDeadline).toLocaleString()}</p>
+    <p className="muted">{data.term.name} · Advising deadline: {formatDateTime(data.term.advisingDeadline)}</p>
     {closed && <p role="status" className="form-error">Submissions are closed for this term.</p>}
     <fieldset disabled={busy || closed}>
       <legend>Your scheduling preferences</legend>
@@ -87,8 +89,7 @@ export default function SchedulingPreferencesPage() {
     return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); clearInterval(timer); };
   }, [reload]);
   return <div className="advising-content">
-    <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Scheduling preferences</h1><p>Tell your advisor which days, times and groups you prefer.</p></div></div>
-    <button type="button" className="secondary" onClick={resource.reload} disabled={resource.loading}>Refresh preferences</button>
+    <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Scheduling preferences</h1><p>Tell your advisor which days, times and groups you prefer.</p></div><RefreshButton label="Refresh preferences" onClick={resource.reload} disabled={resource.loading} /></div>
     <ResourceState {...resource} retry={resource.reload} />
     {resource.data && <PreferenceForm key={`${resource.data.term._id}:${resource.data.preference?.updatedAt || "empty"}`} data={resource.data} />}
   </div>;

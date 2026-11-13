@@ -1,3 +1,4 @@
+import StatusBadge from '../layout/StatusBadge';
 const badge = {
   display: 'inline-block',
   padding: '2px 10px',
@@ -20,9 +21,9 @@ export default function StudentDetailHeader({ student, canAssignAdvisor, onAssig
           <p style={{ margin: '4px 0 12px' }}>{student.email} · ID {student.studentId || '—'}</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <span style={badge}>{student.studentType}</span>
-            <span style={badge}>{student.workflowStatus}</span>
-            <span style={badge}>{student.accountStatus}</span>
-            <span style={badge}>{student.academicStanding}</span>
+            <StatusBadge>{student.workflowStatus}</StatusBadge>
+            <StatusBadge>{student.accountStatus}</StatusBadge>
+            <StatusBadge>{student.academicStanding}</StatusBadge>
           </div>
         </div>
         {isAdvising && (

@@ -1,10 +1,11 @@
+import StatusBadge from '../layout/StatusBadge';
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { getSlotChangeComparison, getSlotChangeRequest } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
 import SlotClashComparisonView from './SlotClashComparisonView';
 import SlotDecisionActions from './SlotDecisionActions';
-import { componentLabels, formatDateTime, formatSlot, statusClass } from './slotFormat';
+import { componentLabels, formatDateTime, formatSlot } from './slotFormat';
 
 function Section({ title, children }) {
   return <section className="sc-section"><h3>{title}</h3>{children}</section>;
@@ -62,7 +63,7 @@ export default function SlotChangeDetailDrawer({ requestId, onClose, onChanged }
         <div>
           <p className="eyebrow">SLOT-CHANGE REQUEST</p>
           <h2 id="sc-drawer-title">{request ? `${request.course.code} ${componentLabels[request.componentType] ?? request.componentType}` : 'Request details'}</h2>
-          {request && <span className={statusClass(request.status)}>{request.status}</span>}
+          {request && <StatusBadge>{request.status}</StatusBadge>}
         </div>
         <button ref={closeButton} type="button" className="icon-button" aria-label="Close request details" onClick={onClose}><X size={20} /></button>
       </header>

@@ -1,5 +1,5 @@
 import NotificationBell from './components/common/NotificationBell';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { createBrowserRouter, createRoutesFromElements, RouterProvider, Outlet, Route, Navigate } from 'react-router-dom';
 import AdminLayout from './components/admin/AdminLayout';
 import AcademicTermsPage from './pages/admin/AcademicTermsPage';
 import CourseCataloguePage from './pages/admin/CourseCataloguePage';
@@ -63,12 +63,8 @@ function ProfileRedirect() {
 }
 
 
-export default function App() {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <div className="app-container">
-          <Routes>
+const router = createBrowserRouter(createRoutesFromElements(
+  <Route element={<AuthProvider><div className="app-container"><Outlet /></div></AuthProvider>}>
             <Route path="/" element={<HomeRedirect />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -188,9 +184,7 @@ export default function App() {
 
             <Route path="/account" element={<Navigate to="/profile" replace />} />
             <Route path="*" element={<HomeRedirect />} />
-          </Routes>
-        </div>
-      </AuthProvider>
-    </BrowserRouter>
-  );
-}
+  </Route>
+));
+
+export default function App() { return <RouterProvider router={router} />; }

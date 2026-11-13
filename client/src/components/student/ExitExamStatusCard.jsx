@@ -1,12 +1,12 @@
+import { formatDateTime } from '../../utils/presentation';
+import PortalState from '../layout/PortalState';
+import RefreshButton from '../layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { useResource } from '../admin/adminHooks';
 import { getMyExitExamRequests } from '../../api/exitExamApi';
 
 const loadRequests = (query, signal) => getMyExitExamRequests(query.page, signal);
-const displayDate = value => {
-  const date = new Date(value);
-  return value && Number.isFinite(date.getTime()) ? date.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', timeZoneName: 'short' }) : 'Unavailable';
-};
+const displayDate = formatDateTime;
 
 export default function ExitExamStatusCard() {
   const [page, setPage] = useState(1);
@@ -21,11 +21,11 @@ export default function ExitExamStatusCard() {
   return <section aria-labelledby="exit-exam-status-heading" style={{ marginTop: 28 }}>
     <div className="page-heading"><div><h2 id="exit-exam-status-heading">My exit-exam requests</h2>
       <p>View requests submitted for you and the Coordinator response.</p></div>
-      <button type="button" className="secondary" onClick={reload} disabled={resource.loading}>Refresh exit-exam status</button></div>
+      <RefreshButton label="Refresh exit-exam status" onClick={reload} disabled={resource.loading} /></div>
     {resource.loading && <p role="status">Loading exit-exam requests...</p>}
     {resource.error && <div role="alert"><p className="form-error">{resource.error}</p>
       <button type="button" className="secondary" onClick={reload}>Retry</button></div>}
-    {resource.data?.items.length === 0 && <p>No exit-exam requests have been submitted for you.</p>}
+    {resource.data?.items.length === 0 && <PortalState title="No exit-exam requests yet" description="Requests and coordinator decisions will appear here when your advisor submits them." />}
     {resource.data?.items.map(request => <article key={request._id} className="data-card" style={{ padding: 20, marginBottom: 16 }}>
       <h3>{request.course?.code || 'Unavailable course'}{request.course?.name ? ` - ${request.course.name}` : ''}</h3>
       <p><strong>Status: {request.status}</strong></p>

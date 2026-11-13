@@ -1,4 +1,8 @@
-import { RefreshCw } from 'lucide-react';
+import StatusBadge from '../../components/layout/StatusBadge';
+import PortalState from '../../components/layout/PortalState';
+import FilterDisclosure from '../../components/layout/FilterDisclosure';
+import RefreshButton from '../../components/layout/RefreshButton';
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { displayDate, useResource } from '../../components/admin/adminHooks';
@@ -15,9 +19,6 @@ function termCount(plan) {
   return `${count} ${count === 1 ? 'term' : 'terms'}`;
 }
 
-function statusClass(status) {
-  return `badge ${status.toLowerCase().replaceAll(' ', '-')}`;
-}
 
 export default function GradPlanReviewListPage() {
   const [filters, setFilters] = useState({});
@@ -51,13 +52,11 @@ export default function GradPlanReviewListPage() {
       <div className="page-heading">
         <div>
           <p className="eyebrow">COORDINATION</p>
-          <h1>Submitted Graduation Plans</h1>
-          <Link className="secondary" to="/coordinator/exit-exams">Review exit-exam requests</Link>
+          <h1>Submitted graduation plans</h1>
           <p>Review submitted plans and their current statuses.</p>
         </div>
-        <button className="secondary" type="button" onClick={plansResource.reload} disabled={plansResource.loading}>
-          <RefreshCw size={16} /> Refresh
-        </button>
+        <div className="portal-page-actions"><Link className="secondary" to="/coordinator/exit-exams">Review exit-exam requests</Link>
+          <RefreshButton label="Refresh" onClick={plansResource.reload} disabled={plansResource.loading} /></div>
       </div>
 
       <GradPlanSearchBar
@@ -67,7 +66,7 @@ export default function GradPlanReviewListPage() {
         onClear={() => applySearch('')}
         loading={plansResource.loading}
       />
-      <GradPlanFilterPanel
+      <FilterDisclosure label="Advanced filters" count={Object.keys(filters).filter(key=>key!=='search').length}><GradPlanFilterPanel
         filters={filters}
         onApply={applyFilters}
         onClear={() => {
@@ -75,7 +74,7 @@ export default function GradPlanReviewListPage() {
           setFilters({});
         }}
         loading={plansResource.loading}
-      />
+      /></FilterDisclosure>
       {notice && <p className="plan-decision-notice" role="status">{notice}</p>}
 
       <section className="graduation-summary" aria-label="Submitted graduation plan summary">
@@ -100,24 +99,21 @@ export default function GradPlanReviewListPage() {
       <section className="data-card">
         <div className="graduation-card-heading">
           <div>
-            <h2>Submitted Graduation Plans</h2>
+            <h2>Plan results</h2>
             <p>Private advisor drafts are not visible in this list.</p>
           </div>
         </div>
 
         {plansResource.loading ? (
-          <div className="resource-state" role="status">Loading submitted plans…</div>
+          <PortalState tone="loading" title="Loading submitted plans" />
         ) : plansResource.error ? (
-          <div className="resource-state" role="alert">
-            <p>{plansResource.error}</p>
-            <button type="button" className="secondary" onClick={plansResource.reload}>Retry</button>
-          </div>
+          <PortalState tone="error" title="Could not load submitted plans" description={plansResource.error} actionLabel="Retry" onAction={plansResource.reload} />
         ) : plans.length === 0 ? (
-          <div className="resource-state">
-            {filters.search || Object.keys(filters).length > 0
-              ? 'No matching graduation plans found.'
-              : 'No submitted plans found.'}
-          </div>
+          <PortalState tone={Object.keys(filters).length ? 'filtered' : 'empty'}
+            title={Object.keys(filters).length ? 'No matching graduation plans' : 'No submitted plans'}
+            description={Object.keys(filters).length ? 'Try a different search or clear the filters.' : 'Plans will appear here when an advisor submits them for review.'}
+            actionLabel={Object.keys(filters).length ? 'Clear filters' : undefined}
+            onAction={Object.keys(filters).length ? () => { setSearchText(''); setFilters({}); } : undefined} />
         ) : (
           <div className="table-scroll">
             <table className="graduation-plans-table">
@@ -151,13 +147,13 @@ export default function GradPlanReviewListPage() {
                     <td>{plan.student?.studentId ?? '—'}</td>
                     <td>{plan.advisor?.fullName ?? 'Unknown advisor'}</td>
                     <td>{plan.advisor?.email ?? '—'}</td>
-                    <td><span className={statusClass(plan.status)}>{plan.status}</span></td>
+                    <td><StatusBadge>{plan.status}</StatusBadge></td>
                     <td>{termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
                     <td>
                       {plan.status === 'Submitted' ? (
                         <button
-                          className="primary plan-review-button"
+                          className="text-button portal-row-action"
                           type="button"
                           onClick={() => {
                             setNotice('');

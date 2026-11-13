@@ -1,3 +1,9 @@
+import PortalSelect from '../common/PortalSelect';
+import ConfirmDialog from '../layout/ConfirmDialog';
+import UnsavedChangesDialog from '../layout/UnsavedChangesDialog';
+import { useUnsavedChanges } from '../layout/useUnsavedChanges';
+import { proposedMove } from '../../utils/offeringWorkspace';
+import { flushSync } from 'react-dom';
 import SlotTimeSelect from './SlotTimeSelect';
 import { OFFERING_PERIODS as SLOTS } from '../../utils/offeringPeriods';
 import SlotMajorSelect from './SlotMajorSelect';
@@ -9,7 +15,7 @@ import { offeringSlotDetailsError } from '../../utils/offeringValidation';
 import { slotKey, replaceEditedSlot } from '../../utils/offeringSlots';
 import { validateOfferingEligibility, offeringEligibilityFeedback, defaultOfferingGroups } from '../../utils/offeringValidation';
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Plus, Check, Trash2, Eye, EyeOff, Edit2 } from 'lucide-react';
 import { getCourseOfferingById, updateCourseOffering, deleteCourseOffering } from '../../api/courseOfferingApi';
 import { listCourses } from '../../api/courseCatalogueApi';
@@ -34,6 +40,8 @@ const pad = (str) => (str ? String(str).padStart(2, '0') : '00');
 
 export default function EditOfferingModal() {
   const navigate = useNavigate();
+  const {state} = useLocation();
+  const returnTo = typeof state?.returnTo === 'string' && state.returnTo.startsWith('/admin/course-offerings?') ? state.returnTo : '/admin/course-offerings';
   const { id } = useParams();
   const [courses, setCourses] = useState([]);
   const [terms, setTerms] = useState([]);
@@ -50,7 +58,12 @@ export default function EditOfferingModal() {
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [confirmation,setConfirmation] = useState(null);
+  const [saved,setSaved] = useState(false);
+  const [originalForm,setOriginalForm] = useState(null);
   const [eligibilityAttempted, setEligibilityAttempted] = useState(false);
+
+  const guard = useUnsavedChanges(!saved && (originalForm && JSON.stringify(formData) !== JSON.stringify(originalForm)), () => { setSaved(true); });
 
   // Step 3 UI State
   const [tab, setTab] = useState('details');
@@ -78,7 +91,7 @@ export default function EditOfferingModal() {
       setTerms(termsRes.items || termsRes);
 
       const offering = offeringRes;
-      setFormData({
+      const initialForm = {
         updatedAt: offering.updatedAt,
         course: offering.course?._id || offering.course,
         term: offering.term?._id || offering.term,
@@ -86,7 +99,9 @@ export default function EditOfferingModal() {
         isPublished: offering.isPublished ?? false,
         assignedInstructors: offering.assignedInstructors || [],
         slots: (offering.slots || []).map(slot => ({ ...slot, major: slot.major || defaultSlotMajor(offering.eligibleMajorGroups) }))
-      });
+      };
+      setOriginalForm(initialForm);
+      setFormData(initialForm);
       setInitialLoading(false);
     }).catch(err => {
       console.error(err);
@@ -116,12 +131,14 @@ export default function EditOfferingModal() {
   }, [initialLoading, formData.term, formData.course, id]);
 
   useEffect(() => {
+    let active = true;
     if (isAdding) {
       const defaultDay = initialSlot ? initialSlot.day : 'Sunday';
       const defaultStartTime = initialSlot ? initialSlot.startTime : '08:15';
 
-      setAddSlotFormsData(addSlotGroup.trim() ? [{ day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', capacity: addSlotType === 'lecture' ? 50 : 25, assignedStudentCount: 0 }] : []);
+      queueMicrotask(() => { if(active) setAddSlotFormsData(addSlotGroup.trim() ? [{ day: defaultDay, startTime: defaultStartTime, room: '', instructor: '', capacity: addSlotType === 'lecture' ? 50 : 25, assignedStudentCount: 0 }] : []); });
     }
+    return () => { active = false; };
   }, [isAdding, addSlotType, addSlotGroup, initialSlot]);
 
   const selectedCourse = courses.find(c => c._id === formData.course);
@@ -131,7 +148,7 @@ export default function EditOfferingModal() {
   const eligibilityMessage = eligibilityAttempted ? eligibilityFeedback.message : '';
   const invalidFields = eligibilityAttempted ? eligibilityFeedback.fields : [];
 
-  const handleBack = () => navigate('/admin/course-offerings');
+  const handleBack = () => navigate(returnTo);
 
   const handleConfirm = async () => {
     setEligibilityAttempted(true);
@@ -157,7 +174,8 @@ export default function EditOfferingModal() {
         slots: formData.slots
       };
       await updateCourseOffering(id, payload);
-      navigate('/admin/course-offerings');
+      flushSync(() => setSaved(true));
+      navigate(returnTo);
     } catch (err) {
       setError(err.response?.data?.message || err.message);
       setSaving(false);
@@ -168,22 +186,25 @@ export default function EditOfferingModal() {
     if (formData.slots.some(slot => slot.assignedStudentCount > 0)) {
       setError('Cannot delete an offering with assigned students. Move or remove their assignments first.'); return;
     }
-    if (window.confirm('Are you sure you want to delete this course offering? This will remove all its scheduled slots.')) {
+    setConfirmation({ destructive:true, title:'Delete this offering?', description:`Offering ${id} and all its scheduled slots will be deleted. Existing assignment guards still apply.`, label:'Delete offering', action:async()=> {
       setSaving(true);
       try {
         await deleteCourseOffering(id);
-        navigate('/admin/course-offerings');
+        flushSync(() => setSaved(true));
+      navigate(returnTo);
       } catch (err) {
         setError(err.response?.data?.message || err.message);
         setSaving(false);
       }
-    }
+    } });
   };
 
   if (initialLoading) return <div style={{ padding: '2rem' }}>Loading course offering...</div>;
 
   return (
     <div className="admin-main">
+      <UnsavedChangesDialog guard={guard} busy={saving} />
+      {confirmation && <ConfirmDialog destructive={confirmation.destructive} title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label} onClose={()=>setConfirmation(null)} onConfirm={confirmation.action} busy={saving}>{error && <p role="alert">{error}</p>}</ConfirmDialog>}
       <div className="page-heading">
         <div>
           <p className="eyebrow">COURSE OFFERING MANAGEMENT</p>
@@ -204,14 +225,14 @@ export default function EditOfferingModal() {
                 className="text-button"
                 onClick={() => setShowOtherCourses(!showOtherCourses)}
                 title={showOtherCourses ? "Hide other courses" : "Show other courses"}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: showOtherCourses ? '#2663dc' : '#8590a2', background: 'none', border: 'none', cursor: 'pointer', padding: '6px 12px' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: showOtherCourses ? 'var(--forest)' : '#8590a2', background: 'none', border: 'none', cursor: 'pointer', padding: '6px 12px' }}
               >
                 {showOtherCourses ? <Eye size={18} /> : <EyeOff size={18} />}
                 <span style={{ fontWeight: '500' }}>Other Courses</span>
               </button>
             </div>
             <p style={{ fontSize: '12px', color: '#53627a', marginBottom: '15px' }}>Click any empty slot to add a class, or drag and drop existing slots to move them.</p>
-            <ScheduleGrid
+            <ScheduleGrid onError={setError}
               slots={formData.slots}
               otherSlots={showOtherCourses ? allTermSlots : []}
               allTermSlots={allTermSlots}
@@ -248,7 +269,7 @@ export default function EditOfferingModal() {
           <h3 style={{ marginBottom: '5px' }}>{selectedCourse?.code}</h3>
           <p style={{ color: '#53627a', marginBottom: '20px', fontSize: '13px' }}>{selectedCourse?.name}</p>
 
-          <RightPanelTabs invalidFields={invalidFields} course={selectedCourse}
+          <RightPanelTabs onError={setError} invalidFields={invalidFields} course={selectedCourse}
             formData={formData}
             setFormData={setFormData}
             terms={terms}
@@ -279,7 +300,8 @@ export default function EditOfferingModal() {
 
 // Subcomponents
 
-function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }) {
+function ScheduleGrid({ onError, slots, otherSlots, allTermSlots, setSlots, onCellClick }) {
+  const [move,setMove] = useState(null);
   const handleDragStart = (e, slotIdx) => {
     e.dataTransfer.setData('text/plain', String(slotIdx));
     e.dataTransfer.effectAllowed = 'move';
@@ -290,22 +312,14 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
     e.currentTarget.style.backgroundColor = '';
     const slotIdx = Number(e.dataTransfer.getData('text/plain'));
 
-    const updatedSlots = slots.map((s, idx) => {
-      if (idx === slotIdx) {
-        return {
-          ...s,
-          day: targetDay,
-          startTime: SLOTS[targetSlotIndex].s,
-          endTime: SLOTS[targetSlotIndex].e
-        };
-      }
-      return s;
-    });
+    if (!Number.isInteger(slotIdx) || !slots[slotIdx]) return;
+    const next = proposedMove(slots[slotIdx],targetDay,targetSlotIndex);
+    if (!next) return;
+    const updated = slots.map((slot,index)=>index===slotIdx?next:slot);
+    const conflict = checkSlotConflicts(updated,allTermSlots);
+    if (conflict) { onError(conflict); return; }
+    setMove({updated,original:slots[slotIdx],next});
 
-    const conflict = checkSlotConflicts(updatedSlots, allTermSlots);
-    if (conflict) return alert(conflict);
-
-    setSlots(updatedSlots);
   };
 
   const handleDragOver = (e) => {
@@ -318,6 +332,7 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
 
   return (
     <div className="table-scroll">
+      {move && <ConfirmDialog title="Review session move" description={`${move.original.day} ${move.original.startTime}–${move.original.endTime} → ${move.next.day} ${move.next.startTime}–${move.next.endTime}. Only the local draft changes until you save the offering.`} confirmLabel="Apply move to draft" onClose={()=>setMove(null)} onConfirm={()=>{setSlots(move.updated);setMove(null);}} />}
       <style>{`
         .schedule-table tr:hover { background-color: transparent !important; }
         .schedule-table td.schedule-cell:hover { background-color: #f1f5f9 !important; }
@@ -388,7 +403,7 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
                           >
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold' }}>
                               <span>{id}</span>
-                              <span style={{ color: '#2663dc' }}>{slot.room}</span>
+                              <span style={{ color: 'var(--forest)' }}>{slot.room}</span>
                             </div>
                             <div style={{ color: '#53627a', marginTop: '2px' }}>{slot.instructor || 'No instr.'}</div>
                           </div>
@@ -407,6 +422,7 @@ function ScheduleGrid({ slots, otherSlots, allTermSlots, setSlots, onCellClick }
 }
 
 function RightPanelTabs({
+  onError,
   invalidFields = [], course, formData, setFormData, terms, tab, setTab, isAdding, setIsAdding,
   addSlotType, setAddSlotType, addSlotGroup, setAddSlotGroup, addTutorialNumber, setAddTutorialNumber, addSlotMajor, setAddSlotMajor,
   allTermSlots
@@ -428,7 +444,7 @@ function RightPanelTabs({
     try { updatedSlots = replaceEditedSlot(formData.slots, editForm); }
     catch (error) { setEditSlotKey(null); setEditForm(null); return setSlotError(error.message); }
     const conflict = checkSlotConflicts(updatedSlots, allTermSlots);
-    if (conflict) return alert(conflict);
+    if (conflict) return onError(conflict);
 
     setFormData({ ...formData, slots: updatedSlots });
     setEditSlotKey(null);
@@ -444,7 +460,7 @@ function RightPanelTabs({
             style={{
               flex: 1, padding: '10px', border: 'none', background: 'none',
               borderBottom: tab === t ? '2px solid #2663dc' : '2px solid transparent',
-              color: tab === t ? '#2663dc' : '#53627a', fontWeight: tab === t ? 'bold' : 'normal',
+              color: tab === t ? 'var(--forest)' : '#53627a', fontWeight: tab === t ? 'bold' : 'normal',
               textTransform: 'capitalize'
             }}
           >
@@ -459,11 +475,11 @@ function RightPanelTabs({
           <div>
             <label style={{ display: 'block', marginBottom: '15px' }}>
               <strong style={{ display: 'block', marginBottom: '5px' }}>Academic Term</strong>
-          <select aria-invalid={invalidFields.includes('term') || undefined} value={formData.term} onChange={event => setFormData(previous => ({ ...previous, term: event.target.value }))} style={{ width: '100%', borderColor: invalidFields.includes('term') ? 'var(--danger)' : undefined }}>
+          <PortalSelect label="Academic Term" aria-invalid={invalidFields.includes('term') || undefined} value={formData.term} onChange={event => setFormData(previous => ({ ...previous, term: event.target.value }))} style={{ width: '100%', borderColor: invalidFields.includes('term') ? 'var(--danger)' : undefined }}>
                 {terms?.map(t => (
                   <option key={t._id} value={t._id}>{t.academicYear} - {t.season} ({t.name})</option>
                 ))}
-              </select>
+              </PortalSelect>
             </label>
             <p style={{ fontSize: '12px', color: '#8590a2' }}>Changing the term updates the offering if no current schedule is assigned to it and no matching offering already exists.</p>
             <EligibilityGroupEditor
@@ -475,10 +491,10 @@ function RightPanelTabs({
             />
             <label style={{ display: 'block', marginTop: '18px' }}>
               Publication status
-              <select value={formData.isPublished ? 'published' : 'unpublished'} onChange={event => setFormData(previous => ({ ...previous, isPublished: event.target.value === 'published' }))}>
+              <PortalSelect label="Publication status" value={formData.isPublished ? 'published' : 'unpublished'} onChange={event => setFormData(previous => ({ ...previous, isPublished: event.target.value === 'published' }))}>
                 <option value="unpublished">Unpublished</option>
                 <option value="published">Published</option>
-              </select>
+              </PortalSelect>
             </label>
           </div>
         )}
@@ -501,9 +517,9 @@ function RightPanelTabs({
 
                         <SlotMajorSelect groups={formData.eligibleMajorGroups} value={editForm.major} onChange={major => setEditForm({ ...editForm, major })} />
                         <label>Slot type
-                          <select value={editForm.componentType} onChange={e => setEditForm({ ...editForm, componentType: e.target.value })}>
+                          <PortalSelect label="Slot type" value={editForm.componentType} onChange={e => setEditForm({ ...editForm, componentType: e.target.value })}>
                             {['lecture', 'tutorial', 'lab'].filter(type => course?.[type + 'Hours'] > 0).map(type => <option value={type} key={type}>{type[0].toUpperCase() + type.slice(1)}</option>)}
-                          </select>
+                          </PortalSelect>
                         </label>
                         <label>Group number
                           <input type="text" required value={editForm.groupNumber || ''} onChange={e => setEditForm({ ...editForm, groupNumber: e.target.value })} />
@@ -512,9 +528,9 @@ function RightPanelTabs({
 
 
                         <label>Day
-                          <select value={editForm.day} onChange={e => setEditForm({...editForm, day: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                          <PortalSelect label="Day" value={editForm.day} onChange={e => setEditForm({...editForm, day: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                             {DAYS.map(d => <option key={d}>{d}</option>)}
-                          </select>
+                          </PortalSelect>
                         </label>
 
                         <SlotTimeSelect slot={editForm} onChange={times => setEditForm({ ...editForm, ...times })} />
@@ -524,14 +540,14 @@ function RightPanelTabs({
                         </label>
 
                         <label>Instructor
-                          <select value={editForm.instructor} onChange={e => setEditForm({...editForm, instructor: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                          <PortalSelect label="Instructor" value={editForm.instructor} onChange={e => setEditForm({...editForm, instructor: e.target.value})} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                             <option value="">Select...</option>
                             {formData.assignedInstructors
                               .filter(inst => editForm.componentType === 'lecture' ? inst.role === 'Lecturer' : inst.role !== 'Lecturer')
                               .map(inst => (
                                 <option key={inst._id} value={inst.fullName || inst.name}>{inst.fullName || inst.name}</option>
                               ))}
-                          </select>
+                          </PortalSelect>
                         </label>
 
                         <label>Capacity
@@ -551,7 +567,7 @@ function RightPanelTabs({
                           {s.componentType !== 'lecture' && <small>Tutorial {s.tutorialNumber}</small>}
                           <strong>{s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.groupNumber)}` : `T${pad(s.groupNumber)}`}</strong>
                           <div style={{ display: 'flex', gap: '8px' }}>
-                            <button className="text-button" style={{ color: '#2663dc' }} aria-label={`Edit ${s.componentType} group ${s.groupNumber}`} onClick={() => startEdit(s)}>
+                            <button className="text-button" style={{ color: 'var(--forest)' }} aria-label={`Edit ${s.componentType} group ${s.groupNumber}`} onClick={() => startEdit(s)}>
                               <Edit2 size={12} />
                             </button>
                             <button className="text-button" style={{ color: '#bd3341' }} disabled={(s.assignedStudentCount || 0) > 0}
@@ -620,10 +636,10 @@ function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, major, tut
   };
 
   const handleBulkSave = () => {
-    if (!(course?.[type + 'Hours'] > 0)) return alert('This course has zero hours for the selected component.');
-    if (formsData.length === 0) return alert("Enter a group number first.");
-    if (formsData.some(f => !f.room || !f.instructor)) return alert("Please fill room and instructor for all items.");
-    if (formsData.some(f => !Number.isInteger(f.capacity) || f.capacity < 1)) return alert('Maximum capacity must be a positive whole number.');
+    if (!(course?.[type + 'Hours'] > 0)) return setError('This course has zero hours for the selected component.');
+    if (formsData.length === 0) return setError("Enter a group number first.");
+    if (formsData.some(f => !f.room || !f.instructor)) return setError("Please fill room and instructor for all items.");
+    if (formsData.some(f => !Number.isInteger(f.capacity) || f.capacity < 1)) return setError('Maximum capacity must be a positive whole number.');
 
     const newSlots = formsData.map(f => {
       const sIndex = SLOTS.findIndex(s => s.s === f.startTime);
@@ -648,7 +664,7 @@ function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, major, tut
     if (validationError) { setError(validationError); return; }
     setError('');
     const conflict = checkSlotConflicts([...existingSlots, ...newSlots], allTermSlots);
-    if (conflict) return alert(conflict);
+    if (conflict) return setError(conflict);
 
     onSave(newSlots);
   };
@@ -666,32 +682,32 @@ function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, major, tut
       <div style={{ display: 'flex', flexDirection: 'row', gap: '15px', overflowX: 'auto', paddingBottom: '10px' }}>
         {formsData.map((f, idx) => (
           <div key={idx} style={{ minWidth: '340px', background: '#f8fafd', padding: '15px', borderRadius: '6px', border: '1px solid #dce3ed' }}>
-            <strong style={{ display: 'block', marginBottom: '12px', fontSize: '14px', color: '#2663dc' }}>
+            <strong style={{ display: 'block', marginBottom: '12px', fontSize: '14px', color: 'var(--forest)' }}>
               Group {group}{type !== 'lecture' && <> · Tutorial {tutorialNumber}</>}
             </strong>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 15px' }}>
               <label>Day
-                <select value={f.day} onChange={e => updateForm(idx, 'day', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                <PortalSelect label="Day" value={f.day} onChange={e => updateForm(idx, 'day', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                   {DAYS.map(d => <option key={d}>{d}</option>)}
-                </select>
+                </PortalSelect>
               </label>
               <label>Time
-                <select value={f.startTime} onChange={e => updateForm(idx, 'startTime', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                <PortalSelect label="Time" value={f.startTime} onChange={e => updateForm(idx, 'startTime', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                   {SLOTS.map(s => <option key={s.s} value={s.s}>{s.label}</option>)}
-                </select>
+                </PortalSelect>
               </label>
               <label>Room
                 <input type="text" value={f.room} onChange={e => updateForm(idx, 'room', e.target.value)} placeholder="Room" style={{ display: 'block', width: '100%', marginTop: '3px' }} />
               </label>
               <label>Instructor
-                <select value={f.instructor} onChange={e => updateForm(idx, 'instructor', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
+                <PortalSelect label="Instructor" value={f.instructor} onChange={e => updateForm(idx, 'instructor', e.target.value)} style={{ display: 'block', width: '100%', marginTop: '3px' }}>
                   <option value="">Select...</option>
                   {assignedInstructors
                     .filter(i => type === 'lecture' ? i.role === 'Lecturer' : i.role !== 'Lecturer')
                     .map(i => (
                       <option key={i._id} value={i.fullName || i.name}>{i.fullName || i.name}</option>
                     ))}
-                </select>
+                </PortalSelect>
               </label>
               <AssignedStudentCount count={0} />
               <label>Maximum capacity

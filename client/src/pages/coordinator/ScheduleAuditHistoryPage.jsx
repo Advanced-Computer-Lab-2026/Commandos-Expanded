@@ -1,3 +1,8 @@
+import StatusBadge from '../../components/layout/StatusBadge';
+import RecordInspector from '../../components/layout/RecordInspector';
+import FilterDisclosure from '../../components/layout/FilterDisclosure';
+import { formatDateTime } from '../../utils/presentation';
+import PortalSelect from '../../components/common/PortalSelect';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Clock3, FileClock } from 'lucide-react';
@@ -11,16 +16,12 @@ import './scheduleAuditHistory.css';
 const PAGE_SIZE = 20;
 const EMPTY_FILTERS = { action: '', startDate: '', endDate: '' };
 
-function formatDate(value) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
-}
 
 export default function ScheduleAuditHistoryPage() {
   const { user } = useAuth();
   const [params] = useSearchParams();
   const studentId = params.get('studentId') || '';
+  const [selectedRecord,setSelectedRecord] = useState(null);
   const [historyType,setHistoryType] = useState('processing');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [search, setSearch] = useState('');
@@ -98,7 +99,7 @@ export default function ScheduleAuditHistoryPage() {
       <div className="page-heading">
         <div>
           <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
-          <h1>{studentId ? 'Student processing history' : 'Schedule Audit History'}</h1>
+          <h1>{studentId ? 'Student processing history' : 'Schedule audit history'}</h1>
           <p>Review recorded schedule activity, who performed it, and when it happened.</p>
           {studentId && <Link to={`/coordinator/students/${studentId}`}>Back to student details</Link>}
         </div>
@@ -114,7 +115,7 @@ export default function ScheduleAuditHistoryPage() {
           <div className="audit-header-controls">
             <label className="audit-view-select" htmlFor="audit-history-view">
               <span>History view</span>
-              <select id="audit-history-view" value={historyType} onChange={event => {
+              <PortalSelect label="History view" id="audit-history-view" value={historyType} onChange={event => {
                 setHistoryType(event.target.value);
                 setFilters(EMPTY_FILTERS);
                 setAppliedFilters(EMPTY_FILTERS);
@@ -123,7 +124,7 @@ export default function ScheduleAuditHistoryPage() {
               }}>
                 <option value="processing">Processing and reopening</option>
                 <option value="">All recorded activity</option>
-              </select>
+              </PortalSelect>
             </label>
             <ExportAuditCsvButton filters={{ ...appliedFilters, search: appliedSearch, studentId, historyType }} />
           </div>
@@ -136,7 +137,7 @@ export default function ScheduleAuditHistoryPage() {
             </div>
             <AuditHistorySearchBar value={search} onChange={setSearch} onSearch={applySearch} />
           </section>
-          <section className="audit-filter-section" aria-labelledby="audit-filter-heading">
+          <FilterDisclosure label="Advanced filters" count={Object.values(appliedFilters).filter(Boolean).length}><section className="audit-filter-section" aria-labelledby="audit-filter-heading">
             <div className="audit-section-heading">
               <h3 id="audit-filter-heading">Filter records</h3>
               <p>Combine an action type with an inclusive date range.</p>
@@ -148,7 +149,7 @@ export default function ScheduleAuditHistoryPage() {
               onApply={applyFilters}
               onClear={clearFilters}
             />
-          </section>
+          </section></FilterDisclosure>
         </div>
         {error ? (
           <div className="resource-state audit-error" role="alert">
@@ -169,39 +170,15 @@ export default function ScheduleAuditHistoryPage() {
               Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, data.total)} of {data.total} records
             </div>
             <div className="table-scroll audit-table-scroll">
-              <table className="audit-history-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Action</th>
-                    <th scope="col">Schedule version</th>
-                    <th scope="col">Reopening reason</th>
-                    <th scope="col">Description</th>
-                    <th scope="col">User</th>
-                    <th scope="col">Role</th>
-                    <th scope="col">Related entity</th>
-                    <th scope="col">Date &amp; time</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.items.map(item => (
-                    <tr key={item.id}>
-                      <td><span className="audit-action-badge">{item.action}</span></td>
-                      <td>{item.scheduleVersion ?? '—'}</td>
-                      <td>{item.reopeningReason || '—'}</td>
-                      <td className="audit-description">{item.description}</td>
-                      <td>
-                        <strong>{item.user?.name || 'Unknown user'}</strong>
-                        {item.user?.email && <span className="audit-cell-subtitle">{item.user.email}</span>}
-                      </td>
-                      <td>{item.user?.role || '—'}</td>
-                      <td>
-                        <strong>{item.relatedEntity?.name || item.relatedEntity?.type || '—'}</strong>
-                        {item.relatedEntity?.identifier && <span className="audit-cell-subtitle">{item.relatedEntity.identifier}</span>}
-                      </td>
-                      <td>{formatDate(item.actionDate)}</td>
-                    </tr>
-                  ))}
-                </tbody>
+              <table className="audit-history-table"><caption className="sr-only">Schedule activity with full details available per record</caption>
+                <thead><tr><th>Action</th><th>Student / entity</th><th>Performed by</th><th>Date & time · Cairo</th><th>Action</th></tr></thead>
+                <tbody>{data.items.map(item=><tr key={item.id}>
+                  <td><StatusBadge>{item.action}</StatusBadge></td>
+                  <td><strong>{item.relatedEntity?.name || item.relatedEntity?.type || '—'}</strong><small>{item.relatedEntity?.identifier}</small></td>
+                  <td><strong>{item.user?.name || 'Unknown user'}</strong><small>{item.user?.role || '—'}</small></td>
+                  <td>{formatDateTime(item.actionDate)}</td>
+                  <td><button type="button" className="text-button portal-row-action" aria-label={`Details for ${item.action} on ${formatDateTime(item.actionDate)}`} onClick={()=>setSelectedRecord(item)}>Details</button></td>
+                </tr>)}</tbody>
               </table>
             </div>
             <footer className="pagination audit-pagination">
@@ -214,6 +191,11 @@ export default function ScheduleAuditHistoryPage() {
           </>
         )}
       </section>
+      {selectedRecord && <RecordInspector title={selectedRecord.action} subtitle={formatDateTime(selectedRecord.actionDate)} onClose={()=>setSelectedRecord(null)}><dl className="portal-summary-list">{Object.entries({
+        'Schedule version':selectedRecord.scheduleVersion ?? '—', 'Reopening reason':selectedRecord.reopeningReason || '—', Description:selectedRecord.description || '—',
+        User:selectedRecord.user?.name || 'Unknown user', Email:selectedRecord.user?.email || '—', Role:selectedRecord.user?.role || '—',
+        Entity:selectedRecord.relatedEntity?.name || selectedRecord.relatedEntity?.type || '—', Identifier:selectedRecord.relatedEntity?.identifier || '—', 'Date & time · Cairo':formatDateTime(selectedRecord.actionDate)
+      }).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></RecordInspector>}
     </div>
   );
 }

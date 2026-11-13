@@ -1,3 +1,5 @@
+import { formatMoney } from "../../utils/presentation";
+import { formatDate } from '../../utils/presentation';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import PortalState from '../../components/layout/PortalState';
@@ -152,8 +154,8 @@ export default function AdvisingStudentDetailPage() {
                       const canWithdraw = request.coordinatorDecision === 'Pending' && request.settlementStatus === 'Awaiting Coordinator Approval';
                       return (
                         <tr key={request._id}>
-                          <td><strong>{(request.requestedCourses || []).map(course => course.courseCode).filter(Boolean).join(', ') || '—'}</strong><small>{request.createdAt ? new Date(request.createdAt).toLocaleDateString() : '—'}</small></td>
-                          <td>{request.totalRequestedHours} hours<small>{Number(request.totalCost || 0).toLocaleString()} EGP</small></td>
+                          <td><strong>{(request.requestedCourses || []).map(course => course.courseCode).filter(Boolean).join(', ') || '—'}</strong><small>{request.createdAt ? formatDate(request.createdAt) : '—'}</small></td>
+                          <td>{request.totalRequestedHours} hours<small>{formatMoney(request.totalCost || 0)}</small></td>
                           <td><span className={`advisor-extra-hours-status ${decision.toLowerCase()}`}>{decision}</span><small>{request.settlementStatus}</small></td>
                           <td><button type="button" className="text-button" disabled={!!historyBusy} onClick={() => openHistory(request._id)}>{historyBusy === request._id ? 'Loading history…' : 'View history'}</button>
                             {canWithdraw ? <WithdrawExtraHoursButton requestId={request._id} onWithdrawSuccess={() => setExtraHoursReloadKey(value => value + 1)} /> : <span className="advisor-extra-hours-locked">Not withdrawable</span>}</td>

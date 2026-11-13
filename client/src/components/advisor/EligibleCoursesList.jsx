@@ -1,6 +1,4 @@
-import React from 'react';
-
-const EligibleCoursesList = ({ courses, studentId }) => {
+const EligibleCoursesList = ({ courses }) => {
   if (!courses || courses.length === 0) {
     return (
       <div className="eligible-courses-empty">

@@ -27,13 +27,13 @@ typography:
     lineHeight: 1.2
     letterSpacing: "-0.6px"
   title:
-    fontFamily: "Inter, 'Segoe UI', sans-serif"
+    fontFamily: "'Segoe UI', system-ui, sans-serif"
     fontSize: "17px"
     fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "-0.2px"
   body:
-    fontFamily: "Inter, 'Segoe UI', system-ui, sans-serif"
+    fontFamily: "'Segoe UI', system-ui, sans-serif"
     fontSize: "14px"
     lineHeight: 1.5
   supporting:
@@ -146,7 +146,7 @@ The palette combines forest greens with warm neutral paper and sage surfaces. Fr
 
 ## Typography
 
-Georgia with Times New Roman and serif fallbacks provides page titles. Inter with Segoe UI and system sans-serif fallbacks provides shell text and controls. No bundled Inter font or web-font import was found in the scanned client sources; do not assume Inter is installed. Monospace uses `ui-monospace, Consolas, monospace` for code.
+Georgia with Times New Roman and serif fallbacks provides page titles. Segoe UI with system sans-serif fallbacks provides shell text and controls. The shared `--sans` token owns this stack; use it instead of hardcoding Inter. Monospace uses `ui-monospace, Consolas, monospace` for code.
 
 ### Hierarchy
 

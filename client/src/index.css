@@ -5,8 +5,8 @@
   --line:#e1e5df; --line-strong:#cbd3cb; --sub:#59665e; --focus:#1c665a;
   --text:#30403c; --text-h:var(--ink); --bg:var(--canvas); --border:var(--line);
   --accent:var(--forest); --accent-bg:var(--forest-wash); --accent-border:var(--line-strong);
-  --danger:#a34536; --warning:#92631b; --code-bg:#f1f3ed;
-  --sans:Inter,'Segoe UI',system-ui,sans-serif; --heading:var(--sans); --mono:ui-monospace,Consolas,monospace;
+  --danger:#a34536; --danger-wash:#faeeea; --warning:#92631b; --code-bg:#f1f3ed;
+  --sans:'Segoe UI',system-ui,sans-serif; --heading:var(--sans); --mono:ui-monospace,Consolas,monospace;
   --ed-bg:var(--canvas); --ed-paper:var(--paper); --ed-sidebar:var(--sidebar); --ed-ink:var(--ink);
   --ed-muted:var(--sub); --ed-line:var(--line); --ed-brand:var(--forest); --ed-focus:var(--focus);
   color-scheme:light; font:14px/1.5 var(--sans); color:var(--text); background:var(--canvas);
@@ -20,4 +20,11 @@ h1 { font:400 30px/1.2 Georgia,serif; margin:0 0 12px; }
 h2 { font:600 17px/1.4 var(--sans); margin:0 0 8px; }
 p { margin:0; }
 code { font-family:var(--mono); background:var(--code-bg); }
+/* Keep wide records inside their own scroll surface in every role and dialog. */
+:is(.table-scroll,.audit-table-wrap,.eh-table-scroll,.eh-course-table-wrap,.approved-extra-hours-table-wrap,.timetable-scroll) {
+  min-width:0;
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-inline:contain;
+}
 @keyframes spin { to { transform:rotate(360deg); } }

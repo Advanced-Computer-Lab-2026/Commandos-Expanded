@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import StatusBadge from '../layout/StatusBadge';
+import ActionMenu from '../layout/ActionMenu';
 import { formatDate } from '../../utils/presentation';
 export default function AdvisingStudentTable({ students, basePath = '/advisor' }) {
   return <div className="table-scroll"><table className="advising-roster-table">
@@ -10,7 +11,7 @@ export default function AdvisingStudentTable({ students, basePath = '/advisor' }
       <td>{student.major}<small>{student.academicStanding}</small></td>
       <td>{student.assignedAdvisor?.fullName || 'Unassigned'}</td>
       <td><StatusBadge>{student.workflowStatus}</StatusBadge><small>{student.blockingStep || 'No blocking step'}</small><small>Updated {student.updatedAt ? formatDate(student.updatedAt) : '—'}</small></td>
-      <td><details className="portal-row-options"><summary aria-label={`Academic records for ${student.fullName}`}>Records</summary><div><Link to={`${basePath}/students/${student._id}/history`}>Academic history</Link><Link to={`${basePath}/students/${student._id}/transcript`}>Transcript</Link></div></details></td>
+      <td><ActionMenu label="Records" accessibleLabel={`Academic records for ${student.fullName}`}><Link to={`${basePath}/students/${student._id}/history`}>Academic history</Link><Link to={`${basePath}/students/${student._id}/transcript`}>Transcript</Link></ActionMenu></td>
     </tr>)}</tbody>
   </table></div>;
 }

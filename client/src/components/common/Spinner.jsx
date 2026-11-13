@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * Spinner component used for loading states.
  * Accepts a size prop to control the spinner dimensions.

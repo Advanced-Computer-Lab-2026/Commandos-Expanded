@@ -1,8 +1,6 @@
-import React from 'react';
 import { Table, TableHead, TableRow, TableCell } from '../../components/common/Table';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/common/Card';
 import { Spinner } from '../../components/common/Spinner';
-import { useAuth } from '../../context/authSession';
 import { useResource } from '../../components/admin/adminHooks';
 import { getSubmittedPlans } from '../../api/gradPlanGovernanceApi';
 
@@ -12,9 +10,7 @@ import { getSubmittedPlans } from '../../api/gradPlanGovernanceApi';
  * Displays student, advisor, status, submission date, and terms
  */
 const SubmittedPlansTable = () => {
-  const { user } = useAuth();
-
-  const loadPlans = (signal) => getSubmittedPlans().then((res) => res.plans);
+  const loadPlans = () => getSubmittedPlans().then((res) => res.plans);
 
   const [resource, loadingError] = useResource(loadPlans, {});
   const plans = resource?.data?.items || resource?.plans || [];
@@ -43,15 +39,17 @@ const SubmittedPlansTable = () => {
       <CardContent>
         <Table>
           <TableHead>
-            <TableCell>Student</TableCell>
-            <TableCell>Advisor</TableCell>
-            <TableCell>Status</TableCell>
-            <TableCell>Terms</TableCell>
-            <TableCell>Submitted</TableCell>
+            <TableRow>
+              <th scope="col">Student</th>
+              <th scope="col">Advisor</th>
+              <th scope="col">Status</th>
+              <th scope="col">Terms</th>
+              <th scope="col">Submitted</th>
+            </TableRow>
           </TableHead>
-          {plans.map((plan) => (
-            <Table key={plan._id} rowRole="plan">
-              <TableRow>
+          <tbody>
+            {plans.map((plan) => (
+              <TableRow key={plan._id}>
                 <TableCell>{plan.student?.fullName || 'Unknown'}</TableCell>
                 <TableCell>{plan.advisor?.fullName || 'Unknown'}</TableCell>
                 <TableCell>
@@ -64,8 +62,8 @@ const SubmittedPlansTable = () => {
                   {plan.submittedAt ? new Date(plan.submittedAt).toLocaleDateString() : 'Not submitted'}
                 </TableCell>
               </TableRow>
-            </Table>
-          ))}
+            ))}
+          </tbody>
         </Table>
       </CardContent>
     </Card>

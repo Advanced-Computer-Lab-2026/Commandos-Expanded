@@ -45,11 +45,11 @@ return (
   <div className="student-directory">
     <div className="page-heading">
       <div>
-        <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
         <h1>Students</h1>
         <p>Select a student to view details and manage their advisor.</p>
       </div>
     </div>
+
 
     <div className="staff-directory-layout">
       <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -83,6 +83,7 @@ return (
         </section>
       </div>
     </div>
+
 
 
   </div>

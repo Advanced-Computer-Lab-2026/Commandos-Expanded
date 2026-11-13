@@ -7,13 +7,13 @@
 .timetable-times > div { height: 60px; padding: 4px 8px; font-size: 12px; text-align: right; box-sizing: border-box; }
 .timetable-day { position: relative; border-left: 1px solid #e2e8f0; }
 .timetable-hour { height: 60px; border-bottom: 1px solid #edf2f7; box-sizing: border-box; }
-.timetable-slot { position: absolute; left: 3px; right: 3px; padding: 4px; box-sizing: border-box; border-left: 3px solid #94a3b8; border-radius: 4px; background: #f1f5f9; font-size: 11px; overflow: hidden; }
+.timetable-slot { position: absolute; left: 3px; right: 3px; padding: 4px; box-sizing: border-box; border-left: 1px solid #94a3b8; border-radius: 4px; background: #f1f5f9; font-size: 11px; overflow: hidden; }
 .timetable-slot > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .timetable-slot-lecture { background: #dbeafe; border-color: #60a5fa; }
 .timetable-slot-tutorial { background: #dcfce7; border-color: #4ade80; }
 .timetable-slot-lab { background: #f3e8ff; border-color: #c084fc; }
 .timetable-slot-interactive { cursor: pointer; transition: box-shadow 120ms ease, filter 120ms ease; }
-.timetable-slot-interactive:hover { filter: brightness(.97); box-shadow: 0 2px 8px #233c6825; z-index: 2; }
+.timetable-slot-interactive:hover { filter: brightness(.97); box-shadow: none; z-index: 2; }
 .timetable-slot-interactive:focus-visible { outline: 2px solid #315f9f; outline-offset: 1px; z-index: 3; }
 .timetable-detail-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: #17263a55; }
 .timetable-detail { position: relative; width: min(100%, 430px); box-sizing: border-box; padding: 26px; border: 1px solid #e1e7ef; border-radius: 12px; background: #fff; color: #334155; box-shadow: 0 18px 55px #13223835; }

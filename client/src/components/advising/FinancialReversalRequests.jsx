@@ -1,4 +1,5 @@
 import { formatDateTime, formatMoney } from '../../utils/presentation';
+import { financialDocumentLabel } from '../../utils/financialDocumentLabels';
 import { useEffect, useState } from 'react';
 import client from '../../api/axiosClient';
 import RefreshButton from '../layout/RefreshButton';
@@ -47,7 +48,7 @@ export default function FinancialReversalRequests({ staff = false, revision = 0,
     <header><div><h2>Refunds & cancellations</h2><p>Student requests to reverse an extra-hours charge.</p></div><RefreshButton onClick={reload} disabled={!result} label="Refresh reversal requests" /></header>
     {!result ? <PortalState tone="loading" title="Checking reversal requests" description="Loading the latest refund and cancellation requests." /> : result.error ? <PortalState tone="error" title="Reversal requests couldn’t be loaded" description={result.error} actionLabel="Try again" onAction={reload} /> : !result.items.length ? <PortalState title="No reversal requests" description="Refund and charge-cancellation requests will appear here when a student submits one. No action is needed." />
       : result.items.map(request => <article key={request._id} style={{ borderTop: '1px solid #ddd', padding: 16 }}>
-        <h3>{request.student?.fullName} {request.student?.studentId}</h3><p>{request.financialRecord?.recordType} · {formatMoney(request.financialRecord?.amount || 0)} · <StatusBadge>{request.status}</StatusBadge></p>
+        <h3>{request.student?.fullName} {request.student?.studentId}</h3><p>{financialDocumentLabel(request.financialRecord?.recordType)} · {formatMoney(request.financialRecord?.amount || 0)} · <StatusBadge>{request.status}</StatusBadge></p>
         <p>Requested: {formatDateTime(request.createdAt)}</p><p>{request.reason}</p>{request.responseNote && <p>Response: {request.responseNote}</p>}
         {staff && request.status === 'Pending' && <Review request={request} onDecided={() => { setRefresh(value => value + 1); onDecided?.(); }} />}
       </article>)}

@@ -6,7 +6,7 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 * { box-sizing:border-box; }
 .ed-shell.admin-shell {
   display:grid; grid-template-columns:246px minmax(0,1fr); background:var(--canvas);
-  color:var(--ink); font:14px/1.5 Inter,'Segoe UI',system-ui,sans-serif;
+  color:var(--ink); font:14px/1.5 var(--sans);
   --text:#30403c; --text-h:#1d2928; --bg:#fff; --border:#e1e5df;
   --accent:#24584c; --accent-bg:#edf4ef; --accent-border:#cbd3cb;
 }
@@ -15,8 +15,8 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell .ed-brand { padding:31px 24px 24px; }
 .ed-shell .ed-brand b { font-size:16px; letter-spacing:-.5px; }
 .ed-shell .ed-mark { background:var(--forest-dark); border-radius:9px; }
-.ed-shell .ed-campus { padding:10px 26px 12px; color:var(--sub); font-size:10px; text-transform:uppercase; letter-spacing:.12em; font-weight:700; }
-.ed-shell .ed-group-label { color:var(--sub); margin:12px 12px 10px; }
+.ed-shell .ed-campus { padding:10px 26px 12px; color:var(--sub); font-size:12px; text-transform:uppercase; letter-spacing:.08em; font-weight:700; }
+.ed-shell .ed-group-label { font-size:12px; color:var(--sub); margin:12px 12px 10px; }
 .ed-shell .ed-nav-link { position:relative; padding:11px 13px; line-height:1.35; }
 .ed-shell .ed-nav-link.is-active::before { content:''; position:absolute; left:-12px; top:9px; bottom:9px; width:3px; background:var(--forest); border-radius:0 3px 3px 0; }
 .ed-shell .ed-nav-link svg { color:#718079; flex-shrink:0; stroke-width:1.6; }
@@ -41,7 +41,7 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell :is(.data-card,.activity-card,.student-summary,.student-fact,.student-extra-hours-section) {
   background:var(--paper); border:1px solid var(--line); border-radius:7px; box-shadow:none;
 }
-.ed-shell .info-strip { background:var(--forest-wash); border:0; border-left:2px solid var(--forest); border-radius:0; color:var(--forest-dark); box-shadow:none; }
+.ed-shell .info-strip { background:var(--forest-wash); border:0; border-left:1px solid var(--forest); border-radius:0; color:var(--forest-dark); box-shadow:none; }
 .ed-shell .student-fact div { color:var(--ink); }
 .ed-shell .student-fact small { color:var(--sub); }
 .ed-shell .ed-standing { display:flex; align-items:center; gap:16px; padding:20px; }
@@ -93,7 +93,7 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell .sc-alt { border-color:var(--line-strong); border-radius:5px; }
 .ed-shell .sc-alt--selected { background:var(--forest-wash); border-color:var(--forest); }
 .ed-shell .sc-decision { background:var(--paper); border-color:var(--line); }
-.admin-login { background:var(--canvas); color:var(--ink); min-height:100svh; font:14px/1.6 Inter,'Segoe UI',sans-serif; }
+.admin-login { background:var(--canvas); color:var(--ink); min-height:100svh; font:14px/1.6 var(--sans); }
 .admin-login .login-card { background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 22px 72px #1a302710; padding:42px; }
 .admin-login .login-card>svg { color:var(--forest); }
 .admin-login .login-help { color:var(--sub); }
@@ -124,7 +124,7 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell .portal-return { display:inline-flex; align-items:center; gap:7px; width:fit-content; margin-bottom:16px; font-size:12px; color:var(--forest); text-decoration:none; }
 .ed-shell .portal-return:hover { text-decoration:underline; }
 .ed-shell .portal-page-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
-.ed-shell .portal-status { display:inline-block; width:fit-content; max-width:100%; padding:4px 7px; border-radius:4px; font-size:11px; line-height:1.4; font-weight:550; background:var(--sidebar); color:var(--sub); }
+.ed-shell .portal-status { display:inline-block; width:fit-content; max-width:100%; padding:6px 8px; border-radius:4px; font-size:12px; line-height:1.4; font-weight:550; background:var(--sidebar); color:var(--sub); }
 .ed-shell .portal-status--success { background:var(--forest-wash); color:var(--forest-dark); }
 .ed-shell .portal-status--warning { background:#fcf3df; color:#79520d; }
 .ed-shell .portal-status--danger { background:#faeeea; color:var(--danger); }
@@ -134,3 +134,6 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell .page-heading>div:first-child { flex:1 1 360px; min-width:0; }
 .ed-shell .page-heading h1 { color:var(--ink); font:400 30px/1.2 Georgia,'Times New Roman',serif; letter-spacing:-.6px; margin:0 0 8px; }
 .ed-shell .page-heading p:not(.eyebrow) { font-size:13px; line-height:1.5; color:var(--sub); }
+
+/* Keep the keyboard skip link legible over its dark focus surface. */
+.ed-shell .ed-skip { color:var(--paper); background:var(--ink); }

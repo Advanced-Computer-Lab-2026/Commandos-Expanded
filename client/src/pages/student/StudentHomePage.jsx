@@ -172,7 +172,7 @@ export default function StudentHomePage() {
                 {schedule.totalRegisteredHours != null ? ` · ${schedule.totalRegisteredHours} registered hours` : ''}
               </p>
               {courses.length > 0 ? (
-                <div style={{ overflowX: 'auto' }}>
+                <div className="table-scroll" style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', color: '#000', textAlign: 'left' }}>
                     <thead>
                       <tr>
@@ -198,7 +198,7 @@ export default function StudentHomePage() {
               {slots.length > 0 && (
                 <div style={{ marginTop: 22 }}>
                   <h3 style={{ color: '#182844', fontSize: 14, margin: '0 0 10px' }}>Meeting times</h3>
-                  <div style={{ overflowX: 'auto' }}>
+                  <div className="table-scroll" style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', minWidth: 520, borderCollapse: 'collapse', color: '#000', textAlign: 'left' }}>
                       <thead>
                         <tr>
@@ -242,7 +242,7 @@ export default function StudentHomePage() {
             <p style={{ color: '#53627a', margin: 0 }}>No advisor is currently assigned.</p>
           )}
         </section>
-        <section style={{ ...panelStyle, borderLeft: '4px solid #e5b34a' }}>
+        <section style={{ ...panelStyle, borderLeft: '1px solid #e5b34a' }}>
           <p style={{ margin: '0 0 8px', color: '#728099', fontSize: 11, fontWeight: 700, letterSpacing: 1 }}>NEXT STEP</p>
           <h3 style={{ color: '#182844', fontSize: 16, margin: '0 0 6px' }}>
             {student.blockingStep || 'No action pending'}

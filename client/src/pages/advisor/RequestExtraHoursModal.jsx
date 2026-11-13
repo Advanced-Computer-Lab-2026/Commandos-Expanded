@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import Modal from '../../components/admin/Modal';
+import './RequestExtraHoursModal.css';
 import { createExtraHoursRequest, fetchAvailableCoursesForExtraHours } from '../../api/extraHoursWorkflowApi';
 
 const RequestExtraHoursModal = ({ studentId, termId, onClose, onSuccess }) => {
@@ -6,22 +8,26 @@ const RequestExtraHoursModal = ({ studentId, termId, onClose, onSuccess }) => {
   const [selectedCourses, setSelectedCourses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const inFlight = useRef(false);
 
   useEffect(() => {
+    let active = true;
     async function loadCourses() {
       if (!studentId || !termId) return;
       setLoading(true);
       setError(null);
       try {
         const data = await fetchAvailableCoursesForExtraHours(studentId, termId);
-        setCourses(data);
+        if (active) setCourses(data);
       } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load available courses.');
+        if (active) setError(err.response?.data?.message || 'Failed to load available courses.');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     loadCourses();
+    return () => { active = false; };
   }, [studentId, termId]);
 
   const toggleCourse = (course) => {
@@ -42,7 +48,9 @@ const RequestExtraHoursModal = ({ studentId, termId, onClose, onSuccess }) => {
   };
 
   const handleSubmit = async () => {
-    setLoading(true);
+    if (inFlight.current || loading || !selectedCourses.length) return;
+    inFlight.current = true;
+    setSubmitting(true);
     setError(null);
     try {
       await createExtraHoursRequest({
@@ -55,173 +63,46 @@ const RequestExtraHoursModal = ({ studentId, termId, onClose, onSuccess }) => {
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create request.');
     } finally {
-      setLoading(false);
+      inFlight.current = false;
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content">
-        <h2 style={{ marginTop: 0 }}>Request Extra Credit Hours</h2>
+    <Modal title="Request Extra Credit Hours" onClose={onClose} busy={submitting}>
+      <div className="modal-body extra-hours-request-body">
         <p>Student ID: {studentId}</p>
-
-        <div className="course-selection">
-          {loading && <p style={{ textAlign: 'center', opacity: 0.7 }}>Loading eligible courses...</p>}
-          {!loading && !error && courses.length === 0 && <p style={{ textAlign: 'center', opacity: 0.7 }}>No eligible courses found for this student in the current term.</p>}
-          {!loading && courses.map(course => (
-            <div key={course.courseCode} className={`course-item ${selectedCourses.find(c => c.courseCode === course.courseCode) ? 'selected' : ''}`}>
-              <input
-                type="checkbox"
-                checked={!!selectedCourses.find(c => c.courseCode === course.courseCode)}
-                onChange={() => toggleCourse(course)}
-              />
-              <span style={{ flex: 1, marginLeft: '0.5rem' }}>{course.courseCode} - {course.courseTitle} ({course.creditHours}h)</span>
-              {selectedCourses.find(c => c.courseCode === course.courseCode) && (
-                <label className="repeat-toggle">
-                  <input
-                    type="checkbox"
-                    checked={selectedCourses.find(c => c.courseCode === course.courseCode).isRepeated}
-                    disabled
-                  />
-                  Repeat Course
-                </label>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <div className="summary-panel">
-          <div className="summary-item">
-            <span style={{ opacity: 0.8 }}>Requested Extra Hours:</span>
-            <strong style={{ fontSize: '1.1rem' }}>{calculateTotalHours()}</strong>
-          </div>
-          <div className="summary-item">
-            <span style={{ opacity: 0.8 }}>Estimated Cost:</span>
-            <strong style={{ fontSize: '1.1rem' }}>{calculateTotalCost()} EGP</strong>
-          </div>
-        </div>
-
-        {error && <div className="error-msg">{error}</div>}
-
-        <div className="modal-actions">
-          <button onClick={onClose} className="secondary-btn">Cancel</button>
-          <button
-            onClick={handleSubmit}
-            disabled={loading || selectedCourses.length === 0}
-            className="primary-btn"
-          >
-            {loading ? 'Submitting...' : 'Submit Request'}
-          </button>
-        </div>
-
-        <style jsx>{`
-          .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.7);
-            display: flex; justify-content: center; align-items: center;
-            z-index: 1000;
-            backdrop-filter: blur(4px);
-          }
-          .modal-content {
-            background: var(--bg);
-            color: var(--text);
-            padding: 2rem;
-            border-radius: 12px;
-            width: 550px;
-            border: 1px solid var(--border);
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-          }
-          .course-selection {
-            margin: 1.5rem 0;
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-            max-height: 300px;
-            overflow-y: auto;
-            padding-right: 0.5rem;
-          }
-          .course-item {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.75rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            transition: all 0.2s;
-          }
-          .course-item.selected {
-            background: var(--accent-bg);
-            border-color: var(--accent);
-            box-shadow: 0 0 0 1px var(--accent);
-          }
-          .repeat-toggle {
-            margin-left: auto;
-            font-size: 0.8rem;
-            display: flex;
-            align-items: center;
-            gap: 0.25rem;
-            cursor: pointer;
-            user-select: none;
-          }
-          .summary-panel {
-            background: var(--code-bg);
-            padding: 1.25rem;
-            border-radius: 8px;
-            margin-bottom: 1.5rem;
-            border: 1px solid var(--border);
-          }
-          .summary-item {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 0.5rem;
-          }
-          .error-msg {
-            color: #ff4d4f;
-            margin-bottom: 1rem;
-            font-size: 0.9rem;
-            padding: 0.5rem;
-            background: rgba(255, 77, 79, 0.1);
-            border-radius: 4px;
-            text-align: center;
-          }
-          .modal-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 1rem;
-          }
-          .primary-btn {
-            background: var(--accent);
-            color: white;
-            border: none;
-            padding: 0.6rem 1.2rem;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: opacity 0.2s;
-          }
-          .primary-btn:hover {
-            opacity: 0.9;
-          }
-          .primary-btn:disabled {
-            background: #ccc;
-            cursor: not-allowed;
-          }
-          .secondary-btn {
-            background: transparent;
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 0.6rem 1.2rem;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: background 0.2s;
-          }
-          .secondary-btn:hover {
-            background: var(--code-bg);
-          }
-        `}</style>
+        {loading && <p role="status">Loading eligible courses...</p>}
+        {!loading && !error && courses.length === 0 && <p role="status">No eligible courses found for this student in the current term.</p>}
+        <fieldset className="extra-hours-course-list" disabled={loading || submitting}>
+          <legend className="sr-only">Eligible courses</legend>
+          {!loading && courses.map(course => {
+            const selected = selectedCourses.find(c => c.courseCode === course.courseCode);
+            return <div key={course.courseCode} className={`extra-hours-course ${selected ? 'is-selected' : ''}`}>
+              <label className="extra-hours-course-label">
+                <input type="checkbox" checked={!!selected} onChange={() => toggleCourse(course)} />
+                <span>{course.courseCode} - {course.courseTitle} ({course.creditHours}h)</span>
+              </label>
+              {selected && <label className="extra-hours-repeat">
+                <input type="checkbox" checked={selected.isRepeated} disabled aria-label={`Repeat Course: ${course.courseCode}`} />
+                Repeat Course
+              </label>}
+            </div>;
+          })}
+        </fieldset>
+        <dl className="extra-hours-request-summary">
+          <div><dt>Requested Extra Hours:</dt><dd>{calculateTotalHours()}</dd></div>
+          <div><dt>Estimated Cost:</dt><dd>{calculateTotalCost()} EGP</dd></div>
+        </dl>
+        {error && <p className="form-error" role="alert">{error}</p>}
       </div>
-    </div>
+      <div className="modal-actions">
+        <button data-autofocus type="button" onClick={onClose} disabled={submitting} className="secondary">Cancel</button>
+        <button type="button" onClick={handleSubmit} disabled={loading || submitting || selectedCourses.length === 0} className="primary">
+          {submitting ? 'Submitting...' : 'Submit Request'}
+        </button>
+      </div>
+    </Modal>
   );
 };
 

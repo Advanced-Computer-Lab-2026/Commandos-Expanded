@@ -3,6 +3,7 @@ import StatusBadge from '../../components/layout/StatusBadge';
 import RefreshButton from '../../components/layout/RefreshButton';
 import PortalState from '../../components/layout/PortalState';
 import { formatMoney } from '../../utils/presentation';
+import { financialDocumentLabel } from '../../utils/financialDocumentLabels';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { downloadFinancialDocument, getMyExtraHoursSettlements, getMyFinancialHistory, chooseExtraHoursSettlement, payExtraHoursRequest, retryExtraHoursPayment, resetSandboxExtraHoursPayment } from '../../api/advisingApi';
 import '../../components/advising/advising.css';
@@ -193,14 +194,14 @@ export default function ExtraHoursSettlementPage() {
           </div>}
           {request.attempts?.length > 0 && <details className="eh-attempt-history"><summary>Payment attempts ({request.attempts.length})</summary><ul>{request.attempts.map(attempt => <li key={attempt.id}><strong>{attempt.provider}</strong> · {attempt.status === 'Completed' ? 'Approved' : attempt.status === 'Failed' ? 'Declined' : attempt.status}{attempt.transactionReference ? ` · ${attempt.transactionReference}` : ''}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul></details>}
           {request.records?.length > 0 && <div className="eh-documents"><h3>Payment documents</h3><ul>{request.records.map(record => ['Refunded', 'Cancelled'].includes(record.status)
-            ? <li key={record.id}>{record.recordType} · {record.status} · {money(record.amount)} · {record.transactionReference || record.deferredChargeReference || '—'}</li>
+            ? <li key={record.id}>{financialDocumentLabel(record.recordType)} · {record.status} · {money(record.amount)} · {record.transactionReference || record.deferredChargeReference || '—'}</li>
             : <li key={record.id}>
-            <span>{record.recordType === 'Payment Receipt' ? 'Paid receipt' : record.recordType === 'Deferred-Payment Confirmation' ? `Deferred payment confirmation · installment ${record.linkedInstallmentTerm} · amount due ${money(record.amount)}` : record.recordType}</span>
+            <span>{financialDocumentLabel(record.recordType)}{record.recordType === 'Deferred-Payment Confirmation' && ` · installment ${record.linkedInstallmentTerm} · amount due ${money(record.amount)}`}</span>
             {' · '}<button type="button" className="eh-button eh-button-secondary" aria-expanded={openDocument === record.id}
               onClick={() => setOpenDocument(current => current === record.id ? '' : record.id)}>View</button>
             {' · '}<button type="button" className="eh-button eh-button-secondary" onClick={() => run(record.id, () => downloadFinancialDocument(record.id))}>Download PDF</button>
             {openDocument === record.id && <dl className="detail-grid" style={{ marginTop: 10 }}>
-              <div><dt>Document</dt><dd>{record.recordType === 'Payment Receipt' ? 'Paid receipt' : 'Deferred-payment confirmation'}</dd></div>
+              <div><dt>Document</dt><dd>{financialDocumentLabel(record.recordType)}</dd></div>
               <div><dt>Amount</dt><dd>{money(record.amount)}</dd></div>
               <div><dt>Confirmation date</dt><dd>{formatDateTime(record.confirmationDate || record.createdAt)}</dd></div>
               {record.recordType === 'Payment Receipt'
@@ -314,7 +315,7 @@ export default function ExtraHoursSettlementPage() {
         <tbody>{history.map(item => <tr key={item.id}>
           <td>{formatDateTime(item.confirmationDate)}</td>
           <td>{item.term?.name || 'Term unavailable'}</td>
-          <td>{item.recordType === 'Payment Receipt' ? 'Payment receipt' : 'Deferred-payment confirmation'}</td>
+          <td>{financialDocumentLabel(item.recordType)}</td>
           <td>{money(item.amount)}</td>
           <td>{item.paymentMethod === 'Simulated test-card checkout' ? 'Sandbox card' : item.settlementOption}</td>
           <td>{item.status}{item.paymentMethod === 'Simulated test-card checkout' ? ' · Sandbox' : ''}</td>

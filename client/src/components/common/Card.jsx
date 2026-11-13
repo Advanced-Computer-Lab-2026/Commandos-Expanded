@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * Card component used across the application for consistent card layout.
  * Composed of CardHeader, CardTitle, and CardContent sub-components.

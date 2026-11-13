@@ -1,4 +1,5 @@
 import { formatMoney, formatDateTime } from '../../utils/presentation';
+import { financialDocumentLabel } from '../../utils/financialDocumentLabels';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalSelect from '../../components/common/PortalSelect';
 import { useEffect, useState } from 'react';
@@ -188,7 +189,7 @@ export function FinancialRecordDetailsPage() {
       {!current ? <div className="resource-state" role="status">Loading record…</div>
         : current.error ? <div className="resource-state" role="alert">{current.error}</div>
           : <div className="financial-detail">
-            <h2>{record.recordType}</h2>
+            <h2>{financialDocumentLabel(record.recordType)}</h2>
             <dl>
               {[
                 ['Student', record.student?.name], ['Student ID', record.student?.studentId],

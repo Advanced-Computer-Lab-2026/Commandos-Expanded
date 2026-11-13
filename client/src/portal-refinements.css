@@ -1,10 +1,10 @@
 /* Staff spend their day finding, comparing and deciding records, not browsing a landing page.
    Compact rhythm + progressive disclosure. Do not conceal overflow or truncate record values. */
 .ed-shell { --control-height:36px; --reading-size:13px; }
-.ed-shell .ed-main { padding:28px 32px; max-width:1800px; }
+.ed-shell .ed-main { padding:28px 32px; max-width:1800px; min-width:0; }
 .ed-shell .ed-topbar { height:60px; padding-inline:32px; }
 .ed-shell h1 { font-size:30px; line-height:1.2; margin:0 0 8px; letter-spacing:-.6px; }
-.ed-shell h2 { font:600 17px/1.4 Inter,'Segoe UI',sans-serif; letter-spacing:-.2px; }
+.ed-shell h2 { font:600 17px/1.4 var(--sans); letter-spacing:-.2px; }
 .ed-shell h3 { font-size:13px; }
 .ed-shell .eyebrow,.ed-shell .eh-eyebrow { font-size:9px; letter-spacing:.09em; margin-bottom:6px; color:var(--sub); }
 .ed-shell :is(.page-heading,.eh-page-heading,.audit-page-heading) { margin-bottom:20px; gap:16px; }
@@ -20,7 +20,7 @@
 .ed-shell .ed-main :is(input,select,textarea):focus-visible { outline:2px solid var(--forest); outline-offset:2px; box-shadow:none; }
 .ed-shell :is(.data-card,.eh-results-card,.eh-toolbar,.student-summary) { box-shadow:none; border-radius:5px; }
 .ed-shell .ed-main table :is(th,td) { padding:10px 12px; vertical-align:top; }
-.ed-shell .ed-main table th { font-size:10px; font-weight:600; letter-spacing:.04em; white-space:normal; }
+.ed-shell .ed-main table th { font-size:12px; font-weight:600; letter-spacing:.04em; white-space:normal; }
 .ed-shell .ed-main table td { font-size:12px; line-height:1.5; }
 .ed-shell .ed-main .cell-subtitle,.ed-shell .audit-cell-subtitle { display:block; font-size:11px; color:var(--sub); margin-top:3px; white-space:normal; }
 .ed-shell .ed-main .portal-record-link { font-weight:600; color:var(--ink); text-decoration:none; }
@@ -94,7 +94,7 @@
 .ed-shell .financial-filters .portal-filters[open] { grid-column:1 / -1; }
 .ed-shell .financial-filters .portal-filter-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
 .ed-shell .financial-filters:has(.portal-filters[open]) .financial-search { grid-column:1 / -1; }
-.portal-update { display:block; margin-top:3px; color:var(--sub); font-size:10px; }
+.portal-update { display:block; margin-top:3px; color:var(--sub); font-size:12px; }
 .ed-shell .student-details .student-facts { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:0; border-block:1px solid var(--line); background:white; }
 .ed-shell .student-details .student-fact { border:0; border-radius:0; padding:12px 16px; background:transparent; box-shadow:none; }
 .ed-shell .student-details .student-fact small { font-size:10px; }
@@ -106,18 +106,18 @@
 .eh-decision-modal { border-radius:7px; }
 .eh-modal-backdrop { backdrop-filter:none; background:#14231db3; }
 .eh-modal-header { padding:18px 22px; }
-.eh-modal-header h2 { font:600 20px/1.3 Inter,'Segoe UI',sans-serif; color:#1d2928; }
+.eh-modal-header h2 { font:600 20px/1.3 var(--sans); color:#1d2928; }
 .eh-modal-content { padding:18px 22px; }
 .eh-modal-footer { padding:12px 22px; background:#f5f7f2; }
 .eh-decision-modal :is(.eh-request-person,.eh-request-summary,.eh-recorded-outcome) { box-shadow:none; border-radius:4px; }
 .eh-decision-modal .eh-button-primary { background:#164438; box-shadow:none; }
 .eh-decision-modal .eh-request-summary strong { font-size:19px; }
-.portal-blocking-checks { border-left:2px solid #a34536; background:#faeeea; padding:10px 12px 10px 28px; font-size:12px; color:#843c31; }
+.portal-blocking-checks { border-left:1px solid #a34536; background:#faeeea; padding:10px 12px 10px 28px; font-size:12px; color:#843c31; }
 .portal-blocking-checks li+li { margin-top:6px; }
 .portal-state { display:flex; align-items:flex-start; gap:12px; padding:22px; background:#fafbf8; color:#30403c; }
 .portal-state-icon { display:grid; place-items:center; width:34px; height:34px; flex-shrink:0; border-radius:6px; color:#718079; background:#edf1eb; }
 .portal-state-copy { min-width:0; max-width:66ch; }
-.portal-state .portal-state-copy h3 { margin:0 0 5px; color:#263b30; font:600 13px/1.4 Inter,'Segoe UI',sans-serif; }
+.portal-state .portal-state-copy .portal-state-title { margin:0 0 5px; color:#263b30; font:600 13px/1.4 var(--sans); }
 .portal-state .portal-state-copy p { margin:0; color:#66736c; font-size:12px; line-height:1.6; }
 .portal-state .portal-state-copy button { margin-top:10px; padding-left:0; }
 .portal-state--error { background:#fcf5f2; }
@@ -152,3 +152,19 @@
   .ed-shell .financial-filters .audit-filter-actions { flex-wrap:wrap; }
 }
 @media(prefers-reduced-motion:reduce) { .portal-disclosure-arrow { transition:none; } .portal-state--loading .portal-state-icon svg { animation:none; } }
+
+/* Directory controls keep a readable compact rhythm at every viewport. */
+.ed-shell .portal-filter-fields .eyebrow { font-size:12px; letter-spacing:.04em; }
+.ed-shell .student-directory .portal-roster { min-width:760px; }
+.ed-shell .student-directory .portal-roster th:last-child { width:104px; }
+.ed-shell .student-directory .portal-roster .portal-text-action { white-space:nowrap; }
+.ed-shell .student-directory .portal-roster td[data-label="Academic profile"] .portal-status { display:block; margin-top:6px; }
+@media(max-width:680px) {
+  .ed-shell .student-directory .portal-roster { min-width:0; }
+}
+.ed-shell .student-directory .portal-roster td { font-size:14px; }
+.ed-shell .student-directory .portal-roster .portal-status { font-size:14px; }
+.ed-shell .student-directory .portal-roster .cell-subtitle { font-size:12px; }
+@media(max-width:700px) {
+  .ed-shell .page-heading>div:first-child { flex-basis:auto; }
+}

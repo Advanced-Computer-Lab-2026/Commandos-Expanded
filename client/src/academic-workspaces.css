@@ -232,7 +232,8 @@
 .plan-readiness .portal-summary-list>div { grid-template-columns:1fr auto; }
 .ed-shell .sc-table th:last-child,.ed-shell .sc-table td:last-child { width:96px; min-width:96px; }
 .ed-shell .offering-list th:last-child,.ed-shell .offering-list td:last-child { min-width:145px; width:145px; }
-.ed-shell .offering-row-actions { flex-wrap:nowrap; align-items:center; gap:8px; }
+.ed-shell :is(.offering-row-actions,.row-actions) { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.ed-shell table .action-menu-trigger { display:inline-flex; align-items:center; justify-content:center; min-height:36px; white-space:nowrap; }
 .ed-shell .timetable-slot { font-size:10px; line-height:13px; padding:4px; }
 .ed-shell .timetable-slot>strong { line-height:14px; }
 .ed-shell .timetable-slot-time { font-weight:600; }

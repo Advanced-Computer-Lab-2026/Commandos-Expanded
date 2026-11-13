@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * Table component used across the application for consistent table rendering.
  * Supports TableHead, TableRow, and TableCell sub-components.
@@ -7,13 +5,15 @@ import React from 'react';
  * Usage:
  * <Table>
  *   <TableHead>
- *     <TableCell>Header 1</TableCell>
- *     <TableCell>Header 2</TableCell>
+ *     <TableRow>
+ *       <th scope="col">Header 1</th>
+ *       <th scope="col">Header 2</th>
+ *     </TableRow>
  *   </TableHead>
- *   <TableRow>
+ *   <tbody><TableRow>
  *     <TableCell>Data 1</TableCell>
  *     <TableCell>Data 2</TableCell>
- *   </TableRow>
+ *   </TableRow></tbody>
  * </Table>
  */
 

@@ -136,7 +136,7 @@
   gap: 4px;
   margin: 0 0 18px;
   padding: 12px 15px;
-  border-left: 3px solid #9e8fe0;
+  border-left: 1px solid #9e8fe0;
   border-radius: 0 8px 8px 0;
   background: #f5f2ff;
   color: #514a75;
@@ -509,13 +509,14 @@
   gap: 12px;
 }
 
-.eh-checkout-error {
+.eh-checkout-error,
+.ed-shell .eh-checkout-error {
   margin: 0;
   padding: 10px 12px;
   border: 1px solid #efc4c4;
   border-radius: 8px;
-  background: #fff1f0;
-  color: #8b303a;
+  background: var(--danger-wash);
+  color: var(--danger);
   font-size: 12px;
   line-height: 1.45;
   overflow-wrap: anywhere;

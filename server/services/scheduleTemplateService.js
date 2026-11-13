@@ -12,6 +12,7 @@ import Schedule from '../models/Schedule.js';
 import User from '../models/User.js';
 import ActivityLog from '../models/ActivityLog.js';
 import Notification from '../models/Notification.js';
+import { requiredSlotCount } from '../utils/courseSlotRequirements.js';
 import { ApiError } from '../utils/ApiError.js';
 import { objectId, bodyFields, text, enumeration, number, pagination, searchText, revision } from '../utils/adminValidation.js';
 
@@ -138,7 +139,6 @@ async function buildTemplate(values, session, templateId = null) {
     throw new ApiError(400, 'Every selected course needs a published offering eligible for this major and semester in the selected term.');
   }
   const byOffering = new Map(available.map(offering => [String(offering._id), offering]));
-  const used = new Set();
   const slots = values.slots.map(reference => {
     const offering = byOffering.get(String(reference.courseOffering));
     const slot = offering?.slots.find(item => String(item._id) === String(reference.slotId));
@@ -147,11 +147,9 @@ async function buildTemplate(values, session, templateId = null) {
     if (!sameOfferingGroup(slot.groupNumber, values.studyGroup)) throw new ApiError(400, 'Every selected slot must match the template group number.');
     if (slot.componentType !== 'lecture' && !String(slot.tutorialNumber ?? '').trim()) throw new ApiError(400, 'Every tutorial and lab slot needs a tutorial number.');
     const course = courseById.get(String(offering.course));
-    const componentKey = String(course._id) + ':' + slot.componentType;
     if (!components.includes(slot.componentType) || !(course[slot.componentType + 'Hours'] > 0)) {
       throw new ApiError(400, 'This slot is not a required component of its course.');
     }
-    used.add(componentKey);
     if (!days.includes(slot.day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.endTime) || slot.startTime >= slot.endTime) {
       throw new ApiError(400, 'A selected offering slot has invalid day or time details.');
     }
@@ -173,11 +171,16 @@ async function buildTemplate(values, session, templateId = null) {
     }
   }
   if (values.isPublished) {
-    for (const course of courses) for (const component of components) {
-      const offering = byCourse.get(String(course._id));
-      const hasAvailableSlots = offering.slots.some(slot => slot.componentType === component && slotAllowsMajor(slot, values.major, offering.eligibleMajorGroups) && sameOfferingGroup(slot.groupNumber, values.studyGroup));
-      if (course[component + 'Hours'] > 0 && hasAvailableSlots && !used.has(String(course._id) + ':' + component)) {
-        throw new ApiError(400, 'Assign every required lecture, tutorial and lab before publishing.');
+    for (const course of courses) {
+      const courseSlots = slots.filter(slot => String(slot.course) === String(course._id));
+      const tracks = [...new Set(courseSlots.filter(slot => slot.componentType !== 'lecture').map(slot => slot.tutorialNumber))];
+      for (const component of components) {
+        const required = requiredSlotCount(course, component);
+        const selectedTracks = component === 'lecture' || !tracks.length ? [null] : tracks;
+        for (const track of selectedTracks) {
+          const count = courseSlots.filter(slot => slot.componentType === component && (component === 'lecture' || track === null || sameTutorial(slot.tutorialNumber, track))).length;
+          if (count !== required) throw new ApiError(400, `${course.code} requires ${required} ${component} slot(s)${track ? ' for tutorial/lab ' + track : ''}; ${count} selected. Assign every required meeting before publishing.`);
+        }
       }
     }
   }

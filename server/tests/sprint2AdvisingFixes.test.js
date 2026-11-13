@@ -17,9 +17,14 @@ import Schedule from '../models/Schedule.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import Notification from '../models/Notification.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
+import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import { CORE_CURRICULUM, UNIVERSAL_OFFERING_CODES } from '../utils/offeringValidation.js';
 import { assessGraduationWithinYear } from '../services/extraHoursEligibilityService.js';
 import { seedSlotChange } from './helpers/slotChangeApp.js';
+import { getDraftValidation } from '../services/scheduleValidationService.js';
+import { requiredSlotCount } from '../utils/courseSlotRequirements.js';
+import { markReadyForReview, processSchedule } from '../services/scheduleLifecycleService.js';
+import { removeDraftCourse, addDraftCourses, assignDraftSlots } from '../services/bachelorProjectService.js';
 
 let database, server, base, advisor, otherAdvisor, coordinator, student, term, course, offering, schedule;
 const id = value => String(value?._id ?? value);
@@ -58,6 +63,203 @@ async function http(actor, path, method = 'GET', body) {
 const submit = (rows = [{ courseId: id(course) }]) => http(advisor, '/api/extra-hours/requests', 'POST', { studentId: id(student), termId: id(term), courses: rows });
 const decide = (request, decision = 'Approved', note = 'Reviewed current eligibility') => http(coordinator, `/api/extra-hours/requests/${id(request)}/decide`, 'PATCH', { decision, note });
 const overview = () => http(advisor, `/api/advising-overview/student/${id(student)}/overview`);
+for (const component of ['lecture', 'tutorial', 'lab']) {
+  test(`Curriculum meeting counts support two ${component} slots, reject a third and validate exact counts`, async () => {
+    await Course.updateOne({ _id: course._id }, { $set: { lectureHours: 0, tutorialHours: 0, labHours: 0, [component + 'Hours']: 4, creditHours: 4, totalHours: 4 } });
+    offering.slots = ['Sunday', 'Monday', 'Tuesday'].map(day => ({ componentType: component, major: 'CS', groupNumber: '1', ...(component !== 'lecture' ? { tutorialNumber: '1' } : {}), day, startTime: '08:15', endTime: '09:45', room: 'Test ' + day, maxCapacity: 5, assignedStudentCount: 0, remainingCapacity: 5 }));
+    await offering.save();
+    await Schedule.updateOne({ _id: schedule._id }, { $set: { selectedCourses: [{ course: course._id, courseCode: course.code, courseName: course.name, creditHours: 4 }], totalRegisteredHours: 4 } });
+    let ctx = await getDraftValidation(advisor, id(student));
+    assert(ctx.issues.some(i => i.code === 'MISSING_REQUIRED_SLOT'));
+    const first = await assignDraftSlots(advisor, id(student), { courseId: id(course), slotIds: [id(offering.slots[0])], expectedVersion: 1 });
+    ctx = await getDraftValidation(advisor, id(student));
+    assert(ctx.issues.some(i => i.code === 'MISSING_REQUIRED_SLOT'));
+    const second = await assignDraftSlots(advisor, id(student), { courseId: id(course), slotIds: [id(offering.slots[1])], expectedVersion: first.schedule.version });
+    assert.equal(second.schedule.assignedSlots.length, 2);
+    assert.equal((await getDraftValidation(advisor, id(student))).valid, true);
+    await assert.rejects(assignDraftSlots(advisor, id(student), { courseId: id(course), slotIds: [id(offering.slots[2])], expectedVersion: second.schedule.version }), /requires 2/);
+    assert.equal((await CourseOffering.findById(offering._id)).slots[2].remainingCapacity, 5);
+    // Even a legacy record with excess meetings must fail final validation.
+    const saved = await Schedule.findById(schedule._id);
+    saved.assignedSlots.push({ ...saved.assignedSlots[0].toObject(), _id: new mongoose.Types.ObjectId(), slotId: offering.slots[2]._id, day: 'Tuesday' });
+    await saved.save();
+    assert((await getDraftValidation(advisor, id(student))).issues.some(i => i.code === 'EXCESS_COMPONENT_SLOTS'));
+  });
+}
+test('Curriculum meeting counts round partial blocks up and reject duplicate batches atomically', async () => {
+  assert.equal(requiredSlotCount({ lectureHours: 3 }, 'lecture'), 2);
+  assert.equal(requiredSlotCount({ lectureHours: 2 }, 'lecture'), 1);
+  assert.equal(requiredSlotCount({ lectureHours: 0 }, 'lecture'), 0);
+  const slot = id(new mongoose.Types.ObjectId());
+  await assert.rejects(assignDraftSlots(advisor, id(student), { courseId: id(course), slotIds: [slot, slot], expectedVersion: 1 }), /same slot/);
+  assert.equal((await Schedule.findById(schedule._id)).assignedSlots.length, 0);
+});
+test('Curriculum meeting counts enforce batch limits atomically and forbid zero-hour components', async () => {
+  await Course.updateOne({ _id: course._id }, { $set: { lectureHours: 4, tutorialHours: 0, labHours: 0 } });
+  offering.slots = ['Sunday', 'Monday', 'Tuesday'].map(day => ({ componentType: 'lecture', major: 'CS', groupNumber: '1', day, startTime: '08:15', endTime: '09:45', room: day, maxCapacity: 5, assignedStudentCount: 0, remainingCapacity: 5 }));
+  offering.slots.push({ componentType: 'tutorial', major: 'CS', groupNumber: '1', tutorialNumber: '1', day: 'Wednesday', startTime: '08:15', endTime: '09:45', room: 'Wednesday', maxCapacity: 5, assignedStudentCount: 0, remainingCapacity: 5 });
+  await offering.save();
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { selectedCourses: [{ course: course._id, courseCode: course.code, creditHours: 4 }] } });
+  const assign = indexes => assignDraftSlots(advisor, id(student), { courseId: id(course), slotIds: indexes.map(i => id(offering.slots[i])), expectedVersion: 1 });
+  await assert.rejects(assign([0, 1, 2]), /requires 2/);
+  await assert.rejects(assign([3]), /requires 0/);
+  assert((await CourseOffering.findById(offering._id)).slots.every(s => s.remainingCapacity === 5));
+  assert.equal((await assign([0, 1])).schedule.assignedSlots.length, 2);
+});
+test('Schedule ownership preserves other-advisor reads but denies every editing endpoint', async () => {
+  const root = `/api/bachelor-project/students/${id(student)}`;
+  const lifecycle = `/api/schedule-lifecycle/students/${id(student)}/draft`;
+  const validation = `/api/schedule-validation/students/${id(student)}/draft`;
+  const slotId = id(new mongoose.Types.ObjectId());
+  for (const path of [root, `${root}/draft/courses`, lifecycle, validation]) {
+    const response = await http(otherAdvisor, path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.body.permissions.canManageSchedule, false, path);
+  }
+  const before = await Schedule.findById(schedule._id).lean();
+  const mutations = [
+    [root + '/draft', 'POST', {}],
+    [root + '/season', 'PUT', { season: 'Winter', expectedVersion: 0 }],
+    [root + '/draft/project', 'POST', { expectedVersion: 1 }],
+    [root + '/draft/project', 'DELETE', { expectedVersion: 1 }],
+    [root + '/draft/courses', 'POST', { expectedVersion: 1, phase: 'mandatory', courseIds: [id(course)] }],
+    [root + '/draft/courses/' + id(course), 'DELETE', { expectedVersion: 1 }],
+    [root + '/draft/slots', 'POST', { expectedVersion: 1, courseId: id(course), slotIds: [slotId] }],
+    [root + '/draft/slots/' + slotId, 'PUT', { expectedVersion: 1, newSlotId: slotId }],
+    [root + '/draft/slots/' + slotId, 'DELETE', { expectedVersion: 1 }],
+    [root + '/draft/removal-requests', 'POST', { expectedVersion: 1, courseId: id(course), reasonCategory: 'Makeup Eligibility', makeupAttempt: 'First Makeup', reasonDetails: 'Test' }],
+    [lifecycle, 'PUT', { expectedVersion: 1 }],
+    [lifecycle, 'PUT', { action: 'process', expectedVersion: 1 }],
+    [lifecycle, 'PUT', { action: 'reopen', expectedVersion: 1, reason: 'Test ownership' }],
+    [validation + '/validate', 'POST', { expectedVersion: 1 }],
+    [validation + '/ready-for-review', 'POST', { expectedVersion: 1 }],
+  ];
+  for (const [path, method, body] of mutations) assert.equal((await http(otherAdvisor, path, method, body)).status, 403, method + ' ' + path);
+  assert.deepEqual(await Schedule.findById(schedule._id).lean(), before);
+  assert.equal(await mongoose.connection.collection('activitylogs').countDocuments(), 0);
+});
+test('Schedule ownership follows reassignment, protects unassigned students and permits coordinators', async () => {
+  const root = `/api/bachelor-project/students/${id(student)}`;
+  assert.equal((await http(advisor, root)).body.permissions.canManageSchedule, true);
+  await User.updateOne({ _id: student._id }, { $set: { assignedAdvisor: otherAdvisor._id } });
+  assert.equal((await http(advisor, root + '/draft', 'POST', {})).status, 403);
+  assert.equal((await http(otherAdvisor, root + '/draft', 'POST', {})).status, 200);
+  await User.updateOne({ _id: student._id }, { $set: { assignedAdvisor: null } });
+  assert.equal((await http(advisor, root + '/draft', 'POST', {})).status, 403);
+  assert.equal((await http(otherAdvisor, root + '/draft', 'POST', {})).status, 403);
+  assert.equal((await http(coordinator, root + '/season', 'PUT', { season: 'Winter', expectedVersion: 0 })).status, 409); // Eligibility still applies.
+  assert.equal((await http(coordinator, root + '/draft', 'POST', {})).status, 200);
+});
+async function deselectionFixture(status) {
+  const optional = await Course.create({ code: 'OPTION201', name: 'Optional test course', creditHours: 2, totalHours: 2, lectureHours: 2, courseType: 'core', offeringSeason: 'Both', faculty: 'MET', major: 'CS', recommendedSemester: 3 });
+  const meeting = day => ({ componentType: 'lecture', major: 'CS', groupNumber: '1', day,
+    startTime: '08:15', endTime: '09:45', room: day, maxCapacity: 5, assignedStudentCount: 1, remainingCapacity: 4 });
+  offering.slots = [meeting('Sunday'), meeting('Tuesday')]; await offering.save();
+  const optionalOffering = await CourseOffering.create({ course: optional._id, term: term._id, academicYear: term.academicYear, season: term.season, isPublished: true, eligibleMajorGroups: [{ major: 'CS', semester: 5 }], slots: [meeting('Monday')] });
+  await User.updateOne({ _id: student._id }, { $set: { failedCourses: [course._id], academicResults: [{ course: course._id, courseCode: course.code, grade: 'F', outcome: 'Failed', creditHours: 3, academicYear: '2025/2026', season: 'Winter' }] } });
+  const snapshot = (c, o, s = o.slots[0]) => ({ course: c._id, courseOffering: o._id, slotId: s._id, componentType: s.componentType, major: s.major, groupNumber: s.groupNumber, day: s.day, startTime: s.startTime, endTime: s.endTime, room: s.room, capacityReserved: true });
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { status, selectedCourses: [
+    { course: course._id, courseCode: course.code, courseName: course.name, creditHours: 3, isMandatory: true },
+    { course: optional._id, courseCode: optional.code, courseName: optional.name, creditHours: 2, isMandatory: false },
+  ], assignedSlots: [...offering.slots.map(s => snapshot(course, offering, s)), snapshot(optional, optionalOffering)], totalRegisteredHours: 5, remainingCreditHours: 25 } });
+  return { optional, optionalOffering };
+}
+for (const status of ['Draft', 'Reopened']) for (const mandatory of [true, false]) {
+  test(`Course deselection in ${status} releases only the ${mandatory ? 'mandatory' : 'optional'} course seats and recalculates hours`, async () => {
+    const { optional, optionalOffering } = await deselectionFixture(status);
+    const target = mandatory ? course : optional, releasedOffering = mandatory ? offering : optionalOffering;
+    const kept = mandatory ? optional : course, untouchedOffering = mandatory ? optionalOffering : offering;
+    const result = await removeDraftCourse(advisor, id(student), id(target), { expectedVersion: 1 });
+    const saved = await Schedule.findById(schedule._id).lean();
+    assert.equal(saved.status, status);
+    assert.deepEqual(saved.selectedCourses.map(r => id(r.course)), [id(kept)]);
+    assert.deepEqual([...new Set(saved.assignedSlots.map(r => id(r.course)))], [id(kept)]);
+    assert.equal(saved.totalRegisteredHours, mandatory ? 2 : 3);
+    assert.equal(saved.remainingCreditHours, mandatory ? 28 : 27);
+    assert.equal((await CourseOffering.findById(releasedOffering._id)).slots[0].assignedStudentCount, 0);
+    assert.equal((await CourseOffering.findById(releasedOffering._id)).slots[0].remainingCapacity, 5);
+    assert.equal((await CourseOffering.findById(untouchedOffering._id)).slots[0].assignedStudentCount, 1);
+    assert.deepEqual((await User.findById(student._id)).failedCourses.map(id), [id(course)]);
+    if (mandatory) {
+      assert.equal(result.courseSelection.mandatoryItems.find(r => r.id === id(course)).selected, false);
+      assert.equal(result.courseSelection.canSelectOther, false);
+      assert(saved.validationIssues.some(message => message.includes('mandatory course')));
+      for (const transition of [markReadyForReview, processSchedule]) await assert.rejects(
+        transition(coordinator, id(student), { expectedVersion: saved.version }), error => error.statusCode === 409 || error.status === 409);
+      const restored = await addDraftCourses(advisor, id(student), { expectedVersion: saved.version, phase: 'mandatory', courseIds: [id(course)] });
+      assert(!(await Schedule.findById(schedule._id)).validationIssues.some(message => message.includes('Register mandatory course')));
+      const assigned = await assignDraftSlots(advisor, id(student), { expectedVersion: restored.schedule.version, courseId: id(course), slotIds: offering.slots.map(id) });
+      assert.equal(assigned.schedule.selectedCourses.length, 2);
+      await markReadyForReview(coordinator, id(student), { expectedVersion: assigned.schedule.version });
+    }
+  });
+}
+test('Course deselection remains blocked until mandatory removal is approved', async () => {
+  await deselectionFixture('Draft');
+  await removeDraftCourse(advisor, id(student), id(course), { expectedVersion: 1 });
+  const request = await MandatoryRemovalRequest.create({ student: student._id, advisor: advisor._id, course: course._id,
+    term: term._id, reasonCategory: 'Makeup Eligibility', reasonDetails: 'First makeup is available.', status: 'Pending' });
+  await assert.rejects(markReadyForReview(coordinator, id(student), { expectedVersion: 2 }));
+  request.status = 'Approved'; request.coordinatorResponseNote = 'Mandatory exclusion approved.'; await request.save();
+  await markReadyForReview(coordinator, id(student), { expectedVersion: 2 });
+  assert.equal((await Schedule.findById(schedule._id)).status, 'Ready for Student Review');
+});
+test('Course deselection rejects stale, review-ready and processed updates without releasing seats', async () => {
+  await deselectionFixture('Draft');
+  await assert.rejects(removeDraftCourse(advisor, id(student), id(course), { expectedVersion: 2 }));
+  for (const status of ['Ready for Student Review', 'Processed']) {
+    await Schedule.updateOne({ _id: schedule._id }, { $set: { status } });
+    await assert.rejects(removeDraftCourse(coordinator, id(student), id(course), { expectedVersion: 1 }));
+  }
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 2);
+  assert.equal((await CourseOffering.findById(offering._id)).slots[0].assignedStudentCount, 1);
+});
+for (const staffRole of ['Advisor', 'Coordinator']) {
+  test(`Bachelor project removal by ${staffRole} preserves taught courses and rejects stale updates`, async () => {
+    await Schedule.updateOne({ _id: schedule._id }, { $set: {
+      selectedCourses: [
+        { course: course._id, courseCode: course.code, courseName: course.name, creditHours: course.creditHours },
+        { courseCode: 'BACHELOR-PROJECT', courseName: 'Bachelor Project', creditHours: 0, isBachelorProject: true, bachelorSeason: 'Winter' },
+      ], totalRegisteredHours: course.creditHours,
+    } });
+    const actor = staffRole === 'Advisor' ? advisor : coordinator;
+    const endpoint = `/api/bachelor-project/students/${id(student)}/draft/project`;
+    const before = await Schedule.findById(schedule._id).lean();
+    assert.equal((await http(actor, endpoint, 'DELETE', { expectedVersion: before.version + 1 })).status, 409);
+    assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 2);
+    assert.equal((await http(actor, endpoint, 'DELETE', { expectedVersion: before.version })).status, 200);
+    const after = await Schedule.findById(schedule._id).lean();
+    assert.equal(after.selectedCourses.length, 1);
+    assert.equal(id(after.selectedCourses[0].course), id(course));
+    assert.equal(after.totalRegisteredHours, before.totalRegisteredHours);
+    assert.deepEqual(after.assignedSlots, before.assignedSlots);
+    assert.equal(after.version, before.version + 1);
+    assert.equal((await http(actor, endpoint, 'DELETE', { expectedVersion: after.version })).status, 404);
+  });
+}
+test('Bachelor project removal preserves the season and allows registration again', async () => {
+  await User.updateOne({ _id: student._id }, { $set: { completedCourses: completions() } });
+  const root = `/api/bachelor-project/students/${id(student)}`;
+  assert.equal((await http(advisor, `${root}/season`, 'PUT', { season: 'Winter', expectedVersion: 0 })).status, 200);
+  const added = await http(advisor, `${root}/draft/project`, 'POST', { expectedVersion: 1 });
+  assert.equal(added.status, 200);
+  const removed = await http(coordinator, `${root}/draft/project`, 'DELETE', { expectedVersion: added.body.schedule.version });
+  assert.equal(removed.status, 200);
+  assert.equal(removed.body.selection.season, 'Winter');
+  assert.equal(removed.body.schedule.selectedCourses.some(row => row.isBachelorProject), false);
+  const restored = await http(advisor, `${root}/draft/project`, 'POST', { expectedVersion: removed.body.schedule.version });
+  assert.equal(restored.status, 200);
+  assert.equal(restored.body.schedule.selectedCourses.filter(row => row.isBachelorProject).length, 1);
+});
+test('Bachelor project removal cannot alter review-ready or processed schedules', async () => {
+  for (const status of ['Ready for Student Review', 'Processed']) {
+    await Schedule.updateOne({ _id: schedule._id }, { $set: { status, selectedCourses: [
+      { courseCode: 'BACHELOR-PROJECT', courseName: 'Bachelor Project', creditHours: 0, isBachelorProject: true, bachelorSeason: 'Winter' },
+    ] } });
+    assert.equal((await http(coordinator, `/api/bachelor-project/students/${id(student)}/draft/project`, 'DELETE', { expectedVersion: 1 })).status, 409);
+    assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
+  }
+});
 const academicResult = (code, outcome = 'Failed') => ({ courseCode: code, grade: outcome === 'Passed' ? 'P' : 'F', outcome, creditHours: 3, academicYear: '2025/2026', season: 'Winter' });
 async function setScheduledHours(hours) {
   await Schedule.updateOne({ _id: schedule._id }, { $set: { selectedCourses: [{ course: new mongoose.Types.ObjectId(), courseCode: 'BASE800', courseName: 'Existing courses', creditHours: hours }], totalRegisteredHours: hours } });

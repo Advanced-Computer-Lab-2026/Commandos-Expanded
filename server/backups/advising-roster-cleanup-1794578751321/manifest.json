@@ -1,0 +1,98 @@
+[
+  {
+    "name": "slotchangerequests",
+    "count": 6
+  },
+  {
+    "name": "instructors",
+    "count": 20
+  },
+  {
+    "name": "courses",
+    "count": 65
+  },
+  {
+    "name": "bachelorprojectselections",
+    "count": 6
+  },
+  {
+    "name": "paymentattempts",
+    "count": 1
+  },
+  {
+    "name": "extrahoursrequests",
+    "count": 6
+  },
+  {
+    "name": "activitylogs",
+    "count": 24
+  },
+  {
+    "name": "notifications",
+    "count": 26
+  },
+  {
+    "name": "financialreversalrequests",
+    "count": 0
+  },
+  {
+    "name": "schedules",
+    "count": 22
+  },
+  {
+    "name": "exitexamrequests",
+    "count": 0
+  },
+  {
+    "name": "courseofferings",
+    "count": 0
+  },
+  {
+    "name": "graduationplans",
+    "count": 0
+  },
+  {
+    "name": "financialrecords",
+    "count": 6
+  },
+  {
+    "name": "users",
+    "count": 57
+  },
+  {
+    "name": "calendaroauthstates",
+    "count": 0
+  },
+  {
+    "name": "swaprequests",
+    "count": 8
+  },
+  {
+    "name": "scheduletemplates",
+    "count": 8
+  },
+  {
+    "name": "courseOfferings",
+    "count": 46
+  },
+  {
+    "name": "academicterms",
+    "count": 2
+  },
+  {
+    "name": "calendarconnections",
+    "count": 0
+  },
+  {
+    "name": "studentpreferences",
+    "count": 0
+  },
+  {
+    "name": "probationemaildeliveries",
+    "count": 0
+  },
+  {
+    "name": "mandatoryremovalrequests",
+    "count": 1
+  }
+]

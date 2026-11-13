@@ -13,13 +13,14 @@ import Modal from '../admin/Modal';
 import TimetableGrid from '../schedule/TimetableGrid';
 import StudentPreferencesPanel from '../advising/StudentPreferencesPanel';
 import MandatoryCoursesPanel from '../advising/MandatoryCoursesPanel';
-import { getBachelorProjectContext, saveBachelorProjectSeason, createOpenDraft, addBachelorProjectToDraft, getDraftCourseSelection, addDraftCourses, getDraftCourseSlots, assignDraftSlots, changeDraftSlot, removeDraftSlot, requestMandatoryRemoval, getMandatoryRemovalRequests, reviewMandatoryRemoval } from '../../api/bachelorProjectApi';
+import { getBachelorProjectContext, saveBachelorProjectSeason, createOpenDraft, addBachelorProjectToDraft, getDraftCourseSelection, addDraftCourses, getDraftCourseSlots, assignDraftSlots, removeDraftSlot, requestMandatoryRemoval, getMandatoryRemovalRequests, reviewMandatoryRemoval } from '../../api/bachelorProjectApi';
 import { removeCourseFromDraft as removeDraftCourse, saveDraftSchedule } from '../../api/scheduleLifecycleApi';
 import RemoveCourseFromDraftButton from './RemoveCourseFromDraftButton';
 import SaveDraftScheduleButton from './SaveDraftScheduleButton';
 import { ScheduleLifecycleControls } from './ProcessScheduleButton';
 import DraftValidationErrorsAlert from './DraftValidationErrorsAlert';
 import { errorMessage } from '../../api/errorMessage';
+import { removeBachelorProjectFromDraft } from '../../api/bachelorProjectApi';
 
 function useBachelorProject(studentId) {
   const [state, setState] = useState(null);
@@ -81,7 +82,18 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
   const data = resource.data;
   if (!data) return <ResourceState loading={!resource.loadError} error={resource.loadError} retry={resource.reload} />;
   const registered = data.schedule?.selectedCourses.some(row => row.isBachelorProject);
-  const editable = !data.schedule || ['Draft', 'Reopened'].includes(data.schedule.status);
+  const missingEnglish = data.eligibility?.missingEnglish || [];
+  const outstandingEarlyCourses = data.eligibility?.outstandingEarlyCourses || [];
+  const ineligibilityReasons = [];
+  if (missingEnglish.length) ineligibilityReasons.push(`English courses not completed: ${missingEnglish.join(', ')}.`);
+  if (outstandingEarlyCourses.length > 2) {
+    ineligibilityReasons.push(`${outstandingEarlyCourses.length} outstanding courses from semesters 1–6: ${outstandingEarlyCourses.join(', ')}.`);
+  } else if (!missingEnglish.length && outstandingEarlyCourses.length) {
+    ineligibilityReasons.push(`Missing or unattended courses from semesters 1–6: ${outstandingEarlyCourses.join(', ')}.`);
+  }
+  if (!ineligibilityReasons.length && data.eligibility?.reason) ineligibilityReasons.push(data.eligibility.reason);
+  const canManage = data.permissions?.canManageSchedule === true;
+  const editable = canManage && (!data.schedule || ['Draft', 'Reopened'].includes(data.schedule.status));
   const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
   const schedulePath = base + '/students/' + studentId + '/draft';
   const openLabel = data.schedule?.status === 'Processed' ? 'Open processed schedule'
@@ -113,6 +125,16 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     });
     if (result) { setNotice('Bachelor Project added to registered courses.'); onDraftChanged?.(); }
   }
+  async function deselectCourse(courseId) {
+    const result = await resource.run(() => removeDraftCourse(studentId, courseId, data.schedule.version));
+    if (result) { setNotice('Course deselected. Mandatory courses remain required until restored or removal is approved.'); onDraftChanged?.(); }
+    return result;
+  }
+  async function removeProject() {
+    setNotice('');
+    const result = await resource.run(() => removeBachelorProjectFromDraft(studentId, data.schedule.version));
+    if (result) { setNotice('Bachelor Project removed from registered courses.'); onDraftChanged?.(); }
+  }
   async function submitRemoval(body) {
     const result = await resource.run(async () => {
       const current = data.schedule ? data : await createOpenDraft(studentId);
@@ -123,7 +145,8 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
   }
   return <section className="schedule-setup-card academic-course-planning" aria-label="Draft schedule setup">
     <h2>Schedule course selection</h2>
-    <p>{editable
+    {!canManage && <p role="note">Read-only: only this student’s assigned advisor or a coordinator can manage their schedule.</p>}
+    <p>{!canManage ? 'You can view this student’s permitted academic and schedule information.' : editable
       ? 'Select courses here, then open the schedule to assign slots and continue review.'
       : `The schedule is ${data.schedule.status}. Open it to view the timetable and available workflow actions.`}</p>
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 }}>
@@ -131,7 +154,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('other')}>Select eligible courses</button>
       {data.schedule
         ? <Link className="primary academic-open-schedule" to={schedulePath} state={{ returnTo: location.pathname }}>{openLabel}</Link>
-        : <button type="button" className="primary" disabled={resource.busy || !data.availability.allowed} onClick={createDraft}>
+        : <button type="button" className="primary" disabled={resource.busy || !data.availability.allowed || !canManage} onClick={createDraft}>
           Create a New Draft Schedule
         </button>}
     </div>
@@ -147,9 +170,15 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
         </PortalSelect>
       </label>
       <button type="button" className="primary" disabled={resource.busy || !data.projectRegistration?.allowed} onClick={addProject}>{registered ? 'Bachelor Project Added' : 'Add Bachelor Project'}</button>
-    </div>{data.projectRegistration?.reason && <p>{data.projectRegistration.reason}</p>}
+      {registered && <button type="button" className="secondary"
+        disabled={resource.busy || !data.availability.allowed || !editable} onClick={removeProject}>Remove Bachelor Project</button>}
+    </div>{data.projectRegistration?.reason && (data.eligibility?.eligible || data.projectRegistration.reason !== data.eligibility?.reason) && <p>{data.projectRegistration.reason}</p>}
       {data.selection.season && <p className="muted">Recorded season: {data.selection.season}.</p>}
     </details>
+    {data.eligibility?.eligible === false && <div role="note" aria-label="Bachelor project eligibility reason">
+      <p><strong>Why this student is not eligible:</strong></p>
+      {ineligibilityReasons.map(reason => <p key={reason}>{reason}</p>)}
+    </div>}
     {data.term && <p className="muted">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
     {data.courseSelection && <CreditHoursSummary budget={data.courseSelection.budget} consumed={data.courseSelection.budget.consumedHours} />}
     {data.schedule?.selectedCourses.length > 0 && <div className="table-scroll"><table>
@@ -192,9 +221,9 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
     {data.schedule?.status === 'Processed' && <p>Open the processed schedule and choose Reopen schedule, with a reason, to resume editing while advising is open.</p>}
     {data.schedule?.status === 'Ready for Student Review' && <p>Open the review-ready schedule to process it after student review and resolution of any pending requests.</p>}
-    {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} />}
+    {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} onDeselect={deselectCourse} />}
     <div className="mandatory-sections">
-    {user.role === 'Advisor' && data.courseSelection && <details className="academic-project-options"><summary>Request a mandatory-course removal</summary><MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} /></details>}
+    {user.role === 'Advisor' && canManage && data.courseSelection && <details className="academic-project-options"><summary>Request a mandatory-course removal</summary><MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} /></details>}
       <MandatoryCoursesPanel studentId={studentId} termId={data.term?.id} />
     </div>
   </section>;
@@ -220,7 +249,8 @@ export function AdvisingDraftSchedulePage() {
   if (!data.schedule) return <div className="page-container" style={{ padding: 24 }}>{back}<div className="resource-state">No draft exists for the current term. Create one from the student details page.</div></div>;
 
   const schedule = data.schedule;
-  const editable = ['Draft', 'Reopened'].includes(schedule.status);
+  const canManage = data.permissions?.canManageSchedule === true;
+  const editable = canManage && ['Draft', 'Reopened'].includes(schedule.status);
   const courseBudget = data.courseSelection?.budget || {
     baseAllowance: schedule.allowedCreditHours,
     approvedExtraHours: Math.max(0, schedule.totalRegisteredHours + (schedule.remainingCreditHours || 0) - schedule.allowedCreditHours),
@@ -252,7 +282,7 @@ export function AdvisingDraftSchedulePage() {
       { recover: () => getDraftCourseSelection(studentId) }
     );
     if (result) {
-      setNotice('Course removed from draft schedule.');
+      setNotice('Course deselected. Missing mandatory courses block student review and processing until restored or removal is approved.');
       if (expandedCourseId === courseId) setExpandedCourseId(null);
     }
     return result;
@@ -268,6 +298,7 @@ export function AdvisingDraftSchedulePage() {
     }
     return result;
   }
+
 
   return (
     <div className="page-container" style={{ padding: '20px 24px' }}>
@@ -285,7 +316,8 @@ export function AdvisingDraftSchedulePage() {
           onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />}
       </div>
 
-      <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability} onChanged={resource.reload} />
+      {!canManage && <p role="note">Read-only: only this student’s assigned advisor or a coordinator can manage their schedule.</p>}
+      {canManage && <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability} onChanged={resource.reload} />}
       {/* Credit Hours Summary Bar placed directly above the schedule */}
       <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} />
       {['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule.status) &&
@@ -382,6 +414,7 @@ export function AdvisingDraftSchedulePage() {
           error={resource.error}
           onClose={() => setPickingPhase(null)}
           onSave={saveCourses}
+          onDeselect={removeCourse}
         />
       )}
     </div>
@@ -437,20 +470,9 @@ function RegisteredCoursesSidebar({
     setSlotActionBusyId(slotId);
     setActionError('');
     try {
-      const existingSameType = (schedule.assignedSlots || []).find(
-        s => (String(s.course) === String(courseId) || s.courseCode === course.courseCode) &&
-             s.componentType === slot.componentType
-      );
-
-      if (existingSameType) {
-        const updated = await changeDraftSlot(studentId, existingSameType._id || existingSameType.slotId, slotId, schedule.version);
-        onScheduleUpdated?.(updated);
-        setGlobalNotice?.(`Assigned ${course.courseCode} ${slot.componentType} (switched slot).`);
-      } else {
-        const updated = await assignDraftSlots(studentId, courseId, [slotId], schedule.version);
-        onScheduleUpdated?.(updated);
-        setGlobalNotice?.(`Assigned ${course.courseCode} ${slot.componentType} (Group ${slot.groupNumber}).`);
-      }
+      const updated = await assignDraftSlots(studentId, courseId, [slotId], schedule.version);
+      onScheduleUpdated?.(updated);
+      setGlobalNotice?.(`Assigned ${course.courseCode} ${slot.componentType} (Group ${slot.groupNumber}).`);
     } catch (err) {
       setActionError(errorMessage(err, 'Failed to assign slot.'));
       await loadSlotsForCourse(courseId);
@@ -642,7 +664,7 @@ function RegisteredCoursesSidebar({
                       </span>
                     )}
 
-                    {editable && !course.isMandatory && !course.isBachelorProject && (
+                    {editable && !course.isBachelorProject && (
                       <RemoveCourseFromDraftButton studentId={studentId} course={course} schedule={schedule}
                         busy={busy || Boolean(slotActionBusyId)} disabled={!availability.allowed}
                         onRemove={handleDropCourse} />
@@ -686,7 +708,8 @@ function RegisteredCoursesSidebar({
                         {cache?.loading && <small role="status" style={{ display: 'block', color: '#64748b', marginBottom: 8 }}>Updating slot availability…</small>}
                         <CourseSlotsAccordionList
                           slots={cache.data.slots}
-                          assignedSlots={schedule.assignedSlots || []}
+                          assignedSlots={(schedule.assignedSlots || []).filter(s => String(s.course) === String(course.courseId || course.id) || s.courseCode === course.courseCode)}
+                          requiredSlots={cache.data.course.requiredSlots}
                           editable={editable}
                           busy={busy}
                           actionBusySlotId={slotActionBusyId}
@@ -709,6 +732,7 @@ function RegisteredCoursesSidebar({
 function CourseSlotsAccordionList({
   slots = [],
   assignedSlots = [],
+  requiredSlots = {},
   editable,
   busy,
   actionBusySlotId,
@@ -740,6 +764,7 @@ function CourseSlotsAccordionList({
             <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#475569', letterSpacing: '.03em' }}>
               {group.title} ({group.items.length})
             </span>
+            <span className="muted">{assignedSlots.filter(s => s.componentType === group.type).length} / {requiredSlots[group.type] ?? '—'} required meetings assigned</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {group.items.map(slot => {
@@ -750,6 +775,7 @@ function CourseSlotsAccordionList({
               const isBusy = busy || actionBusySlotId === slotId;
               const isFull = slot.remainingCapacity <= 0;
               const hasClash = Boolean(slot.clash) && !isAssigned;
+              const atLimit = assignedSlots.filter(s => s.componentType === group.type).length >= (requiredSlots[group.type] ?? 0);
 
               return (
                 <div
@@ -796,9 +822,9 @@ function CourseSlotsAccordionList({
                           minWidth: 80,
                           whiteSpace: 'nowrap'
                         }}
-                        disabled={isBusy || (!isAssigned && (isFull || hasClash))}
+                        disabled={isBusy || (!isAssigned && (isFull || hasClash || atLimit))}
                         title={
-                          isFull && !isAssigned
+                          atLimit && !isAssigned ? 'Required meetings are assigned. Unassign the meeting you want to replace first.' : isFull && !isAssigned
                             ? 'This slot is full (0 seats remaining)'
                             : hasClash
                             ? `Clashes with ${slot.clash.courseCode}`
@@ -868,8 +894,9 @@ function CreditHoursSummary({ budget, consumed }) {
 
 }
 
-function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, onSave }) {
+function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, onSave, onDeselect }) {
   const options = data.courseSelection;
+  const canEdit = data.permissions?.canManageSchedule === true && ['Draft', 'Reopened'].includes(data.schedule?.status) && data.availability.allowed;
   const isOther = phase === 'other';
   const [chosen, setChosen] = useState([]);
   const [search, setSearch] = useState('');
@@ -929,8 +956,11 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
             const reason = disabledReason(row);
             return <tr key={row.id}>
               <td><input type="checkbox" aria-label={'Select ' + row.code} checked={checked}
-                disabled={busy || row.selected || !row.eligible || (isOther && !options.mandatoryComplete) || (!checked && Boolean(reason))}
-                onChange={event => setChosen(current => event.target.checked ? [...current, row.id] : current.filter(id => id !== row.id))} /></td>
+                disabled={busy || !canEdit || (row.selected ? !onDeselect : !row.eligible || (isOther && !options.mandatoryComplete) || (!checked && Boolean(reason)))}
+                onChange={event => {
+                  if (row.selected) { onDeselect?.(row.id); return; }
+                  setChosen(current => event.target.checked ? [...current, row.id] : current.filter(id => id !== row.id));
+                }} /></td>
               <td><strong>{row.code}</strong></td><td>{row.name}</td><td>{row.creditHours ?? 'Unavailable'}</td>
               <td>{row.selected ? 'Registered' : reason || (row.reasons?.length ? row.reasons.join(', ') : 'Eligible')}</td>
             </tr>;
@@ -940,7 +970,7 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
       {error && <p className="form-error" role="alert">{error}</p>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 12, marginTop: 20 }}>
         <button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button>
-        <button type="submit" className="primary" disabled={busy || !pending.length || (isOther && !options.mandatoryComplete) || consumed > options.budget.allowedHours}>
+        <button type="submit" className="primary" disabled={busy || !canEdit || !pending.length || (isOther && !options.mandatoryComplete) || consumed > options.budget.allowedHours}>
           {submitLabel}
         </button>
       </div>

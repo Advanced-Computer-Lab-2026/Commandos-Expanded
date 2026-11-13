@@ -13,11 +13,13 @@ import CourseOffering from '../models/CourseOffering.js';
 import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import { ApiError } from '../utils/ApiError.js';
 import { objectId, bodyFields, enumeration } from '../utils/adminValidation.js';
-import { requireActor } from '../utils/advisingRules.js';
+import { requireActor, canManageAdvisingSchedule, requireScheduleManager } from '../utils/advisingRules.js';
 import { academicResults, mandatoryCourseState } from '../utils/academicRecords.js';
 import { CORE_CURRICULUM, normalizeOfferingCode, normalizeOfferingMajor, defaultOfferingGroups } from '../utils/offeringValidation.js';
 import { checkDeadline, assertTermEditable, deadlineAvailability } from './academicTermService.js';
 import { slotAllowsMajor, effectiveSlotMajor } from '../utils/slotMajor.js';
+import { inspectDraft } from './scheduleValidationService.js';
+import { requiredSlotCount, requiredCourseSlots } from '../utils/courseSlotRequirements.js';
 
 // Keep season intentions independent of draft creation, without changing the shared User schema.
 const selectionSchema = new mongoose.Schema({
@@ -86,9 +88,14 @@ function publicSchedule(schedule, courses = []) {
 async function context(actor, studentId, session = null) {
   staff(actor);
   const student = await User.findOne({ _id: objectId(studentId), role: 'Advising Student' })
-    .select('fullName studentId role isActive faculty major currentSemester gpa academicStanding academicResults completedCourses failedCourses unattendedCourses completedHours')
+    .select('fullName studentId role isActive assignedAdvisor faculty major currentSemester gpa academicStanding academicResults completedCourses failedCourses unattendedCourses completedHours')
     .session(session).lean();
   if (!student) throw new ApiError(404, 'Advising student not found.');
+  if (session) {
+    requireScheduleManager(actor, student);
+    // Serialize every schedule mutation against concurrent advisor reassignment.
+    await User.updateOne({ _id: student._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
+  }
   const terms = await AcademicTerm.find({ isCurrent: true }).limit(2).session(session).lean();
   const selection = await BachelorProjectSelection.findById(student._id).session(session).lean();
   const courses = await Course.find().session(session).lean();
@@ -101,7 +108,7 @@ async function context(actor, studentId, session = null) {
     try { assertTermEditable(term); } catch (error) { availability = { allowed: false, reason: error.message }; }
   }
   if (!student.isActive) availability = { allowed: false, reason: 'This student account is inactive.' };
-  const value = { student: { id: student._id, fullName: student.fullName, studentId: student.studentId },
+  const value = { permissions: { canManageSchedule: canManageAdvisingSchedule(actor, student) }, student: { id: student._id, fullName: student.fullName, studentId: student.studentId },
     eligibility, selection: selection ? { season: selection.season, version: selection.version } : { season: null, version: 0 },
     term: term ? { id: term._id, name: term.name, season: term.season } : null,
     availability, schedule: publicSchedule(schedule, courses) };
@@ -208,6 +215,26 @@ export async function addBachelorProjectToDraft(actor, studentId, body) {
     // The existing registered-courses reader displays cached names and counts taught credits.
     schedule.selectedCourses.push({ courseCode: 'BACHELOR-PROJECT', courseName: 'Bachelor Project',
       creditHours: 0, isBachelorProject: true, bachelorSeason: ctx.selection.season });
+    schedule.version++;
+    await schedule.save({ session });
+    await audit(actor, ctx.student, schedule, 'Schedule Updated', session);
+    editable(ctx);
+  });
+  return getBachelorProjectContext(actor, studentId);
+}
+
+export async function removeBachelorProjectFromDraft(actor, studentId, body) {
+  staff(actor);
+  const input = bodyFields(body, ['expectedVersion']);
+  if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) throw new ApiError(400, 'The current draft version is required.');
+  await User.db.transaction(async session => {
+    const ctx = await context(actor, studentId, session); editable(ctx);
+    const schedule = ctx.schedule;
+    if (!schedule || schedule.scheduleType !== 'Advising' || !['Draft', 'Reopened'].includes(schedule.status)) throw new ApiError(409, 'Create or open an editable advising draft first.');
+    if (schedule.version !== input.expectedVersion) throw new ApiError(409, 'The draft changed. Refresh before removing the project.');
+    if (!schedule.selectedCourses.some(isProject)) throw new ApiError(404, 'The bachelor project is not registered in this draft.');
+    await lockStudentAndTerm(ctx, session);
+    schedule.selectedCourses = schedule.selectedCourses.filter(row => !isProject(row));
     schedule.version++;
     await schedule.save({ session });
     await audit(actor, ctx.student, schedule, 'Schedule Updated', session);
@@ -427,6 +454,7 @@ export async function addDraftCourses(actor, studentId, body) {
     ctx.schedule.allowedCreditHours = rules.budget.baseAllowance;
     ctx.schedule.extraCreditHours = hours(Math.max(0, total - rules.budget.baseAllowance));
     ctx.schedule.remainingCreditHours = hours(Math.max(0, rules.budget.allowedHours - total));
+    await refreshCourseValidation(ctx, rules, session);
     ctx.schedule.version++;
     await ctx.schedule.save({ session });
     await audit(actor, ctx.student, ctx.schedule, 'Schedule Updated', session);
@@ -462,9 +490,9 @@ export async function removeDraftCourse(actor, studentId, courseIdParam, body) {
       throw new ApiError(404, 'This course is not registered in the draft schedule.');
     }
     const selectedRow = ctx.schedule.selectedCourses[courseIndex];
-    if (selectedRow.isMandatory || (rules.reasons.has(ref(selectedRow.course)) && !rules.removedIds.has(ref(selectedRow.course)))) {
-      throw new ApiError(409, 'Mandatory courses cannot be removed directly. Use the mandatory-course removal request flow.');
-    }
+    // Deselecting changes this draft only; academic results and approved removals
+    // remain authoritative for whether the course is still mandatory.
+    await lockStudentAndTerm(ctx, session);
 
     const courseRefId = ref(selectedRow.course) || (targetCourse ? ref(targetCourse) : targetId);
     const courseCodeNorm = norm(selectedRow.courseCode || targetCourse?.code);
@@ -478,7 +506,10 @@ export async function removeDraftCourse(actor, studentId, courseIdParam, body) {
       seen.add(key);
       const offering = await CourseOffering.findOne({ _id: slot.courseOffering, term: ctx.term._id }).session(session);
       const stored = offering?.slots.id(slot.slotId);
-      if (stored && Number.isInteger(stored.assignedStudentCount) && stored.assignedStudentCount >= 1) {
+      if (!stored || !Number.isInteger(stored.assignedStudentCount) || stored.assignedStudentCount < 1 || stored.remainingCapacity >= stored.maxCapacity) {
+        throw new ApiError(409, 'The slot reservation changed. Refresh before deselecting the course.');
+      }
+      {
         const released = await CourseOffering.updateOne(
           {
             _id: offering._id,
@@ -502,6 +533,7 @@ export async function removeDraftCourse(actor, studentId, courseIdParam, body) {
     ctx.schedule.allowedCreditHours = rules.budget.baseAllowance;
     ctx.schedule.extraCreditHours = hours(Math.max(0, total - rules.budget.baseAllowance));
     ctx.schedule.remainingCreditHours = hours(Math.max(0, rules.budget.allowedHours - total));
+    await refreshCourseValidation(ctx, rules, session);
     if (ctx.schedule.status === 'Ready for Student Review') {
       ctx.schedule.status = 'Draft';
     }
@@ -511,6 +543,14 @@ export async function removeDraftCourse(actor, studentId, courseIdParam, body) {
     editable(ctx);
   });
   return getDraftCourseSelection(actor, studentId);
+}
+
+async function refreshCourseValidation(ctx, rules, session) {
+  const offerings = await CourseOffering.find({ term: ctx.term._id }).session(session).lean();
+  const checked = inspectDraft({ student: ctx.student, term: ctx.term, schedule: ctx.schedule,
+    courses: ctx.courses, offerings, removals: rules.removals, approvals: rules.approvals,
+    hourPolicy: { maxAllowed: rules.budget.allowedHours } });
+  ctx.schedule.validationIssues = checked.issues.map(issue => issue.message);
 }
 
 export function slotsOverlap(a, b) {
@@ -539,6 +579,7 @@ export async function getDraftCourseSlots(actor, studentId, courseIdParam) {
         lectureHours: course.lectureHours || 0,
         tutorialHours: course.tutorialHours || 0,
         labHours: course.labHours || 0,
+        requiredSlots: requiredCourseSlots(course),
       },
       offeringId: null,
       isPublished: false,
@@ -591,6 +632,7 @@ export async function getDraftCourseSlots(actor, studentId, courseIdParam) {
       lectureHours: course.lectureHours || 0,
       tutorialHours: course.tutorialHours || 0,
       labHours: course.labHours || 0,
+      requiredSlots: requiredCourseSlots(course),
     },
     offeringId: ref(offering._id),
     isPublished: true,
@@ -620,6 +662,7 @@ export async function assignDraftSlots(actor, studentId, body) {
   if (!slotIdsToAssign.length) {
     throw new ApiError(400, 'At least one slot must be selected.');
   }
+  if (new Set(slotIdsToAssign).size !== slotIdsToAssign.length) throw new ApiError(400, 'The same slot cannot be assigned twice.');
 
   await User.db.transaction(async session => {
     const ctx = await context(actor, studentId, session);
@@ -652,10 +695,9 @@ export async function assignDraftSlots(actor, studentId, body) {
         throw new ApiError(409, `${offeringSlot.componentType} slot on ${offeringSlot.day} ${offeringSlot.startTime} is already assigned.`);
       }
 
-      const existingComponentSlot = ctx.schedule.assignedSlots.find(s => ref(s.course) === courseId && s.componentType === offeringSlot.componentType);
-      if (existingComponentSlot) {
-        throw new ApiError(409, `A ${offeringSlot.componentType} slot is already assigned for ${course.code}. Use change slot to switch to a different slot.`);
-      }
+      const required = requiredSlotCount(course, offeringSlot.componentType);
+      const count = ctx.schedule.assignedSlots.filter(s => ref(s.course) === courseId && s.componentType === offeringSlot.componentType).length;
+      if (count >= required) throw new ApiError(409, `${course.code} requires ${required} ${offeringSlot.componentType} slot(s). Unassign an existing meeting or use change slot to replace it.`);
 
       for (const existing of ctx.schedule.assignedSlots) {
         if (slotsOverlap(existing, offeringSlot)) {
@@ -710,6 +752,7 @@ export async function assignDraftSlots(actor, studentId, body) {
       newlyAssigned.push(slotToAdd);
       ctx.schedule.assignedSlots.push(slotToAdd);
     }
+    await refreshCourseValidation(ctx, await draftCourseRules(ctx, session), session);
 
     if (ctx.schedule.status === 'Ready for Student Review') {
       ctx.schedule.status = 'Draft';
@@ -837,6 +880,7 @@ export async function changeDraftSlot(actor, studentId, slotIdParam, body) {
       endTime: newOfferingSlot.endTime,
       room: newOfferingSlot.room
     };
+    await refreshCourseValidation(ctx, await draftCourseRules(ctx, session), session);
 
     if (ctx.schedule.status === 'Ready for Student Review') {
       ctx.schedule.status = 'Draft';
@@ -899,6 +943,7 @@ export async function removeDraftSlot(actor, studentId, slotIdParam, body) {
     }
 
     ctx.schedule.assignedSlots.splice(slotIndex, 1);
+    await refreshCourseValidation(ctx, await draftCourseRules(ctx, session), session);
 
     if (ctx.schedule.status === 'Ready for Student Review') {
       ctx.schedule.status = 'Draft';
@@ -1028,6 +1073,7 @@ export async function reviewMandatoryRemoval(actor, requestId, body) {
 
 async function projectRegistrationAvailability(ctx) {
   const denied = reason => ({ allowed: false, reason });
+  if (!ctx.value.permissions.canManageSchedule) return denied('Only the assigned advisor or a coordinator may manage this schedule.');
   if (!ctx.value.availability.allowed) return denied(ctx.value.availability.reason);
   if (ctx.schedule && (ctx.schedule.scheduleType !== 'Advising' || !['Draft', 'Reopened'].includes(ctx.schedule.status))) return denied('Reopen the schedule before adding the Bachelor Project.');
   if (ctx.schedule?.selectedCourses.some(isProject)) return denied('Bachelor Project is already registered.');

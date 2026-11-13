@@ -39,7 +39,7 @@ export default function DraftValidationErrorsAlert({ studentId, schedule, busy =
       </div>)}
     {studentId && schedule && <div className="actions">
       <RefreshButton label="Refresh validation" disabled={busy} onClick={() => setRetry(value => value + 1)} />
-      <button type="button" className="secondary" disabled={busy || !data?.availability?.allowed} onClick={check}>Validate draft</button>
+      {data?.permissions?.canManageSchedule !== false && <button type="button" className="secondary" disabled={busy || !data?.availability?.allowed} onClick={check}>Validate draft</button>}
     </div>}
     {data?.availability?.reason && <p role="status">{data.availability.reason}</p>}
   </section>;

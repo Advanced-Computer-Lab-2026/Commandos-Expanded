@@ -5,6 +5,7 @@ import { viewStudentSchedule } from '../../api/viewStudentScheduleApi';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
 import PageHeader, { ReturnLink } from '../../components/layout/PageHeader';
 import PortalState from '../../components/layout/PortalState';
+import PrintScheduleButton from '../../components/student/PrintScheduleButton';
 import './studentSchedules.css';
 
 const StudentSchedulePage = () => {
@@ -34,6 +35,8 @@ const StudentSchedulePage = () => {
         description="Registered courses and time slots for the current term."
         back={id && <ReturnLink to={`${base}/${user?.role === 'Advisor' ? 'advising-students' : 'students'}/${id}`}>Return to student record</ReturnLink>}
         actions={user?.role === 'Normal Student' && <Link className="secondary" to="/student/swap">View eligible groups for swap</Link>} />
+      {!id && ['Normal Student', 'Advising Student'].includes(user?.role) &&
+        <PrintScheduleButton canExport={schedule.status === 'Processed'} />}
       <p>Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
       <div style={{ marginTop: '24px' }}>
         {user?.role === 'Advising Student' && schedule.scheduleType === 'Advising' && (

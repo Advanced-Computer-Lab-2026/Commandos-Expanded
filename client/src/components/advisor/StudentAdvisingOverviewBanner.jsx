@@ -9,6 +9,12 @@ export default function StudentAdvisingOverviewBanner({ data }) {
       'Bachelor project eligible': data.bachelorProjectEligible ? 'Yes' : 'No',
     }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Not recorded'}</dd></div>)}</dl>
     {!!data.advisingReasons?.length && <p><strong>Advising reasons:</strong> {data.advisingReasons.join(', ')}</p>}
-    {data.bachelorProjectAssessment?.reason && <details className="academic-eligibility-details"><summary>Bachelor-project eligibility details</summary><p>{data.bachelorProjectAssessment.reason}</p></details>}
+    <details className="academic-eligibility-details"><summary>Bachelor-project eligibility details</summary>
+      <ul>
+        <li>The student must have a declared CS or DMET major.</li>
+        <li>All English courses, including RPW, must be completed.</li>
+        <li>All courses from semesters 1–6 must be completed. An exception allows one or two outstanding failed courses; missing or unattended courses do not qualify for this exception.</li>
+      </ul>
+    </details>
   </section>;
 }

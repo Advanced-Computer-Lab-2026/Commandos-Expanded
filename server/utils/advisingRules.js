@@ -15,6 +15,14 @@ export function requireActor(actor, roles) {
   if (!actor?._id) throw new ApiError(401, 'Please sign in to continue.');
   if (!roles.includes(actor.role)) throw new ApiError(403, 'You do not have access to this resource.');
 }
+export function canManageAdvisingSchedule(actor, student) {
+  return actor?.role === 'Coordinator' || (actor?.role === 'Advisor' && Boolean(referenceId(actor))
+    && referenceId(student?.assignedAdvisor) === referenceId(actor));
+}
+export function requireScheduleManager(actor, student) {
+  requireActor(actor, ['Advisor', 'Coordinator']);
+  if (!canManageAdvisingSchedule(actor, student)) throw new ApiError(403, 'You may manage schedules only for advising students assigned to you.');
+}
 export function validateId(id) {
   if (typeof id !== 'string' || !/^[a-f\d]{24}$/i.test(id)) throw new ApiError(400, 'Invalid record ID.');
   return id;

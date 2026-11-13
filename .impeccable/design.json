@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-13T02:01:03.970102+00:00",
+  "title": "Design System: Commandos Expanded",
+  "extensions": {
+    "colorMeta": {
+      "forest": {
+        "displayName": "Forest Green",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15.00% 0.05939 175.87)",
+          "oklch(26.43% 0.05939 175.87)",
+          "oklch(37.86% 0.05939 175.87)",
+          "oklch(49.29% 0.05939 175.87)",
+          "oklch(60.71% 0.05939 175.87)",
+          "oklch(72.14% 0.05939 175.87)",
+          "oklch(83.57% 0.05939 175.87)",
+          "oklch(95.00% 0.05939 175.87)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "forest-dark": {
+        "displayName": "Deep Forest",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15.00% 0.05442 172.90)",
+          "oklch(26.43% 0.05442 172.90)",
+          "oklch(37.86% 0.05442 172.90)",
+          "oklch(49.29% 0.05442 172.90)",
+          "oklch(60.71% 0.05442 172.90)",
+          "oklch(72.14% 0.05442 172.90)",
+          "oklch(83.57% 0.05442 172.90)",
+          "oklch(95.00% 0.05442 172.90)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "forest-wash": {
+        "displayName": "Forest Wash",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15.00% 0.00993 155.10)",
+          "oklch(26.43% 0.00993 155.10)",
+          "oklch(37.86% 0.00993 155.10)",
+          "oklch(49.29% 0.00993 155.10)",
+          "oklch(60.71% 0.00993 155.10)",
+          "oklch(72.14% 0.00993 155.10)",
+          "oklch(83.57% 0.00993 155.10)",
+          "oklch(95.00% 0.00993 155.10)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "canvas": {
+        "displayName": "Warm Paper",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15.00% 0.00660 106.52)",
+          "oklch(26.43% 0.00660 106.52)",
+          "oklch(37.86% 0.00660 106.52)",
+          "oklch(49.29% 0.00660 106.52)",
+          "oklch(60.71% 0.00660 106.52)",
+          "oklch(72.14% 0.00660 106.52)",
+          "oklch(83.57% 0.00660 106.52)",
+          "oklch(95.00% 0.00660 106.52)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "paper": {
+        "displayName": "White Paper",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15.00% 0.00000 89.88)",
+          "oklch(26.43% 0.00000 89.88)",
+          "oklch(37.86% 0.00000 89.88)",
+          "oklch(49.29% 0.00000 89.88)",
+          "oklch(60.71% 0.00000 89.88)",
+          "oklch(72.14% 0.00000 89.88)",
+          "oklch(83.57% 0.00000 89.88)",
+          "oklch(95.00% 0.00000 89.88)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "sidebar": {
+        "displayName": "Soft Sage",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15.00% 0.00822 121.63)",
+          "oklch(26.43% 0.00822 121.63)",
+          "oklch(37.86% 0.00822 121.63)",
+          "oklch(49.29% 0.00822 121.63)",
+          "oklch(60.71% 0.00822 121.63)",
+          "oklch(72.14% 0.00822 121.63)",
+          "oklch(83.57% 0.00822 121.63)",
+          "oklch(95.00% 0.00822 121.63)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "ink": {
+        "displayName": "Ledger Ink",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15.00% 0.01663 189.86)",
+          "oklch(26.43% 0.01663 189.86)",
+          "oklch(37.86% 0.01663 189.86)",
+          "oklch(49.29% 0.01663 189.86)",
+          "oklch(60.71% 0.01663 189.86)",
+          "oklch(72.14% 0.01663 189.86)",
+          "oklch(83.57% 0.01663 189.86)",
+          "oklch(95.00% 0.01663 189.86)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "text": {
+        "displayName": "Text",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15.00% 0.02181 177.99)",
+          "oklch(26.43% 0.02181 177.99)",
+          "oklch(37.86% 0.02181 177.99)",
+          "oklch(49.29% 0.02181 177.99)",
+          "oklch(60.71% 0.02181 177.99)",
+          "oklch(72.14% 0.02181 177.99)",
+          "oklch(83.57% 0.02181 177.99)",
+          "oklch(95.00% 0.02181 177.99)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "sub": {
+        "displayName": "Muted Sage",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15.00% 0.02029 158.58)",
+          "oklch(26.43% 0.02029 158.58)",
+          "oklch(37.86% 0.02029 158.58)",
+          "oklch(49.29% 0.02029 158.58)",
+          "oklch(60.71% 0.02029 158.58)",
+          "oklch(72.14% 0.02029 158.58)",
+          "oklch(83.57% 0.02029 158.58)",
+          "oklch(95.00% 0.02029 158.58)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "line": {
+        "displayName": "Line",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15.00% 0.00910 134.88)",
+          "oklch(26.43% 0.00910 134.88)",
+          "oklch(37.86% 0.00910 134.88)",
+          "oklch(49.29% 0.00910 134.88)",
+          "oklch(60.71% 0.00910 134.88)",
+          "oklch(72.14% 0.00910 134.88)",
+          "oklch(83.57% 0.00910 134.88)",
+          "oklch(95.00% 0.00910 134.88)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "line-strong": {
+        "displayName": "Line Strong",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15.00% 0.01393 145.45)",
+          "oklch(26.43% 0.01393 145.45)",
+          "oklch(37.86% 0.01393 145.45)",
+          "oklch(49.29% 0.01393 145.45)",
+          "oklch(60.71% 0.01393 145.45)",
+          "oklch(72.14% 0.01393 145.45)",
+          "oklch(83.57% 0.01393 145.45)",
+          "oklch(95.00% 0.01393 145.45)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "focus": {
+        "displayName": "Focus",
+        "role": "semantic",
+        "tonalRamp": [
+          "oklch(15.00% 0.07362 179.77)",
+          "oklch(26.43% 0.07362 179.77)",
+          "oklch(37.86% 0.07362 179.77)",
+          "oklch(49.29% 0.07362 179.77)",
+          "oklch(60.71% 0.07362 179.77)",
+          "oklch(72.14% 0.07362 179.77)",
+          "oklch(83.57% 0.07362 179.77)",
+          "oklch(95.00% 0.07362 179.77)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "danger": {
+        "displayName": "Danger",
+        "role": "semantic",
+        "tonalRamp": [
+          "oklch(15.00% 0.12802 31.09)",
+          "oklch(26.43% 0.12802 31.09)",
+          "oklch(37.86% 0.12802 31.09)",
+          "oklch(49.29% 0.12802 31.09)",
+          "oklch(60.71% 0.12802 31.09)",
+          "oklch(72.14% 0.12802 31.09)",
+          "oklch(83.57% 0.12802 31.09)",
+          "oklch(95.00% 0.12802 31.09)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "warning": {
+        "displayName": "Warning",
+        "role": "semantic",
+        "tonalRamp": [
+          "oklch(15.00% 0.10341 72.75)",
+          "oklch(26.43% 0.10341 72.75)",
+          "oklch(37.86% 0.10341 72.75)",
+          "oklch(49.29% 0.10341 72.75)",
+          "oklch(60.71% 0.10341 72.75)",
+          "oklch(72.14% 0.10341 72.75)",
+          "oklch(83.57% 0.10341 72.75)",
+          "oklch(95.00% 0.10341 72.75)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "danger-wash": {
+        "displayName": "Danger Wash",
+        "role": "semantic",
+        "tonalRamp": [
+          "oklch(15.00% 0.01410 39.42)",
+          "oklch(26.43% 0.01410 39.42)",
+          "oklch(37.86% 0.01410 39.42)",
+          "oklch(49.29% 0.01410 39.42)",
+          "oklch(60.71% 0.01410 39.42)",
+          "oklch(72.14% 0.01410 39.42)",
+          "oklch(83.57% 0.01410 39.42)",
+          "oklch(95.00% 0.01410 39.42)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "warning-wash": {
+        "displayName": "Warning Wash",
+        "role": "semantic",
+        "tonalRamp": [
+          "oklch(15.00% 0.02802 86.64)",
+          "oklch(26.43% 0.02802 86.64)",
+          "oklch(37.86% 0.02802 86.64)",
+          "oklch(49.29% 0.02802 86.64)",
+          "oklch(60.71% 0.02802 86.64)",
+          "oklch(72.14% 0.02802 86.64)",
+          "oklch(83.57% 0.02802 86.64)",
+          "oklch(95.00% 0.02802 86.64)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      },
+      "warning-text": {
+        "displayName": "Warning Text",
+        "role": "semantic",
+        "tonalRamp": [
+          "oklch(15.00% 0.09370 75.13)",
+          "oklch(26.43% 0.09370 75.13)",
+          "oklch(37.86% 0.09370 75.13)",
+          "oklch(49.29% 0.09370 75.13)",
+          "oklch(60.71% 0.09370 75.13)",
+          "oklch(72.14% 0.09370 75.13)",
+          "oklch(83.57% 0.09370 75.13)",
+          "oklch(95.00% 0.09370 75.13)"
+        ],
+        "rampSource": "Synthesized OKLCH preview scale; not implemented CSS tokens."
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Serif Page Title",
+        "purpose": "Standard page-header title."
+      },
+      "body": {
+        "displayName": "Workspace Body",
+        "purpose": "Base shell text; Inter availability is not guaranteed."
+      }
+    },
+    "shadows": [
+      {
+        "name": "action-menu",
+        "value": "0 4px 14px #1d292812",
+        "purpose": "Floating record action menu."
+      },
+      {
+        "name": "record-inspector",
+        "value": "0 8px 28px #1d292817",
+        "purpose": "Floating record inspector."
+      },
+      {
+        "name": "confirmation-dialog",
+        "value": "0 10px 30px #172e221c",
+        "purpose": "Academic confirmation dialog."
+      }
+    ],
+    "motion": [
+      {
+        "name": "sidebar-transform",
+        "value": "transform .2s",
+        "purpose": "Off-canvas navigation; disabled for reduced motion."
+      },
+      {
+        "name": "disclosure-transform",
+        "value": "transform .15s",
+        "purpose": "Disclosure chevron; disabled for reduced motion."
+      },
+      {
+        "name": "loading-spinner",
+        "value": "spin 1.2s linear infinite",
+        "purpose": "Loading feedback; disabled for reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sidebar-narrow",
+        "value": "1000px"
+      },
+      {
+        "name": "portal-padding",
+        "value": "1050px"
+      },
+      {
+        "name": "mobile-navigation",
+        "value": "760px"
+      },
+      {
+        "name": "mobile-records",
+        "value": "680px"
+      },
+      {
+        "name": "day-agenda",
+        "value": "768px"
+      },
+      {
+        "name": "narrow-forms",
+        "value": "600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "description": "Compact portal action; primary variants preserve the inherited 600 weight override.",
+      "html": "<button class=\"ds-button-primary\">Save changes</button>",
+      "css": ".ds-button-primary{font:600 12px/1.5 Inter,'Segoe UI',system-ui,sans-serif;min-height:32px;padding:6px 11px;border:1px solid var(--line-strong,#cbd3cb);border-radius:4px;cursor:pointer;background:var(--forest-dark,#164438);color:var(--paper,#fff);} .ds-button-primary:hover:not(:disabled){filter:brightness(.97);} .ds-button-primary:focus-visible{outline:3px solid var(--focus,#1c665a);outline-offset:3px;} .ds-button-primary:disabled{opacity:.55;cursor:not-allowed;}",
+      "refersTo": "button-primary"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "description": "Compact portal action; primary variants preserve the inherited 600 weight override.",
+      "html": "<button class=\"ds-button-secondary\">Cancel</button>",
+      "css": ".ds-button-secondary{font:600 12px/1.5 Inter,'Segoe UI',system-ui,sans-serif;min-height:32px;padding:6px 11px;border:1px solid var(--line-strong,#cbd3cb);border-radius:4px;cursor:pointer;background:var(--paper,#fff);color:var(--forest-dark,#164438);} .ds-button-secondary:hover:not(:disabled){filter:brightness(.97);} .ds-button-secondary:focus-visible{outline:3px solid var(--focus,#1c665a);outline-offset:3px;} .ds-button-secondary:disabled{opacity:.55;cursor:not-allowed;}",
+      "refersTo": "button-secondary"
+    },
+    {
+      "name": "Quiet Action",
+      "kind": "button",
+      "description": "Quiet text action with a soft hover surface.",
+      "html": "<button class=\"ds-quiet\">Refresh</button>",
+      "css": ".ds-quiet{font:600 12px/1.5 Inter,'Segoe UI',system-ui,sans-serif;min-height:32px;padding:6px 11px;border:1px solid var(--line-strong,#cbd3cb);border-radius:4px;cursor:pointer;font-weight:550;background:transparent;border:0;color:var(--forest,#24584c);} .ds-quiet:hover:not(:disabled){background:var(--forest-wash,#edf4ef);filter:brightness(.97);} .ds-quiet:focus-visible{outline:3px solid var(--focus,#1c665a);outline-offset:3px;} .ds-quiet:disabled{opacity:.55;cursor:not-allowed;}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "description": "Labeled portal field with the specific two-pixel focus outline.",
+      "html": "<label class=\"ds-field\">Course code<input class=\"ds-input\" type=\"text\" placeholder=\"Search courses\"></label>",
+      "css": ".ds-field{display:grid;gap:7px;color:var(--text,#30403c);font:600 12px/1.5 Inter,'Segoe UI',system-ui,sans-serif;} .ds-input{min-height:36px;min-width:0;padding:10px 11px;border:1px solid var(--line-strong,#cbd3cb);border-radius:4px;background:var(--paper,#fff);color:var(--ink,#1d2928);font:400 13px/1.5 Inter,'Segoe UI',system-ui,sans-serif;} .ds-input:focus{border-color:var(--forest,#24584c);} .ds-input:focus-visible{outline:2px solid var(--forest,#24584c);outline-offset:2px;box-shadow:none;}",
+      "refersTo": "input"
+    },
+    {
+      "name": "Active Navigation",
+      "kind": "nav",
+      "description": "Active sidebar item with the existing left marker.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Workspace\"><a class=\"ds-nav-active\" href=\"#academic-terms\" aria-current=\"page\">Academic terms</a></nav>",
+      "css": ".ds-nav{padding:12px;background:var(--sidebar,#f0f2ec);} .ds-nav-active{position:relative;display:flex;padding:11px 13px;border-radius:6px;background:var(--paper,#fff);color:var(--forest,#24584c);text-decoration:none;font:700 13px/1.35 Inter,'Segoe UI',system-ui,sans-serif;} .ds-nav-active::before{content:\"\";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;background:var(--forest,#24584c);border-radius:0 3px 3px 0;} .ds-nav-active:hover{background:#e4e9e3;} .ds-nav-active:focus-visible{outline:3px solid var(--focus,#1c665a);outline-offset:3px;}",
+      "refersTo": "nav-active"
+    },
+    {
+      "name": "Success Status",
+      "kind": "chip",
+      "description": "Read-only system status label.",
+      "html": "<span class=\"ds-status\">Processed</span>",
+      "css": ".ds-status{display:inline-block;max-width:100%;padding:4px 7px;border-radius:4px;background:var(--forest-wash,#edf4ef);color:var(--forest-dark,#164438);font:550 11px/1.4 Inter,'Segoe UI',system-ui,sans-serif;}",
+      "refersTo": "status-success"
+    },
+    {
+      "name": "Record Surface",
+      "kind": "card",
+      "description": "Flat record container; the table owns its own padding.",
+      "html": "<section class=\"ds-card\"><table class=\"ds-table\"><thead><tr><th>Course</th><th>Credits</th></tr></thead><tbody><tr><td>Course record</td><td>4</td></tr></tbody></table></section>",
+      "css": ".ds-card{border:1px solid var(--line,#e1e5df);border-radius:5px;background:var(--paper,#fff);box-shadow:none;overflow:auto;} .ds-table{width:100%;border-collapse:collapse;font:12px/1.5 Inter,'Segoe UI',system-ui,sans-serif;color:var(--text,#30403c);text-align:left;} .ds-table th,.ds-table td{padding:10px 12px;vertical-align:top;border-bottom:1px solid var(--line,#e1e5df);} .ds-table th{background:#f4f5f0;color:var(--sub,#59665e);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;} .ds-table tbody tr:hover{background:#f5f7f2;}",
+      "refersTo": "card"
+    },
+    {
+      "name": "Filter Disclosure",
+      "kind": "custom",
+      "description": "Native disclosure with count and rotation; filtering logic remains in React.",
+      "html": "<details class=\"ds-filters\"><summary class=\"ds-summary\">Filters <span class=\"ds-count\">2</span><span class=\"ds-chevron\" aria-hidden=\"true\">⌄</span></summary><div class=\"ds-filter-fields\">Filter controls</div></details>",
+      "css": ".ds-filters{border:1px solid var(--line,#e1e5df);border-radius:5px;background:var(--paper,#fff);font:12px/1.5 Inter,'Segoe UI',system-ui,sans-serif;} .ds-summary{display:flex;gap:8px;padding:9px 12px;list-style:none;cursor:pointer;color:var(--forest-dark,#164438);} .ds-summary::-webkit-details-marker{display:none;} .ds-summary:focus-visible{outline:2px solid var(--forest,#24584c);outline-offset:2px;} .ds-count{background:var(--forest-wash,#edf4ef);border-radius:3px;padding:1px 5px;font-size:10px;} .ds-chevron{margin-left:auto;transition:transform .15s;} .ds-filters[open] .ds-chevron{transform:rotate(180deg);} .ds-filter-fields{padding:14px;border-top:1px solid var(--line,#e1e5df);} @media(prefers-reduced-motion:reduce){.ds-chevron{transition:none;}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Academic Ledger",
+    "overview": "Calm, precise, compact: serif page titles frame restrained controls and tables. The interface supports finding, comparing, and deciding academic records through consistent alignment and grouped actions.\n\nWork surfaces are flat and border-defined. Warm Paper and Soft Sage establish quiet layers; Forest Green directs attention to navigation and actions. Buttons and fields are compact and restrained, with modest shadows reserved for floating inspectors and menus.",
+    "keyCharacteristics": [
+      "Compact records with clear hierarchy.",
+      "Serif page titles and practical sans-serif controls.",
+      "Forest-green actions on warm, light surfaces.",
+      "Flat work surfaces with restrained floating layers."
+    ],
+    "rules": [
+      {
+        "name": "The Semantic State Rule",
+        "body": "Preserve text labels alongside status color. Financial and workflow states retain their exact domain meanings from PRODUCT.md.",
+        "section": "colors"
+      },
+      {
+        "name": "The Grouped Actions Rule",
+        "body": "Align related controls with their record, filter group, or page heading. Preserve the user-confirmed symmetry and compactness requirements across roles, without removing role-specific actions.",
+        "section": "layout"
+      },
+      {
+        "name": "The Working Surface Rule",
+        "body": "Keep regular record surfaces flat; reserve elevation for floating interaction layers.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use the shared green palette and compact portal hierarchy for new workspace surfaces.",
+      "**Do** group related actions and align menus, tables, and controls consistently across roles.",
+      "**Do** provide explicit in-app return, cancel, or breadcrumb navigation.",
+      "**Do** preserve visible keyboard focus, record wrapping, mobile labels, day agendas, and print/export affordances.",
+      "**Do** inspect selector specificity and specialized page styles before reusing a documented value."
+    ],
+    "donts": [
+      "**Don't** promote superseded blue admin styles into the shared portal palette.",
+      "**Don't** add decorative card shadows, excessive whitespace, or isolated floating actions.",
+      "**Don't** change routes, form inputs, interactive flows, requester anonymity, or the exact financial labels while applying this system.",
+      "**Don't** treat source extraction as proof of visual consistency, accessibility compliance, or completed workflow behavior."
+    ]
+  }
+}

@@ -76,11 +76,15 @@ const SwapSchedulesPage = () => {
       <p>Your current group is {data?.currentSchedule?.studyGroup || 'shown in your processed schedule'}. Choose one or more destination groups you would accept; your timetable stays unchanged until a swap is completed.</p>
       {activeRequest && <p role="status">You have an open request for groups {activeRequest.desiredGroups.join(', ')}. Withdraw it before submitting another.</p>}
       {!groupNumbers.length ? <p>No eligible destination groups are available for your registered courses.</p> : <div className="swap-group-choices">
-        {groupNumbers.map(group => <label key={group} className="swap-group-choice">
-          <input type="checkbox" checked={selectedGroups.includes(group)} disabled={closed || Boolean(activeRequest) || busyId === 'submit'}
-            onChange={event => setSelectedGroups(previous => event.target.checked ? [...previous, group] : previous.filter(item => item !== group))} />
-          Group {group}
-        </label>)}
+        {groupNumbers.map(group => {
+          // Groups already chosen in the open request stay visible as ticked, greyed-out boxes.
+          const requested = Boolean(activeRequest?.desiredGroups.map(String).includes(group));
+          return <label key={group} className={`swap-group-choice${requested ? ' swap-group-choice--requested' : ''}`}>
+            <input type="checkbox" checked={requested || selectedGroups.includes(group)} disabled={closed || Boolean(activeRequest) || busyId === 'submit'}
+              onChange={event => setSelectedGroups(previous => event.target.checked ? [...previous, group] : previous.filter(item => item !== group))} />
+            Group {group}{requested && <small>Requested</small>}
+          </label>;
+        })}
       </div>}
       <button type="button" className="primary" style={{ marginTop: 14 }} disabled={closed || Boolean(activeRequest) || !selectedGroups.length || busyId === 'submit'} onClick={submit}>
         {busyId === 'submit' ? 'Submitting…' : 'Submit swap request'}

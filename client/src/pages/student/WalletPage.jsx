@@ -16,7 +16,7 @@ export default function WalletPage() {
     <ResourceState {...resource} retry={resource.reload} />
     {data && <>
       <section className="data-card"><small className="muted">AVAILABLE BALANCE</small><strong className="wallet-balance">{money(data.balance)}</strong></section>
-      <section className="data-card"><h2 className="section-title">Transaction history</h2>
+      <section className="data-card"><h2 className="section-title" id="wallet-transactions">Transaction history</h2>
         {!data.historyAvailable ? <p className="form-error" role="alert">{data.historyIssue}</p> : <>
           {!data.transactions.length ? <PortalState title="No transactions yet" description="Wallet payments and refund credits will appear here when recorded." /> : <div className="table-scroll"><table>
             <caption className="sr-only">Your wallet transaction history, most recent first</caption>

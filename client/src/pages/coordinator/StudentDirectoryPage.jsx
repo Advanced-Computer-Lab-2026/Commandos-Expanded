@@ -66,7 +66,7 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
           </div>
         </div>
       </Modal>}
-      <section className="data-card">
+      <section id="student-directory-results" className="data-card">
         <StudentDirectoryTable students={resource.data?.items || []} loading={resource.loading} error={resource.error} onRetry={resource.reload} basePath={basePath} showAcademicHistory={user?.role === 'Coordinator'} />
         {!resource.loading && !resource.error && resource.data && <Pagination data={resource.data} page={query.page} onPage={page => updateQuery({ page })} />}
       </section>

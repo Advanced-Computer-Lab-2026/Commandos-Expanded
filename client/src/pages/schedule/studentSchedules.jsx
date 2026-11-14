@@ -37,8 +37,8 @@ const StudentSchedulePage = () => {
         actions={user?.role === 'Normal Student' && <Link className="secondary" to="/student/swap">View eligible groups for swap</Link>} />
       {!id && ['Normal Student', 'Advising Student'].includes(user?.role) &&
         <PrintScheduleButton canExport={schedule.status === 'Processed'} />}
-      <p>Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
-      <div style={{ marginTop: '24px' }}>
+      <p className="ed-schedule-group">Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
+      <div id="schedule-timetable" style={{ marginTop: '24px' }}>
         {user?.role === 'Advising Student' && schedule.scheduleType === 'Advising' && (
           <section className="data-card student-schedule-courses-card" style={{ marginBottom: 20 }} aria-labelledby="registered-schedule-courses">
             <h2 id="registered-schedule-courses">Courses in this advising schedule</h2>

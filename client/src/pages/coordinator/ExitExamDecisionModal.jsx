@@ -59,7 +59,7 @@ export function ExitExamReviewPage() {
     {notice && <p role="status">{notice}</p>}{resource.loading && <p role="status">Loading requests...</p>}
     {resource.error && <p role="alert" className="form-error">{resource.error}</p>}
     {resource.data?.items.length === 0 && <PortalState tone={status ? "filtered" : "empty"} title={status ? "No matching exit-exam requests" : "No exit-exam requests yet"} description={status ? "No requests match the selected status. Choose all statuses to see other requests." : "Advisor exit-exam requests will appear here when submitted."} actionLabel={status ? "Clear filters" : undefined} onAction={status ? ()=>{setStatus('');setPage(1);} : undefined} />}
-    {resource.data?.items.map(request => <article className="data-card" style={{ padding: 20, marginTop: 16 }} key={request._id}>
+    {resource.data?.items.map((request, index) => <article id={index === 0 ? 'exit-exam-requests' : undefined} className="data-card" style={{ padding: 20, marginTop: 16 }} key={request._id}>
       <h2>{request.student?.fullName || 'Student unavailable'} | {request.course?.code || 'Course unavailable'}</h2>
       <p>{request.status} | Advisor: {request.advisor?.fullName || 'Unavailable'}</p><p>{request.reasonWhyCannotBeRepeated}</p>
       {request.coordinatorResponseNote && <p>Response: {request.coordinatorResponseNote}</p>}

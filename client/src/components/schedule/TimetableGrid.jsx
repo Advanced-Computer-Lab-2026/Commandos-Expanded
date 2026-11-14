@@ -1,5 +1,6 @@
 import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
+import { CalendarDays, Clock, Hash, MapPin, Users } from 'lucide-react';
 import Modal from '../admin/Modal';
 import './TimetableGrid.css';
 
@@ -58,14 +59,14 @@ export default function TimetableGrid({ slots = [], showCourseName = true, showD
           </div>)}
         </div>
       </div>
-      {selectedSlot && <Modal title={selectedSlot.courseName || selectedSlot.course?.name || 'Course details'} subtitle={selectedSlot.courseCode || selectedSlot.course?.code} onClose={()=>setSelectedSlot(null)}><div className="portal-record-body timetable-detail-body">
-          <p className="timetable-detail-eyebrow">{COMPONENT_LABELS[selectedSlot.componentType] || 'Session'}</p>
-          <dl>
-            <div><dt>Day</dt><dd>{selectedSlot.day || 'Not set'}</dd></div>
-            <div><dt>Time</dt><dd>{selectedSlot.startTime && selectedSlot.endTime ? `${selectedSlot.startTime} – ${selectedSlot.endTime}` : 'Not set'}</dd></div>
-            <div><dt>Location</dt><dd>{selectedSlot.room || 'Not set'}</dd></div>
-            {selectedSlot.groupNumber && <div><dt>Lecture group</dt><dd>{selectedSlot.groupNumber}</dd></div>}
-            {selectedSlot.componentType !== 'lecture' && <div><dt>{selectedSlot.componentType === 'lab' ? 'Lab number' : 'Tutorial number'}</dt><dd>{selectedSlot.tutorialNumber || 'Not set'}</dd></div>}
+      {selectedSlot && <Modal title={selectedSlot.courseName || selectedSlot.course?.name || 'Course details'} subtitle={selectedSlot.courseCode || selectedSlot.course?.code} onClose={()=>setSelectedSlot(null)}><div className="slot-detail">
+          <span className={`slot-detail-badge slot-detail-badge--${selectedSlot.componentType}`}>{COMPONENT_LABELS[selectedSlot.componentType] || 'Session'}</span>
+          <dl className="slot-detail-list">
+            <div><dt><CalendarDays size={16} aria-hidden="true" />Day</dt><dd>{selectedSlot.day || 'Not set'}</dd></div>
+            <div><dt><Clock size={16} aria-hidden="true" />Time</dt><dd>{selectedSlot.startTime && selectedSlot.endTime ? `${selectedSlot.startTime} – ${selectedSlot.endTime}` : 'Not set'}</dd></div>
+            <div><dt><MapPin size={16} aria-hidden="true" />Location</dt><dd>{selectedSlot.room || 'Not set'}</dd></div>
+            {selectedSlot.groupNumber && <div><dt><Users size={16} aria-hidden="true" />Lecture group</dt><dd>{selectedSlot.groupNumber}</dd></div>}
+            {selectedSlot.componentType !== 'lecture' && <div><dt><Hash size={16} aria-hidden="true" />{selectedSlot.componentType === 'lab' ? 'Lab number' : 'Tutorial number'}</dt><dd>{selectedSlot.tutorialNumber || 'Not set'}</dd></div>}
           </dl>
           {typeof slotActions === 'function' && (
             <div style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}>

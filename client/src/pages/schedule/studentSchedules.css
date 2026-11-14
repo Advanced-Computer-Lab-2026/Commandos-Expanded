@@ -31,3 +31,6 @@
 .student-schedule-courses-card th {
   background: #f8fafc;
 }
+
+/* Breathing room between the action buttons above and the group line. */
+.ed-shell .ed-schedule-page .ed-schedule-group { margin: 22px 0 0; font-size: 14px; color: var(--sub); }

@@ -104,7 +104,7 @@ const ExtraHoursRequestsPage = () => {
       </section>
       {reviewLoading && <p role="status">Checking current request eligibility…</p>}
 
-      <section className="eh-results-card" aria-label="Extra-hours request results" aria-busy={loading}>
+      <section id="extra-hours-queue" className="eh-results-card" aria-label="Extra-hours request results" aria-busy={loading}>
         <div className="eh-results-heading" ref={resultsHeading}>
           <div><h2>Request queue</h2><p>{requests.length} {requests.length === 1 ? 'request' : 'requests'} in the current view</p></div>
           {requests.some(request => request.coordinatorDecision === 'Pending') && (

@@ -133,7 +133,7 @@ export default function FinancialRecordsPage() {
         </div>
         <RefreshButton onClick={() => setReload(value => value + 1)} />
       </div>
-      <section className="data-card audit-card" aria-label="Financial record results">
+      <section id="financial-record-results" className="data-card audit-card" aria-label="Financial record results">
         <Filters params={params} onApply={next => { setExportError(''); setParams(next, { replace: true }); }} />
         {!current ? <PortalState tone="loading" title="Loading financial records" description="Retrieving payments and deferred charges." />
           : current.error ? <PortalState tone="error" title="Financial records couldn’t be loaded" description={current.error} actionLabel="Try again" onAction={() => setReload(value => value + 1)} /> : <>

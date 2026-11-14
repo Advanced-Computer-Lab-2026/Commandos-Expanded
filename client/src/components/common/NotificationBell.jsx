@@ -6,7 +6,7 @@ import './NotificationBell.css';
 import PortalState from '../layout/PortalState';
 import RefreshButton from '../layout/RefreshButton';
 import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
-import { notificationSummary, notificationAction } from '../../utils/notificationPresentation';
+import { notificationSummary, notificationAction, notificationSections } from '../../utils/notificationPresentation';
 
 export default function NotificationBell({ fullPage = false }) {
   const [data, setData] = useState({ items: [], unreadCount: 0, page: 1, total: 0 });
@@ -80,7 +80,8 @@ export default function NotificationBell({ fullPage = false }) {
       if (openLink && notification?.actionLink?.startsWith('/') && !notification.actionLink.startsWith('//')
         && !notification.actionLink.includes('\\')) {
         setIsOpen(false);
-        navigate(notification.actionLink);
+        // The shell scrolls to (and briefly highlights) the section the notification refers to.
+        navigate(notification.actionLink, { state: { notificationTarget: notificationSections(notification) } });
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to mark notifications as read.');

@@ -96,7 +96,7 @@ export default function GradPlanReviewListPage() {
         </article>
       </section>
 
-      <section className="data-card">
+      <section id="graduation-plan-results" className="data-card">
         <div className="graduation-card-heading">
           <div>
             <h2>Plan results</h2>

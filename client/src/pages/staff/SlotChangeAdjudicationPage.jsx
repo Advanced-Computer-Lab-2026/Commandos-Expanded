@@ -76,7 +76,7 @@ export default function SlotChangeAdjudicationPage() {
         onChange={changeFilters} onClear={() => changeFilters(emptyFilters)} /></FilterDisclosure>
       {list.loading && <PortalState tone="loading" title="Loading slot-change requests" description="Retrieving requests for your workspace." />}
       {list.error && <PortalState tone="error" title="Requests couldn’t be loaded" description={list.error} actionLabel="Try again" onAction={reload} />}
-      {data && !list.error && !list.loading && <section className="data-card" aria-label="Request results">
+      {data && !list.error && !list.loading && <section id="slot-change-results" className="data-card" aria-label="Request results">
         {data.items.length
           ? <SlotChangeTable items={data.items} selectedId={selectedId} onSelect={setSelectedId} />
           : <PortalState tone={search || Object.values(filters).some(Boolean) ? 'filtered' : 'empty'} title={search || Object.values(filters).some(Boolean) ? 'No matching slot-change requests' : 'No slot-change requests yet'} description={search || Object.values(filters).some(Boolean) ? 'Try a different student ID, name or course code, or adjust the filters.' : 'Requests will appear here when an advising student asks to change an assigned slot.'} />}

@@ -6,6 +6,7 @@ import NotificationBell from '../common/NotificationBell';
 import { ROLE_NAV, workspaceNavigation } from './navigationConfig';
 import './appShell.css';
 import { containDialogFocus } from './dialogFocus';
+import { useNotificationTarget } from './useNotificationTarget';
 
 const ICONS = { House, Inbox, Users, CalendarDays, Layers, UserRoundCheck, Wallet, BookOpen, ArrowLeftRight, User, FileClock, FileText };
 
@@ -17,6 +18,7 @@ export default function AppShell() {
   const trigger = useRef(null);
   const closeButton = useRef(null);
   useEffect(() => { if (menuOpen) closeButton.current?.focus(); }, [menuOpen]);
+  useNotificationTarget();
   if (!user) return null;
   const groups = ROLE_NAV[user.role] ?? [];
   const navigation = workspaceNavigation(user.role, pathname);

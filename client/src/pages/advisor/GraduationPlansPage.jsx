@@ -3,6 +3,7 @@ import RefreshButton from '../../components/layout/RefreshButton';
 import PortalState from '../../components/layout/PortalState';
 
 import { Link } from 'react-router-dom';
+import { Pencil } from 'lucide-react';
 import { displayDate, useResource } from '../../components/admin/adminHooks';
 import { getMySubmittedPlans } from '../../api/gradPlanGovernanceApi';
 import './graduationPlans.css';
@@ -92,14 +93,22 @@ export default function AdvisorGraduationPlansPage() {
                     <td>{termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
                     <td>
-                      {plan.status === 'Private Draft' && plan.coordinatorDecision === 'Rejected' ? (
+                      {plan.status === 'Private Draft' ? (
                         <Link
                           className="primary plan-review-button"
                           to={`/advisor/graduation-plans/drafts?draft=${encodeURIComponent(plan._id)}`}
+                          aria-label={`Edit graduation plan for ${plan.student?.fullName ?? 'student'}`}
                         >
-                          Edit plan
+                          <Pencil size={14} aria-hidden="true" /> Edit plan
                         </Link>
-                      ) : <span aria-label="No action available">—</span>}
+                      ) : (
+                        // The server only allows changes to private drafts; submitted and decided plans are read-only.
+                        <button type="button" className="secondary plan-review-button" disabled
+                          title={plan.status === 'Submitted' ? 'Awaiting the coordinator decision, so it cannot be edited.' : 'Decided plans cannot be edited.'}
+                          aria-label={`Edit graduation plan for ${plan.student?.fullName ?? 'student'} (unavailable: ${plan.status})`}>
+                          <Pencil size={14} aria-hidden="true" /> Edit plan
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
 import RefreshButton from '../../components/layout/RefreshButton';
@@ -64,7 +65,7 @@ export default function StaffStudentSchedulesPage() {
             <td>{item.student?.studentType || 'Student'}</td>
             <td>{item.studyGroup ? `Group ${item.studyGroup}` : 'See timetable'}{item.tutorialNumber && <small>Tutorial / lab {item.tutorialNumber}</small>}</td>
             <td><StatusBadge>{item.status}</StatusBadge></td>
-            <td><Link className="portal-text-action" to={`${base}/students/${item.student?.id}/schedule`} aria-label={`View ${item.student?.fullName || 'student'} schedule`}>View schedule →</Link></td>
+            <td><Link className="table-action-button" to={`${base}/students/${item.student?.id}/schedule`} aria-label={`View ${item.student?.fullName || 'student'} schedule`}>View schedule <ArrowRight size={15} aria-hidden="true" /></Link></td>
           </tr>)}</tbody></table></div>
         {items.length < total && <div className="staff-schedules-more-wrap">
           <button className="text-button" disabled={loadingMore} onClick={() => load(page + 1, true)}>

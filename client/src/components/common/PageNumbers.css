@@ -1,0 +1,14 @@
+/* Numbered pagination: "Page 2 of 7 · 64 students" on the left, Previous / 1 2 … 7 / Next on the right. */
+.ed-shell .page-numbers { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 24px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.ed-shell .page-numbers-summary { font-size: 13px; color: var(--sub); }
+.ed-shell .page-numbers-summary strong { color: var(--ink); font-weight: 700; }
+.ed-shell .page-numbers-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ed-shell .page-numbers-list li { margin: 0; padding: 0; }
+.ed-shell .page-numbers-gap { min-width: 24px; text-align: center; color: var(--sub); }
+.ed-shell .page-numbers button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 36px; height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--forest-dark); font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: none; transition: background-color .15s, border-color .15s, color .15s; }
+.ed-shell .page-numbers button:hover:not(:disabled):not([aria-current='page']) { background: var(--forest-wash); border-color: var(--forest); }
+.ed-shell .page-numbers button[aria-current='page'] { background: var(--forest); border-color: var(--forest); color: #fff; cursor: default; }
+.ed-shell .page-numbers button:disabled:not([aria-current='page']) { color: #aab5ad; border-color: var(--line); background: transparent; cursor: not-allowed; }
+.ed-shell .page-numbers .page-numbers-step { padding: 0 12px 0 10px; }
+.ed-shell .page-numbers .page-numbers-step:last-child { padding: 0 10px 0 12px; }
+@media (max-width: 640px) { .ed-shell .page-numbers { justify-content: center; } }

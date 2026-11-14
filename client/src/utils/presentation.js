@@ -8,6 +8,6 @@ export const formatMoney = value => value == null || value === '' || !Number.isF
 export function statusTone(status = '') {
   if (/rejected|failed|inactive|cancelled|unattended/i.test(status)) return 'danger';
   if (/pending|awaiting|submitted|reopened|probation|ready|deferred/i.test(status)) return 'warning';
-  if (/\b(approved|accepted|processed|completed|paid|published|active|refunded)\b/i.test(status)) return 'success';
+  if (/\b(approved|accepted|processed|completed|paid|published|active|refunded)\b|\bgood (academic )?standing\b/i.test(status)) return 'success';
   return 'neutral';
 }

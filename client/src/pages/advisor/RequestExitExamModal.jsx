@@ -27,28 +27,38 @@ export default function RequestExitExamModal({ studentId, onClose, onSuccess }) 
   }
   const existing = resource.requests.some(item => ['Pending', 'Approved'].includes(item.status)
     && item.course?._id === resource.data?.course?.id);
+  const canSend = Boolean(resource.data?.eligible) && !existing && !busy && Boolean(reason.trim());
   return <Modal title="Request an exit exam" onClose={onClose} busy={busy}>
-    {resource.loading && <p role="status">Checking remaining courses and valid placements...</p>}
-    {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
-    <RefreshButton label="Refresh eligibility and requests" disabled={busy || resource.loading} onClick={() => {
-      setResource(previous => ({ ...previous, loading: true, error: '' })); setRevision(value => value + 1);
-    }} />
-    {resource.data && <>
-      <p><strong>{resource.data.student.fullName}</strong></p><p>{resource.data.reason}</p>
-      {resource.data.course && <p>{resource.data.course.code} - {resource.data.course.name} ({resource.data.course.creditHours} credits)</p>}
-      {existing && <p role="status">You already have a pending or approved request for this course.</p>}
-      <form onSubmit={submit}><fieldset disabled={busy || !resource.data.eligible || existing} style={{ border: 0, padding: 0 }}>
-        <label>Why can this course not be repeated before graduation?
-          <textarea required rows={4} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} /></label>
-        <p className="muted">Explain why no valid placement exists in the next Winter, Spring or Summer term.</p>
-        <button type="submit" className="primary" disabled={!reason.trim()}>{busy ? 'Submitting...' : 'Send exit-exam request'}</button>
-      </fieldset></form>
-    </>}
-    {resource.requests.length > 0 && <section><h3>Your exit-exam requests for this student</h3>{resource.requests.map(request => <article key={request._id} className="info-strip">
-      <strong>{request.course?.code || 'Course unavailable'} - {request.status}</strong>
-      <p>{request.reasonWhyCannotBeRepeated}</p>
-      <p>Coordinator response: {request.coordinatorResponseNote || 'Awaiting response.'}</p>
-    </article>)}</section>}
-    <button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button>
+    <div className="modal-body exit-exam-body">
+      <div className="exit-exam-toolbar">
+        <RefreshButton label="Refresh eligibility and requests" disabled={busy || resource.loading} onClick={() => {
+          setResource(previous => ({ ...previous, loading: true, error: '' })); setRevision(value => value + 1);
+        }} />
+      </div>
+      {resource.loading && <p role="status">Checking remaining courses and valid placements...</p>}
+      {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
+      {resource.data && <>
+        <div className="exit-exam-summary">
+          <h3>{resource.data.student.fullName}</h3>
+          <p>{resource.data.reason}</p>
+          {resource.data.course && <p className="exit-exam-course">{resource.data.course.code} - {resource.data.course.name} ({resource.data.course.creditHours} credits)</p>}
+        </div>
+        {existing && <p role="status" className="info-strip">You already have a pending or approved request for this course.</p>}
+        <form id="exit-exam-form" onSubmit={submit}><fieldset disabled={busy || !resource.data.eligible || existing} style={{ border: 0, padding: 0, margin: 0 }}>
+          <label>Why can this course not be repeated before graduation?
+            <textarea required rows={4} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} /></label>
+          <p className="muted">Explain why no valid placement exists in the next Winter, Spring or Summer term.</p>
+        </fieldset></form>
+      </>}
+      {resource.requests.length > 0 && <section className="exit-exam-history"><h3>Your exit-exam requests for this student</h3>{resource.requests.map(request => <article key={request._id} className="info-strip">
+        <strong>{request.course?.code || 'Course unavailable'} - {request.status}</strong>
+        <p>{request.reasonWhyCannotBeRepeated}</p>
+        <p>Coordinator response: {request.coordinatorResponseNote || 'Awaiting response.'}</p>
+      </article>)}</section>}
+    </div>
+    <footer className="modal-actions">
+      <button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button>
+      {resource.data && <button type="submit" form="exit-exam-form" className="primary" disabled={!canSend}>{busy ? 'Submitting...' : 'Send exit-exam request'}</button>}
+    </footer>
   </Modal>;
 }

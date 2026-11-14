@@ -1,7 +1,7 @@
 import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useState } from 'react';
 import PortalState from '../../components/layout/PortalState';
-import FilterDisclosure from '../../components/layout/FilterDisclosure';
+import SlotChangeToolbar from '../../components/staff/SlotChangeToolbar';
 
 import { getSlotChangeFilterOptions, listSlotChangeRequests } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -71,9 +71,10 @@ export default function SlotChangeAdjudicationPage() {
     </div>
 
     <div className="sc-results">
-      <SlotChangeSearchBar value={search} onChange={changeSearch} />
-      <FilterDisclosure count={Object.values(filters).filter(Boolean).length}><SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
-        onChange={changeFilters} onClear={() => changeFilters(emptyFilters)} /></FilterDisclosure>
+      <SlotChangeToolbar search={<SlotChangeSearchBar value={search} onChange={changeSearch} />} filterCount={Object.values(filters).filter(Boolean).length}>
+        <SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
+          onChange={changeFilters} onClear={() => changeFilters(emptyFilters)} />
+      </SlotChangeToolbar>
       {list.loading && <PortalState tone="loading" title="Loading slot-change requests" description="Retrieving requests for your workspace." />}
       {list.error && <PortalState tone="error" title="Requests couldn’t be loaded" description={list.error} actionLabel="Try again" onAction={reload} />}
       {data && !list.error && !list.loading && <section id="slot-change-results" className="data-card" aria-label="Request results">

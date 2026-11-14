@@ -1,0 +1,75 @@
+/*
+ * Visible, clickable actions for the advising workspace: overview links as cards, "Records" and "View schedule" as buttons,
+ * and the tidy layout of the exit-exam request dialog. Loaded after elevation.css so it can use its shadow tokens.
+ */
+
+/* Overview links (Advising students, Student schedules, ...) */
+.ed-shell .ed-main .academic-workspace-link { grid-template-columns: minmax(170px, .6fr) 1fr 36px; margin-top: 12px; padding: 18px 22px; border: 1px solid var(--line-strong); border-radius: 10px; background-color: var(--paper); background-image: var(--elev-surface); box-shadow: var(--elev-1); transition: border-color .15s, background-color .15s, box-shadow .15s, transform .15s; }
+.ed-shell .ed-main .academic-workspace-link > strong { font-size: 15px; color: var(--forest-dark); }
+.ed-shell .ed-main .academic-workspace-link > span:last-child { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #d3e2d8; border-radius: 50%; background: var(--forest-wash); color: var(--forest); font-size: 16px; transition: background-color .15s, color .15s, transform .15s; }
+.ed-shell .ed-main .academic-workspace-link:hover { border-color: var(--forest); background-color: var(--forest-wash); background-image: none; box-shadow: var(--elev-2); transform: translateY(-1px); }
+.ed-shell .ed-main .academic-workspace-link:hover > span:last-child { background: var(--forest); border-color: var(--forest); color: #fff; transform: translateX(2px); }
+@media (prefers-reduced-motion: reduce) { .ed-shell .ed-main .academic-workspace-link, .ed-shell .ed-main .academic-workspace-link > span:last-child { transition: none; } .ed-shell .ed-main .academic-workspace-link:hover { transform: none; } }
+
+/* Row actions: "Records" (a dropdown) and "View schedule" look like buttons */
+.ed-shell .ed-main :is(a.table-action-button, .portal-row-options > summary) { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--forest-dark); font-size: 13px; font-weight: 600; line-height: 1.3; text-decoration: none; cursor: pointer; box-shadow: 0 1px 2px rgba(22, 47, 38, .06); transition: background-color .15s, border-color .15s; }
+.ed-shell .ed-main :is(a.table-action-button, .portal-row-options > summary):hover { background: var(--forest-wash); border-color: var(--forest); }
+.ed-shell .ed-main a.table-action-button svg { flex: none; transition: transform .15s; }
+.ed-shell .ed-main a.table-action-button:hover svg { transform: translateX(2px); }
+.ed-shell .ed-main .portal-row-options > summary { list-style: none; }
+.ed-shell .ed-main .portal-row-options > summary::-webkit-details-marker { display: none; }
+.ed-shell .ed-main .portal-row-options > summary::after { content: ''; flex: none; width: 6px; height: 6px; margin: -3px 0 0 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s, margin .15s; }
+.ed-shell .ed-main .portal-row-options[open] > summary { background: var(--forest-wash); border-color: var(--forest); }
+.ed-shell .ed-main .portal-row-options[open] > summary::after { margin-top: 3px; transform: rotate(225deg); }
+.ed-shell .ed-main .portal-row-options { display: block; width: 100%; max-width: 132px; }
+/* The button never grows past its table cell; the options panel is exactly as wide as the button. */
+.ed-shell .ed-main .portal-row-options > summary { box-sizing: border-box; width: 100%; min-width: 0; justify-content: space-between; gap: 4px; padding: 6px 8px; font-size: 12px; }
+.ed-shell .ed-main .portal-row-options > div { box-sizing: border-box; gap: 2px; width: 100%; margin-top: 6px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); box-shadow: var(--elev-1); }
+.ed-shell .ed-main .portal-row-options > div a { padding: 5px 6px; border-radius: 6px; color: var(--forest-dark); font-size: 11px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; text-decoration: none; }
+.ed-shell .ed-main .portal-row-options > div a:hover { background: var(--forest-wash); }
+
+/* Edit plan buttons in the graduation plans table */
+.ed-shell .ed-main .plan-review-button { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Exit-exam request dialog: padded body, clear sections, actions in the footer */
+.exit-exam-body { display: grid; gap: 18px; padding: 22px 28px; }
+.exit-exam-toolbar { display: flex; justify-content: flex-end; margin: -6px 0 -8px; }
+.exit-exam-summary h3 { margin: 0 0 4px; font-size: 18px; }
+.exit-exam-summary p { color: var(--sub); }
+.exit-exam-summary .exit-exam-course { margin-top: 12px; padding: 10px 14px; border: 1px solid #d3e2d8; border-radius: 8px; background: var(--forest-wash); color: var(--forest-dark); font-size: 13px; font-weight: 600; }
+.exit-exam-body form label { gap: 8px; font-size: 13px; color: var(--ink); }
+.exit-exam-body form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; font: inherit; resize: vertical; }
+.exit-exam-body form .muted { margin-top: 8px; font-size: 12px; }
+.exit-exam-history h3 { margin: 0 0 10px; font-size: 14px; }
+.exit-exam-history .info-strip { flex-direction: column; align-items: flex-start; gap: 4px; margin: 0 0 10px; padding: 14px 16px; }
+.admin-modal:has(.exit-exam-body) .modal-actions { background: transparent; }
+
+/* Slot-change requests: search with the Filters button on its right; the filter fields extend from that button in the same card */
+.sc-toolbar { border: 1px solid var(--line); border-radius: 10px; background-color: var(--paper); background-image: var(--elev-surface); box-shadow: var(--elev-1); }
+.sc-toolbar-row { display: flex; align-items: stretch; }
+.ed-shell .ed-main .sc-toolbar .sc-search { flex: 1; min-width: 0; min-height: 52px; padding: 0 16px; border: 0; border-radius: 10px 0 0 10px; background: transparent; box-shadow: none; }
+.ed-shell .ed-main .sc-toolbar .sc-search:focus-within { box-shadow: inset 0 0 0 2px var(--focus); }
+.ed-shell .ed-main .sc-filters-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; border: 0; border-left: 1px solid var(--line); border-radius: 0 10px 10px 0; background: transparent; color: var(--forest-dark); font-size: 14px; font-weight: 600; box-shadow: none; cursor: pointer; transition: background-color .15s; }
+.ed-shell .ed-main .sc-filters-toggle:hover, .ed-shell .ed-main .sc-toolbar.is-open .sc-filters-toggle { background: var(--forest-wash); }
+.ed-shell .ed-main .sc-toolbar.is-open .sc-filters-toggle { border-bottom-right-radius: 0; }
+.ed-shell .ed-main .sc-filters-chevron { transition: transform .2s; }
+.ed-shell .ed-main .sc-toolbar.is-open .sc-filters-chevron { transform: rotate(180deg); }
+.sc-toolbar-panel { border-top: 1px solid var(--line); }
+.ed-shell .ed-main .sc-toolbar .sc-filters { border: 0; border-radius: 0 0 10px 10px; background: transparent; box-shadow: none; }
+@media (max-width: 640px) { .sc-toolbar-row { flex-wrap: wrap; } .ed-shell .ed-main .sc-toolbar .sc-search { flex-basis: 100%; border-radius: 10px 10px 0 0; } .ed-shell .ed-main .sc-filters-toggle { flex: 1; min-height: 44px; justify-content: center; border-left: 0; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; } }
+@media (prefers-reduced-motion: reduce) { .ed-shell .ed-main .sc-filters-chevron { transition: none; } }
+
+/* Student detail page: these sections were flattened (zero padding) before boxes got elevation, so their text touched the card edge. */
+.ed-shell .ed-main .student-details-page :is(.advisor-extra-hours-requests, .mandatory-courses-content, .mandatory-removal-card) { padding: 22px 24px !important; }
+.ed-shell .ed-main .student-details-page :is(.advisor-extra-hours-requests, .mandatory-courses-content, .mandatory-removal-card) h2 { margin: 0 0 6px; }
+.ed-shell .ed-main .student-details-page .advisor-extra-hours-heading { margin-bottom: 16px; }
+.ed-shell .ed-main .student-details-page .advisor-extra-hours-heading p { margin: 0; }
+.ed-shell .ed-main .student-details-page .mandatory-courses-content > p { margin: 0 0 16px; }
+.ed-shell .ed-main .student-details-page :is(.advisor-extra-hours-requests, .mandatory-courses-content) > :is(.portal-state, .resource-state) { margin-top: 0; }
+.ed-shell .ed-main .student-details-page :is(.advisor-extra-hours-requests, .mandatory-courses-content) > .table-scroll { margin-top: 0; }
+
+/* Student advising details: Schedule / Academic history / Transcript read as buttons, not text links */
+.ed-shell .ed-main .student-info-container .academic-record-navigation { gap: 10px; align-items: center; }
+.ed-shell .ed-main .student-info-container .academic-record-navigation > a { display: inline-flex; align-items: center; padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--forest-dark); font-size: 13px; font-weight: 600; line-height: 1.3; text-decoration: none; box-shadow: 0 1px 2px rgba(22, 47, 38, .06); transition: background-color .15s, border-color .15s; }
+.ed-shell .ed-main .student-info-container .academic-record-navigation > a:hover { background: var(--forest-wash); border-color: var(--forest); text-decoration: none; }
+.ed-shell .ed-main .student-info-container .academic-record-navigation > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

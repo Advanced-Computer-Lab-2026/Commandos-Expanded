@@ -2,11 +2,9 @@ import StatusBadge from '../../components/layout/StatusBadge';
 import RefreshButton from '../../components/layout/RefreshButton';
 import PortalState from '../../components/layout/PortalState';
 
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { displayDate, useResource } from '../../components/admin/adminHooks';
 import { getMySubmittedPlans } from '../../api/gradPlanGovernanceApi';
-import ResubmitGraduationPlanModal from '../../components/advisor/ResubmitGraduationPlanModal';
 import './graduationPlans.css';
 
 const loadMySubmittedPlans = (_query, signal) => getMySubmittedPlans(signal);
@@ -18,8 +16,6 @@ function termCount(plan) {
 
 
 export default function AdvisorGraduationPlansPage() {
-  const [editingPlan, setEditingPlan] = useState(null);
-  const [notice, setNotice] = useState('');
   const plansResource = useResource(loadMySubmittedPlans);
   const plans = plansResource.data?.plans ?? [];
   const submittedCount = plans.filter((plan) => plan.status !== 'Private Draft').length;
@@ -51,7 +47,6 @@ export default function AdvisorGraduationPlansPage() {
           <strong>{draftCount}</strong>
         </article>
       </section>
-      {notice && <p className="plan-decision-notice" role="status">{notice}</p>}
 
       <section className="data-card">
         <div className="graduation-card-heading">
@@ -98,16 +93,12 @@ export default function AdvisorGraduationPlansPage() {
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
                     <td>
                       {plan.status === 'Private Draft' && plan.coordinatorDecision === 'Rejected' ? (
-                        <button
-                          type="button"
+                        <Link
                           className="primary plan-review-button"
-                          onClick={() => {
-                            setNotice('');
-                            setEditingPlan(plan);
-                          }}
+                          to={`/advisor/graduation-plans/drafts?draft=${encodeURIComponent(plan._id)}`}
                         >
-                          Edit &amp; resubmit
-                        </button>
+                          Edit plan
+                        </Link>
                       ) : <span aria-label="No action available">—</span>}
                     </td>
                   </tr>
@@ -117,16 +108,6 @@ export default function AdvisorGraduationPlansPage() {
           </div>
         )}
       </section>
-      {editingPlan && (
-        <ResubmitGraduationPlanModal
-          plan={editingPlan}
-          onClose={() => setEditingPlan(null)}
-          onSuccess={() => {
-            setNotice('Graduation plan corrections saved and submitted to the Coordinator.');
-            plansResource.reload();
-          }}
-        />
-      )}
     </div>
   );
 }

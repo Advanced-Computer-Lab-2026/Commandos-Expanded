@@ -47,6 +47,7 @@ export default function AdvisingStudentDetailPage() {
   const overview = overviewResult?.studentId === id ? overviewResult.data : null;
   const overviewError = overviewResult?.studentId === id ? overviewResult.error : null;
   const [showExtraHoursModal, setShowExtraHoursModal] = useState(false);
+  const [submittedRequestStudentId, setSubmittedRequestStudentId] = useState(null);
   const [extraHoursRequests, setExtraHoursRequests] = useState([]);
   const [extraHoursLoading, setExtraHoursLoading] = useState(false);
   const [extraHoursError, setExtraHoursError] = useState('');
@@ -201,6 +202,7 @@ export default function AdvisingStudentDetailPage() {
               onClose={() => setShowExtraHoursModal(false)}
               onSuccess={() => {
                 setShowExtraHoursModal(false);
+                setSubmittedRequestStudentId(id);
                 reloadStudent();
                 setExtraHoursReloadKey(value => value + 1);
               }}
@@ -212,6 +214,16 @@ export default function AdvisingStudentDetailPage() {
       )}
       {historyRequest && <Modal title="Extra-hours request history" onClose={() => setHistoryRequest(null)}>
         <div style={{ padding: 20 }}><ExtraHoursHistory history={historyRequest.history} /><button type="button" className="secondary" onClick={() => setHistoryRequest(null)}>Close history</button></div>
+      </Modal>}
+      {submittedRequestStudentId === id && <Modal title="Request submitted successfully" onClose={() => setSubmittedRequestStudentId(null)}>
+        <div className="modal-body extra-hours-submission-success" role="status">
+          <svg className="extra-hours-success-mark" width="80" height="80" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <circle className="extra-hours-success-circle" cx="40" cy="40" r="32" pathLength="1" />
+            <path className="extra-hours-success-check" d="M25 40L35 50L55 29" pathLength="1" />
+          </svg>
+          <p>Your request is awaiting Coordinator review.</p>
+        </div>
+        <div className="modal-actions"><button type="button" className="primary" data-autofocus onClick={() => setSubmittedRequestStudentId(null)}>Done</button></div>
       </Modal>}
     </div>
   );

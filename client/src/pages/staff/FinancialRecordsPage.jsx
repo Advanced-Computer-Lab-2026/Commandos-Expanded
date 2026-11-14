@@ -1,6 +1,6 @@
 import { formatMoney, formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
-import PortalSelect from '../../components/common/PortalSelect';
+import MultiFilterSelect from '../../components/common/MultiFilterSelect';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Download } from 'lucide-react';
@@ -9,7 +9,6 @@ import { useAuth } from '../../context/authSession';
 import '../coordinator/scheduleAuditHistory.css';
 import './financialRecords.css';
 import FinancialReversalRequests from '../../components/advising/FinancialReversalRequests';
-import FilterDisclosure from '../../components/layout/FilterDisclosure';
 import PortalState from '../../components/layout/PortalState';
 
 const options = ['Wallet', 'Payment Gateway', 'Deferred Installment'];
@@ -29,41 +28,38 @@ export function CoordinatorExtraHoursTabs() {
 }
 
 function Filters({ params, onApply }) {
+  const appliedDate = params.get('date') || params.get('startDate') || params.get('endDate') || '';
+  const update = (key, value) => {
+    const next = new URLSearchParams(params);
+    next.delete('page'); next.delete(key);
+    const previousDate = params.get('date') || params.get('startDate') || params.get('endDate');
+    next.delete('startDate'); next.delete('endDate');
+    if (key !== 'date' && previousDate) next.set('date', previousDate);
+    if (Array.isArray(value)) value.forEach(item => next.append(key, item));
+    else if (value) next.set(key, value);
+    onApply(next);
+  };
   return (
-    <form className="audit-filter-panel financial-filters" onSubmit={event => {
-      event.preventDefault();
-      const filters = [...new FormData(event.currentTarget)].filter(([, value]) => value.trim());
-      onApply(new URLSearchParams(filters));
-    }}>
+    <form className="audit-filter-panel financial-filters financial-filters-inline" onSubmit={event => event.preventDefault()}>
       <label className="financial-search">Search
-        <input name="search" type="search" maxLength={120} defaultValue={params.get('search') || ''}
-          placeholder="Student ID, request ID or payment reference" />
+        <input name="search" type="search" maxLength={120} value={params.get('search') || ''} onChange={event => update('search', event.target.value)}
+          aria-label="Search by student ID, request ID, transaction reference or deferred charge reference"
+          placeholder="Student ID, request ID or reference" />
       </label>
-      <FilterDisclosure count={['startDate','endDate','settlementOption','status'].filter(key => params.get(key)).length}>
-      <label>From date (Cairo)<input name="startDate" type="date" defaultValue={params.get('startDate') || ''} /></label>
-      <label>To date (Cairo)<input name="endDate" type="date" defaultValue={params.get('endDate') || ''} /></label>
-      <div>
-        <label htmlFor="financial-option">Settlement option</label>
-        <PortalSelect label="Settlement option" id="financial-option" name="settlementOption" defaultValue={params.get('settlementOption') || ''}>
-          <option value="">All options</option>{options.map(item => <option key={item}>{item}</option>)}
-        </PortalSelect>
-      </div>
-      <div>
-        <label htmlFor="financial-status">Status</label>
-        <PortalSelect label="Status" id="financial-status" name="status" defaultValue={params.get('status') || ''}>
-          <option value="">All statuses</option>{statuses.map(item => <option key={item}>{item}</option>)}
-        </PortalSelect>
-      </div>
-      </FilterDisclosure>
-      <div className="audit-filter-actions">
-        <button type="submit">Apply filters</button>
-        <button type="button" className="secondary" onClick={event => {
-          for (const field of event.currentTarget.form.elements) {
-            if (field.name) field.value = '';
-          }
-          onApply(new URLSearchParams());
-        }}>Clear filters</button>
-      </div>
+      <label>Date (Cairo)
+        <input key={appliedDate} name="date" aria-label="Specific date (Cairo)" aria-describedby="financial-date-hint" type="date" defaultValue={appliedDate}
+          onBlur={event => {
+            const input = event.currentTarget;
+            if (!input.validity.valid || input.validity.badInput) return;
+            if (input.value && !/^\d{4}-\d{2}-\d{2}$/.test(input.value)) return;
+            if (input.value !== appliedDate) update('date', input.value);
+          }}
+          onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } }} />
+      </label>
+      <MultiFilterSelect label="Settlement option" value={params.getAll('settlementOption')} options={options.map(value => ({ value, label: value }))} onChange={value => update('settlementOption', value)} />
+      <MultiFilterSelect label="Status" value={params.getAll('status')} options={statuses.map(value => ({ value, label: value }))} onChange={value => update('status', value)} />
+      <button type="button" className="secondary" onClick={event => { event.currentTarget.form.reset(); onApply(new URLSearchParams()); }}>Clear filters</button>
+      <small id="financial-date-hint" className="financial-filter-hint">Date: leave the field or press Enter to apply.</small>
     </form>
   );
 }
@@ -81,12 +77,14 @@ export default function FinancialRecordsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const timeout = setTimeout(() => {
     listFinancialRecords(new URLSearchParams(query), controller.signal).then(data => {
       if (!controller.signal.aborted) setResult({ key: requestKey, data });
     }).catch(error => {
       if (!controller.signal.aborted) setResult({ key: requestKey, error: error.response?.data?.message || 'Financial records could not be loaded.' });
     });
-    return () => controller.abort();
+    }, 300);
+    return () => { clearTimeout(timeout); controller.abort(); };
   }, [query, requestKey]);
 
   const current = result?.key === requestKey ? result : null;
@@ -134,7 +132,7 @@ export default function FinancialRecordsPage() {
         </div>
       </div>
       <section className="data-card audit-card" aria-label="Financial record results">
-        <Filters key={query} params={params} onApply={next => { setExportError(''); setParams(next); setReload(value => value + 1); }} />
+        <Filters params={params} onApply={next => { setExportError(''); setParams(next, { replace: true }); }} />
         {!current ? <PortalState tone="loading" title="Loading financial records" description="Retrieving payments and deferred charges." />
           : current.error ? <PortalState tone="error" title="Financial records couldn’t be loaded" description={current.error} actionLabel="Try again" onAction={() => setReload(value => value + 1)} /> : <>
             <div className="audit-result-count" role="status">{data.total} {data.total === 1 ? 'record' : 'records'} found</div>
@@ -144,7 +142,11 @@ export default function FinancialRecordsPage() {
                   <th scope="col" key={label}>{label}</th>)}</tr></thead>
                 <tbody>{data.items.map(record => <tr key={record.id}>
                   <td data-label="Student / request"><strong>{record.student?.name || 'Unavailable'}</strong><span className="audit-cell-subtitle">{record.student?.studentId || '—'}</span><span className="audit-cell-subtitle">Request: {record.requestId || '—'}</span></td>
-                  <td data-label="Amount">{amount(record.amount)}</td><td data-label="Settlement">{record.settlementOption}<StatusBadge>{record.status}</StatusBadge></td>
+                  <td data-label="Amount">{amount(record.amount)}</td>
+                  <td data-label="Settlement">
+                    <span>{record.settlementOption}</span>
+                    <span className="audit-cell-subtitle"><StatusBadge>{record.status}</StatusBadge></span>
+                  </td>
                   <td data-label="Reference / date"><span>{reference(record)}</span><span className="audit-cell-subtitle">{date(record.date)}</span></td>
                   <td data-label="Details"><Link to={{ pathname: `${pathname.replace(/\/$/, '')}/${record.id}`, search }} aria-label={`View details for ${reference(record)}`}>View details →</Link></td>
                 </tr>)}</tbody>

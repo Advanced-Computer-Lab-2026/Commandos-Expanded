@@ -28,18 +28,20 @@ function dateFilter(value, name) {
 async function recordFilter(query) {
   const filter = {};
   for (const key of ['settlementOption', 'status']) {
-    const value = field(query[key], 60, key);
-    if (!value) continue;
-    if (!FinancialRecord.schema.path(key).enumValues.includes(value)) throw new ApiError(400, `Invalid ${key}.`);
-    filter[key] = value;
+    if (query[key] === undefined || query[key] === '') continue;
+    const values = (Array.isArray(query[key]) ? query[key] : [query[key]]).map(value => field(value, 60, key));
+    if (values.length > 20 || values.some(value => !FinancialRecord.schema.path(key).enumValues.includes(value))) throw new ApiError(400, `Invalid ${key}.`);
+    if (values.length) filter[key] = { $in: [...new Set(values)] };
   }
 
   const start = dateFilter(query.startDate, 'start date');
   const end = dateFilter(query.endDate, 'end date');
+  const selectedDate = dateFilter(query.date, 'date');
   if (start && end && start > end) throw new ApiError(400, 'Start date must be on or before end date.');
-  if (start || end) {
+  if (selectedDate || start || end) {
     const day = { $dateToString: { date: dateValue, format: '%Y-%m-%d', timezone: 'Africa/Cairo' } };
-    filter.$expr = { $and: [...(start ? [{ $gte: [day, start] }] : []), ...(end ? [{ $lte: [day, end] }] : [])] };
+    filter.$expr = selectedDate ? { $eq: [day, selectedDate] }
+      : { $and: [...(start ? [{ $gte: [day, start] }] : []), ...(end ? [{ $lte: [day, end] }] : [])] };
   }
 
   const search = field(query.search, 120, 'search');
@@ -48,7 +50,8 @@ async function recordFilter(query) {
     const students = await User.distinct('_id', { studentId: pattern });
     filter.$or = [
       { student: { $in: students } }, { transactionReference: pattern }, { deferredChargeReference: pattern },
-      ...(/^[a-f\d]{24}$/i.test(search) ? [{ request: new ObjectId(search) }, { student: new ObjectId(search) }] : []),
+      { $expr: { $regexMatch: { input: { $convert: { input: '$request', to: 'string', onError: '', onNull: '' } }, regex: pattern.source, options: 'i' } } },
+      ...(/^[a-f\d]{24}$/i.test(search) ? [{ student: new ObjectId(search) }] : []),
     ];
   }
   return filter;

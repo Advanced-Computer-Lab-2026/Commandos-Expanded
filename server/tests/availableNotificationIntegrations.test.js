@@ -149,12 +149,35 @@ test('98–101 and 127: staff list, find by each reference, filter by Cairo date
     assert.equal(list.body.total, 2);
     assert.deepEqual(list.body.items.map(item => item.id), [id(receipt), id(deferred)]);
   }
-  for (const [search, expected] of [['64-1234', receipt], [id(request), receipt], ['wal-ab[12]', receipt], ['def-bc123', deferred]]) {
+  for (const [search, expected] of [['64-1234', receipt], [id(request), receipt], [id(request).slice(-10), receipt], [id(request).toUpperCase(), receipt], ['wal-ab[12]', receipt], ['def-bc123', deferred]]) {
     const found = await http(coordinator, recordsPath + '?search=' + encodeURIComponent(search));
     assert.equal(found.status, 200, JSON.stringify(found.body));
     assert.deepEqual(found.body.items.map(item => item.id), [id(expected)]);
   }
+  for (const actor of [coordinator, admin]) {
+    const exactDay = await http(actor, recordsPath + '?date=2026-11-10');
+    assert.equal(exactDay.status, 200); assert.deepEqual(exactDay.body.items.map(item => item.id), [id(receipt)], 'matches the displayed Cairo calendar day');
+    assert.equal((await http(actor, recordsPath + '?date=2026-11-11')).body.total, 0);
+    assert.equal((await http(actor, recordsPath + '?date=2026-02-30')).status, 400);
+    const dateAndRequest = await http(actor, recordsPath + '?date=2026-11-10&search=' + id(request).slice(-10) + '&status=Completed&status=Refunded');
+    assert.equal(dateAndRequest.status, 200); assert.deepEqual(dateAndRequest.body.items.map(item => item.id), [id(receipt)]);
+    const csvDay = await http(actor, recordsPath + '/export?date=2026-11-10&search=' + id(request).slice(-10));
+    assert.equal(csvDay.status, 200); assert.ok(csvDay.body.includes('WAL-Ab[12]')); assert.ok(!csvDay.body.includes('DEF-Bc123'));
+  }
   const combined = '?startDate=2026-11-10&endDate=2026-11-10&settlementOption=Wallet&status=Completed';
+  const multiple = '?settlementOption=Wallet&settlementOption=Deferred%20Installment&status=Completed&status=Deferred';
+  for (const actor of [admin, coordinator]) {
+    const multiResult = await http(actor, recordsPath + multiple);
+    assert.equal(multiResult.status, 200); assert.equal(multiResult.body.total, 2);
+    const searched = await http(actor, recordsPath + multiple + '&search=DEF-Bc123');
+    assert.equal(searched.status, 200); assert.deepEqual(searched.body.items.map(item => item.id), [id(deferred)]);
+    const dated = await http(actor, recordsPath + multiple + '&startDate=2026-11-10&endDate=2026-11-10');
+    assert.equal(dated.status, 200); assert.deepEqual(dated.body.items.map(item => item.id), [id(receipt)]);
+    const exportBoth = await http(actor, recordsPath + '/export' + multiple);
+    assert.equal(exportBoth.status, 200); assert.ok(exportBoth.body.includes('WAL-Ab[12]')); assert.ok(exportBoth.body.includes('DEF-Bc123'));
+    assert.equal((await http(actor, recordsPath + '?status=Completed&status=unknown')).status, 400);
+    assert.equal((await http(actor, recordsPath + '?settlementOption=Wallet&settlementOption=unknown')).status, 400);
+  }
   const filtered = await http(admin, recordsPath + combined);
   assert.equal(filtered.status, 200, JSON.stringify(filtered.body));
   assert.deepEqual(filtered.body.items.map(item => item.id), [id(receipt)]);

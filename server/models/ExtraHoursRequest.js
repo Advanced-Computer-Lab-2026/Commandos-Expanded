@@ -12,12 +12,15 @@ const extraHoursRequestSchema = new mongoose.Schema(
         courseCode: String,
         courseName: String,
         creditHours: Number,
+        extraCreditHours: Number,
         isRepeated: Boolean, // Repeated = 1,000 EGP/hr; New = 800 EGP/hr (Req 83)[cite: 3]
         pricePerHour: { type: Number, required: true },
         subtotal: { type: Number, required: true },
       },
     ],
     totalRequestedHours: { type: Number, required: true },
+    plannedOrdinaryHours: { type: Number, min: 0, max: 34 },
+    plannedSemesterLoad: { type: Number, min: 0, max: 34 },
     totalCost: { type: Number, required: true },
     eligibilitySnapshot: { type: mongoose.Schema.Types.Mixed, default: null },
 

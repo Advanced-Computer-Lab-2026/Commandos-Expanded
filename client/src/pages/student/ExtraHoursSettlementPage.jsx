@@ -4,10 +4,11 @@ import RefreshButton from '../../components/layout/RefreshButton';
 import PortalState from '../../components/layout/PortalState';
 import { formatMoney } from '../../utils/presentation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { downloadFinancialDocument, getMyExtraHoursSettlements, getMyFinancialHistory, chooseExtraHoursSettlement, payExtraHoursRequest, retryExtraHoursPayment, resetSandboxExtraHoursPayment } from '../../api/advisingApi';
+import { downloadFinancialDocument, getMyExtraHoursSettlements, getMyFinancialHistory, chooseExtraHoursSettlement, payExtraHoursRequest, retryExtraHoursPayment } from '../../api/advisingApi';
 import '../../components/advising/advising.css';
 import './ExtraHoursSettlementPage.css';
 import FinancialReversalRequests, { ReversalRequestForm } from '../../components/advising/FinancialReversalRequests';
+import ConfirmInstallmentDialog from '../../components/student/ConfirmInstallmentDialog';
 
 const money = formatMoney;
 const blankCheckout = { cardholder: '', cardNumber: '', expiry: '', securityCode: '' };
@@ -36,6 +37,9 @@ export default function ExtraHoursSettlementPage() {
   const [paymobAvailable, setPaymobAvailable] = useState(false);
   const [paymobRequest, setPaymobRequest] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [deferRequest, setDeferRequest] = useState(null);
+  const [deferError, setDeferError] = useState('');
+  const askToDefer = request => { setDeferError(''); setDeferRequest(request); };
   const reload = useCallback(async signal => {
     try {
       const [data, financialHistory] = await Promise.all([getMyExtraHoursSettlements(signal), getMyFinancialHistory(signal)]);
@@ -56,6 +60,16 @@ export default function ExtraHoursSettlementPage() {
     setBusy(key); setError('');
     try { await action(); await reload(); }
     catch (failure) { setError(failure.response?.data?.message || 'The settlement action could not be completed.'); }
+    finally { setBusy(''); }
+  };
+  const confirmDeferral = async () => {
+    if (!deferRequest || busy) return;
+    setBusy(deferRequest.id); setDeferError('');
+    try {
+      await chooseExtraHoursSettlement(deferRequest.id, 'Defer');
+      setDeferRequest(null);
+      await reload();
+    } catch (failure) { setDeferError(failure.response?.data?.message || 'Could not add this charge to your next installment.'); }
     finally { setBusy(''); }
   };
   const startSimulation = id => {
@@ -116,23 +130,6 @@ export default function ExtraHoursSettlementPage() {
     }).catch(failure => setCheckoutError(failure.response?.data?.message || 'Could not cancel the test checkout.'))
       .finally(() => { checkoutInFlight.current = false; setBusy(''); });
   };
-  const resetSandboxPayment = async id => {
-    if (!id || checkoutInFlight.current) return;
-    checkoutInFlight.current = true;
-    setBusy(id); setError(''); setCheckoutError('');
-    try {
-      await resetSandboxExtraHoursPayment(id);
-      setCheckoutRequestId('');
-      setSimulationResult(''); setSimulationReference(''); setSandboxReplay(false); setCheckout(blankCheckout);
-      await reload();
-    } catch (failure) {
-      const message = failure.response?.data?.message || 'Could not reset the sandbox payment.';
-      if (checkoutRequestId === id) setCheckoutError(message); else setError(message);
-    } finally {
-      checkoutInFlight.current = false;
-      setBusy('');
-    }
-  };
   const activeRequest = requests.find(item => item.id === checkoutRequestId);
   return <div className="advising-content extra-hours-settlement-page">
     <div className="page-heading eh-page-heading"><div><p className="eyebrow">STUDENT WORKSPACE</p><h1>Extra-hours payment</h1>
@@ -145,7 +142,6 @@ export default function ExtraHoursSettlementPage() {
       {requests.map(request => {
         const id = request.id;
         const sandboxPaid = request.records?.some(record => record.recordType === 'Payment Receipt' && record.paymentMethod === 'Simulated test-card checkout' && record.status === 'Completed');
-        const hasSandboxAttempt = request.attempts?.some(attempt => attempt.provider === 'Sandbox Gateway');
         const waitingChoice = request.settlementStatus === 'Awaiting Payment Choice';
         const canChoose = request.coordinatorDecision === 'Approved' && waitingChoice && !request.paymentChoice;
         const pendingGateway = request.attempts?.some(attempt => attempt.status === 'Pending');
@@ -158,7 +154,7 @@ export default function ExtraHoursSettlementPage() {
             <StatusBadge>{request.coordinatorDecision !== 'Approved' ? request.coordinatorDecision : sandboxPaid ? 'Paid · Sandbox' : request.settlementStatus}</StatusBadge>
           </div>
           <ul className="eh-course-list">{request.requestedCourses.map((course, index) => <li key={`${course.courseCode}-${index}`}>
-            <strong>{course.courseCode}</strong><span>{course.creditHours} hours</span><span>{Number.isFinite(course.pricePerHour) ? `${money(course.pricePerHour)} / hour` : 'Rate not recorded'}</span><span>{money(course.subtotal)}</span>
+            <strong>{course.courseCode}</strong><span>{course.creditHours} course hours · {course.extraCreditHours ?? course.creditHours} billable hours</span><span>{Number.isFinite(course.pricePerHour) ? `${money(course.pricePerHour)} / hour` : 'Rate not recorded'}</span><span>{money(course.subtotal)}</span>
           </li>)}</ul>
           {request.coordinatorResponseNote && <p className="eh-coordinator-note"><strong>Coordinator note</strong>{request.coordinatorResponseNote}</p>}
           <details className="eh-payment-panel"><summary>Decision and payment history</summary>
@@ -169,27 +165,29 @@ export default function ExtraHoursSettlementPage() {
           </details>
           {canChoose && <div className="eh-actions">
             <button type="button" className="eh-button eh-button-primary" disabled={busy === id} onClick={() => run(id, () => chooseExtraHoursSettlement(id, 'Pay Now'))}>Pay now</button>
-            <button type="button" className="eh-button eh-button-secondary" disabled={busy === id} onClick={() => run(id, () => chooseExtraHoursSettlement(id, 'Defer'))}>Add to next installment</button>
+            <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
           </div>}
-          {canPay && <div className="eh-payment-panel">
+          {canPay && <div className="eh-payment-panel eh-payment-methods">
             <p>Select a payment method. Successful payment activates the approved courses and extra credit hours.</p>
             <button type="button" className="eh-button eh-button-primary" disabled={busy === id} onClick={() => run(id, () => payExtraHoursRequest(id, 'Wallet'))}>Pay with wallet</button>
             {paymobAvailable && <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => setPaymobRequest(id)}>Pay with Paymob sandbox</button>}
             {import.meta.env.DEV
               ? <button type="button" className="eh-button eh-button-secondary" disabled={busy === id} onClick={() => startSimulation(id)}>Pay by sandbox card</button>
               : <p className="eh-sandbox-availability">Sandbox card checkout is available in development mode.</p>}
+            <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
           </div>}
           {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Refresh this page to see the result.</p><RefreshButton label="Refresh payment status" onClick={() => reload()} disabled={loading} /></div>}
-          {canRetry && <div className="eh-payment-panel">
-            {paymobAvailable && <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => setPaymobRequest(id)}>Retry Paymob sandbox</button>}
+          {canRetry && <div className="eh-payment-panel eh-payment-methods">
             <p role="status">The previous payment attempt was declined or cancelled. You can retry the sandbox card checkout.</p>
-            {import.meta.env.DEV && <button type="button" className="eh-button eh-button-primary" disabled={busy === id} onClick={() => startSimulation(id)}>Try sandbox card again</button>}
-            {import.meta.env.DEV && hasSandboxAttempt && <button type="button" className="eh-button eh-button-secondary eh-button-compact" disabled={busy === id} onClick={() => resetSandboxPayment(id)} aria-label="Reset sandbox payment" title="Reset sandbox payment">Reset</button>}
+            <div className="eh-retry-actions">
+              {import.meta.env.DEV && <button type="button" className="eh-button eh-button-primary" disabled={busy === id} onClick={() => startSimulation(id)}>Try sandbox card again</button>}
+              <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
+              {paymobAvailable && <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => setPaymobRequest(id)}>Retry Paymob sandbox</button>}
+            </div>
           </div>}
-          {sandboxPaid && import.meta.env.DEV && <div className="eh-payment-panel eh-sandbox-replay-panel">
+          {sandboxPaid && import.meta.env.DEV && <div className="eh-payment-panel eh-payment-methods eh-sandbox-replay-panel">
             <p>This request was paid in sandbox mode. You can run more test outcomes; they won’t change your wallet or add the approved courses again.</p>
             <button type="button" className="eh-button eh-button-secondary" disabled={busy === id} onClick={() => startSimulation(id)}>Run another sandbox test</button>
-            <button type="button" className="eh-button eh-button-secondary eh-button-compact" disabled={busy === id} onClick={() => resetSandboxPayment(id)} aria-label="Reset sandbox payment" title="Reset sandbox payment">Reset</button>
           </div>}
           {request.attempts?.length > 0 && <details className="eh-attempt-history"><summary>Payment attempts ({request.attempts.length})</summary><ul>{request.attempts.map(attempt => <li key={attempt.id}><strong>{attempt.provider}</strong> · {attempt.status === 'Completed' ? 'Approved' : attempt.status === 'Failed' ? 'Declined' : attempt.status}{attempt.transactionReference ? ` · ${attempt.transactionReference}` : ''}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul></details>}
           {request.records?.length > 0 && <div className="eh-documents"><h3>Payment documents</h3><ul>{request.records.map(record => ['Refunded', 'Cancelled'].includes(record.status)
@@ -213,6 +211,8 @@ export default function ExtraHoursSettlementPage() {
       })}
     </div>}
     <FinancialReversalRequests revision={reversalRevision} />
+    {deferRequest && <ConfirmInstallmentDialog amount={deferRequest.totalCost} busy={!!busy} error={deferError}
+      onCancel={() => { if (!busy) setDeferRequest(null); }} onConfirm={confirmDeferral} />}
     {paymobRequest && <section className="data-card" role="dialog" aria-modal="true" aria-label="Paymob billing details">
       <h2>Paymob sandbox checkout</h2><p>Enter your billing phone number. Paymob collects the test-card details on its own page. Refresh payment status after returning; returning alone does not confirm payment.</p>
       <form onSubmit={event => { event.preventDefault(); run(paymobRequest, async () => {
@@ -223,7 +223,7 @@ export default function ExtraHoursSettlementPage() {
         window.location.assign(result.checkoutUrl);
       }); }}>
         <label>Billing phone number<input type="tel" required pattern="\+?[0-9]{10,15}" maxLength={16} value={phoneNumber} onChange={event => setPhoneNumber(event.target.value)} /></label>
-        <button type="submit" disabled={!!busy}>Continue to Paymob</button><button type="button" disabled={!!busy} onClick={() => setPaymobRequest('')}>Back</button>
+        <button type="submit" className="eh-button eh-button-primary" disabled={!!busy}>Continue to Paymob</button><button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => setPaymobRequest('')}>Back</button>
       </form>
     </section>}
     {checkoutRequestId && <div className="eh-checkout-backdrop" role="presentation">
@@ -266,12 +266,10 @@ export default function ExtraHoursSettlementPage() {
             </div>}
             <div className="eh-result-actions">
               {simulationResult === 'Approved'
-                ? <><button type="button" className="eh-button eh-button-primary" onClick={() => setCheckoutRequestId('')}>Back to advising</button>
-                  <button type="button" className="eh-button eh-button-secondary eh-button-compact" disabled={busy === checkoutRequestId} onClick={() => resetSandboxPayment(checkoutRequestId)}>Reset</button></>
+                ? <button type="button" className="eh-button eh-button-primary" onClick={() => setCheckoutRequestId('')}>Back to advising</button>
                 : <>
                   <button type="button" className="eh-button eh-button-primary" onClick={() => { setSimulationResult(''); setSimulationReference(''); setCheckout(blankCheckout); setCheckoutError(''); }}>Try again</button>
                   <button type="button" className="eh-button eh-button-cancel" onClick={() => setCheckoutRequestId('')}>Back to request</button>
-                  {sandboxReplay && <button type="button" className="eh-button eh-button-secondary eh-button-compact" disabled={busy === checkoutRequestId} onClick={() => resetSandboxPayment(checkoutRequestId)}>Reset</button>}
                 </>}
             </div>
           </div> : <>

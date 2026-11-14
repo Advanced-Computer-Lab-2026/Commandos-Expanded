@@ -20,12 +20,12 @@ import { paymobConfiguration, paymobConfigured, paymobProvider } from './paymobP
 
 const money = value => Math.round(Number(value) * 100);
 const reference = prefix => `${prefix}-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
-const publicRequestFields = 'student term requestedCourses totalRequestedHours totalCost coordinatorDecision coordinatorResponseNote settlementStatus settlementOption paymentChoice isHoursActivated nextInstallmentTerm createdAt reviewedAt updatedAt';
+const publicRequestFields = 'student term requestedCourses totalRequestedHours plannedOrdinaryHours plannedSemesterLoad totalCost coordinatorDecision coordinatorResponseNote settlementStatus settlementOption paymentChoice isHoursActivated nextInstallmentTerm createdAt reviewedAt updatedAt';
 
 function safeRequest(request) {
   return {
     id: referenceId(request), term: request.term, requestedCourses: request.requestedCourses,
-    totalRequestedHours: request.totalRequestedHours, totalCost: request.totalCost,
+    totalRequestedHours: request.totalRequestedHours, plannedOrdinaryHours: request.plannedOrdinaryHours, plannedSemesterLoad: request.plannedSemesterLoad, totalCost: request.totalCost,
     coordinatorDecision: request.coordinatorDecision, coordinatorResponseNote: request.coordinatorResponseNote,
     settlementStatus: request.settlementStatus, settlementOption: request.settlementOption,
     paymentChoice: request.paymentChoice, isHoursActivated: request.isHoursActivated,
@@ -69,14 +69,17 @@ async function settlementContext(request, session) {
     if (course.creditHours !== item.creditHours) throw new ApiError(409, 'Approved course hours changed. Ask the Coordinator to review the request before settlement.');
     courses.push({ course, item });
   }
-  const schedule = await Schedule.findOne({ student: request.student, term: request.term, scheduleType: 'Advising' }).session(session);
-  if (!schedule) throw new ApiError(409, 'An advising schedule must exist before approved extra-hours courses can be activated.');
+  const schedule = await Schedule.findOne({ student: request.student, term: request.term }).session(session)
+    ?? new Schedule({ student: request.student, term: request.term, scheduleType: 'Advising',
+      status: 'Draft', studyGroup: student.studyGroup, allowedCreditHours: creditAllowance(student),
+      remainingCreditHours: creditAllowance(student) });
+  if (schedule.scheduleType !== 'Advising') throw new ApiError(409, 'The existing schedule is not an advising schedule. Ask the Advisor to review it.');
   if (!['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule.status)) throw new ApiError(409, 'Reopen the processed schedule with a reason before activating extra hours.');
   const existing = new Set(schedule.selectedCourses.map(item => referenceId(item.course)));
   const duplicate = courses.find(({ course }) => existing.has(String(course._id)));
   if (duplicate) throw new ApiError(409, `Course ${duplicate.course.code} is already in the advising schedule.`);
-  const requestedHours = courses.reduce((sum, { item, course }) => sum + Number(item.creditHours ?? course.creditHours), 0);
-  if (requestedHours !== request.totalRequestedHours) throw new ApiError(409, 'Approved course hours do not match the approved extra-hours total.');
+  const requestedHours = courses.reduce((sum, { item, course }) => sum + Number(item.extraCreditHours ?? item.creditHours ?? course.creditHours), 0);
+  if (Math.abs(requestedHours - request.totalRequestedHours) > 1e-6) throw new ApiError(409, 'Approved course hours do not match the approved extra-hours total.');
   const additions = courses.map(({ course, item }) => ({
     course: course._id, courseCode: item.courseCode || course.code, courseName: item.courseName || course.name,
     creditHours: item.creditHours ?? course.creditHours, isMandatory: false, isBachelorProject: false,
@@ -255,7 +258,7 @@ export async function chooseSettlement(actor, requestId, body) {
       await request.save({ session });
       return safeRequest(request);
     }
-    if (request.settlementStatus !== 'Awaiting Payment Choice' || request.paymentChoice) {
+    if (!['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus) || (request.paymentChoice && request.paymentChoice !== 'Pay Now')) {
       throw new ApiError(409, 'This request cannot be deferred in its current state.');
     }
     const term = await AcademicTerm.findById(request.term).session(session).lean();
@@ -403,7 +406,7 @@ export async function resetMySandboxPayment(actor, requestId) {
       if (!schedule || schedule.status !== 'Draft' || schedule.processedAt || schedule.processedBy || schedule.reopeningReason) throw new ApiError(409, 'Reset is available only while the advising schedule is an unprocessed draft.');
       const appliedCourses = schedule.selectedCourses.filter(item => String(item.extraHoursRequest) === String(request._id));
       if (appliedCourses.length !== request.requestedCourses.length
-        || appliedCourses.reduce((sum, item) => sum + Number(item.creditHours || 0), 0) !== request.totalRequestedHours) {
+        || appliedCourses.reduce((sum, item) => sum + Number(item.creditHours || 0), 0) !== request.requestedCourses.reduce((sum, item) => sum + Number(item.creditHours || 0), 0)) {
         throw new ApiError(409, 'The courses activated by this request have changed; the sandbox payment was not reset.');
       }
       if (appliedCourses.some(course => course.isMandatory || course.isBachelorProject)) throw new ApiError(409, 'Protected courses cannot be removed by a sandbox reset.');

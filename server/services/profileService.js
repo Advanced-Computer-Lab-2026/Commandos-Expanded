@@ -1,6 +1,7 @@
 import { withStudentWorkflows } from './studentWorkflow.js';
 import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
+import { getCurrentHourPlan } from './studentHourPlanService.js';
 
 export const getUserProfileService = async (userId) => {
   const user = await User.findById(userId)
@@ -38,6 +39,9 @@ export const getUserProfileService = async (userId) => {
           email: user.assignedAdvisor.email,
         }
       : null;
+  }
+  if (user.role === 'Advising Student') {
+    Object.assign(profile, await getCurrentHourPlan(user));
   }
 
   return profile;

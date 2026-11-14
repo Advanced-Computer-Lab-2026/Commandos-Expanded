@@ -2,7 +2,7 @@ import { formatDate } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
 import { Fragment, useState } from 'react';
 import PortalState from '../layout/PortalState';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 function AdvisorCell({ advisor }) {
   if (!advisor) return 'Unassigned';
@@ -35,12 +35,22 @@ export default function StudentDirectoryTable({
 }
 
 function StudentRow({ student, basePath, showAcademicHistory }) {
+  const location = useLocation();
+  const returnState = { returnTo: location.pathname + location.search };
   const [expanded, setExpanded] = useState(false);
   const detailsId = `student-row-${student._id}`;
   return <Fragment>
     <tr>
-      <td data-label="Student"><Link className="portal-record-link" to={`${basePath}/${student._id}`}>{student.fullName || "—"}</Link><span className="cell-subtitle">{student.studentId || "—"} · {student.studentType?.replace(" Student", "") || "—"}</span>{!student.isActive && <StatusBadge>Inactive</StatusBadge>}</td>
-      <td data-label="Academic profile"><strong>{student.major || "Not set"} · Semester {student.currentSemester ?? "—"}</strong><StatusBadge>{student.academicStanding || "Standing unavailable"}</StatusBadge></td>
+      <td data-label="Student">
+        <strong>{student.fullName || "—"}</strong>
+        <span className="cell-subtitle">{student.studentId || "—"} · {student.studentType?.replace(" Student", "") || "—"}</span>
+        <Link className="student-profile-action" state={returnState} to={`${basePath}/${student._id}`} aria-label={`View profile and actions for ${student.fullName || 'student'}`}>View profile &amp; actions</Link>
+        {!student.isActive && <StatusBadge>Inactive</StatusBadge>}
+      </td>
+      <td data-label="Academic profile">
+        <strong>{student.major || "Not set"} · Semester {student.currentSemester ?? "—"}</strong>
+        <span className="cell-subtitle"><StatusBadge>{student.academicStanding || "Standing unavailable"}</StatusBadge></span>
+      </td>
       <td data-label="Advisor"><AdvisorCell advisor={student.assignedAdvisor}/></td>
       <td data-label="Workflow"><StatusBadge>{student.workflowStatus || "—"}</StatusBadge><span className="cell-subtitle">{student.blockingStep && student.blockingStep !== "None" ? student.blockingStep : "No blocking step"}</span><small className="portal-update">Updated {formatDate(student.lastUpdate || student.updatedAt)}</small></td>
       <td data-label="Actions"><button type="button" className="portal-text-action" aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Hide" : "Show"} details for ${student.fullName}`} onClick={() => setExpanded(!expanded)}>{expanded ? "Less −" : "Details +"}</button></td>

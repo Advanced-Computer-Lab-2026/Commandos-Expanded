@@ -62,7 +62,8 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
             {eligibility ? <>
               <dl className="eh-outcome-grid">
                 <div><dt>Standard allowance</dt><dd>{eligibility.standardAllowance} hours</dd></div>
-                <div><dt>Already scheduled</dt><dd>{eligibility.scheduledHours} hours</dd></div>
+                <div><dt>Assumed ordinary-course hours</dt><dd>{eligibility.plannedOrdinaryHours ?? request.plannedOrdinaryHours ?? 'Not set'} hours</dd></div>
+                <div><dt>Requested extra hours</dt><dd>{eligibility.requestedHours} hours</dd></div>
                 <div><dt>Other active requests</dt><dd>{eligibility.reservedHours} hours</dd></div>
                 <div><dt>Projected term total / maximum</dt><dd>{eligibility.projectedTotalHours} / {eligibility.maxAllowed} hours</dd></div>
                 <div><dt>Can graduate within one year</dt><dd>{eligibility.graduatingWithinYear ? 'Yes' : 'Not established'}</dd></div>
@@ -107,7 +108,7 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
                     <tr key={course.course?._id || course.courseCode || index}>
                       <td><strong>{course.courseCode || 'Course'}</strong>{course.courseName && <small>{course.courseName}</small>}</td>
                       <td><span className={`eh-course-type ${course.isRepeated ? 'eh-course-repeat' : ''}`}>{course.isRepeated ? 'Repeated' : 'New'}</span></td>
-                      <td>{course.creditHours ?? 0}h</td>
+                      <td>{course.creditHours ?? 0}h<small>{course.extraCreditHours ?? course.creditHours ?? 0} billable hours</small></td>
                       <td>{formatMoney(course.pricePerHour ?? 0)}</td>
                       <td><strong>{formatMoney(course.subtotal ?? 0)}</strong></td>
                     </tr>

@@ -160,14 +160,18 @@
 
 .extra-hours-settlement-page .eh-button {
   display: inline-flex;
-  min-height: 42px;
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: 100%;
+  justify-self: start;
+  min-height: 34px;
   align-items: center;
   justify-content: center;
-  padding: 10px 16px;
+  padding: 6px 12px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: 6px;
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
   cursor: pointer;
@@ -243,6 +247,42 @@
   font-weight: 650;
 }
 
+.extra-hours-settlement-page .eh-payment-methods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+.extra-hours-settlement-page .eh-payment-methods > p {
+  flex-basis: 100%;
+  max-width: 65ch;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.extra-hours-settlement-page .eh-payment-methods > .eh-button {
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.extra-hours-settlement-page .eh-retry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .extra-hours-settlement-page .eh-sandbox-availability {
   margin: 0;
   color: #69758e;
@@ -303,16 +343,16 @@
 }
 
 .eh-checkout-sandbox {
-  width: min(100%, 680px);
-  padding: 25px;
+  width: min(100%, 560px);
+  padding: 20px;
 }
 
 .eh-sandbox-banner {
   display: flex;
   align-items: center;
   gap: 9px;
-  margin: 0 0 18px;
-  padding: 11px 14px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
   border: 1px solid #f1dfa0;
   border-radius: 9px;
   background: #fff5cc;
@@ -335,7 +375,7 @@
   background: #fff;
 }
 
-.eh-sandbox-request { margin: 17px 0; }
+.eh-sandbox-request { margin: 12px 0; padding: 12px; }
 .eh-sandbox-request-heading,
 .eh-sandbox-summary-row,
 .eh-sandbox-total,
@@ -346,7 +386,7 @@
   gap: 16px;
 }
 
-.eh-sandbox-request-heading { margin-bottom: 12px; }
+.eh-sandbox-request-heading { margin-bottom: 8px; }
 .eh-sandbox-request-heading strong,
 .eh-test-cards-heading strong,
 .eh-result-detail > strong {
@@ -358,15 +398,15 @@
 
 .eh-sandbox-request-heading span,
 .eh-sandbox-summary-row span { color: #66728a; font-size: 13px; }
-.eh-sandbox-summary-row { margin: 8px 0; }
+.eh-sandbox-summary-row { margin: 6px 0; }
 .eh-sandbox-summary-row strong { max-width: 70%; color: #303d63; font-size: 13px; text-align: right; overflow-wrap: anywhere; }
-.eh-sandbox-total { margin-top: 13px; padding-top: 13px; border-top: 1px solid #e8eaf1; color: #28345e; font-size: 14px; font-weight: 750; }
+.eh-sandbox-total { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e8eaf1; color: #28345e; font-size: 14px; font-weight: 750; }
 .eh-sandbox-total strong { font-size: 17px; }
 
-.eh-sandbox-form { gap: 14px; }
-.eh-sandbox-card-fields { display: grid; gap: 13px; padding: 16px; background: #fcfcff; }
+.eh-checkout-sandbox .eh-sandbox-form { gap: 10px; }
+.eh-sandbox-card-fields { display: grid; gap: 10px; padding: 12px; background: #fcfcff; }
 .eh-sandbox-card-fields label { gap: 6px; }
-.eh-sandbox-card-fields input { min-height: 45px; }
+.eh-checkout-sandbox .eh-sandbox-card-fields input { min-height: 38px; padding: 8px 10px; }
 
 .eh-test-cards {
   gap: 0;
@@ -387,9 +427,24 @@
 .eh-test-cards > p { margin: 8px 0 0; }
 
 .eh-sandbox-actions,
-.eh-result-actions { display: grid; gap: 9px; margin-top: 2px; }
-.eh-sandbox-actions .eh-button,
-.eh-result-actions .eh-button { width: 100%; min-height: 46px; }
+.eh-result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 2px; }
+
+.eh-checkout-sandbox .eh-sandbox-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 0;
+}
+
+.extra-hours-settlement-page .eh-sandbox-actions .eh-button {
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
 
 .eh-sandbox-result { display: grid; justify-items: center; padding-top: 22px; text-align: center; }
 .eh-result-icon { display: grid; width: 60px; height: 60px; place-items: center; margin-bottom: 10px; border-radius: 50%; background: #e2f8eb; color: #24754d; font-size: 35px; font-weight: 800; }
@@ -405,7 +460,7 @@
 .eh-result-detail dd { max-width: 70%; margin: 0; color: #28345e; font-size: 12px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .eh-result-detail > p { margin: 11px 0 0; color: #68748b; font-size: 12px; line-height: 1.45; }
 .eh-receipt-detail { background: #fff; }
-.eh-result-actions { width: 100%; margin-top: 7px; }
+.eh-result-actions { max-width: 100%; margin-top: 7px; }
 
 .eh-checkout-heading {
   display: flex;
@@ -614,4 +669,10 @@
   .extra-hours-settlement-page .eh-course-list li strong { grid-column: 1 / -1; }
   .eh-checkout-backdrop { align-items: start; padding: 12px; }
   .eh-checkout { margin: auto 0; padding: 19px; }
+}
+
+@media (pointer: coarse) {
+  .extra-hours-settlement-page .eh-button,
+  .extra-hours-settlement-page .eh-payment-methods > .eh-button,
+  .extra-hours-settlement-page .eh-sandbox-actions .eh-button { min-height: 44px; }
 }

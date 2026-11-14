@@ -7,18 +7,14 @@ import ExtraHoursSearchBar from '../../components/coordinator/ExtraHoursSearchBa
 import ExtraHoursFilterPanel from '../../components/coordinator/ExtraHoursFilterPanel';
 import ExtraHoursDecisionModal from '../../components/coordinator/ExtraHoursDecisionModal';
 import './extraHoursRequests.css';
-import FilterDisclosure from '../../components/layout/FilterDisclosure';
+
+const emptyFilters = { studentId: '', advisorId: [], decision: [], settlementOption: [], settlementStatus: [] };
+const hasFilters = filters => Object.values(filters).some(value => value.length > 0);
 
 const ExtraHoursRequestsPage = () => {
   const [requests, setRequests] = useState([]);
   const [studentSearch, setStudentSearch] = useState('');
-  const [filters, setFilters] = useState({
-    studentId: '',
-    advisorId: '',
-    decision: '',
-    settlementOption: '',
-    settlementStatus: '',
-  });
+  const [filters, setFilters] = useState(emptyFilters);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -93,9 +89,8 @@ const ExtraHoursRequestsPage = () => {
         <RefreshButton label="Refresh" onClick={fetchRequests} disabled={loading} />
       </header>
 
-      <section className="eh-toolbar" aria-label="Search and filter requests">
+      <section className="eh-toolbar eh-multi-filter-toolbar" aria-label="Search and filter requests">
         <ExtraHoursSearchBar value={studentSearch} onChange={setStudentSearch} onSearch={updateStudentFilter} />
-        <FilterDisclosure count={Object.entries(filters).filter(([key,value]) => key !== 'studentId' && value).length}>
         <ExtraHoursFilterPanel
           filters={filters}
           options={filterOptions}
@@ -105,7 +100,7 @@ const ExtraHoursRequestsPage = () => {
             if (!newFilters.studentId) setStudentSearch('');
           }}
         />
-        </FilterDisclosure>
+        {hasFilters(filters) && <button type="button" className="text-button eh-reset-filters" onClick={() => { setStudentSearch(''); setPage(1); setFilters(emptyFilters); }}>Reset filters</button>}
       </section>
       {reviewLoading && <p role="status">Checking current request eligibility…</p>}
 
@@ -126,7 +121,7 @@ const ExtraHoursRequestsPage = () => {
         ) : loading ? (
           <div className="eh-loading-state" role="status"><span className="eh-spinner" /> Loading requests…</div>
         ) : (
-          <ExtraHoursRequestsTable requests={requests.slice((currentPage - 1) * pageSize, currentPage * pageSize)} onSelectRequest={openRequest} filtered={Object.values(filters).some(Boolean)} onClearFilters={() => { setStudentSearch(''); setPage(1); setFilters({studentId:'',advisorId:'',decision:'',settlementOption:'',settlementStatus:''}); }} />
+          <ExtraHoursRequestsTable requests={requests.slice((currentPage - 1) * pageSize, currentPage * pageSize)} onSelectRequest={openRequest} filtered={hasFilters(filters)} onClearFilters={() => { setStudentSearch(''); setPage(1); setFilters(emptyFilters); }} />
         )}
         {!loading && !error && requests.length > pageSize && <nav className="portal-pagination" aria-label="Extra-hours results pages">
           <span>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize,requests.length)} of {requests.length}</span>

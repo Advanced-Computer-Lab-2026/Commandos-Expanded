@@ -68,6 +68,11 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
     ['GPA', student.gpa ?? '—'],
     ['Blocking step', student.blockingStep],
     ['Credit hour allowance', student.creditHourAllowance],
+    ...(student.studentType === 'Advising Student' ? [
+      ['Standard allowance', student.standardAllowance == null ? 'Not recorded' : `${student.standardAllowance} hours`],
+      ['Assumed ordinary-course hours', student.plannedOrdinaryHours == null ? 'Not set' : `${student.plannedOrdinaryHours} hours`],
+      ['Assumed total hours', student.plannedSemesterLoad == null ? 'Not set' : `${student.plannedSemesterLoad} hours`],
+    ] : []),
     ['Bachelor project eligible', student.bachelorProjectEligibility ? 'Yes' : 'No'],
     ['Completed courses', student.completedCoursesCount],
     ['Failed courses', student.failedCoursesCount],

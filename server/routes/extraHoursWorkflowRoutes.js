@@ -6,6 +6,7 @@ const router = express.Router();
 
 router.get('/available-courses', protect, controller.getAvailableCourses);
 router.post('/requests', protect, controller.createRequest);
+router.post('/requests/preview', protect, controller.previewRequest);
 router.get('/requests', protect, controller.listRequests);
 router.get('/requests/filter-options', protect, controller.filterOptions);
 router.patch('/requests/:id/decide', protect, controller.decideRequest);

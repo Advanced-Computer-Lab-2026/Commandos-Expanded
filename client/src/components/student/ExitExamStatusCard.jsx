@@ -1,6 +1,6 @@
 import { formatDateTime } from '../../utils/presentation';
 import PortalState from '../layout/PortalState';
-import RefreshButton from '../layout/RefreshButton';
+import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import { useEffect, useState } from 'react';
 import { useResource } from '../admin/adminHooks';
 import { getMyExitExamRequests } from '../../api/exitExamApi';
@@ -12,6 +12,7 @@ export default function ExitExamStatusCard() {
   const [page, setPage] = useState(1);
   const resource = useResource(loadRequests, { page });
   const reload = resource.reload;
+  useWorkspaceRefresh(reload);
   useEffect(() => {
     const refresh = () => { if (!document.hidden) reload(); };
     const timer = setInterval(refresh, 30000);
@@ -20,8 +21,7 @@ export default function ExitExamStatusCard() {
   }, [reload]);
   return <section aria-labelledby="exit-exam-status-heading" style={{ marginTop: 28 }}>
     <div className="page-heading"><div><h2 id="exit-exam-status-heading">My exit-exam requests</h2>
-      <p>View requests submitted for you and the Coordinator response.</p></div>
-      <RefreshButton label="Refresh exit-exam status" onClick={reload} disabled={resource.loading} /></div>
+      <p>View requests submitted for you and the Coordinator response.</p></div></div>
     {resource.loading && <p role="status">Loading exit-exam requests...</p>}
     {resource.error && <div role="alert"><p className="form-error">{resource.error}</p>
       <button type="button" className="secondary" onClick={reload}>Retry</button></div>}

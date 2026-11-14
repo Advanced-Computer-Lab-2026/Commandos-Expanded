@@ -176,7 +176,7 @@ export default function ExtraHoursSettlementPage() {
               : <p className="eh-sandbox-availability">Sandbox card checkout is available in development mode.</p>}
             <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
           </div>}
-          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Refresh this page to see the result.</p><RefreshButton label="Refresh payment status" onClick={() => reload()} disabled={loading} /></div>}
+          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Use Refresh at the top of the page to see the result.</p></div>}
           {canRetry && <div className="eh-payment-panel eh-payment-methods">
             <p role="status">The previous payment attempt was declined or cancelled. You can retry the sandbox card checkout.</p>
             <div className="eh-retry-actions">

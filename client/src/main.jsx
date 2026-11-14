@@ -12,3 +12,4 @@ createRoot(document.getElementById('root')).render(
 )
 
 import './academic-workspaces.css';
+import './elevation.css'; // last, so it overrides the earlier flat box-shadow rules

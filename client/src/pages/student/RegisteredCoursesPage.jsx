@@ -36,8 +36,9 @@ export default function RegisteredCoursesPage() {
     {result.loading && <div className="resource-state" role="status"><p>Loading your registered courses...</p></div>}
     {result.error && <div className="resource-state" role="alert"><p className="form-error">{result.error}</p><button type="button" className="secondary" onClick={reload}>Retry</button></div>}
     {data && <>
-      <div className="info-strip" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16 }}>
-        <div><strong>{data.term?.name || 'No current academic term'}</strong><p>{data.schedule ? `Status: ${data.schedule.status}${data.schedule.studyGroup ? ` | Group: ${data.schedule.studyGroup}` : ''}${data.schedule.tutorialNumber ? ` | Tutorial: ${data.schedule.tutorialNumber}` : ''}` : 'No schedule is assigned for the current term.'}</p></div>
+      <div className="rc-term">
+        <strong>{data.term?.name || 'No current academic term'}</strong>
+        <p>{data.schedule ? `Status: ${data.schedule.status}${data.schedule.studyGroup ? ` | Group: ${data.schedule.studyGroup}` : ''}${data.schedule.tutorialNumber ? ` | Tutorial: ${data.schedule.tutorialNumber}` : ''}` : 'No schedule is assigned for the current term.'}</p>
       </div>
       <div className="portal-summary-strip"><span>Registered courses<strong>{data.courses.length}</strong></span><span>Total credit hours<strong>{data.totalRegisteredHours}</strong></span></div>
       <RegisteredCoursesList courses={data.courses} totalRegisteredHours={data.totalRegisteredHours} onSelectCourse={setSelectedCourse} />

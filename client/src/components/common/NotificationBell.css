@@ -14,7 +14,9 @@
 .notification-filters { display:flex; gap:8px; }
 .notification-panel .notification-filters button { padding:7px 10px; font-size:12px; }
 .notification-panel .notification-filters button[aria-pressed=true] { background:#e9efe8; font-weight:650; }
-.notification-options { margin-left:auto; flex-shrink:0; font-size:12px; }
+.notification-mark-all { margin-left:auto; flex-shrink:0; display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:7px 10px; border:0; border-radius:6px; background:transparent; color:var(--forest,#24584c); font-size:12px; font-weight:600; cursor:pointer; }
+.notification-mark-all:hover:not(:disabled) { background:var(--forest-wash,#edf4ef); }
+.notification-mark-all:disabled { opacity:.5; cursor:default; }
 .notification-panel .notification-tools .action-menu-trigger { position:static; display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:7px 10px; border:0; background:transparent; color:var(--forest,#24584c); font-size:12px; line-height:1.4; white-space:nowrap; }
 .notification-panel .notification-tools .action-menu-trigger:is(:hover,[aria-expanded=true]) { background:var(--forest-wash,#edf4ef); }
 .notification-items { list-style:none; margin:0; padding:0; max-height:min(440px,65dvh); overflow:auto; overscroll-behavior:contain; }

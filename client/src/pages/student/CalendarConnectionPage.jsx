@@ -1,6 +1,7 @@
 import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
 import client from '../../api/axiosClient';
+import './calendarConnection.css';
 
 export default function CalendarConnectionPage() {
   const [data,setData] = useState(null), [error,setError] = useState(''), [notice,setNotice] = useState(''), [busy,setBusy] = useState(false);
@@ -30,16 +31,23 @@ export default function CalendarConnectionPage() {
     {error && <p role="alert" className="form-error">{error} <button disabled={busy} onClick={load}>Retry</button></p>}
     {notice && <p role="status" className="info-strip">{notice}</p>}
     {!data && !error && <p role="status">Loading calendar connection…</p>}
-    {data && <section className="data-card" style={{padding:24}}><h2>Google Calendar</h2><p>Status: <strong>{data.status}</strong></p>
-      <p>Weekly events cover the teaching period in the university timezone (Africa/Cairo), including room and instructor when available.</p>
-      <p>A separate GUC schedule calendar is created. Only processed schedules are synchronized. Your Google password is entered only on Google’s consent page.</p>
-      {!data.configured && <p>Google Calendar connections have not been configured yet. Please contact the administrator.</p>}
+    {data && <section className="data-card calendar-card">
+      <div className="calendar-card__header">
+        <h2>Google Calendar</h2>
+        {/* The connection state is the button: Connect when disconnected, Disconnect (turns red on hover) when connected. */}
+        {data.connected
+          ? <button type="button" className="calendar-status-button calendar-status-button--connected" disabled={busy} onClick={() => act('disconnect')}>Disconnect</button>
+          : <button type="button" className="calendar-status-button primary" disabled={busy || !data.configured} onClick={() => act('connect')}>Connect</button>}
+      </div>
+      <p>Weekly events cover the teaching periods in the university, including room and instructor when available. A separate GUC calendar is created. Only processed schedules are synchronized.</p>
       {data.message && <p role="status">{data.message}</p>}
       {data.lastSyncedAt && <p>Last checked: {formatDateTime(data.lastSyncedAt)}</p>}
-      <div className="actions"><button className="primary" disabled={busy || !data.configured} onClick={() => act('connect')}>{data.connected ? 'Reconnect Google Calendar' : 'Connect Google Calendar'}</button>
-        {data.connected && <><button disabled={busy || !data.configured || data.status === 'Reconnect Required'} onClick={() => act('sync')}>Sync now</button>
-          <button className="secondary" disabled={busy} onClick={() => act('disconnect')}>Disconnect</button></>}
-      </div><p className="muted">Changes to a processed schedule are checked automatically about once a minute. Reopened schedules are removed from the synchronized calendar until processed again. Disconnecting stops future updates and leaves existing events in place.</p>
+      {data.connected && <div className="actions">
+        <button type="button" className="secondary" disabled={busy || !data.configured || data.status === 'Reconnect Required'} onClick={() => act('sync')}>Sync now</button>
+        {data.status === 'Reconnect Required' && <button type="button" className="primary" disabled={busy || !data.configured} onClick={() => act('connect')}>Reconnect</button>}
+      </div>}
+      <p className="muted">Changes to a processed schedule are checked automatically about once a minute. Reopened schedules are removed from the synchronized calendar until processed again. Disconnecting stops future updates and leaves existing events in place.</p>
+      {!data.configured && <p className="calendar-disclaimer" role="note">Google Calendar connections have not been configured yet. Please contact the administrator.</p>}
     </section>}
   </div>;
 }

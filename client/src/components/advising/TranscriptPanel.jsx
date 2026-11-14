@@ -1,4 +1,4 @@
-import RefreshButton from '../layout/RefreshButton';
+import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
 import ResourceState from '../admin/ResourceState';
@@ -30,7 +30,6 @@ function AnnualTranscript({ studentId, academicYear }) {
           <tbody>{group.courses.map((course, index) => <tr key={index}><td>{course.courseCode ?? 'Not recorded'}</td><td>{course.courseName ?? 'Not recorded'}</td><td>{course.grade ?? 'Not recorded'}</td><td>{course.creditHours ?? 'Not recorded'}</td><td>{course.outcome ?? 'Not recorded'}</td></tr>)}</tbody>
         </table></div>}
       </section>)}
-      <p className="muted">Stored results for the selected academic year, including makeup results where recorded.</p>
     </>}
   </>;
 }
@@ -38,11 +37,12 @@ function AnnualTranscript({ studentId, academicYear }) {
 export default function TranscriptPanel({ studentId }) {
   const base = studentId ? `/advising/students/${encodeURIComponent(studentId)}` : '/advising/me';
   const resource = useAdvisingResource(`${base}/transcript-years`);
+  useWorkspaceRefresh(resource.reload);
   const [selection, setSelection] = useState('');
   const years = resource.data?.years ?? [];
   const year = years.includes(selection) ? selection : years[0];
   return <section id="academic-transcript" className="data-card" aria-label="Academic transcript">
-    <div className="advising-actions"><h2>Academic transcript</h2><RefreshButton label="Refresh transcript" disabled={resource.loading} onClick={resource.reload} /></div>
+    <div className="advising-actions"><h2>Academic transcript</h2></div>
     <ResourceState {...resource} retry={resource.reload} />
     {resource.data && <>
       {resource.data.unclassifiedRows > 0 && <p role="status">{resource.data.unclassifiedRows} stored result(s) have an invalid or missing academic year. Contact the coordinator to correct the records.</p>}

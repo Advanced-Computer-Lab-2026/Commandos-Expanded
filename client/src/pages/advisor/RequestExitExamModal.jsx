@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Modal from '../../components/admin/Modal';
 import { getExitExamContext, getExitExamRequests, createExitExamRequest } from '../../api/exitExamApi';
 
-export default function RequestExitExamModal({ studentId, onClose, onSuccess }) {
+export default function RequestExitExamModal({ studentId, onClose, onSuccess, inline = false, onBusyChange }) {
   const [resource, setResource] = useState({ data: null, requests: [], loading: true, error: '' });
   const [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [revision, setRevision] = useState(0);
   const inFlight = useRef(false);
@@ -18,22 +18,32 @@ export default function RequestExitExamModal({ studentId, onClose, onSuccess }) 
   async function submit(event) {
     event.preventDefault();
     if (inFlight.current || !resource.data?.eligible) return;
-    inFlight.current = true; setBusy(true); setResource(previous => ({ ...previous, error: '' }));
+    inFlight.current = true; setBusy(true); onBusyChange?.(true); setResource(previous => ({ ...previous, error: '' }));
     try {
       await createExitExamRequest({ studentId, courseId: resource.data.course.id, reasonWhyCannotBeRepeated: reason.trim() });
-      onSuccess?.(); onClose();
+      onSuccess?.();
+      if (inline) { setReason(''); setResource(previous => ({ ...previous, loading: true })); setRevision(value => value + 1); }
+      else onClose();
     } catch (error) { setResource(previous => ({ ...previous, error: error.response?.data?.message || 'Could not create the request.' })); }
-    finally { inFlight.current = false; setBusy(false); }
+    finally { inFlight.current = false; setBusy(false); onBusyChange?.(false); }
   }
   const existing = resource.requests.some(item => ['Pending', 'Approved'].includes(item.status)
     && item.course?._id === resource.data?.course?.id);
-  return <Modal title="Request an exit exam" onClose={onClose} busy={busy}>
+  if (inline && resource.loading) return <p role="status">Checking exit-exam eligibility...</p>;
+  if (inline && resource.data && !resource.data.eligible) return <div className="exit-exam-eligibility-error" role="alert">
+    <p><strong>The student must have exactly one remaining failed course to request an exit exam.</strong></p>
+    {resource.data.course?.isFailed && <p>{resource.data.reason}</p>}
+  </div>;
+  const Container = inline ? 'section' : Modal;
+  const containerProps = inline ? { className: 'advisor-exit-exam-content', 'aria-label': 'Exit-exam eligibility and requests' } : { title: 'Request an exit exam', onClose, busy };
+  return <Container {...containerProps}>
+    {inline && <h2>Eligibility and requests</h2>}
     {resource.loading && <p role="status">Checking remaining courses and valid placements...</p>}
     {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
     <RefreshButton label="Refresh eligibility and requests" disabled={busy || resource.loading} onClick={() => {
       setResource(previous => ({ ...previous, loading: true, error: '' })); setRevision(value => value + 1);
     }} />
-    {resource.data && <>
+    {resource.data?.eligible && <>
       <p><strong>{resource.data.student.fullName}</strong></p><p>{resource.data.reason}</p>
       {resource.data.course && <p>{resource.data.course.code} - {resource.data.course.name} ({resource.data.course.creditHours} credits)</p>}
       {existing && <p role="status">You already have a pending or approved request for this course.</p>}
@@ -49,6 +59,6 @@ export default function RequestExitExamModal({ studentId, onClose, onSuccess }) 
       <p>{request.reasonWhyCannotBeRepeated}</p>
       <p>Coordinator response: {request.coordinatorResponseNote || 'Awaiting response.'}</p>
     </article>)}</section>}
-    <button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button>
-  </Modal>;
+    {!inline && <button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button>}
+  </Container>;
 }

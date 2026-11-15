@@ -88,18 +88,19 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         </button>
 
 
-      <Link to={`${basePath}/${id}/schedule`} className="secondary">View student schedule</Link>
-      {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) &&
-        <Link to={`${basePath}/${id}/history`} state={{returnTo}} className="secondary">View academic history</Link>}
-      {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) &&
-        <Link to={`${basePath}/${id}/transcript`} className="secondary">View transcript</Link>}
       <StudentDetailHeader
         student={student}
         canAssignAdvisor={permissions.canAssignAdvisor}
         onAssignAdvisor={() => setAssigning(true)}
-      />
-      {(student.studentType || student.role) === 'Advising Student' && ['Coordinator','Administrator'].includes(user.role) &&
-        <Link className="secondary" to={`/coordinator/schedule-audit?studentId=${id}`}>Schedule processing history</Link>}
+      >
+        <Link to={`${basePath}/${id}/schedule`} className="secondary">View schedule</Link>
+        {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) && <>
+          <Link to={`${basePath}/${id}/history`} state={{returnTo}} className="secondary">View academic history</Link>
+          <Link to={`${basePath}/${id}/transcript`} className="secondary">View transcript</Link>
+        </>}
+        {(student.studentType || student.role) === 'Advising Student' && ['Coordinator','Administrator'].includes(user.role) &&
+          <Link className="secondary" to={`/${user.role === 'Administrator' ? 'admin' : 'coordinator'}/schedule-audit?studentId=${id}`}>Schedule processing history</Link>}
+      </StudentDetailHeader>
       {notice && <p className="success-message" role="status">{notice}</p>}
       {user.role === 'Administrator' && <section className="data-card account-access" aria-label="Account access">
         <div><h2>Account access</h2><p>Current status: {student.accountStatus}. Records and advisor assignments are preserved.</p></div>

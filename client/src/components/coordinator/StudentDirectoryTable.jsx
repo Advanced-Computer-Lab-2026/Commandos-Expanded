@@ -59,6 +59,6 @@ function StudentRow({ student, basePath, showAcademicHistory }) {
       <div><dt>Email</dt><dd>{student.email || "—"}</dd></div>
       <div><dt>Last update</dt><dd>{formatDate(student.lastUpdate || student.updatedAt)}</dd></div>
       <div><dt>Account status</dt><dd>{student.isActive ? "Active" : "Inactive"}</dd></div>
-    </dl><div className="portal-record-actions"><Link to={`${basePath}/${student._id}`}>Open student record →</Link>{showAcademicHistory && <Link to={`${basePath}/${student._id}/history`}>Academic history →</Link>}</div></td></tr>}
+    </dl>{showAcademicHistory && <div className="portal-record-actions"><Link to={`${basePath}/${student._id}/history`}>Academic history →</Link></div>}</td></tr>}
   </Fragment>;
 }

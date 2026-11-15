@@ -5,7 +5,7 @@ import PortalState from '../layout/PortalState';
 import PortalSelect from '../common/PortalSelect';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, ChevronRight } from 'lucide-react';
 import { useAuth } from '../../context/authSession';
 import ResourceState from '../admin/ResourceState';
 import Modal from '../admin/Modal';
@@ -21,6 +21,7 @@ import DraftValidationErrorsAlert from './DraftValidationErrorsAlert';
 import { errorMessage } from '../../api/errorMessage';
 import { removeBachelorProjectFromDraft } from '../../api/bachelorProjectApi';
 import './mandatoryRemovalRequests.css';
+import './scheduleCourseSelection.css';
 
 function useBachelorProject(studentId) {
   const [state, setState] = useState(null);
@@ -85,11 +86,11 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
   const missingEnglish = data.eligibility?.missingEnglish || [];
   const outstandingEarlyCourses = data.eligibility?.outstandingEarlyCourses || [];
   const ineligibilityReasons = [];
-  if (missingEnglish.length) ineligibilityReasons.push(`English courses not completed: ${missingEnglish.join(', ')}.`);
+  if (missingEnglish.length) ineligibilityReasons.push(`English courses not completed: ${missingEnglish.length} courses.`);
   if (outstandingEarlyCourses.length > 2) {
-    ineligibilityReasons.push(`${outstandingEarlyCourses.length} outstanding courses from semesters 1–6: ${outstandingEarlyCourses.join(', ')}.`);
+    ineligibilityReasons.push(`${outstandingEarlyCourses.length} outstanding courses from semesters 1–6.`);
   } else if (!missingEnglish.length && outstandingEarlyCourses.length) {
-    ineligibilityReasons.push(`Missing or unattended courses from semesters 1–6: ${outstandingEarlyCourses.join(', ')}.`);
+    ineligibilityReasons.push(`Missing or unattended courses from semesters 1–6.`);
   }
   if (!ineligibilityReasons.length && data.eligibility?.reason) ineligibilityReasons.push(data.eligibility.reason);
   const canManage = data.permissions?.canManageSchedule === true;
@@ -97,7 +98,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
   const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
   const schedulePath = base + '/students/' + studentId + '/draft';
   const openLabel = data.schedule?.status === 'Processed' ? 'Open processed schedule'
-    : data.schedule?.status === 'Ready for Student Review' ? 'Open review-ready schedule'
+    : data.schedule?.status === 'Ready for Student Review' ? 'Open Review-Ready Schedule'
       : editable ? 'Open Draft Schedule' : 'Open schedule';
   async function createDraft() {
     const result = await resource.run(() => createOpenDraft(studentId));
@@ -143,22 +144,22 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     if (result) onDraftChanged?.();
     return result;
   }
-  return <section className="schedule-setup-card academic-course-planning" aria-label="Draft schedule setup">
-    <h2>Schedule course selection</h2>
+  const registeredHours = (data.schedule?.selectedCourses || []).reduce((sum, row) => sum + (row.isBachelorProject ? 0 : Number(row.creditHours || 0)), 0);
+  return <section className="academic-course-planning" aria-label="Draft schedule setup">
+    <section className="schedule-selection-card">
+    <header className="schedule-selection-heading"><div><h2>Schedule Course Selection</h2>{data.schedule && <StatusBadge>{data.schedule.status}</StatusBadge>}</div>
+      {data.schedule ? <Link className="primary academic-open-schedule" to={schedulePath} state={{ returnTo: location.pathname }}>{openLabel}</Link> : <button type="button" className="primary" disabled={resource.busy || !data.availability.allowed || !canManage} onClick={createDraft}>Create a New Draft Schedule</button>}
+    </header>
     {!canManage && <p role="note">Read-only: only this student’s assigned advisor or a coordinator can manage their schedule.</p>}
     <p>{!canManage ? 'You can view this student’s permitted academic and schedule information.' : editable
       ? 'Select courses here, then open the schedule to assign slots and continue review.'
       : `The schedule is ${data.schedule.status}. Open it to view the timetable and available workflow actions.`}</p>
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 }}>
+    <div className="schedule-selection-buttons">
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('mandatory')}>Select mandatory courses</button>
       <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('other')}>Select eligible courses</button>
-      {data.schedule
-        ? <Link className="primary academic-open-schedule" to={schedulePath} state={{ returnTo: location.pathname }}>{openLabel}</Link>
-        : <button type="button" className="primary" disabled={resource.busy || !data.availability.allowed || !canManage} onClick={createDraft}>
-          Create a New Draft Schedule
-        </button>}
     </div>
-    <details className="academic-project-options"><summary>Bachelor project · {registered ? 'Registered' : data.eligibility?.eligible ? 'Eligible' : 'Not eligible'}</summary><div className="academic-project-controls">
+    {!editable && canManage && data.schedule && <p className="schedule-lock-note" role="note">Course selection is locked while the schedule is {data.schedule.status}. Open the schedule to view available workflow actions.</p>}
+    <details className="academic-project-options schedule-project-callout"><summary><ChevronRight size={17} className="schedule-project-chevron" aria-hidden="true" />Bachelor project · {registered ? 'Registered' : data.eligibility?.eligible ? 'Eligible' : 'Not eligible'}</summary><div className="schedule-project-body"><div className="academic-project-controls">
       <label>Bachelor Project season
         <PortalSelect aria-label="Bachelor Project season" value={data.selection.season || ''}
           disabled={resource.busy || !data.availability.allowed || !editable || registered || !data.eligibility?.eligible}
@@ -174,14 +175,20 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
         disabled={resource.busy || !data.availability.allowed || !editable} onClick={removeProject}>Remove Bachelor Project</button>}
     </div>{data.projectRegistration?.reason && (data.eligibility?.eligible || data.projectRegistration.reason !== data.eligibility?.reason) && <p>{data.projectRegistration.reason}</p>}
       {data.selection.season && <p className="muted">Recorded season: {data.selection.season}.</p>}
-    </details>
     {data.eligibility?.eligible === false && <div role="note" aria-label="Bachelor project eligibility reason">
       <p><strong>Why this student is not eligible:</strong></p>
       {ineligibilityReasons.map(reason => <p key={reason}>{reason}</p>)}
+      {!!missingEnglish.length && <ul className="schedule-course-badges" aria-label="Outstanding English courses">{missingEnglish.map(code => <li key={code}>{code}</li>)}</ul>}
+      {!!outstandingEarlyCourses.length && <ul className="schedule-course-badges" aria-label="Outstanding semester 1-6 courses">{outstandingEarlyCourses.map(code => <li key={code}>{code}</li>)}</ul>}
     </div>}
-    {data.term && <p className="muted">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
+    {data.term && <p className="muted schedule-term-note">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
+    </div></details>
+    {notice && <p className="success-message" role="status">{notice}</p>}
+    {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
+    {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
+    </section>
     {data.courseSelection && <CreditHoursSummary budget={data.courseSelection.budget} consumed={data.courseSelection.budget.consumedHours} />}
-    {data.schedule?.selectedCourses.length > 0 && <div className="table-scroll"><table>
+    {data.schedule && <section className="schedule-registered-card"><header className="schedule-selection-heading"><h2>Registered Courses</h2><span className="schedule-hours-badge">{registeredHours} credit hours</span></header><div className="table-scroll"><table>
       <thead><tr>
         <th>Registered course</th>
         <th>Name</th>
@@ -189,7 +196,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
         <th>Type</th>
         <th>Assigned slots</th>
       </tr></thead>
-      <tbody>{data.schedule.selectedCourses.map(row => {
+      <tbody>{!data.schedule.selectedCourses.length && <tr><td colSpan={5}>No courses registered yet.</td></tr>}{data.schedule.selectedCourses.map(row => {
         const assignedForCourse = (data.schedule.assignedSlots || []).filter(
           s => String(s.course) === String(row.courseId || row.id) || s.courseCode === row.courseCode
         );
@@ -204,9 +211,9 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
             ) : !assignedForCourse.length ? (
               <span className="badge warning" style={{ fontSize: 11 }}>Unassigned</span>
             ) : (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+              <div className="schedule-assigned-slots">
                 {assignedForCourse.map(s => (
-                  <span key={s._id || s.slotId} className="badge" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <span key={s._id || s.slotId} className="schedule-slot-pill">
                     <strong style={{ textTransform: 'capitalize' }}>{s.componentType}:</strong> {s.day?.slice(0, 3)} {s.startTime} (G{s.groupNumber})
                   </span>
                 ))}
@@ -215,12 +222,10 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
           </td>
         </tr>;
       })}</tbody>
-    </table></div>}
-    {notice && <p className="success-message" role="status">{notice}</p>}
-    {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
-    {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
-    {data.schedule?.status === 'Processed' && <p>Open the processed schedule and choose Reopen schedule, with a reason, to resume editing while advising is open.</p>}
-    {data.schedule?.status === 'Ready for Student Review' && <p>Open the review-ready schedule to process it after student review and resolution of any pending requests.</p>}
+    </table></div>
+    {data.schedule?.status === 'Processed' && <footer className="schedule-workflow-note">Open the processed schedule and choose Reopen schedule, with a reason, to resume editing while advising is open.</footer>}
+    {data.schedule?.status === 'Ready for Student Review' && <footer className="schedule-workflow-note">Open the review-ready schedule to process it after student review and resolution of any pending requests.</footer>}
+    </section>}
     {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} onDeselect={deselectCourse} />}
     <div className="mandatory-sections">
     {user.role === 'Advisor' && canManage && data.courseSelection && <details className="academic-project-options"><summary>Request a mandatory-course removal</summary><MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} /></details>}
@@ -889,6 +894,7 @@ function CreditHoursSummary({ budget, consumed }) {
     ['Total allowed', allowed, 'Total allowed credit hours'], ['Selected (registered)', consumed, 'Selected credit hours'],
     ['Remaining', remaining, 'Remaining credit hours'],
   ].map(([label, value, aria]) => <div key={label}><dt>{label}</dt><dd aria-label={aria}>{value}</dd></div>)}</dl>
+    <div className="schedule-credit-progress"><p>{consumed} / {allowed} credit hours used ({remaining} remaining)</p><progress value={Math.min(Math.max(consumed, 0), allowed)} max={allowed > 0 ? allowed : 1} aria-label={`${consumed} of ${allowed} credit hours used, ${remaining} remaining`} /></div>
     {consumed > allowed && <p className="form-error" role="alert">This draft exceeds its current credit-hour allowance.</p>}
   </section>;
 

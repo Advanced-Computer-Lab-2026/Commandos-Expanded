@@ -1,4 +1,3 @@
-import ActionMenu from '../layout/ActionMenu';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, RefreshCw, Check, CheckCheck, X } from 'lucide-react';
@@ -50,13 +49,8 @@ export default function NotificationBell({ fullPage = false }) {
     const timer = setInterval(() => { if (!document.hidden) refresh(undefined, { background: true }); }, 60000);
     const sync = event => { if (event.detail !== instance) refresh(undefined, { background: true }); };
     window.addEventListener('notifications:changed', sync);
-    const ownsMenu = target => {
-      const menu = target?.closest?.('.portal-action-popup');
-      return menu && [...(container.current?.querySelectorAll('[aria-controls]') || [])].some(trigger => trigger.getAttribute('aria-controls') === menu.id);
-    };
-    const outside = event => { if (!container.current?.contains(event.target) && !ownsMenu(event.target)) setIsOpen(false); };
+    const outside = event => { if (!container.current?.contains(event.target)) setIsOpen(false); };
     const escape = event => { if (event.key === 'Escape') {
-      if (ownsMenu(event.target)) return;
       if (container.current?.contains(document.activeElement)) container.current.querySelector('.notification-toggle')?.focus();
       setIsOpen(false);
     } };
@@ -100,7 +94,7 @@ export default function NotificationBell({ fullPage = false }) {
         {!fullPage && <button type="button" className="notification-icon" aria-label="Close notifications" onClick={() => { setIsOpen(false); container.current?.querySelector('.notification-toggle')?.focus(); }}><X size={16} /></button>}
       </div>
       <div className="notification-tools"><div role="group" aria-label="Filter notifications" className="notification-filters">{[false, true].map(unread => <button key={String(unread)} type="button" aria-pressed={unreadOnly === unread} disabled={busy} onClick={() => { currentPage.current = 1; setUnreadOnly(unread); }}>{unread ? 'Unread' : 'All'}</button>)}</div>
-        <ActionMenu className="notification-options" accessibleLabel="Notification actions"><button type="button" disabled={busy || loading || data.unreadCount === 0} onClick={() => read(null, false)}><CheckCheck size={14} /> Mark all read</button></ActionMenu></div>
+        <button type="button" className="notification-mark-all" disabled={busy || loading || data.unreadCount === 0} onClick={() => read(null, false)}><CheckCheck size={14} aria-hidden="true" /> Mark all read</button></div>
       {error && <PortalState tone="error" title="Notifications couldn’t be loaded" description={error} actionLabel="Try again" onAction={loading ? undefined : () => refresh(data.page)} />}
       {loading && <PortalState tone="loading" title="Checking for updates" />}
       {!loading && !error && !data.items.length && <PortalState title={unreadOnly ? 'You’re up to date' : 'No notifications yet'} description={unreadOnly ? 'There are no unread notifications. Choose All to see earlier updates.' : 'Schedule updates and decisions will appear here.'} />}

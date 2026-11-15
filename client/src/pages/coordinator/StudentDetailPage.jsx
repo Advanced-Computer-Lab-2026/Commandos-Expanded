@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
+import StudentAdvisingSummary from '../../components/coordinator/StudentAdvisingSummary';
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
 import { useAuth } from '../../context/authSession';
@@ -60,25 +61,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   if (!data) return <div className="resource-state" role="status">Loading student…</div>;
 
   const { student, permissions } = data;
-  const fields = [
-    ['Major', student.major || 'Undeclared'],
-    ['Faculty', student.faculty],
-    ['Current semester', student.currentSemester ?? '—'],
-    ['Study group', student.studyGroup || '—'],
-    ['GPA', student.gpa ?? '—'],
-    ['Blocking step', student.blockingStep],
-    ['Credit hour allowance', student.creditHourAllowance],
-    ...(student.studentType === 'Advising Student' ? [
-      ['Standard allowance', student.standardAllowance == null ? 'Not recorded' : `${student.standardAllowance} hours`],
-      ['Assumed ordinary-course hours', student.plannedOrdinaryHours == null ? 'Not set' : `${student.plannedOrdinaryHours} hours`],
-      ['Assumed total hours', student.plannedSemesterLoad == null ? 'Not set' : `${student.plannedSemesterLoad} hours`],
-    ] : []),
-    ['Bachelor project eligible', student.bachelorProjectEligibility ? 'Yes' : 'No'],
-    ['Completed courses', student.completedCoursesCount],
-    ['Failed courses', student.failedCoursesCount],
-    ['Advising reasons', student.advisingReasons?.length ? student.advisingReasons.join(', ') : '—'],
-    ['Last update', fmt(student.lastUpdate)],
-  ];
+
 
   return (
     <div className="student-details">
@@ -107,14 +90,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         <button type="button" className={student.accountStatus === 'Active' ? 'danger' : 'primary'} onClick={() => setChangingStatus(true)}>{student.accountStatus === 'Active' ? 'Deactivate account' : 'Activate account'}</button>
       </section>}
 
-      <section className="student-facts" aria-label="Academic information">
-        {fields.map(([label, value]) => (
-          <div key={label} className="student-fact">
-            <small>{label}</small>
-            <div>{value}</div>
-          </div>
-        ))}
-      </section>
+      <StudentAdvisingSummary student={student} />
 
       <details className="portal-detail-section activity-card"><summary>Recent activity ({student.recentActivity.length})</summary>
       {student.recentActivity.length === 0 ? (

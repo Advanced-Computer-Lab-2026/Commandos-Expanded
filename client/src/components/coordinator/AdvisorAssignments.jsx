@@ -9,16 +9,16 @@ import AssignAdvisorModal from './AssignAdvisorModal';
 const loadStudents = (params, signal) => client.get('/student-details', { params, signal }).then(response => response.data);
 
 export default function AdvisorAssignments() {
-  const [query, setQuery] = useState({ page: 1, search: '', searchBy:'fullName', studentType: 'Advising Student' });
+  const [query, setQuery] = useState({ page: 1, search: '', studentType: 'Advising Student' });
   const [selected, setSelected] = useState(null);
   const [notice, setNotice] = useState('');
   const resource = useResource(loadStudents, query);
 
-  return <section>
+  return <section className="advisor-assignments-page">
     <PageHeader eyebrow="COORDINATION" title="Student advisor assignments" description="Assign or reassign an advisor while preserving the student’s records and history." />
     {notice && <p role="status" className="success-message">{notice}</p>}
     <div className="data-card" style={{ padding: '24px' }}>
-      <StudentSearchBar value={query.search} onChange={({text,searchBy})=>setQuery(previous=>({...previous,search:text,searchBy,page:1}))} />
+      <StudentSearchBar combined value={query.search} placeholder="Search by name, email or student ID" onChange={({text})=>setQuery(previous=>({...previous,search:text,page:1}))} />
       <ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No advising students found." retry={resource.reload} />
       {!resource.loading && !resource.error && resource.data?.items.length > 0 && <div className="table-scroll"><table>
         <caption className="sr-only">Advising student advisor assignments</caption>

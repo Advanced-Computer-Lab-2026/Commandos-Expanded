@@ -1,7 +1,6 @@
 import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useState } from 'react';
 import PortalState from '../../components/layout/PortalState';
-import FilterDisclosure from '../../components/layout/FilterDisclosure';
 
 import { getSlotChangeFilterOptions, listSlotChangeRequests } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -71,9 +70,16 @@ export default function SlotChangeAdjudicationPage() {
     </div>
 
     <div className="sc-results">
-      <SlotChangeSearchBar value={search} onChange={changeSearch} />
-      <FilterDisclosure count={Object.values(filters).filter(Boolean).length}><SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
-        onChange={changeFilters} onClear={() => changeFilters(emptyFilters)} /></FilterDisclosure>
+      <div className={`sc-filter-toolbar${isCoordinator ? ' sc-filter-toolbar--coordinator' : ''}`}>
+        <div className="sc-search-field"><span className="sc-control-label">Search requests</span>
+          <SlotChangeSearchBar value={search} onChange={changeSearch} />
+        </div>
+        <SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
+          onChange={changeFilters} />
+      </div>
+      <div className="sc-filter-actions">
+        <button type="button" className="secondary" disabled={!Object.values(filters).some(Boolean)} onClick={() => changeFilters(emptyFilters)}>Clear filters</button>
+      </div>
       {list.loading && <PortalState tone="loading" title="Loading slot-change requests" description="Retrieving requests for your workspace." />}
       {list.error && <PortalState tone="error" title="Requests couldn’t be loaded" description={list.error} actionLabel="Try again" onAction={reload} />}
       {data && !list.error && !list.loading && <section className="data-card" aria-label="Request results">

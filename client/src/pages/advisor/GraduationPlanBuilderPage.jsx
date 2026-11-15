@@ -1,4 +1,3 @@
-import RefreshButton from '../../components/layout/RefreshButton';
 import GraduationStudentSelect from '../../components/advisor/GraduationStudentSelect';
 import { flushSync } from 'react-dom';
 import { useUnsavedChanges } from '../../components/layout/useUnsavedChanges';
@@ -91,7 +90,7 @@ export default function GraduationPlanBuilderPage() {
         <PlanTermAssignmentGrid key={draftId || studentId} context={resource.data} termsPlan={terms} onChange={setTerms} disabled={busy} /></>}
     </section>
     <section className="private-plans-section"><h2>My private drafts</h2>
-      <RefreshButton label="Refresh drafts" onClick={drafts.reload} disabled={drafts.loading} />
+
       {drafts.loading && <p role="status">Loading drafts...</p>}
       {drafts.error && <p role="alert" className="form-error">{drafts.error}</p>}
       {drafts.data?.plans.length === 0 && <PortalState title="No private drafts" description="Select a student above to begin a private graduation plan." />}

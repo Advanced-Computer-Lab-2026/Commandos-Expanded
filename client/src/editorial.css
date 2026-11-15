@@ -118,8 +118,6 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
   .ed-shell .ed-main { padding:0; max-width:none; }
 }
 /* Repeated controls share one hierarchy across academic workspaces. */
-.ed-shell .ed-main .portal-refresh { display:inline-flex; align-items:center; justify-content:center; gap:7px; justify-self:end; align-self:center; width:auto; min-height:36px; padding:7px 10px; background:transparent; border:0; color:var(--forest); white-space:nowrap; font-weight:500; }
-.ed-shell .ed-main .portal-refresh:hover { background:var(--forest-wash); }
 .ed-shell .ed-main .portal-row-action { display:inline-flex; align-items:center; justify-content:center; min-height:36px; white-space:nowrap; overflow-wrap:normal; padding:7px 10px; }
 .ed-shell .portal-return { display:inline-flex; align-items:center; gap:7px; width:fit-content; margin-bottom:16px; font-size:12px; color:var(--forest); text-decoration:none; }
 .ed-shell .portal-return:hover { text-decoration:underline; }

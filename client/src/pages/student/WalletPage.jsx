@@ -1,5 +1,4 @@
 import { formatDateTime } from '../../utils/presentation';
-import RefreshButton from '../../components/layout/RefreshButton';
 import PortalState from '../../components/layout/PortalState';
 import { formatMoney } from '../../utils/presentation';
 import ResourceState from '../../components/admin/ResourceState';
@@ -12,7 +11,7 @@ export default function WalletPage() {
   const data = resource.data;
   return <div className="advising-content">
     <div className="page-heading"><div><p className="eyebrow">STUDENT WORKSPACE</p><h1>My wallet</h1><p>Your balance, refund credits and wallet payment debits.</p></div>
-      <RefreshButton label="Refresh" onClick={resource.reload} disabled={resource.loading} /></div>
+      </div>
     <ResourceState {...resource} retry={resource.reload} />
     {data && <>
       <section className="data-card"><small className="muted">AVAILABLE BALANCE</small><strong className="wallet-balance">{money(data.balance)}</strong></section>

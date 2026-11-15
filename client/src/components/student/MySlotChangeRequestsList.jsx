@@ -1,5 +1,4 @@
 import { formatDateTime as dateLabel } from "../../utils/presentation";
-import RefreshButton from '../layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { getMySlotChangeRequests } from '../../api/studentSlotChangeApi';
 import WithdrawSlotChangeButton from './WithdrawSlotChangeButton';
@@ -70,7 +69,7 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
     <div className="page-heading">
       <div><h2 id="my-slot-change-requests-heading">My slot-change requests</h2>
         <p>View requests from all academic terms and the advisor or coordinator response.</p></div>
-      <RefreshButton label="Refresh requests" disabled={result.loading} onClick={refresh} />
+
     </div>
     <RequestStatusButtons statuses={['Pending', 'Approved', 'Rejected', 'Withdrawn']} selected={status} onSelect={changeStatus} label="My slot-change request status" />
     {result.loading && <p role="status">Loading requests...</p>}

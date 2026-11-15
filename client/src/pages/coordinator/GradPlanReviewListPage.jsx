@@ -1,6 +1,5 @@
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
-import RefreshButton from '../../components/layout/RefreshButton';
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -60,7 +59,7 @@ export default function GradPlanReviewListPage() {
           <p>Review submitted plans and their current statuses.</p>
         </div>
         <div className="portal-page-actions"><Link className="secondary" to="/coordinator/exit-exams">Review exit-exam requests</Link>
-          <RefreshButton label="Refresh" onClick={plansResource.reload} disabled={plansResource.loading} /></div>
+          </div>
       </div>
 
       <GradPlanFilterPanel

@@ -1,5 +1,4 @@
 import { formatDateTime } from '../../utils/presentation';
-import RefreshButton from '../../components/layout/RefreshButton';
 import PortalSelect from '../../components/common/PortalSelect';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -30,7 +29,7 @@ export default function PendingWorkPage() {
   }
   const groups = data?.groups.filter(group => data.items.some(student => student.groupKeys.includes(group.key))) || [];
   return <div className="advising-content pending-work-page">
-    <div className="page-heading"><div><p className="eyebrow">COORDINATION</p><h1>Review queue</h1><p>Recorded workflows, blocking steps and requests for all students.</p></div><RefreshButton label="Refresh" onClick={() => setRevision(value => value + 1)} /></div>
+    <div className="page-heading"><div><p className="eyebrow">COORDINATION</p><h1>Review queue</h1><p>Recorded workflows, blocking steps and requests for all students.</p></div></div>
     <form key={query.toString()} className="workspace-controls" onSubmit={apply}>
       <label>Search students<input name="search" type="search" defaultValue={params.search || ''} maxLength={200} placeholder="Name, ID or email" /></label>
       <label>Group by<PortalSelect label="Group by" name="groupBy" defaultValue={params.groupBy || 'studentType'}><option value="studentType">Student type</option><option value="requestType">Request type</option><option value="advisor">Advisor</option></PortalSelect></label>

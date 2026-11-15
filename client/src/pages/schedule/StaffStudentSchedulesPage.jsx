@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
-import RefreshButton from '../../components/layout/RefreshButton';
 import client from '../../api/axiosClient';
 import { useAuth } from '../../context/authSession';
 import './staffStudentSchedules.css';
@@ -46,7 +45,7 @@ export default function StaffStudentSchedulesPage() {
           <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : user?.role === 'Advisor' ? 'ADVISING' : 'COORDINATION MANAGEMENT'}</p>
           <h1>Student schedules</h1>
           <p>View current-term schedules and weekly course meeting times.</p>
-        </div><RefreshButton onClick={() => load(1)} disabled={loading || loadingMore} />
+        </div>
       </div>
 
       {term && <div className="staff-schedules-term">

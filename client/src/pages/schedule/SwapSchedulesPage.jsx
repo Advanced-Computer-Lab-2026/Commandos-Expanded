@@ -1,5 +1,4 @@
 import PageHeader from '../../components/layout/PageHeader';
-import RefreshButton from '../../components/layout/RefreshButton';
 import RequestStatusButtons from '../../components/student/RequestStatusButtons';
 import { formatDateTime } from '../../utils/presentation';
 import { useCallback, useEffect, useState } from 'react';
@@ -69,7 +68,7 @@ const SwapSchedulesPage = () => {
   if (error && !data) return <div className="resource-state" role="alert">{error}</div>;
 
   return <div className="swap-workspace">
-    <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." actions={<RefreshButton onClick={refresh} disabled={!!busyId} />} />
+    <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." />
     {data?.term && <p className="info-strip">Swap deadline · {formatDateTime(data.term.normalStudentSwapDeadline)} · Cairo</p>}
     {closed && <p role="status">The swap deadline has passed. Open requests are expired and swaps are closed.</p>}
     {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}

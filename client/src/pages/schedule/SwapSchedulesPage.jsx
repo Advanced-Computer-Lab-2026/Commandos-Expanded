@@ -1,5 +1,6 @@
 import PageHeader from '../../components/layout/PageHeader';
 import RefreshButton from '../../components/layout/RefreshButton';
+import RequestStatusButtons from '../../components/student/RequestStatusButtons';
 import { formatDateTime } from '../../utils/presentation';
 import { useCallback, useEffect, useState } from 'react';
 import { useDeadline } from '../../hooks/useDeadline';
@@ -12,6 +13,7 @@ const SwapSchedulesPage = () => {
   const [eligibleGroups, setEligibleGroups] = useState([]);
   const [incoming, setIncoming] = useState([]);
   const [mine, setMine] = useState([]);
+  const [historyStatus, setHistoryStatus] = useState('Open');
   const [selectedSchedule, setSelectedSchedule] = useState(null);
   const [selectedGroups, setSelectedGroups] = useState([]);
   const [busyId, setBusyId] = useState(null);
@@ -60,6 +62,7 @@ const SwapSchedulesPage = () => {
     finally { setBusyId(null); }
   };
   const activeRequest = mine.find(item => item.role === 'requester' && item.status === 'Open');
+  const visibleRequests = mine.filter(item => item.status === historyStatus);
   const groupNumbers = [...new Set(eligibleGroups.map(item => String(item.studyGroup)).filter(Boolean))];
 
   if (loading) return <div className="resource-state">Loading whole-schedule swap requests...</div>;
@@ -124,8 +127,9 @@ const SwapSchedulesPage = () => {
 
     <section aria-labelledby="my-swap-requests-heading" >
       <h2 id="my-swap-requests-heading">My swap requests</h2>
-      {!mine.length ? <p>You have no swap requests for the current term.</p> : <div style={{ display: 'grid', gap: 12 }}>
-        {mine.map(request => <article key={request.id} style={{ borderTop: '1px solid #e5eaf0', paddingTop: 12 }}>
+      <RequestStatusButtons statuses={['Open', 'Completed', 'Withdrawn', 'Expired']} selected={historyStatus} onSelect={setHistoryStatus} label="My swap request status" />
+      {!visibleRequests.length ? <p>{!mine.length ? 'You have no swap requests for the current term.' : `You have no ${historyStatus.toLowerCase()} swap requests for the current term.`}</p> : <div style={{ display: 'grid', gap: 12 }}>
+        {visibleRequests.map(request => <article key={request.id} style={{ borderTop: '1px solid #e5eaf0', paddingTop: 12 }}>
           <strong>{request.status}</strong>
           <p>{request.status === 'Completed'
             ? `You moved from group ${request.myGroup} to group ${request.otherGroup}`

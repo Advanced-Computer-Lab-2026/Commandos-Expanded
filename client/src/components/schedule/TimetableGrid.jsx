@@ -1,6 +1,7 @@
 import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
 import Modal from '../admin/Modal';
+import SlotDetails from './SlotDetails';
 import './TimetableGrid.css';
 
 const COMPONENT_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
@@ -58,17 +59,10 @@ export default function TimetableGrid({ slots = [], showCourseName = true, showD
           </div>)}
         </div>
       </div>
-      {selectedSlot && <Modal title={selectedSlot.courseName || selectedSlot.course?.name || 'Course details'} subtitle={selectedSlot.courseCode || selectedSlot.course?.code} onClose={()=>setSelectedSlot(null)}><div className="portal-record-body timetable-detail-body">
-          <p className="timetable-detail-eyebrow">{COMPONENT_LABELS[selectedSlot.componentType] || 'Session'}</p>
-          <dl>
-            <div><dt>Day</dt><dd>{selectedSlot.day || 'Not set'}</dd></div>
-            <div><dt>Time</dt><dd>{selectedSlot.startTime && selectedSlot.endTime ? `${selectedSlot.startTime} – ${selectedSlot.endTime}` : 'Not set'}</dd></div>
-            <div><dt>Location</dt><dd>{selectedSlot.room || 'Not set'}</dd></div>
-            {selectedSlot.groupNumber && <div><dt>Lecture group</dt><dd>{selectedSlot.groupNumber}</dd></div>}
-            {selectedSlot.componentType !== 'lecture' && <div><dt>{selectedSlot.componentType === 'lab' ? 'Lab number' : 'Tutorial number'}</dt><dd>{selectedSlot.tutorialNumber || 'Not set'}</dd></div>}
-          </dl>
+      {selectedSlot && <Modal title={selectedSlot.courseName || selectedSlot.course?.name || 'Course details'} subtitle={selectedSlot.courseCode || selectedSlot.course?.code} onClose={()=>setSelectedSlot(null)}><div className="slot-detail-content">
+          <SlotDetails slot={selectedSlot} />
           {typeof slotActions === 'function' && (
-            <div style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div className="slot-detail-actions">
               {slotActions(selectedSlot, () => setSelectedSlot(null))}
             </div>
           )}

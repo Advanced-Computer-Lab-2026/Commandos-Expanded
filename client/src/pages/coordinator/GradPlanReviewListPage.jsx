@@ -1,14 +1,12 @@
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
-import FilterDisclosure from '../../components/layout/FilterDisclosure';
 import RefreshButton from '../../components/layout/RefreshButton';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { displayDate, useResource } from '../../components/admin/adminHooks';
 import { getSubmittedPlans } from '../../api/gradPlanGovernanceApi';
 import GradPlanFilterPanel from '../../components/coordinator/GradPlanFilterPanel';
-import GradPlanSearchBar from '../../components/coordinator/GradPlanSearchBar';
 import PlanDecisionModal from '../../components/coordinator/PlanDecisionModal';
 import '../advisor/graduationPlans.css';
 
@@ -31,20 +29,26 @@ export default function GradPlanReviewListPage() {
   const acceptedCount = plans.filter((plan) => plan.status === 'Accepted').length;
   const rejectedCount = plans.filter((plan) => plan.status === 'Rejected').length;
 
-  function applySearch(search) {
-    setFilters((current) => {
-      const nextFilters = { ...current };
-      if (search) nextFilters.search = search;
-      else delete nextFilters.search;
-      return nextFilters;
-    });
-  }
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setFilters(current => {
+        const search = searchText.trim();
+        if ((current.search || '') === search) return current;
+        const next = { ...current };
+        if (search) next.search = search; else delete next.search;
+        return next;
+      });
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [searchText]);
 
-  function applyFilters(nextFilters) {
-    setFilters((current) => ({
-      ...(current.search ? { search: current.search } : {}),
-      ...nextFilters,
-    }));
+  function updateFilter(key, value) {
+    setFilters(current => {
+      const next = { ...current };
+      if (!value || (Array.isArray(value) && !value.length)) delete next[key];
+      else next[key] = value;
+      return next;
+    });
   }
 
   return (
@@ -59,22 +63,16 @@ export default function GradPlanReviewListPage() {
           <RefreshButton label="Refresh" onClick={plansResource.reload} disabled={plansResource.loading} /></div>
       </div>
 
-      <GradPlanSearchBar
-        searchText={searchText}
-        onChange={setSearchText}
-        onSearch={applySearch}
-        onClear={() => applySearch('')}
-        loading={plansResource.loading}
-      />
-      <FilterDisclosure label="Advanced filters" count={Object.keys(filters).filter(key=>key!=='search').length}><GradPlanFilterPanel
+      <GradPlanFilterPanel
         filters={filters}
-        onApply={applyFilters}
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        onChange={updateFilter}
         onClear={() => {
           setSearchText('');
           setFilters({});
         }}
-        loading={plansResource.loading}
-      /></FilterDisclosure>
+      />
       {notice && <p className="plan-decision-notice" role="status">{notice}</p>}
 
       <section className="graduation-summary" aria-label="Submitted graduation plan summary">
@@ -100,7 +98,7 @@ export default function GradPlanReviewListPage() {
         <div className="graduation-card-heading">
           <div>
             <h2>Plan results</h2>
-            <p>Private advisor drafts are not visible in this list.</p>
+            <p>Submitted, accepted and rejected plans are shown here. Private draft edits remain visible only to their advisor.</p>
           </div>
         </div>
 
@@ -147,8 +145,8 @@ export default function GradPlanReviewListPage() {
                     <td>{plan.student?.studentId ?? '—'}</td>
                     <td>{plan.advisor?.fullName ?? 'Unknown advisor'}</td>
                     <td>{plan.advisor?.email ?? '—'}</td>
-                    <td><StatusBadge>{plan.status}</StatusBadge></td>
-                    <td>{termCount(plan)}</td>
+                    <td><StatusBadge>{plan.status}</StatusBadge>{plan.returnedForCorrection && <span className="cell-subtitle">Returned for correction</span>}</td>
+                    <td>{plan.snapshotUnavailable ? 'Earlier plan details not recorded' : termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
                     <td>
                       {plan.status === 'Submitted' ? (

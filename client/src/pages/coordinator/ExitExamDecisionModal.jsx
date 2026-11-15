@@ -2,7 +2,6 @@ import PortalState from '../../components/layout/PortalState';
 import RefreshButton from '../../components/layout/RefreshButton';
 import PortalSelect from '../../components/common/PortalSelect';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import Modal from '../../components/admin/Modal';
 import { useResource } from '../../components/admin/adminHooks';
 import { decideExitExamRequest, getExitExamContext, getExitExamRequests } from '../../api/exitExamApi';
@@ -29,19 +28,27 @@ export default function ExitExamDecisionModal({ request, onClose, onSuccess }) {
     finally { inFlight.current = false; setBusy(false); }
   }
   return <Modal title="Decide exit-exam request" busy={busy} onClose={onClose}>
-    <p>{request.student?.fullName} ({request.student?.studentId}) | {request.course?.code}</p>
-    <p>Advisor: {request.advisor?.fullName}</p><p>Explanation: {request.reasonWhyCannotBeRepeated}</p>
+    <form className="exit-exam-decision-form" onSubmit={submit}>
+    <div className="modal-body">
+    <div className="exit-exam-request-summary">
+      <p><strong>{request.student?.fullName}</strong> ({request.student?.studentId}) · {request.course?.code}</p>
+      <p>Advisor: {request.advisor?.fullName}</p><p>Explanation: {request.reasonWhyCannotBeRepeated}</p>
+    </div>
     {eligibility && <p>{eligibility.reason}</p>}
     {eligibilityError && <p role="alert" className="form-error">{eligibilityError}</p>}
     {!eligibility && !eligibilityError && <p role="status">Checking current eligibility...</p>}
-    <form onSubmit={submit}><fieldset disabled={busy} style={{ border: 0, padding: 0 }}>
-      <label>Decision<PortalSelect label="Decision" value={decision} onChange={event => setDecision(event.target.value)}>
+    <fieldset disabled={busy} className="exit-exam-decision-fields">
+      <label className="exit-exam-decision-select">Decision<PortalSelect label="Decision" value={decision} onChange={event => setDecision(event.target.value)}>
         <option value="Approved">Approve</option><option value="Rejected">Reject</option></PortalSelect></label>
       <label>Response note<textarea required maxLength={2000} rows={4} value={note} onChange={event => setNote(event.target.value)} /></label>
-      <button type="submit" className="primary" disabled={!note.trim() || (decision === 'Approved' && !eligibility?.eligible)}>{busy ? 'Saving...' : 'Save decision'}</button>
-    </fieldset></form>
+    </fieldset>
     {error && <p role="alert" className="form-error">{error}</p>}
-    <button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancel</button>
+    </div>
+    <footer className="modal-actions exit-exam-decision-actions">
+      <button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancel</button>
+      <button type="submit" className="primary" disabled={busy || !note.trim() || (decision === 'Approved' && !eligibility?.eligible)}>{busy ? 'Saving...' : 'Save decision'}</button>
+    </footer>
+    </form>
   </Modal>;
 }
 
@@ -50,9 +57,9 @@ export function ExitExamReviewPage() {
   const [status, setStatus] = useState('Pending'), [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null), [notice, setNotice] = useState('');
   const resource = useResource(loadRequests, { ...(status ? { status } : {}), page });
-  return <div className="advising-content"><div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Exit-exam requests</h1></div>
-    <div className="portal-page-actions"><Link className="secondary" to="/coordinator/graduation-plans">Graduation plans</Link><RefreshButton label="Refresh requests" disabled={resource.loading} onClick={resource.reload} /></div></div>
-    <div className="workspace-controls"><label>Status<PortalSelect label="Status" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}>
+  return <div className="advising-content exit-exam-review-page"><div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Exit-exam requests</h1></div>
+    <div className="portal-page-actions"><RefreshButton label="Refresh requests" disabled={resource.loading} onClick={resource.reload} /></div></div>
+    <div className="workspace-controls"><label className="exit-exam-status-filter">Status<PortalSelect label="Status" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}>
       <option value="">All statuses</option>{['Pending', 'Approved', 'Rejected'].map(value => <option key={value}>{value}</option>)}
     </PortalSelect></label>
     </div>

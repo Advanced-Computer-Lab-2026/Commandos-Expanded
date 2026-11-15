@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { workspaceNavigation } from '../../client/src/components/layout/navigationConfig.js';
+import { ROLE_NAV, workspaceNavigation } from '../../client/src/components/layout/navigationConfig.js';
 import { formatDate, formatDateTime, formatMoney, statusTone } from '../../client/src/utils/presentation.js';
 
 test('nested academic routes keep the correct role parent and current-page label',()=>{
@@ -12,7 +12,13 @@ test('nested academic routes keep the correct role parent and current-page label
     assert.equal(result.crumbs[1].to,role==='Advisor'?'/advisor/advising-students/abc':`/${prefix}/students/abc`);
   }
   assert.equal(workspaceNavigation('Administrator','/admin/course-offerings/new').crumbs.at(-1).label,'Create offering');
-  assert.equal(workspaceNavigation('Advisor','/advisor/graduation-plans/drafts').crumbs.at(-1).label,'Plan builder');
+  const advisorPlans = workspaceNavigation('Advisor','/advisor/graduation-plans/drafts');
+  assert.equal(advisorPlans.crumbs.at(-1).label,'Graduation plans');
+  assert.equal(advisorPlans.sectionPath,'/advisor/graduation-plans/drafts');
+  assert.equal(ROLE_NAV.Advisor.flatMap(group => group.items).find(([label]) => label === 'Graduation plans')[1], '/advisor/graduation-plans/drafts');
+  const planningNavigation = ROLE_NAV.Advisor.find(group => group.group === 'Academic planning').items;
+  assert.deepEqual(planningNavigation.map(([label, path]) => [label, path]), [['Graduation plans', '/advisor/graduation-plans/drafts'], ['Exit-exam request', '/advisor/exit-exams']]);
+  assert.equal(workspaceNavigation('Advisor','/advisor/exit-exams').crumbs.at(-1).label, 'Exit-exam request');
   assert.equal(workspaceNavigation('Coordinator','/coordinator/extra-hours-requests/financial-records').crumbs.at(-1).label,'Financial records');
   assert.equal(workspaceNavigation('Coordinator','/coordinator/extra-hours-requests/financial-records/abc').crumbs[1].to,'/coordinator/extra-hours-requests/financial-records');
   assert.equal(workspaceNavigation('Normal Student','/student/schedule').crumbs.at(-1).label,'My schedule');

@@ -19,6 +19,8 @@ const coordinatorDecisionSchema = new mongoose.Schema({
   note: { type: String, required: true },
   reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   reviewedAt: { type: Date, required: true },
+  submittedAt: { type: Date, default: null },
+  termsPlan: { type: [graduationTermSchema], default: undefined },
 });
 
 const graduationPlanSchema = new mongoose.Schema(

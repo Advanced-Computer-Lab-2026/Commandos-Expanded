@@ -16,7 +16,7 @@ export const ROLE_NAV = {
   ],
   Advisor: [
     { group: 'Workspace', items: [['Overview', '/advisor/dashboard', 'House'], ['Advising students', '/advisor/advising-students', 'Users'], ['Student schedules', '/advisor/student-schedules', 'CalendarDays'], ['Slot changes', '/advisor/slot-changes', 'ArrowLeftRight']] },
-    { group: 'Academic planning', items: [['Graduation plans', '/advisor/graduation-plans', 'Layers']] }, account('/advisor'),
+    { group: 'Academic planning', items: [['Graduation plans', '/advisor/graduation-plans/drafts', 'Layers'], ['Exit-exam request', '/advisor/exit-exams', 'FileText']] }, account('/advisor'),
   ],
   'Normal Student': [{ group: 'My academics', items: [...studentAcademics, ['Course swaps', '/student/swap', 'ArrowLeftRight'], ['Calendar connection', '/student/calendar', 'CalendarDays']] }, account('/student')],
   'Advising Student': [

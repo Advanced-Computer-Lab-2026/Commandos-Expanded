@@ -13,6 +13,12 @@ import { submitGraduationPlan, validateGraduationPlan } from './graduationPlanSe
 
 const submittedStatuses = ['Submitted', 'Accepted', 'Rejected'];
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const filterSelections = (value, label) => {
+  if (value === undefined || value === '') return [];
+  const values = Array.isArray(value) ? value : [value];
+  if (values.length > 100 || values.some(item => typeof item !== 'string' || !item)) throw new ApiError(400, `Invalid ${label} filter.`);
+  return [...new Set(values)];
+};
 
 /**
  * Service for graduation plan governance operations (Req 110)
@@ -27,13 +33,15 @@ export const getSubmittedPlans = async (user, filters = {}) => {
     throw new ApiError(403, 'You do not have access to submitted graduation plans.');
   }
 
-  if (filters.status && !submittedStatuses.includes(filters.status)) {
+  const statuses = filterSelections(filters.status, 'status');
+  const advisorIds = filterSelections(filters.advisorId, 'advisor');
+  if (statuses.some(value => !submittedStatuses.includes(value))) {
     throw new ApiError(400, 'Invalid status filter.');
   }
   if (filters.search !== undefined && (typeof filters.search !== 'string' || filters.search.length > 120)) {
     throw new ApiError(400, 'Invalid search query. Search must be 120 characters or fewer.');
   }
-  for (const key of ['from', 'to']) {
+  for (const key of ['from', 'to', 'submittedDate']) {
     if (filters[key] !== undefined && (!(filters[key] instanceof Date) || Number.isNaN(filters[key].getTime()))) {
       throw new ApiError(400, `Invalid ${key} date filter.`);
     }
@@ -43,16 +51,26 @@ export const getSubmittedPlans = async (user, filters = {}) => {
   }
 
   const query = user.role === 'Coordinator'
-    ? { status: { $in: submittedStatuses } }
+    ? {}
     : { status: 'Submitted', advisor: user._id };
 
   if (user.role === 'Coordinator') {
-    if (filters.status) query.status = filters.status;
-    if (filters.advisorId) {
-      const advisor = await User.findOne({ _id: filters.advisorId, role: 'Advisor' }).select('_id');
-      if (!advisor) throw new ApiError(400, 'The selected advisor does not exist.');
-      query.advisor = advisor._id;
+    const visibleStatuses = statuses.length ? statuses : submittedStatuses;
+    query.$and = [{ $or: [
+      { status: { $in: visibleStatuses } },
+      ...(visibleStatuses.includes('Rejected') ? [{ status: 'Private Draft', coordinatorDecision: 'Rejected', submittedAt: { $ne: null } }] : []),
+    ] }];
+    if (advisorIds.length) {
+      advisorIds.forEach(value => objectId(value));
+      const advisors = await User.find({ _id: { $in: advisorIds }, role: 'Advisor' }).select('_id');
+      if (advisors.length !== advisorIds.length) throw new ApiError(400, 'A selected advisor does not exist.');
+      query.advisor = { $in: advisors.map(advisor => advisor._id) };
     }
+
+    if (filters.submittedDate) query.$expr = { $eq: [
+      { $dateToString: { date: '$submittedAt', format: '%Y-%m-%d', timezone: 'Africa/Cairo' } },
+      filters.submittedDate.toISOString().slice(0, 10),
+    ] };
 
     if (filters.from || filters.to) {
       query.submittedAt = {};
@@ -87,7 +105,17 @@ export const getSubmittedPlans = async (user, filters = {}) => {
     .populate('reviewedBy', 'fullName email')
     .sort({ submittedAt: -1 });
 
-  return plans;
+  if (user.role !== 'Coordinator') return plans;
+  return plans.map(plan => {
+    const record = plan.toObject();
+    if (record.status !== 'Private Draft') return record;
+    const rejection = [...(record.decisionHistory || [])].reverse().find(item => item.decision === 'Rejected');
+    // Show the rejected submission, never the advisor's subsequent private edits.
+    return { ...record, status: 'Rejected', termsPlan: rejection?.termsPlan || [],
+      submittedAt: rejection?.submittedAt || record.submittedAt,
+      updatedAt: rejection?.reviewedAt || record.reviewedAt,
+      returnedForCorrection: true, snapshotUnavailable: !rejection?.termsPlan };
+  });
 };
 
 export const getGraduationPlanAdvisors = async () => User.find({ role: 'Advisor' })
@@ -160,6 +188,8 @@ export const decideGraduationPlan = async ({ coordinator, planId, decision, note
             note: cleanNote,
             reviewedBy: coordinator._id,
             reviewedAt,
+            submittedAt: submitted.submittedAt,
+            termsPlan: submitted.termsPlan,
           },
         },
       },

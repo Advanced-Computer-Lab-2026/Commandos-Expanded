@@ -32,8 +32,21 @@ export async function listTerms(query) {
   const search = searchText(query.search);
   if (search) filter.name = { $regex: search, $options: 'i' };
   if (query.season) filter.season = enumeration(query.season, AcademicTerm.schema.path('season').enumValues, 'season');
-  const [items, total] = await Promise.all([AcademicTerm.find(filter).sort({ termStartDate: -1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(), AcademicTerm.countDocuments(filter)]);
-  return { items, total, page, limit };
+  const now = new Date(), today = new Date(now);
+  today.setUTCHours(0, 0, 0, 0);
+  if (query.academicYear) filter.academicYear = text(query.academicYear, 'Academic year');
+  if (query.status) {
+    enumeration(query.status, ['Current', 'Upcoming', 'Active', 'Past'], 'status');
+    filter.isCurrent = query.status === 'Current' ? true : { $ne: true };
+    if (query.status === 'Upcoming') filter.termStartDate = { $gt: now };
+    if (query.status === 'Past') filter.termEndDate = { $lt: today };
+    if (query.status === 'Active') { filter.termStartDate = { $lte: now }; filter.termEndDate = { $gte: today }; }
+  }
+  const [items, total, academicYears] = await Promise.all([
+    AcademicTerm.find(filter).sort({ isCurrent: -1, termStartDate: -1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
+    AcademicTerm.countDocuments(filter), AcademicTerm.distinct('academicYear'),
+  ]);
+  return { items, total, page, limit, academicYears: academicYears.sort().reverse(), serverNow: now.toISOString() };
 }
 export async function getTerm(id) {
   const term = await AcademicTerm.findById(objectId(id));
@@ -41,6 +54,26 @@ export async function getTerm(id) {
   return term;
 }
 export async function createTerm(body) { return AcademicTerm.create(validateTerm(bodyFields(body, fields))); }
+export async function deleteTerm(id, body) {
+  const changes = bodyFields(body, ['updatedAt']);
+  return AcademicTerm.db.transaction(async session => {
+    const term = await AcademicTerm.findById(objectId(id)).session(session);
+    if (!term) throw new ApiError(404, 'Academic term not found.');
+    revision(changes, term);
+    const now = new Date();
+    if (term.isCurrent || term.termStartDate <= now) throw new ApiError(409, 'Only unstarted, non-current terms can be deleted.');
+    // Include every registered model that references a term, including assessment records.
+    for (const Model of Object.values(AcademicTerm.db.models)) {
+      const references = [];
+      Model.schema.eachPath((path, schema) => { if (schema.options.ref === 'AcademicTerm') references.push({ [path]: term._id }); });
+      if (references.length && await Model.exists({ $or: references }).session(session)) {
+        throw new ApiError(409, 'This term has related records and cannot be deleted. Remove or reassign those records first.');
+      }
+    }
+    const result = await AcademicTerm.deleteOne({ _id: term._id, updatedAt: term.updatedAt, isCurrent: { $ne: true }, termStartDate: { $gt: now } }, { session });
+    if (!result.deletedCount) throw new ApiError(409, 'This term changed. Reload it before deleting.');
+  });
+}
 export function assertTermEditable(term, now = new Date()) {
   const end = new Date(term?.termEndDate);
   if (!term?.termEndDate || !Number.isFinite(end.getTime())) throw new ApiError(409, 'The academic term end date is not configured.');

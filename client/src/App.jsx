@@ -1,5 +1,5 @@
 import NotificationBell from './components/common/NotificationBell';
-import { createBrowserRouter, createRoutesFromElements, RouterProvider, Outlet, Route, Navigate } from 'react-router-dom';
+import { createBrowserRouter, createRoutesFromElements, RouterProvider, Outlet, Route, Navigate, useLocation } from 'react-router-dom';
 import AdminLayout from './components/admin/AdminLayout';
 import AcademicTermsPage from './pages/admin/AcademicTermsPage';
 import CourseCataloguePage from './pages/admin/CourseCataloguePage';
@@ -38,8 +38,8 @@ import './components/auth/auth.css';
 import AdvisingStudentDetailPage from './pages/advisor/AdvisingStudentDetailPage';
 import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage';
 import TranscriptPage from './pages/academic/TranscriptPage';
-import AdvisorGraduationPlansPage from './pages/advisor/GraduationPlansPage';
 import GraduationPlanBuilderPage from './pages/advisor/GraduationPlanBuilderPage';
+import AdvisorExitExamPage from './pages/advisor/AdvisorExitExamPage';
 import { ExitExamReviewPage } from './pages/coordinator/ExitExamDecisionModal';
 import AcceptedGradPlanPage from './pages/student/AcceptedGradPlanPage';
 import WalletPage from './pages/student/WalletPage';
@@ -60,6 +60,11 @@ function HomeRedirect() {
 function ProfileRedirect() {
   const { user } = useAuth();
   return <Navigate to={profileForRole(user.role)} replace />;
+}
+
+function AdvisorGraduationPlansRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: '/advisor/graduation-plans/drafts', search, hash }} replace />;
 }
 
 
@@ -138,8 +143,9 @@ const router = createBrowserRouter(createRoutesFromElements(
                 <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
                 <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
-                <Route path="graduation-plans" element={<AdvisorGraduationPlansPage />} />
+                <Route path="graduation-plans" element={<AdvisorGraduationPlansRedirect />} />
                 <Route path="graduation-plans/drafts" element={<GraduationPlanBuilderPage />} />
+                <Route path="exit-exams" element={<AdvisorExitExamPage />} />
                 <Route path="students" element={<Navigate to="/advisor/advising-students" replace />} />
                 <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />

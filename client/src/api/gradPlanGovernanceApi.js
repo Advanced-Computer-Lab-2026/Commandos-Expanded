@@ -15,7 +15,7 @@ import axiosClient from './axiosClient';
  * - Advisor: only plans they submitted with status 'Submitted'
  */
 export const getSubmittedPlans = (filters = {}, signal) =>
-  axiosClient.get('/grad-plan-governance/submitted', { params: filters, signal }).then((res) => res.data);
+  axiosClient.get('/grad-plan-governance/submitted', { params: filters, signal, paramsSerializer: { indexes: null } }).then((res) => res.data);
 
 /**
  * Get advisor's own submitted graduation plans

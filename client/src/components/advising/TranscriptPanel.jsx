@@ -1,4 +1,3 @@
-import RefreshButton from '../layout/RefreshButton';
 import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
 import ResourceState from '../admin/ResourceState';
@@ -42,7 +41,7 @@ export default function TranscriptPanel({ studentId }) {
   const years = resource.data?.years ?? [];
   const year = years.includes(selection) ? selection : years[0];
   return <section id="academic-transcript" className="data-card" aria-label="Academic transcript">
-    <div className="advising-actions"><h2>Academic transcript</h2><RefreshButton label="Refresh transcript" disabled={resource.loading} onClick={resource.reload} /></div>
+    <div className="advising-actions"><h2>Academic transcript</h2></div>
     <ResourceState {...resource} retry={resource.reload} />
     {resource.data && <>
       {resource.data.unclassifiedRows > 0 && <p role="status">{resource.data.unclassifiedRows} stored result(s) have an invalid or missing academic year. Contact the coordinator to correct the records.</p>}

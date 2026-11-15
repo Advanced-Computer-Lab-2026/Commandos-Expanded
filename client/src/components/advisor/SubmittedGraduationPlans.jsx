@@ -1,5 +1,4 @@
 import StatusBadge from '../layout/StatusBadge';
-import RefreshButton from '../layout/RefreshButton';
 import PortalState from '../layout/PortalState';
 import { formatDateTime } from '../../utils/presentation';
 
@@ -8,7 +7,7 @@ export default function SubmittedGraduationPlans({ resource }) {
   return <section className="submitted-plans-section" aria-labelledby="submitted-graduation-plans-heading">
     <div className="portal-section-heading">
       <div><h2 id="submitted-graduation-plans-heading">My submitted plans</h2><p>Track Coordinator decisions and review the plans you submitted.</p></div>
-      <RefreshButton label="Refresh submitted plans" onClick={resource.reload} disabled={resource.loading} />
+
     </div>
     {resource.loading ? <PortalState tone="loading" title="Loading submitted plans" />
       : resource.error ? <PortalState tone="error" title="Submitted plans could not be loaded" description={resource.error} actionLabel="Try again" onAction={resource.reload} />

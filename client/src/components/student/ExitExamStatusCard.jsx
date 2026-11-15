@@ -1,6 +1,5 @@
 import { formatDateTime } from '../../utils/presentation';
 import PortalState from '../layout/PortalState';
-import RefreshButton from '../layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { useResource } from '../admin/adminHooks';
 import { getMyExitExamRequests } from '../../api/exitExamApi';
@@ -21,7 +20,7 @@ export default function ExitExamStatusCard() {
   return <section aria-labelledby="exit-exam-status-heading" style={{ marginTop: 28 }}>
     <div className="page-heading"><div><h2 id="exit-exam-status-heading">My exit-exam requests</h2>
       <p>View requests submitted for you and the Coordinator response.</p></div>
-      <RefreshButton label="Refresh exit-exam status" onClick={reload} disabled={resource.loading} /></div>
+      </div>
     {resource.loading && <p role="status">Loading exit-exam requests...</p>}
     {resource.error && <div role="alert"><p className="form-error">{resource.error}</p>
       <button type="button" className="secondary" onClick={reload}>Retry</button></div>}

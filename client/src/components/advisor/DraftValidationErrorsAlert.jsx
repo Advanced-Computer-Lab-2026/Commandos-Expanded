@@ -1,4 +1,3 @@
-import RefreshButton from '../layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { getDraftValidation, validateDraftSchedule } from '../../api/scheduleValidationApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -33,12 +32,13 @@ export default function DraftValidationErrorsAlert({ studentId, schedule, busy =
   return <section aria-label="Draft schedule validation" className="info-strip" style={{ margin: '12px 0' }}>
     {!data && !current?.error && <p role="status">Checking draft schedule rules...</p>}
     {current?.error && <p className="form-error" role="alert">{current.error}</p>}
+    {current?.error && <button type="button" className="secondary" disabled={busy} onClick={() => setRetry(value => value + 1)}>Try again</button>}
     {data && (data.valid ? <p className="success-message" role="status">No blocking draft validation issues.</p>
       : <div className="form-error" role="alert"><strong>Resolve these issues before student review:</strong>
         <ul>{data.issues.map((issue, index) => <li key={`${issue.code}:${index}`}>{issue.message}</li>)}</ul>
       </div>)}
     {studentId && schedule && <div className="actions">
-      <RefreshButton label="Refresh validation" disabled={busy} onClick={() => setRetry(value => value + 1)} />
+
       {data?.permissions?.canManageSchedule !== false && <button type="button" className="secondary" disabled={busy || !data?.availability?.allowed} onClick={check}>Validate draft</button>}
     </div>}
     {data?.availability?.reason && <p role="status">{data.availability.reason}</p>}

@@ -1,12 +1,11 @@
 import { formatDateTime } from '../../utils/presentation';
-import RefreshButton from '../layout/RefreshButton';
 import ResourceState from '../admin/ResourceState';
 import { useAdvisingResource } from './useAdvisingResource';
 export default function DraftContext({ studentId, termId }) {
   const resource = useAdvisingResource(`/advising/students/${encodeURIComponent(studentId)}/draft-context?termId=${encodeURIComponent(termId)}`);
   const schedule = resource.data?.schedule;
   return <section className="data-card" aria-label="Persisted advising schedule context">
-    <div className="advising-actions"><h2>Advising schedule context</h2><RefreshButton label="Refresh schedule" disabled={resource.loading} onClick={resource.reload} /></div>
+    <div className="advising-actions"><h2>Advising schedule context</h2></div>
     <ResourceState {...resource} retry={resource.reload} />
     {resource.data && (!schedule ? <p>No advising schedule is stored for this term. Submitted preferences remain available below and do not require a draft.</p> : <>
       <p>{schedule.status} · Version {schedule.version} · Updated {formatDateTime(schedule.updatedAt)}</p>

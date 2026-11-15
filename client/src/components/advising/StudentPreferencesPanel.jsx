@@ -1,5 +1,4 @@
 import { formatDateTime } from '../../utils/presentation';
-import RefreshButton from '../layout/RefreshButton';
 import ResourceState from '../admin/ResourceState';
 import { useAdvisingResource } from './useAdvisingResource';
 import './advising.css';
@@ -18,7 +17,7 @@ export default function StudentPreferencesPanel({ studentId, termId }) {
   const orderedKeys = data?.priorityOrder || Object.keys(labels).filter(key => preference?.[key]?.length);
   return <section className="advising-content" aria-label="Submitted scheduling preferences">
     <div className="data-card">
-      <div className="advising-actions"><h2 className="section-title">Scheduling preferences</h2><RefreshButton label="Refresh preferences" disabled={resource.loading} onClick={resource.reload} /></div>
+      <div className="advising-actions"><h2 className="section-title">Scheduling preferences</h2></div>
       <ResourceState {...resource} retry={resource.reload} />
       {data && <>
         <p className="muted">{data.term.name}</p>

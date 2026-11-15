@@ -1,18 +1,30 @@
 /* Shared feedback for interactive elements, including portalled menus and dialogs. */
 @media (hover:hover) and (pointer:fine) {
-  :is(a[href],button,summary,select,textarea,input:not([type=hidden]),[role=button],[role=menuitem],[role=option],[role=combobox],[tabindex]:not([tabindex="-1"])):not(:disabled):not([aria-disabled=true]):not([aria-hidden=true]):not(.ed-scrim):not(.ed-nav-link):not(:has(>button:disabled)):hover {
-    text-decoration-line:underline!important;
+  :is(a[href],button,summary,select,textarea,input:not([type=hidden]),[role=button],[role=menuitem],[role=option],[role=combobox],[tabindex]:not([tabindex="-1"])):not(:disabled):not([aria-disabled=true]):not([aria-hidden=true]):not(.ed-scrim):not(.workspace-expand):not(.notification-item):not(.ed-nav-link):not(.ed-breadcrumb a):not(:has(>button:disabled)):hover {
+    /* A translucent surface tint preserves each control's existing color. */
+    background-image:linear-gradient(#1644380d,#1644380d)!important;
+    text-decoration:none!important;
+  }
+  label:has(input:is([type=checkbox],[type=radio]):not(:disabled)):hover { background-color:var(--forest-wash,#edf4ef); text-decoration:none!important; }
+  .ed-breadcrumb a[href]:hover,
+  .workspace-expand:not(:disabled):hover {
+    text-decoration:underline!important;
     text-decoration-thickness:2px!important;
     text-underline-offset:3px!important;
   }
-  label:has(input:is([type=checkbox],[type=radio]):not(:disabled)):hover { text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:3px; }
   .ed-shell .ed-nav-link:not([aria-disabled=true]):hover {
     background-color:#e4e9e3;
     text-decoration:none!important;
   }
-  :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],a.primary,a.secondary,a.button,a.btn):not(:disabled):not([aria-disabled=true]):not([aria-hidden=true]):not(.ed-scrim):hover {
+  :is(button,input[type=button],input[type=submit],input[type=reset],[role=button],a.primary,a.secondary,a.button,a.btn):not(:disabled):not([aria-disabled=true]):not([aria-hidden=true]):not(.ed-scrim):not(.workspace-expand):not(.notification-item):hover {
     filter:brightness(.94)!important;
     text-decoration:none!important;
+  }
+  :is(.ed-shell,.admin-login) :is(button.primary,a.primary,button[type=submit],.eh-button-primary,.academic-open-schedule):not(:disabled):not([aria-disabled=true]):not([aria-hidden=true]):not(.ed-scrim):not(.workspace-expand):not(.notification-item):hover {
+    background-color:#0d3027!important;
+    border-color:#0d3027!important;
+    color:#fff!important;
+    filter:none!important;
   }
 }
 :is(a[href],button,summary,select,textarea,input:not([type=hidden]),[role=button],[role=menuitem],[role=option],[role=combobox]):focus-visible {

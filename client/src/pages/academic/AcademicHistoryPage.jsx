@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import { getStudentAcademicHistory } from '../../api/academicHistoryApi';
@@ -21,6 +22,7 @@ export default function AcademicHistoryPage() {
   const { studentId = 'me' } = useParams();
   const { user } = useAuth();
   const { state } = useLocation();
+  const [courseSection, setCourseSection] = useState('completed');
   const resource = useResource(loadHistory, { studentId });
   if (resource.loading || resource.error) return <ResourceState loading={resource.loading} error={resource.error} retry={resource.reload} />;
   const history = resource.data;
@@ -40,11 +42,14 @@ export default function AcademicHistoryPage() {
     {['Advisor', 'Coordinator'].includes(user.role) &&
       <Link className="secondary" to={`${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${student.id}/transcript`}>View transcript</Link>}
     <dl className="academic-workflow-facts" aria-label="Academic summary">{fields.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    <nav className="academic-record-navigation" aria-label="History sections"><a href="#completed">Completed</a><a href="#current">Current courses</a><a href="#remaining">Remaining courses</a></nav>
-    <Courses title="Completed courses" courses={history.completed} kind="completed" />
-
-    <Courses title="Current courses" courses={history.current} kind="current" />
-    <p>{history.currentTerm ? `Current term: ${history.currentTerm}` : 'No current academic term is configured.'}</p>
-    <Courses title="Remaining courses" courses={history.remaining} kind="remaining" />
+    <div className="academic-history-course-buttons" role="group" aria-label="History sections">
+      {[['completed', 'Completed'], ['remaining', 'Remaining'], ['current', 'Current']].map(([kind, label]) =>
+        <button key={kind} type="button" className={courseSection === kind ? 'primary' : 'secondary'}
+          aria-pressed={courseSection === kind} aria-controls="academic-history-courses" onClick={() => setCourseSection(kind)}>{label}</button>)}
+    </div>
+    <div id="academic-history-courses">
+      <Courses title={`${courseSection[0].toUpperCase()}${courseSection.slice(1)} courses`} courses={history[courseSection]} kind={courseSection} />
+      {courseSection === 'current' && <p>{history.currentTerm ? `Current term: ${history.currentTerm}` : 'No current academic term is configured.'}</p>}
+    </div>
   </div>;
 }

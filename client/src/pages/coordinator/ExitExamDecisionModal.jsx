@@ -1,5 +1,4 @@
 import PortalState from '../../components/layout/PortalState';
-import RefreshButton from '../../components/layout/RefreshButton';
 import PortalSelect from '../../components/common/PortalSelect';
 import { useEffect, useRef, useState } from 'react';
 import Modal from '../../components/admin/Modal';
@@ -58,11 +57,10 @@ export function ExitExamReviewPage() {
   const [selected, setSelected] = useState(null), [notice, setNotice] = useState('');
   const resource = useResource(loadRequests, { ...(status ? { status } : {}), page });
   return <div className="advising-content exit-exam-review-page"><div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Exit-exam requests</h1></div>
-    <div className="portal-page-actions"><RefreshButton label="Refresh requests" disabled={resource.loading} onClick={resource.reload} /></div></div>
-    <div className="workspace-controls"><label className="exit-exam-status-filter">Status<PortalSelect label="Status" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}>
+    <div className="portal-page-actions"><label className="exit-exam-status-filter">Status<PortalSelect label="Status" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}>
       <option value="">All statuses</option>{['Pending', 'Approved', 'Rejected'].map(value => <option key={value}>{value}</option>)}
     </PortalSelect></label>
-    </div>
+    </div></div>
     {notice && <p role="status">{notice}</p>}{resource.loading && <p role="status">Loading requests...</p>}
     {resource.error && <p role="alert" className="form-error">{resource.error}</p>}
     {resource.data?.items.length === 0 && <PortalState tone={status ? "filtered" : "empty"} title={status ? "No matching exit-exam requests" : "No exit-exam requests yet"} description={status ? "No requests match the selected status. Choose all statuses to see other requests." : "Advisor exit-exam requests will appear here when submitted."} actionLabel={status ? "Clear filters" : undefined} onAction={status ? ()=>{setStatus('');setPage(1);} : undefined} />}

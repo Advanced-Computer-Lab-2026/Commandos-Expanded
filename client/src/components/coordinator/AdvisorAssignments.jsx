@@ -15,10 +15,12 @@ export default function AdvisorAssignments() {
   const resource = useResource(loadStudents, query);
 
   return <section className="advisor-assignments-page">
-    <PageHeader eyebrow="COORDINATION" title="Student advisor assignments" description="Assign or reassign an advisor while preserving the student’s records and history." />
+    <PageHeader eyebrow="COORDINATION" title="Student advisor assignments" description="Assign or reassign an advisor while preserving the student’s records and history."
+      actions={<div className="advisor-assignment-search"><span>Search advising students</span>
+        <StudentSearchBar combined value={query.search} placeholder="Search by name, email or student ID" onChange={({text})=>setQuery(previous=>({...previous,search:text,page:1}))} />
+      </div>} />
     {notice && <p role="status" className="success-message">{notice}</p>}
     <div className="data-card" style={{ padding: '24px' }}>
-      <StudentSearchBar combined value={query.search} placeholder="Search by name, email or student ID" onChange={({text})=>setQuery(previous=>({...previous,search:text,page:1}))} />
       <ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No advising students found." retry={resource.reload} />
       {!resource.loading && !resource.error && resource.data?.items.length > 0 && <div className="table-scroll"><table>
         <caption className="sr-only">Advising student advisor assignments</caption>

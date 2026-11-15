@@ -23,6 +23,29 @@ beforeEach(async () => {
 const list = (user, query = '') => app.call('GET', `/requests${query}`, user);
 const ids = res => res.body.items.map(item => item.id);
 
+it('student status buttons filter before pagination without exposing other students or changing request details', async () => {
+  const original = f.s1.request.toObject();
+  const extra = [];
+  for (const status of ['Approved', 'Rejected', 'Withdrawn']) for (let n = 0; n < (status === 'Approved' ? 3 : 1); n++) {
+    const row = { ...original, status, responseNote: status + ' response', createdAt: new Date(Date.now() + n * 1000) };
+    delete row._id; extra.push(row);
+  }
+  await SlotChangeRequest.insertMany(extra);
+  const all = await listMySlotChangeRequests(f.s1.student, {});
+  for (const status of ['Pending', 'Approved', 'Rejected', 'Withdrawn']) {
+    const response = await listMySlotChangeRequests(f.s1.student, { status, page: '1', limit: '2' });
+    const expected = all.items.filter(row => row.status === status);
+    assert.equal(response.total, expected.length);
+    assert.deepEqual(response.items, expected.slice(0, 2));
+    if (status === 'Approved') {
+      const second = await listMySlotChangeRequests(f.s1.student, { status, page: '2', limit: '2' });
+      assert.deepEqual(second.items, expected.slice(2, 4));
+    }
+  }
+  await assert.rejects(listMySlotChangeRequests(f.s1.student, { status: 'Open' }), /Invalid slot-change request status/);
+  assert.equal((await listMySlotChangeRequests(f.s2.student, { status: 'Approved' })).total, 0);
+});
+
 describe('Req 43 — list of advising-student slot-change requests', () => {
   it('shows a Coordinator every advising student request, newest first', async () => {
     const res = await list(f.coord);

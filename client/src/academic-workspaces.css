@@ -1,4 +1,46 @@
 /* Task-specific structures: offering catalogue/planning and academic records. */
+.ed-shell .course-catalogue-filters { display:grid; grid-template-columns:minmax(200px,1.6fr) repeat(4,minmax(120px,1fr)); align-items:end; gap:12px; }
+.ed-shell .course-catalogue-filters>.search-label { flex:initial; min-width:0; }
+.ed-shell .ed-main .course-catalogue-table :is(th,td) { vertical-align:middle; }
+.ed-shell .course-catalogue-table { min-width:980px; }
+.ed-shell .ed-main .course-catalogue-table .course-numeric { text-align:center; width:76px; font-variant-numeric:tabular-nums; }
+.ed-shell .ed-main .course-code-link { padding:0; color:var(--forest); font-weight:650; text-decoration:underline; text-underline-offset:3px; }
+.ed-shell .ed-main .course-prerequisite-link { padding:0; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
+.course-contact-summary { display:block; margin-top:4px; font-size:11px; line-height:1.5; color:var(--sub); }
+.course-no-prerequisites { font-size:12px; color:var(--sub); }
+.course-prerequisites { min-width:125px; }
+.portal-action-popup [role=menuitem].course-menu-delete { margin-top:4px; padding-top:12px; border-top:1px solid var(--line-strong); color:#963d31; }
+.portal-action-popup [role=menuitem].course-menu-delete:hover,.portal-action-popup [role=menuitem].course-menu-delete:focus-visible { background:#faeeea; color:#842d24; }
+@media(max-width:1100px) { .ed-shell .course-catalogue-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .ed-shell .course-catalogue-filters>.search-label { grid-column:1/-1; } }
+@media(max-width:550px) { .ed-shell .course-catalogue-filters { grid-template-columns:minmax(0,1fr); } }
+.ed-shell .academic-terms-page .term-filters { display:grid; grid-template-columns:minmax(200px,1.3fr) repeat(3,minmax(135px,1fr)) auto; align-items:end; gap:12px; }
+.term-filters>label { min-width:0; }
+.admin-modal:has(.academic-term-form) .modal-heading h2 { font-family:Georgia,'Times New Roman',serif; font-size:26px; font-weight:400; line-height:1.2; letter-spacing:-.4px; }
+.academic-term-form .form-grid { align-items:start; gap:18px; }
+.academic-term-form .term-form-guidance { margin:0; color:#526159; font-size:12px; line-height:1.5; }
+.academic-term-form .term-date-confirmation { display:block; min-height:15px; margin-top:5px; color:#315b41; font-size:11px; font-weight:500; line-height:1.5; }
+.academic-term-form .term-field-error { display:block; margin-top:5px; color:#963d31; font-size:11px; line-height:1.5; }
+.academic-term-form input[aria-invalid=true] { border-color:#ad493d; }
+.term-deadline-field { min-width:0; }
+.term-field-label { display:block; margin-bottom:7px; font-size:12px; font-weight:600; color:#53627a; }
+.term-deadline-inputs { display:grid; grid-template-columns:minmax(0,1fr) 100px; gap:8px; }
+.term-deadline-inputs>label { min-width:0; font-size:11px; }
+.term-deadline-inputs input { width:100%; min-width:0; }
+.academic-term-form .term-validation-summary { margin:0; padding:10px 12px; border-radius:4px; background:#faeeea; color:#963d31; font-size:12px; line-height:1.5; }
+@media(max-width:550px) { .academic-term-form .form-grid { grid-template-columns:minmax(0,1fr); } }
+.term-header-timezone { display:block; margin-top:4px; font-size:10px; font-weight:500; line-height:1.4; text-transform:none; letter-spacing:0; color:var(--sub); }
+.term-state { display:inline-flex; align-items:center; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:650; line-height:1.45; white-space:nowrap; }
+.term-state-success { background:#e8f3e9; color:#245b37; }
+.term-state-neutral { background:#edf0eb; color:#526159; }
+.term-state-upcoming { background:#f8f0d9; color:#79520d; }
+.ed-shell .academic-terms-table .term-current-row { background:#f0f6ed; }
+.ed-shell .academic-terms-table tbody tr:hover { background:#e8f0e5; }
+.ed-shell .academic-terms-table tbody tr:focus-within { background:#e8f0e5; }
+.term-row-actions { display:flex; flex-wrap:wrap; gap:4px 10px; min-width:125px; }
+.ed-shell .ed-main .term-row-actions>button { display:inline-flex; align-items:center; gap:5px; padding:5px 0; }
+.ed-shell .ed-main .term-row-actions>.term-delete { color:#963d31; }
+@media(max-width:1050px) { .ed-shell .academic-terms-page .term-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:550px) { .ed-shell .academic-terms-page .term-filters { grid-template-columns:minmax(0,1fr); } }
 .ed-shell .financial-filters.financial-filters-inline { display:grid; grid-template-columns:minmax(160px,1.2fr) minmax(140px,.8fr) repeat(2,minmax(120px,1fr)) auto; align-items:end; gap:8px 12px; }
 .financial-filter-hint { grid-column:1/-1; color:#59665e; font-size:11px; }
 .ed-shell .financial-filters-inline .financial-search { grid-column:auto; min-width:0; }

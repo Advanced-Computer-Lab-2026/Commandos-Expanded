@@ -32,3 +32,31 @@
 .audit-pagination>div { display:flex; gap:8px; }
 @media(max-width:1000px) { .audit-filter-panel { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .audit-search,.audit-filter-panel { grid-template-columns:minmax(0,1fr); } .audit-header-controls { margin-left:0; width:100%; } .audit-history-table th:last-child { width:74px; } }
+
+/* Shared by the Administrator and Coordinator workspaces. */
+.schedule-audit-history .audit-card-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; }
+.schedule-audit-history .audit-header-controls { margin-left:0; flex-wrap:nowrap; align-items:end; }
+.schedule-audit-history .audit-view-select { display:flex; flex-direction:column; gap:6px; width:260px; min-width:0; }
+.schedule-audit-history .audit-export-button { white-space:nowrap; }
+.ed-shell .schedule-audit-history>.page-heading>div:first-child { flex:1 1 auto; }
+.schedule-audit-history .audit-controls { grid-template-columns:minmax(220px,340px) minmax(0,1fr); align-items:start; gap:20px; }
+.schedule-audit-history :is(.audit-search-section,.audit-filter-section) { min-width:0; }
+.schedule-audit-history .audit-search { grid-template-columns:minmax(0,1fr); gap:12px; }
+.schedule-audit-history .audit-search>label>.eyebrow { display:block; }
+.ed-shell .schedule-audit-history .audit-filter-panel { grid-template-columns:repeat(3,minmax(0,1fr)); padding:0; border:0; gap:12px; }
+.schedule-audit-history .audit-filter-actions { grid-column:1 / -1; justify-content:flex-end; }
+@media(max-width:1100px) {
+  .schedule-audit-history .audit-card-heading { grid-template-columns:minmax(0,1fr); }
+  .schedule-audit-history .audit-header-controls { justify-content:flex-end; }
+  .schedule-audit-history .audit-controls { grid-template-columns:minmax(200px,280px) minmax(0,1fr); gap:14px; }
+}
+@media(max-width:800px) {
+  .schedule-audit-history .audit-controls { grid-template-columns:minmax(0,1fr); }
+  .schedule-audit-history .audit-search { grid-template-columns:minmax(0,1fr) auto; }
+}
+@media(max-width:600px) {
+  .schedule-audit-history .audit-header-controls { flex-wrap:wrap; justify-content:flex-start; }
+  .schedule-audit-history .audit-view-select { width:100%; }
+  .schedule-audit-history .audit-search,.ed-shell .schedule-audit-history .audit-filter-panel { grid-template-columns:minmax(0,1fr); }
+  .schedule-audit-history .audit-filter-actions { justify-content:flex-start; }
+}

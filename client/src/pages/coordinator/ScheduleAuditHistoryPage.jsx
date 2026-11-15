@@ -1,6 +1,5 @@
 import StatusBadge from '../../components/layout/StatusBadge';
 import RecordInspector from '../../components/layout/RecordInspector';
-import FilterDisclosure from '../../components/layout/FilterDisclosure';
 import { formatDateTime } from '../../utils/presentation';
 import PortalSelect from '../../components/common/PortalSelect';
 import { useEffect, useState } from 'react';
@@ -101,7 +100,7 @@ export default function ScheduleAuditHistoryPage() {
           <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
           <h1>{studentId ? 'Student processing history' : 'Schedule audit history'}</h1>
           <p>Review recorded schedule activity, who performed it, and when it happened.</p>
-          {studentId && <Link to={`/coordinator/students/${studentId}`}>Back to student details</Link>}
+          {studentId && <Link to={`/${user?.role === 'Administrator' ? 'admin' : 'coordinator'}/students/${studentId}`}>Back to student details</Link>}
         </div>
       </div>
 
@@ -131,17 +130,11 @@ export default function ScheduleAuditHistoryPage() {
         </div>
         <div className="audit-controls">
           <section className="audit-search-section" aria-labelledby="audit-search-heading">
-            <div className="audit-section-heading">
-              <h3 id="audit-search-heading">Search records</h3>
-              <p>Find activity by student ID, staff member name, or GUC email.</p>
-            </div>
+            <h3 id="audit-search-heading" className="sr-only">Search records</h3>
             <AuditHistorySearchBar value={search} onChange={setSearch} onSearch={applySearch} />
           </section>
-          <FilterDisclosure label="Advanced filters" count={Object.values(appliedFilters).filter(Boolean).length}><section className="audit-filter-section" aria-labelledby="audit-filter-heading">
-            <div className="audit-section-heading">
-              <h3 id="audit-filter-heading">Filter records</h3>
-              <p>Combine an action type with an inclusive date range.</p>
-            </div>
+          <section className="audit-filter-section" aria-labelledby="audit-filter-heading">
+            <h3 id="audit-filter-heading" className="sr-only">Filter records</h3>
             <AuditHistoryFilters
               filters={filters}
               actions={data?.actions || []}
@@ -149,7 +142,7 @@ export default function ScheduleAuditHistoryPage() {
               onApply={applyFilters}
               onClear={clearFilters}
             />
-          </section></FilterDisclosure>
+          </section>
         </div>
         {error ? (
           <div className="resource-state audit-error" role="alert">

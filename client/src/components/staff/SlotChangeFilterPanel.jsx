@@ -1,10 +1,8 @@
 import PortalSelect from '../common/PortalSelect';
 /* Req 45: filter by request status, advisor, course and submission date. The advisor filter is for Coordinators. */
-export default function SlotChangeFilterPanel({ filters, options, showAdvisorFilter, onChange, onClear }) {
+export default function SlotChangeFilterPanel({ filters, options, showAdvisorFilter, onChange }) {
   const set = (key, value) => onChange({ ...filters, [key]: value });
-  const active = Object.values(filters).some(Boolean);
-
-  return <section className="data-card sc-filters" aria-label="Request filters">
+  return <section className="sc-filters sc-filters--inline" aria-label="Request filters">
     <div className="sc-filters__grid">
       <label>Status
         <PortalSelect label="Status" value={filters.status} onChange={event => set('status', event.target.value)}>
@@ -34,6 +32,5 @@ export default function SlotChangeFilterPanel({ filters, options, showAdvisorFil
           onChange={event => set('submittedTo', event.target.value)} />
       </label>
     </div>
-    <button type="button" className="secondary" disabled={!active} onClick={onClear}>Clear filters</button>
   </section>;
 }

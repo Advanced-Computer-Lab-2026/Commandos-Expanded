@@ -2,6 +2,7 @@ import { test, before, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import nodemailer from 'nodemailer';
 import app from '../server.js';
 import User from '../models/User.js';
 import AcademicTerm from '../models/AcademicTerm.js';
@@ -43,6 +44,36 @@ function account(role = 'Administrator', changes = {}) {
     password: passwordHash, isActive: true,
     resetPasswordOTP: 'secret-otp', calendarSync: { accessToken: 'secret-token' }, ...changes };
 }
+
+test('opted-in probation student receives a warning on each successful login only', async () => {
+  const keys = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_PORT', 'MAIL_FROM'];
+  const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  Object.assign(process.env, { SMTP_HOST: 'smtp.test.invalid', SMTP_USER: 'test', SMTP_PASS: 'test', SMTP_PORT: '587', MAIL_FROM: 'test@guc.edu.eg' });
+  const sent = [];
+  const transport = mock.method(nodemailer, 'createTransport', () => ({ sendMail: async message => { sent.push(message); return { accepted: [message.to], rejected: [] }; }, close() {} }));
+  try {
+    users = [account('Advising Student', { probationEmailOnLogin: true, consecutiveProbationCount: 2, academicStanding: 'Probation', gpa: 3.9 })];
+    for (let i = 0; i < 2; i++) assert.equal((await call('/auth/login', { email: users[0].email, password })).status, 200);
+    assert.equal(sent.length, 2);
+    assert(sent.every(message => message.to === users[0].email && message.text.includes('termination')));
+    assert.equal((await call('/auth/login', { email: users[0].email, password: 'wrong' })).status, 401);
+    assert.equal(sent.length, 2);
+    users[0].probationEmailOnLogin = false;
+    assert.equal((await call('/auth/login', { email: users[0].email, password })).status, 200);
+    assert.equal(sent.length, 2);
+    users[0].probationEmailOnLogin = true; users[0].consecutiveProbationCount = 1;
+    assert.equal((await call('/auth/login', { email: users[0].email, password })).status, 200);
+    assert.equal(sent.length, 2);
+    users[0].consecutiveProbationCount = 2;
+    transport.mock.restore();
+    const failure = mock.method(nodemailer, 'createTransport', () => ({ sendMail: async () => { throw Error('SMTP unavailable'); }, close() {} }));
+    try { assert.equal((await call('/auth/login', { email: users[0].email, password })).status, 200); }
+    finally { failure.mock.restore(); }
+  } finally {
+    transport.mock.restore();
+    for (const key of keys) if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key];
+  }
+});
 
 async function call(path, body, token) {
   const response = await fetch(base + path, {

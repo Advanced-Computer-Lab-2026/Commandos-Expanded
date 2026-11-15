@@ -14,7 +14,7 @@ export default function SlotChangeSearchBar({ value, onChange }) {
   return <label className="sc-search">
     <span className="sr-only">Search slot-change requests</span>
     <Search size={18} aria-hidden="true" />
-    <input type="search" value={text} maxLength={200} placeholder="Search by student ID, student name or course code"
+    <input type="search" value={text} maxLength={200} placeholder="Student ID, name or course code"
       onChange={event => setText(event.target.value)} />
   </label>;
 }

@@ -12,3 +12,6 @@
 .ed-shell .ed-main .advising-draft-workspace .draft-validation-compact p { margin: 0; }
 .ed-shell .ed-main .advising-draft-workspace .draft-validation-compact .success-message { padding: 0; background: transparent; border: 0; }
 .ed-shell .ed-main .advising-draft-workspace .draft-validation-compact .actions { margin: 0 0 0 auto; }
+.schedule-lifecycle-controls { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 12px; }
+.schedule-lifecycle-controls .schedule-process-action { display:contents; }
+.schedule-lifecycle-controls .schedule-process-action > :is(p,div) { flex-basis:100%; order:1; margin:0; }

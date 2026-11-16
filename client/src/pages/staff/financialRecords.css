@@ -7,11 +7,14 @@
 .financial-detail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 16px; margin: 20px 0; }
 .financial-detail dt { font-weight: 650; }
 .financial-detail dd { margin: 4px 0 0; }
-.financial-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; border-bottom: 1px solid #e5eaf2; }
-.financial-tabs a { padding: 10px 14px; color: #52617a; text-decoration: none; border-bottom: 2px solid transparent; }
-.financial-tabs a.active { color: #2663dc; border-bottom-color: currentColor; font-weight: 650; }
-.financial-reversal { margin-top: 22px; border-top: 1px solid #e5eaf2; padding-top: 16px; }
+.financial-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; border-bottom: 1px solid var(--line); }
+.financial-tabs a { padding: 10px 14px; color: var(--sub); text-decoration: none; border-bottom: 2px solid transparent; }
+.financial-tabs a.active { color: var(--forest); border-bottom-color: currentColor; font-weight: 650; }
+.financial-reversal { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 16px; }
 .financial-reversal form { display: grid; gap: 10px; max-width: 620px; }
 .financial-reversal textarea { width: 100%; margin-top: 4px; }
 @media (max-width: 900px) { .financial-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .financial-filters { grid-template-columns: minmax(0, 1fr); } }
+.financial-reversal-review { display:grid; gap:12px; margin-top:16px; }
+.financial-reversal-review label { display:grid; gap:6px; }
+.financial-reversal-review textarea { width:100%; max-width:620px; }

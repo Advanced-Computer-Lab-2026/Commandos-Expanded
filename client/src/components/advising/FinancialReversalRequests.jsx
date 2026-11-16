@@ -38,9 +38,9 @@ function Review({ request, onDecided }) {
     catch (failure) { setError(failure.response?.data?.message || 'The reversal decision could not be saved.'); }
     finally { setBusy(false); }
   }
-  return <div><label>Reversal response note<textarea required maxLength={500} value={note} onChange={event => setNote(event.target.value)} disabled={busy} /></label>
-    <button type="button" disabled={busy || !note.trim()} onClick={() => decide('Approved')}>Approve reversal</button>
-    <button type="button" disabled={busy || !note.trim()} onClick={() => decide('Rejected')}>Reject reversal</button>{error && <p role="alert">{error}</p>}</div>;
+  return <div className="financial-reversal-review"><label>Reversal response note<textarea required maxLength={500} value={note} onChange={event => setNote(event.target.value)} disabled={busy} /></label>
+    <div className="actions"><button type="button" className="primary" disabled={busy || !note.trim()} onClick={() => decide('Approved')}>Approve reversal</button>
+    <button type="button" className="secondary" disabled={busy || !note.trim()} onClick={() => decide('Rejected')}>Reject reversal</button></div>{error && <p role="alert">{error}</p>}</div>;
 }
 
 export default function FinancialReversalRequests({ staff = false, revision = 0, onDecided }) {

@@ -284,13 +284,13 @@ export default function CreateOfferingModal() {
                   className="text-button"
                   onClick={() => setShowOtherCourses(!showOtherCourses)}
                   title={showOtherCourses ? "Hide other courses" : "Show other courses"}
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: showOtherCourses ? 'var(--forest)' : '#8590a2', background: 'none', border: 'none', cursor: 'pointer', padding: '6px 12px' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: showOtherCourses ? 'var(--forest)' : 'var(--sub)', background: 'none', border: 'none', cursor: 'pointer', padding: '6px 12px' }}
                 >
                   {showOtherCourses ? <Eye size={18} /> : <EyeOff size={18} />}
                   <span style={{ fontWeight: '500' }}>Other Courses</span>
                 </button>
               </div>
-              <p style={{ fontSize: '12px', color: '#53627a', marginBottom: '15px' }}>Click any empty slot to add a class, or drag and drop existing slots to move them.</p>
+              <p style={{ fontSize: '12px', color: 'var(--sub)', marginBottom: '15px' }}>Click any empty slot to add a class, or drag and drop existing slots to move them.</p>
               <ScheduleGrid onError={setError}
                 slots={formData.slots}
                 otherSlots={showOtherCourses ? allTermSlots : []}
@@ -328,7 +328,7 @@ export default function CreateOfferingModal() {
           {/* Right Panel */}
           <div className="data-card" style={{ padding: '20px' }}>
             <h3 style={{ marginBottom: '5px' }}>{selectedCourse?.code}</h3>
-            <p style={{ color: '#53627a', marginBottom: '20px', fontSize: '13px' }}>{selectedCourse?.name}</p>
+            <p style={{ color: 'var(--sub)', marginBottom: '20px', fontSize: '13px' }}>{selectedCourse?.name}</p>
 
             <label style={{ display: 'block', marginBottom: '18px' }}>
               Publication status
@@ -348,7 +348,7 @@ export default function CreateOfferingModal() {
               allTermSlots={allTermSlots}
             />
 
-            <div style={{ display: 'flex', gap: '10px', marginTop: '30px', borderTop: '1px solid #e1e7ef', paddingTop: '20px' }}>
+            <div style={{ display: 'flex', gap: '10px', marginTop: '30px', borderTop: '1px solid var(--line)', paddingTop: '20px' }}>
               <button className="secondary" onClick={handleBack} disabled={saving}>Back</button>
               <button className="primary" style={{ flex: 1 }} onClick={handleConfirm} disabled={saving}>
                 <Check size={16} /> {saving ? 'Saving...' : 'Create offering'}
@@ -401,19 +401,19 @@ function ScheduleGrid({ onError, slots, otherSlots, allTermSlots, setSlots, onCe
         .schedule-table tr:hover { background-color: transparent !important; }
         .schedule-table td.schedule-cell:hover { background-color: #f1f5f9 !important; }
       `}</style>
-      <table className="schedule-table" style={{ borderCollapse: 'collapse', width: '100%', minWidth: '700px', border: '1px solid #e1e7ef' }}>
+      <table className="schedule-table" style={{ borderCollapse: 'collapse', width: '100%', minWidth: '700px', border: '1px solid var(--line)' }}>
         <thead>
           <tr>
-            <th style={{ border: '1px solid #e1e7ef', padding: '10px', background: '#f8fafd', fontSize: '11px' }}>Day\\Slot</th>
+            <th style={{ border: '1px solid var(--line)', padding: '10px', background: 'var(--canvas)', fontSize: '11px' }}>Day\\Slot</th>
             {SLOTS.map((s, i) => (
-              <th key={i} style={{ border: '1px solid #e1e7ef', padding: '10px', background: '#f8fafd', fontSize: '11px' }}>{s.label}</th>
+              <th key={i} style={{ border: '1px solid var(--line)', padding: '10px', background: 'var(--canvas)', fontSize: '11px' }}>{s.label}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {DAYS.map(day => (
             <tr key={day}>
-              <td style={{ border: '1px solid #e1e7ef', padding: '10px', fontWeight: 'bold', background: '#f8fafd', fontSize: '12px' }}>{day}</td>
+              <td style={{ border: '1px solid var(--line)', padding: '10px', fontWeight: 'bold', background: 'var(--canvas)', fontSize: '12px' }}>{day}</td>
               {SLOTS.map((_, slotIndex) => {
                 const startTime = SLOTS[slotIndex].s;
                 const items = slots.map((slot, idx) => ({ slot, idx, isOther: false }))
@@ -435,7 +435,7 @@ function ScheduleGrid({ onError, slots, otherSlots, allTermSlots, setSlots, onCe
                     onClick={(e) => {
                       if (e.target === e.currentTarget) onCellClick(day, startTime);
                     }}
-                    style={{ border: '1px solid #e1e7ef', padding: '5px', verticalAlign: 'top', height: '80px', minWidth: '120px', cursor: 'cell', transition: 'background-color 0.2s' }}
+                    style={{ border: '1px solid var(--line)', padding: '5px', verticalAlign: 'top', height: '80px', minWidth: '120px', cursor: 'cell', transition: 'background-color 0.2s' }}
                   >
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', pointerEvents: 'none' }}>
                       {allItems.map(({ slot, idx, isOther }) => {
@@ -461,15 +461,16 @@ function ScheduleGrid({ onError, slots, otherSlots, allTermSlots, setSlots, onCe
                             onDragStart={(e) => handleDragStart(e, idx)}
                             style={{
                               padding: '5px',
-                              background: slot.componentType === 'lecture' ? '#eaf2ff' : slot.componentType === 'tutorial' ? '#f3edfc' : '#e9f6f0',
-                              border: '1px solid #dce3ed', borderRadius: '4px', fontSize: '10px', cursor: 'grab', pointerEvents: 'auto'
+                              background: `var(--${slot.componentType}-bg, var(--forest-wash))`,
+                              borderColor: `var(--${slot.componentType}-border, var(--line))`,
+                              borderWidth: 1, borderStyle: 'solid', borderRadius: '4px', fontSize: '10px', cursor: 'grab', pointerEvents: 'auto'
                             }}
                           >
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold' }}>
                               <span>{id}</span>
                               <span style={{ color: 'var(--forest)' }}>{slot.room}</span>
                             </div>
-                            <div style={{ color: '#53627a', marginTop: '2px' }}>{slot.instructor || 'No instr.'}</div>
+                            <div style={{ color: 'var(--sub)', marginTop: '2px' }}>{slot.instructor || 'No instr.'}</div>
                           </div>
                         );
                       })}
@@ -513,15 +514,15 @@ function RightPanelTabs({
 
   return (
     <div>
-      <div style={{ display: 'flex', borderBottom: '1px solid #e1e7ef', marginBottom: '15px' }}>
+      <div style={{ display: 'flex', borderBottom: '1px solid var(--line)', marginBottom: '15px' }}>
         {['slots', 'instructors'].map(t => (
           <button
             key={t}
             onClick={() => { setTab(t); setIsAdding(false); }}
             style={{
               flex: 1, padding: '10px', border: 'none', background: 'none',
-              borderBottom: tab === t ? '2px solid #2663dc' : '2px solid transparent',
-              color: tab === t ? 'var(--forest)' : '#53627a', fontWeight: tab === t ? 'bold' : 'normal',
+              borderBottom: tab === t ? '2px solid var(--forest)' : '2px solid transparent',
+              color: tab === t ? 'var(--forest)' : 'var(--sub)', fontWeight: tab === t ? 'bold' : 'normal',
               textTransform: 'capitalize'
             }}
           >
@@ -537,14 +538,14 @@ function RightPanelTabs({
               <Plus size={16} /> Add Slot
             </button>
             {formData.slots.length === 0 ? (
-              <p style={{ color: '#8590a2', textAlign: 'center', marginTop: '30px' }}>No slots added yet.</p>
+              <p style={{ color: 'var(--sub)', textAlign: 'center', marginTop: '30px' }}>No slots added yet.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '350px', overflowY: 'auto' }}>
                 {formData.slots.map((s, i) => (
-                  <div key={i} style={{ padding: '10px', border: '1px solid #dce3ed', borderRadius: '6px', fontSize: '12px' }}>
+                  <div key={i} style={{ padding: '10px', border: '1px solid var(--line)', borderRadius: '6px', fontSize: '12px' }}>
                     {editSlotIndex === i ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <strong style={{ borderBottom: '1px solid #e1e7ef', paddingBottom: '5px' }}>
+                        <strong style={{ borderBottom: '1px solid var(--line)', paddingBottom: '5px' }}>
                           Edit {s.componentType === 'lecture' ? `L${pad(s.groupNumber)}` : s.componentType === 'lab' ? `P${pad(s.groupNumber)}` : `T${pad(s.groupNumber)}`}
                         </strong>
 
@@ -608,10 +609,10 @@ function RightPanelTabs({
                             </button>
                           </div>
                         </div>
-                        <div style={{ color: '#53627a' }}>{s.day}, {s.startTime}-{s.endTime}</div>
-                        <div style={{ color: '#53627a' }}>Room: {s.room}</div>
-                        <div style={{ color: '#53627a' }}>Instr: {s.instructor || 'None'}</div>
-                        <div style={{ color: '#53627a' }}>Max: {s.maxCapacity} · Assigned: {s.assignedStudentCount || 0} · Remaining: {s.maxCapacity - (s.assignedStudentCount || 0)}</div>
+                        <div style={{ color: 'var(--sub)' }}>{s.day}, {s.startTime}-{s.endTime}</div>
+                        <div style={{ color: 'var(--sub)' }}>Room: {s.room}</div>
+                        <div style={{ color: 'var(--sub)' }}>Instr: {s.instructor || 'None'}</div>
+                        <div style={{ color: 'var(--sub)' }}>Max: {s.maxCapacity} · Assigned: {s.assignedStudentCount || 0} · Remaining: {s.maxCapacity - (s.assignedStudentCount || 0)}</div>
                       </>
                     )}
                   </div>
@@ -637,14 +638,14 @@ function RightPanelTabs({
         {tab === 'instructors' && (
           <div>
             {formData.assignedInstructors.length === 0 ? (
-              <p style={{ color: '#8590a2', textAlign: 'center', marginTop: '30px', fontSize: '12px' }}>No instructors assigned yet.</p>
+              <p style={{ color: 'var(--sub)', textAlign: 'center', marginTop: '30px', fontSize: '12px' }}>No instructors assigned yet.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '350px', overflowY: 'auto' }}>
                 {formData.assignedInstructors.map(inst => (
-                  <div key={inst._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px', border: '1px solid #dce3ed', borderRadius: '6px', fontSize: '12px', background: '#f8fafd' }}>
+                  <div key={inst._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px', border: '1px solid var(--line)', borderRadius: '6px', fontSize: '12px', background: 'var(--canvas)' }}>
                     <div>
                       <strong>{inst.fullName || inst.name || 'Unnamed Instructor'}</strong>
-                      <div style={{ color: '#53627a', fontSize: '10px' }}>{inst.email} • {inst.role || 'Instructor'}</div>
+                      <div style={{ color: 'var(--sub)', fontSize: '10px' }}>{inst.email} • {inst.role || 'Instructor'}</div>
                     </div>
                   </div>
                 ))}
@@ -707,7 +708,7 @@ function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, major, tut
       </div>
       <div style={{ display: 'flex', flexDirection: 'row', gap: '15px', overflowX: 'auto', paddingBottom: '10px' }}>
         {formsData.map((f, idx) => (
-          <div key={idx} style={{ minWidth: '340px', background: '#f8fafd', padding: '15px', borderRadius: '6px', border: '1px solid #dce3ed' }}>
+          <div key={idx} style={{ minWidth: '340px', background: 'var(--canvas)', padding: '15px', borderRadius: '6px', border: '1px solid var(--line)' }}>
             <strong style={{ display: 'block', marginBottom: '12px', fontSize: '14px', color: 'var(--forest)' }}>
               Group {group}{type !== 'lecture' && <> · Tutorial {tutorialNumber}</>}
             </strong>
@@ -797,18 +798,18 @@ function InstructorPicker({ selected, onChange, onRemoveRequest }) {
           onChange={e => setQuery(e.target.value)}
           style={{ width: '100%' }}
         />
-        {searching && <p style={{ fontSize: '12px', color: '#8590a2', marginTop: '5px' }}>Loading instructors...</p>}
+        {searching && <p style={{ fontSize: '12px', color: 'var(--sub)', marginTop: '5px' }}>Loading instructors...</p>}
         {results.length > 0 && (
-          <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', border: '1px solid #e1e7ef', borderRadius: '6px', maxHeight: '200px', overflowY: 'auto' }}>
+          <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', border: '1px solid var(--line)', borderRadius: '6px', maxHeight: '200px', overflowY: 'auto' }}>
             {results.map(inst => (
               <li key={inst._id}>
                 <button
                   type="button"
-                  style={{ width: '100%', textAlign: 'left', padding: '10px', background: 'white', border: 'none', borderBottom: '1px solid #e1e7ef', cursor: 'pointer' }}
+                  style={{ width: '100%', textAlign: 'left', padding: '10px', background: 'white', border: 'none', borderBottom: '1px solid var(--line)', cursor: 'pointer' }}
                   onClick={() => addInstructor(inst)}
                 >
                   <div style={{ fontWeight: 'bold', fontSize: '13px' }}>{inst.fullName || inst.name || 'Unnamed Instructor'}</div>
-                  <div style={{ color: '#53627a', fontSize: '11px' }}>{inst.email} • {inst.role || 'Instructor'}</div>
+                  <div style={{ color: 'var(--sub)', fontSize: '11px' }}>{inst.email} • {inst.role || 'Instructor'}</div>
                 </button>
               </li>
             ))}
@@ -816,21 +817,21 @@ function InstructorPicker({ selected, onChange, onRemoveRequest }) {
         )}
       </div>
 
-      <div style={{ flex: 1, borderLeft: '1px solid #e1e7ef', paddingLeft: '20px' }}>
+      <div style={{ flex: 1, borderLeft: '1px solid var(--line)', paddingLeft: '20px' }}>
         <h4 style={{ marginBottom: '10px', fontSize: '13px' }}>Selected ({selected.length})</h4>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '250px', overflowY: 'auto' }}>
           {selected.map(inst => (
-            <div key={inst._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px', background: '#f8fafd', borderRadius: '6px', border: '1px solid #e1e7ef' }}>
+            <div key={inst._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px', background: 'var(--canvas)', borderRadius: '6px', border: '1px solid var(--line)' }}>
               <div>
                 <div style={{ fontWeight: 'bold', fontSize: '12px' }}>{inst.fullName || inst.name || 'Unnamed Instructor'}</div>
-                <div style={{ color: '#8590a2', fontSize: '10px' }}>{inst.role || 'Instructor'}</div>
+                <div style={{ color: 'var(--sub)', fontSize: '10px' }}>{inst.role || 'Instructor'}</div>
               </div>
               <button className="icon-button" onClick={() => removeInstructor(inst._id)} style={{ color: '#bd3341' }} title="Remove">
                 <Trash2 size={14} />
               </button>
             </div>
           ))}
-          {selected.length === 0 && <p style={{ fontSize: '12px', color: '#8590a2' }}>No instructors selected.</p>}
+          {selected.length === 0 && <p style={{ fontSize: '12px', color: 'var(--sub)' }}>No instructors selected.</p>}
         </div>
       </div>
     </div>

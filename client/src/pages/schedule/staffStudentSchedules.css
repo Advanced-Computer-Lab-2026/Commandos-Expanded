@@ -1,20 +1,20 @@
 .staff-schedules-page { max-width: 1180px; margin: 0 auto; }
-.staff-schedules-term { display: inline-flex; align-items: center; gap: 9px; color: #49617e; background: #f4f7fb; border: 1px solid #e1e7ef; border-radius: 8px; padding: 10px 14px; margin: 0 0 18px; font-weight: 600; }
-.staff-schedules-count { color: #728099; font-size: 13px; margin: 2px 0 12px; }
+.staff-schedules-term { display: inline-flex; align-items: center; gap: 9px; color: var(--forest-dark); background: var(--canvas); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 0 0 18px; font-weight: 600; }
+.staff-schedules-count { color: var(--sub); font-size: 13px; margin: 2px 0 12px; }
 .staff-schedules-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
 .staff-schedule-card { padding: 18px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 14px; }
 .staff-schedule-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.staff-schedule-avatar { flex: 0 0 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: #31598a; background: #eaf1fb; font-weight: 700; font-size: 18px; }
-.staff-schedule-person h2 { margin: 0 0 4px; font-size: 16px; color: #26364d; }
-.staff-schedule-person p { margin: 0; color: #728099; font-size: 13px; }
-.staff-schedule-person p strong { color: #46556c; }
+.staff-schedule-avatar { flex: 0 0 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--forest-dark); background: var(--forest-wash); font-weight: 700; font-size: 18px; }
+.staff-schedule-person h2 { margin: 0 0 4px; font-size: 16px; color: var(--ink); }
+.staff-schedule-person p { margin: 0; color: var(--sub); font-size: 13px; }
+.staff-schedule-person p strong { color: var(--text); }
 .staff-schedule-meta { grid-column: 1; display: flex; flex-wrap: wrap; gap: 7px; padding-left: 54px; }
-.student-type-pill, .schedule-status-pill { border-radius: 20px; padding: 5px 9px; background: #edf2f8; color: #53647a; font-size: 11px; font-weight: 600; }
-.student-type-pill.advising { background: #f2eafe; color: #7644a0; }
+.student-type-pill, .schedule-status-pill { border-radius: 20px; padding: 5px 9px; background: var(--canvas); color: var(--sub); font-size: 11px; font-weight: 600; }
+.student-type-pill.advising { background: var(--forest-wash); color: var(--forest-dark); }
 .schedule-status-pill.processed { background: #e4f6ed; color: #28764f; }
-.schedule-status-pill.ready { background: #e8f1ff; color: #315f9f; }
-.staff-schedule-link { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 4px; color: #315f9f; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; }
-.staff-schedule-link:hover { color: #1e416f; }
+.schedule-status-pill.ready { background: var(--forest-wash); color: var(--forest); }
+.staff-schedule-link { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 4px; color: var(--forest); text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.staff-schedule-link:hover { color: var(--forest-dark); }
 .staff-schedules-more-wrap { display: flex; justify-content: center; padding: 24px 0; }
 .staff-schedules-error { color: #a53636; background: #fff1f1; border: 1px solid #f1d1d1; border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; }
 .staff-schedules-error .text-button { margin-left: 12px; }

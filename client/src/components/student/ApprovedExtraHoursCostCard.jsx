@@ -1,6 +1,8 @@
 import { formatMoney } from "../../utils/presentation";
 import { CheckCircle2, CreditCard } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import StatusBadge from '../layout/StatusBadge';
 import ConfirmInstallmentDialog from './ConfirmInstallmentDialog';
 
 const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
@@ -8,6 +10,7 @@ const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
   if (!request || request.coordinatorDecision !== 'Approved') return null;
 
   const canSettle = request.settlementStatus === 'Awaiting Payment Choice';
+  const settled = ['Paid', 'Deferred to Next Installment'].includes(request.settlementStatus);
 
   return (
     <article className="approved-extra-hours-card">
@@ -17,9 +20,7 @@ const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
           <h3>Approved extra-hours request</h3>
           <p>{request.totalRequestedHours} additional credit hours approved by your Coordinator</p>
         </div>
-        <span className={`approved-extra-hours-status ${canSettle ? 'is-awaiting-payment' : 'is-settled'}`}>
-          {request.settlementStatus || 'Approved'}
-        </span>
+        <StatusBadge>{request.settlementStatus || 'Awaiting Payment Choice'}</StatusBadge>
       </header>
 
       <div className="approved-extra-hours-table-wrap">
@@ -60,7 +61,11 @@ const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
           </div>
         </footer>
       ) : (
-        <p className="approved-extra-hours-confirmation"><CheckCircle2 size={16} /> {request.settlementStatus || 'This approved request has been settled.'}</p>
+        <p className={`approved-extra-hours-confirmation${settled ? '' : ' is-unsettled'}`}>
+          {settled && <CheckCircle2 size={16} aria-hidden="true" />}
+          <span>{request.settlementStatus || 'Awaiting Payment Choice'}</span>
+          {!settled && <Link to="/student/extra-hours-payment">View payment status</Link>}
+        </p>
       )}
       {confirmDefer && <ConfirmInstallmentDialog amount={request.totalCost} busy={busy} onCancel={() => setConfirmDefer(false)} onConfirm={() => { setConfirmDefer(false); onSettle('Deferred Installment'); }} />}
     </article>

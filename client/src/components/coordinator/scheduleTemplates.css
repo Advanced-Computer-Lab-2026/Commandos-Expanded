@@ -3,7 +3,7 @@
 .template-actions { display:flex; gap:8px; }
 .template-course-codes { display:block; white-space:normal; min-width:180px; max-width:330px; }
 .template-timetable { margin-top:8px; white-space:normal; font-size:11px; }
-.template-timetable summary { cursor:pointer; color:#3564a7; }
+.template-timetable summary { cursor:pointer; color:var(--forest); }
 .template-timetable ul { margin:8px 0 0; padding-left:16px; }
 .template-timetable li { margin:6px 0; }
 .template-timetable li span { display:block; color:#8390a4; }

@@ -2,7 +2,8 @@ import { formatDateTime } from '../../utils/presentation';
 import RefreshButton from '../layout/RefreshButton';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
-import FilterDisclosure from '../layout/FilterDisclosure';
+import FilterToolbar from '../layout/FilterToolbar';
+import ToolbarSearch from '../layout/ToolbarSearch';
 import PortalSelect from '../common/PortalSelect';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -1042,6 +1043,9 @@ export function MandatoryRemovalRequestsPage() {
   const [status, setStatus] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const [draft, setDraft] = useState({ advisorId: '', status: '', dateFrom: '', dateTo: '' });
+  const setDraftField = (key, value) => setDraft(current => ({ ...current, [key]: value }));
   useEffect(() => {
     const controller = new AbortController();
     getMandatoryRemovalRequests(controller.signal).then(result => { if (!controller.signal.aborted) { setRequests(result.requests); setAdvisors(result.advisors || []); } })
@@ -1049,16 +1053,17 @@ export function MandatoryRemovalRequestsPage() {
     return () => controller.abort();
   }, [revision]);
   const selected = requests?.find(r => r.id === selectedId);
-  const invalidDates = dateFrom && dateTo && dateFrom > dateTo;
+  const invalidDates = draft.dateFrom && draft.dateTo && draft.dateFrom > draft.dateTo;
   const query = search.trim().toLowerCase();
   const filteredRequests = (requests || []).filter(r => {
     const created = new Date(r.createdAt);
     const submitted = [created.getFullYear(), String(created.getMonth() + 1).padStart(2, '0'), String(created.getDate()).padStart(2, '0')].join('-');
-    return !invalidDates && (!query || [r.universityId, r.courseCode, r.advisorName, r.advisorEmail].some(value => String(value || '').toLowerCase().includes(query)))
+    return (!query || [r.universityId, r.courseCode, r.advisorName, r.advisorEmail].some(value => String(value || '').toLowerCase().includes(query)))
       && (!advisorId || r.advisorId === advisorId) && (!status || r.status === status)
       && (!dateFrom || submitted >= dateFrom) && (!dateTo || submitted <= dateTo);
   });
-  function clearFilters() { setSearch(''); setAdvisorId(''); setStatus(''); setDateFrom(''); setDateTo(''); }
+  function applyFilters(event) { event.preventDefault(); if (invalidDates) return; setAdvisorId(draft.advisorId); setStatus(draft.status); setDateFrom(draft.dateFrom); setDateTo(draft.dateTo); }
+  function clearFilters() { setSearch(''); setSearchText(''); setAdvisorId(''); setStatus(''); setDateFrom(''); setDateTo(''); setDraft({ advisorId: '', status: '', dateFrom: '', dateTo: '' }); }
   async function decide(decision) {
     if (!selected || busy || !note.trim()) return;
     setBusy(true); setError(''); setNotice('');
@@ -1072,20 +1077,29 @@ export function MandatoryRemovalRequestsPage() {
     <div className="page-heading"><div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Mandatory course removal requests</h1><p>Review advisor requests to remove failed or unattended mandatory courses.</p></div><RefreshButton label="Refresh requests" disabled={busy} onClick={() => { setSelectedId(null); setError(''); setRevision(r => r + 1); }} /></div>
     {notice && <p className="success-message" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <section className="data-card" aria-label="Removal request search and filters" style={{ padding: 24, marginBottom: 24 }}>
-      <label>Search removal requests<input type="search" aria-label="Search removal requests" value={search} onChange={e => setSearch(e.target.value)} placeholder="Student ID, course code, advisor name or GUC email" /></label>
-      <FilterDisclosure label="Advanced filters" count={[advisorId,status,dateFrom,dateTo].filter(Boolean).length}><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16, marginTop: 16 }}>
-        <label>Advisor<PortalSelect aria-label="Filter by advisor" value={advisorId} onChange={e => setAdvisorId(e.target.value)}><option value="">All advisors</option>{advisors.map(a => <option key={a.id} value={a.id}>{a.fullName}</option>)}</PortalSelect></label>
-        <label>Request status<PortalSelect aria-label="Request status" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></PortalSelect></label>
-        <label>Submitted from<input type="date" aria-label="Submitted from" value={dateFrom} max={dateTo || undefined} onChange={e => setDateFrom(e.target.value)} /></label>
-        <label>Submitted to<input type="date" aria-label="Submitted to" value={dateTo} min={dateFrom || undefined} onChange={e => setDateTo(e.target.value)} /></label>
-      </div></FilterDisclosure>
-      {invalidDates && <p className="form-error" role="alert">The submission start date must be on or before the end date.</p>}
-      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginTop: 16 }}><p role="status">{requests ? filteredRequests.length + ' of ' + requests.length + ' requests' : 'Loading requests…'}</p><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
-    </section>
+    <div className="removal-filters">
+      <FilterToolbar filterCount={[advisorId, status, dateFrom, dateTo].filter(Boolean).length}
+        search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={setSearch} active={Boolean(search)}
+          label="Search removal requests" placeholder="Student ID, course code, advisor or email" />}>
+        <div className="toolbar-filter-panel">
+          <form className="toolbar-filter-form" onSubmit={applyFilters}>
+            <label>Advisor<PortalSelect aria-label="Filter by advisor" value={draft.advisorId} onChange={e => setDraftField('advisorId', e.target.value)}><option value="">All advisors</option>{advisors.map(a => <option key={a.id} value={a.id}>{a.fullName}</option>)}</PortalSelect></label>
+            <label>Request status<PortalSelect aria-label="Request status" value={draft.status} onChange={e => setDraftField('status', e.target.value)}><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></PortalSelect></label>
+            <label>Submitted from<input type="date" aria-label="Submitted from" value={draft.dateFrom} max={draft.dateTo || undefined} onChange={e => setDraftField('dateFrom', e.target.value)} /></label>
+            <label>Submitted to<input type="date" aria-label="Submitted to" value={draft.dateTo} min={draft.dateFrom || undefined} onChange={e => setDraftField('dateTo', e.target.value)} /></label>
+            <div className="toolbar-filter-actions">
+              <p role="status">{requests ? filteredRequests.length + ' of ' + requests.length + ' requests' : 'Loading requests…'}</p>
+              <button type="submit" className="primary" disabled={invalidDates}>Apply filters</button>
+              <button type="button" className="secondary" onClick={clearFilters}>Clear filters</button>
+            </div>
+          </form>
+          {invalidDates && <p className="form-error" role="alert">The submission start date must be on or before the end date.</p>}
+        </div>
+      </FilterToolbar>
+    </div>
     {!requests ? <ResourceState loading={!error} error={error} retry={() => setRevision(r => r + 1)} /> : <section id="mandatory-removal-requests" className="data-card">
       {filteredRequests.length ? <div className="table-scroll"><table><thead><tr><th>Student</th><th>Course</th><th>Advisor</th><th>Academic term</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{filteredRequests.map(r => <tr key={r.id}>
-        <td>{r.studentName}<p className="muted">{r.universityId || 'No student ID'}</p></td><td>{r.courseCode}<p>{r.courseName}</p></td><td>{r.advisorName}<p className="muted">{r.advisorEmail}</p></td><td>{r.termName}</td><td>{formatDateTime(r.createdAt)}</td><td><StatusBadge>{r.status}</StatusBadge></td><td><button type="button" className="text-button portal-row-action" disabled={busy} onClick={() => { setSelectedId(r.id); setNote(''); setError(''); }}>{r.status === 'Pending' ? 'Review' : 'Details'}</button></td>
+        <td>{r.studentName}<p className="muted">{r.universityId || 'No student ID'}</p></td><td>{r.courseCode}<p>{r.courseName}</p></td><td>{r.advisorName}<p className="muted">{r.advisorEmail}</p></td><td>{r.termName}</td><td>{formatDateTime(r.createdAt)}</td><td><StatusBadge>{r.status}</StatusBadge></td><td><button type="button" className={`row-action-button${r.status === 'Pending' ? ' is-review' : ''}`} disabled={busy} onClick={() => { setSelectedId(r.id); setNote(''); setError(''); }}>{r.status === 'Pending' ? 'Review' : 'Details'}</button></td>
       </tr>)}</tbody></table></div> : <PortalState tone={requests.length ? 'filtered' : 'empty'} title={requests.length ? 'No matching removal requests' : 'No removal requests'} description={requests.length ? 'Try another search or clear the filters.' : 'Requests will appear here when advisors submit them.'} actionLabel={requests.length ? 'Clear filters' : undefined} onAction={requests.length ? clearFilters : undefined} />}
     </section>}
     {selected && <RemovalRequestDialog selected={selected} busy={busy} error={error} note={note} onNote={setNote} onClose={() => setSelectedId(null)} onDecision={decide} />}
@@ -1094,10 +1108,44 @@ export function MandatoryRemovalRequestsPage() {
 
 
 function RemovalRequestDialog({ selected, busy, error, note, onNote, onClose, onDecision }) {
-  return <Modal title="Mandatory course removal request" onClose={onClose} busy={busy}>
-      <div style={{ padding: 24 }}><h3>{selected.studentName} · {selected.courseCode}</h3><p>Student ID: {selected.universityId || 'Not recorded'}</p><p>{selected.courseName} · {selected.creditHours} credit hours</p><p>{selected.termName} · Submitted {formatDateTime(selected.createdAt)}</p><p>Requested by {selected.advisorName} ({selected.advisorEmail})</p><h3>{selected.reasonCategory}</h3><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{selected.reasonDetails}</p><p>Status: {selected.status}</p>
-        {selected.status === 'Pending' ? <><p>Approval removes this course from the mandatory list and its unprocessed draft, including assigned slots. Rejection leaves it mandatory.</p><label>Coordinator response note<textarea aria-label="Coordinator response note" rows={3} required maxLength={2000} disabled={busy} value={note} onChange={e => onNote(e.target.value)} /></label><div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 16 }}><button type="button" className="secondary" disabled={busy || !note.trim()} onClick={() => onDecision('Rejected')}>Reject request</button><button type="button" className="primary" disabled={busy || !note.trim()} onClick={() => onDecision('Approved')}>Approve removal</button></div></> : <><h3>Coordinator response</h3><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{selected.responseNote}</p><p>{selected.reviewer} · {selected.reviewedAt ? formatDateTime(selected.reviewedAt) : ''}</p></>}
-        {error && <p className="form-error" role="alert">{error}</p>}
+  const pending = selected.status === 'Pending';
+  const facts = [
+    ['Course', selected.courseName ? selected.courseCode + ' · ' + selected.courseName : selected.courseCode],
+    ['Credit hours', selected.creditHours ?? '—'],
+    ['Academic term', selected.termName || '—'],
+    ['Submitted', formatDateTime(selected.createdAt)],
+  ];
+  return <Modal title="Mandatory course removal request" onClose={onClose} busy={busy} showClose={false}>
+    <div className="removal-dialog">
+      <div className="removal-dialog-summary">
+        <div><h3>{selected.studentName}</h3><p>Student ID {selected.universityId || 'Not recorded'}</p></div>
+        <StatusBadge>{selected.status}</StatusBadge>
       </div>
-    </Modal>;
+      <dl className="removal-dialog-facts">
+        {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        <div className="removal-dialog-wide"><dt>Requested by</dt><dd>{selected.advisorName}<span>{selected.advisorEmail}</span></dd></div>
+      </dl>
+      <section className="removal-dialog-block" aria-label="Reason for removal">
+        <h3>Reason for removal</h3>
+        <span className="removal-dialog-tag">{selected.reasonCategory}</span>
+        <p className="removal-dialog-text">{selected.reasonDetails}</p>
+      </section>
+      {pending ? <>
+        <p className="removal-dialog-note">Approval removes this course from the mandatory list and its unprocessed draft, including assigned slots. Rejection leaves it mandatory.</p>
+        <label className="removal-dialog-field">Coordinator response note<textarea aria-label="Coordinator response note" rows={3} required maxLength={2000} disabled={busy} value={note} onChange={e => onNote(e.target.value)} /></label>
+      </> : <section className="removal-dialog-block removal-dialog-response" aria-label="Coordinator response">
+        <h3>Coordinator response</h3>
+        <p className="removal-dialog-text">{selected.responseNote}</p>
+        <p className="removal-dialog-meta">{selected.reviewer}{selected.reviewedAt ? ' · ' + formatDateTime(selected.reviewedAt) : ''}</p>
+      </section>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </div>
+    <div className="modal-actions">
+      <button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button>
+      {pending && <>
+        <button type="button" className="secondary" disabled={busy || !note.trim()} onClick={() => onDecision('Rejected')}>Reject request</button>
+        <button type="button" className="primary" disabled={busy || !note.trim()} onClick={() => onDecision('Approved')}>Approve removal</button>
+      </>}
+    </div>
+  </Modal>;
 }

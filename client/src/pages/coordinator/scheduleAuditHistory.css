@@ -26,7 +26,7 @@
 .ed-shell .audit-history-table { width:100%; min-width:0; table-layout:fixed; }
 .audit-history-table :is(th,td) { white-space:normal; overflow-wrap:anywhere; }
 .audit-history-table small { display:block; color:var(--sub); margin-top:4px; }
-.audit-history-table th:last-child { width:90px; }
+.audit-history-table th:last-child { width:110px; }
 .audit-history-table strong { font-weight:550; }
 .audit-pagination { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:16px; color:var(--sub); font-size:12px; }
 .audit-pagination>div { display:flex; gap:8px; }

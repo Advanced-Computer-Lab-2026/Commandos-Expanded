@@ -3,6 +3,7 @@ import StatusBadge from '../layout/StatusBadge';
 import { Fragment, useState } from 'react';
 import PortalState from '../layout/PortalState';
 import { Link, useLocation } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 
 function AdvisorCell({ advisor }) {
   if (!advisor) return 'Unassigned';
@@ -53,12 +54,12 @@ function StudentRow({ student, basePath, showAcademicHistory }) {
       </td>
       <td data-label="Advisor"><AdvisorCell advisor={student.assignedAdvisor}/></td>
       <td data-label="Workflow"><StatusBadge>{student.workflowStatus || "—"}</StatusBadge><span className="cell-subtitle">{student.blockingStep && student.blockingStep !== "None" ? student.blockingStep : "No blocking step"}</span><small className="portal-update">Updated {formatDate(student.lastUpdate || student.updatedAt)}</small></td>
-      <td data-label="Actions"><button type="button" className="portal-text-action" aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Hide" : "Show"} details for ${student.fullName}`} onClick={() => setExpanded(!expanded)}>{expanded ? "Less −" : "Details +"}</button></td>
+      <td data-label="Actions"><button type="button" className="roster-details-button" aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Hide" : "Show"} details for ${student.fullName}`} onClick={() => setExpanded(!expanded)}>{expanded ? "Less" : "Details"}</button></td>
     </tr>
     {expanded && <tr className="portal-roster-expanded"><td colSpan={5} id={detailsId}><dl className="portal-record-facts">
       <div><dt>Email</dt><dd>{student.email || "—"}</dd></div>
       <div><dt>Last update</dt><dd>{formatDate(student.lastUpdate || student.updatedAt)}</dd></div>
       <div><dt>Account status</dt><dd>{student.isActive ? "Active" : "Inactive"}</dd></div>
-    </dl><div className="portal-record-actions"><Link to={`${basePath}/${student._id}`}>Open student record →</Link>{showAcademicHistory && <Link to={`${basePath}/${student._id}/history`}>Academic history →</Link>}</div></td></tr>}
+    </dl><div className="portal-record-actions"><Link className="roster-record-link" to={`${basePath}/${student._id}`}>Open student record<ArrowRight size={14} aria-hidden="true" /></Link>{showAcademicHistory && <Link className="roster-record-link" to={`${basePath}/${student._id}/history`}>Academic history<ArrowRight size={14} aria-hidden="true" /></Link>}</div></td></tr>}
   </Fragment>;
 }

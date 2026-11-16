@@ -1,6 +1,6 @@
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
-import FilterDisclosure from '../../components/layout/FilterDisclosure';
+import FilterToolbar from '../../components/layout/FilterToolbar';
 import RefreshButton from '../../components/layout/RefreshButton';
 
 import { useState } from 'react';
@@ -59,22 +59,24 @@ export default function GradPlanReviewListPage() {
           <RefreshButton label="Refresh" onClick={plansResource.reload} disabled={plansResource.loading} /></div>
       </div>
 
-      <GradPlanSearchBar
-        searchText={searchText}
-        onChange={setSearchText}
-        onSearch={applySearch}
-        onClear={() => applySearch('')}
-        loading={plansResource.loading}
-      />
-      <FilterDisclosure label="Advanced filters" count={Object.keys(filters).filter(key=>key!=='search').length}><GradPlanFilterPanel
-        filters={filters}
-        onApply={applyFilters}
-        onClear={() => {
-          setSearchText('');
-          setFilters({});
-        }}
-        loading={plansResource.loading}
-      /></FilterDisclosure>
+      <FilterToolbar filterCount={Object.keys(filters).filter(key => key !== 'search').length}
+        search={<GradPlanSearchBar
+          searchText={searchText}
+          onChange={setSearchText}
+          onSearch={applySearch}
+          onClear={() => applySearch('')}
+          loading={plansResource.loading}
+        />}>
+        <GradPlanFilterPanel
+          filters={filters}
+          onApply={applyFilters}
+          onClear={() => {
+            setSearchText('');
+            setFilters({});
+          }}
+          loading={plansResource.loading}
+        />
+      </FilterToolbar>
       {notice && <p className="plan-decision-notice" role="status">{notice}</p>}
 
       <section className="graduation-summary" aria-label="Submitted graduation plan summary">

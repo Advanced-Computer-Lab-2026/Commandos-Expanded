@@ -28,8 +28,8 @@ export default function GradPlanFilterPanel({ filters, onApply, onClear, loading
   }
 
   return (
-    <section className="data-card grad-plan-filter-card" aria-label="Filter submitted graduation plans">
-      <form className="grad-plan-filter-form" onSubmit={apply}>
+    <div className="toolbar-filter-panel" role="group" aria-label="Filter submitted graduation plans">
+      <form className="toolbar-filter-form" onSubmit={apply}>
         <label>
           Status
           <PortalSelect label="Status" value={values.status} onChange={(event) => update('status', event.target.value)}>
@@ -64,7 +64,7 @@ export default function GradPlanFilterPanel({ filters, onApply, onClear, loading
           <input type="date" value={values.to} onChange={(event) => update('to', event.target.value)} />
         </label>
 
-        <div className="grad-plan-filter-actions">
+        <div className="toolbar-filter-actions">
           <button className="primary" type="submit" disabled={loading}>
             <Search size={16} /> Apply filters
           </button>
@@ -81,6 +81,6 @@ export default function GradPlanFilterPanel({ filters, onApply, onClear, loading
           <button type="button" className="text-button" onClick={advisorsResource.reload}>Retry advisor list</button>
         </p>
       )}
-    </section>
+    </div>
   );
 }

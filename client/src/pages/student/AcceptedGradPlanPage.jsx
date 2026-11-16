@@ -1,4 +1,5 @@
 import { formatDateTime } from '../../utils/presentation';
+import PageNumbers from '../../components/common/PageNumbers';
 import PortalState from '../../components/layout/PortalState';
 import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
@@ -40,11 +41,7 @@ export default function AcceptedGradPlanPage() {
         {plan.coordinatorNote && <div className="info-strip"><strong>Coordinator response</strong><p>{plan.coordinatorNote}</p></div>}
         <GradPlanTimeline termsPlan={plan.termsPlan} />
       </article>)}
-      {resource.data && resource.data.total > resource.data.limit && <nav className="actions" aria-label="Accepted graduation-plan pages">
-        <button type="button" className="secondary" disabled={resource.loading || page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button>
-        <span>Page {resource.data.page} of {Math.ceil(resource.data.total / resource.data.limit)}</span>
-        <button type="button" className="secondary" disabled={resource.loading || page * resource.data.limit >= resource.data.total} onClick={() => setPage(value => value + 1)}>Next</button>
-      </nav>}
+      {resource.data && resource.data.total > resource.data.limit && <PageNumbers page={resource.data.page} total={resource.data.total} limit={resource.data.limit} noun="plans" disabled={resource.loading} onPage={setPage} />}
     </section>
     <ExitExamStatusCard />
   </div>;

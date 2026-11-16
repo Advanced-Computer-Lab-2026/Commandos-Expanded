@@ -63,7 +63,10 @@ const SwapSchedulesPage = () => {
   const groupNumbers = [...new Set(eligibleGroups.map(item => String(item.studyGroup)).filter(Boolean))];
 
   if (loading) return <div className="resource-state">Loading whole-schedule swap requests...</div>;
-  if (error && !data) return <div className="resource-state" role="alert">{error}</div>;
+  if (error && !data) return <div className="swap-workspace">
+    <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." actions={<RefreshButton onClick={refresh} />} />
+    <div className="resource-state" role="alert">{error}</div>
+  </div>;
 
   return <div className="swap-workspace">
     <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." actions={<RefreshButton onClick={refresh} disabled={!!busyId} />} />

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import PageNumbers from './PageNumbers';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { getNotifications, markAsRead, markAllRead } from '../../api/notificationApi';
@@ -110,10 +111,12 @@ export default function NotificationBell({ fullPage = false }) {
           {!item.isRead && <button type="button" className="notification-mark-read" disabled={busy} onClick={() => read(item, false)} aria-label={`Mark ${item.title}${notificationSummary(item) ? ` for ${notificationSummary(item)}` : ''} as read`} title="Mark as read"><Check size={15}/></button>}
         </li>;
       })}</ol>}
-      {!error && data.total > (data.limit || 20) && <div className="notification-heading">
+      {!error && data.total > (data.limit || 20) && (fullPage
+        ? <PageNumbers page={data.page} total={data.total} limit={data.limit || 20} noun="notifications" disabled={busy || loading} onPage={refresh} />
+        : <div className="notification-heading">
         <button disabled={busy || loading || data.page === 1} onClick={() => refresh(data.page - 1)}>Previous</button>
         <span>Page {data.page}</span><button disabled={busy || loading || data.page * (data.limit || 20) >= data.total} onClick={() => refresh(data.page + 1)}>Next</button>
-      </div>}
+      </div>)}
       {!fullPage && <div className="notification-footer"><button type="button" onClick={() => { setIsOpen(false); navigate('/notifications'); }}>View all notifications →</button></div>}
     </section>}
   </div>;

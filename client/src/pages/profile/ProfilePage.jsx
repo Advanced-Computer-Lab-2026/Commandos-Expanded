@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import PageHeader, { ReturnLink } from '../../components/layout/PageHeader';
+import RefreshButton from '../../components/layout/RefreshButton';
 import { RefreshCw } from 'lucide-react';
 import { useAuth, homeForRole } from '../../context/authSession';
 import { getMyProfile } from '../../api/profileApi.js';
@@ -63,7 +64,8 @@ export default function ProfilePage() {
   return (
     <div style={pageStyles.container}>
       <PageHeader eyebrow="ACCOUNT" title="My profile" description="Your university account and academic contact details."
-        back={<ReturnLink to={homeForRole(user.role)}>{returnLabels[user.role] || 'Return to workspace'}</ReturnLink>} />
+        back={<ReturnLink to={homeForRole(user.role)}>{returnLabels[user.role] || 'Return to workspace'}</ReturnLink>}
+        actions={<RefreshButton disabled={loading} onClick={reload} />} />
 
       {loading && (
         <div style={pageStyles.centerState}>

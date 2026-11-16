@@ -8,23 +8,23 @@ export default function AuditHistoryFilters({ filters, actions, onChange, onAppl
   }
 
   return (
-    <form className="audit-filter-panel" onSubmit={submit} aria-label="Schedule audit filters">
+    <form className="toolbar-filter-form" onSubmit={submit} aria-label="Schedule audit filters">
       <label>
-        <span className="eyebrow">ACTION TYPE</span>
-        <PortalSelect label="ACTION TYPE" value={filters.action} onChange={event => onChange('action', event.target.value)}>
+        Action type
+        <PortalSelect label="Action type" value={filters.action} onChange={event => onChange('action', event.target.value)}>
           <option value="">All actions</option>
           {actions.map(action => <option key={action} value={action}>{action}</option>)}
         </PortalSelect>
       </label>
       <label>
-        <span className="eyebrow">START DATE</span>
+        Start date
         <input type="date" value={filters.startDate} onChange={event => onChange('startDate', event.target.value)} />
       </label>
       <label>
-        <span className="eyebrow">END DATE</span>
+        End date
         <input type="date" value={filters.endDate} onChange={event => onChange('endDate', event.target.value)} />
       </label>
-      <div className="audit-filter-actions">
+      <div className="toolbar-filter-actions">
         <button type="submit" className="primary"><Search size={16} aria-hidden="true" />Apply filters</button>
         <button type="button" className="secondary" onClick={onClear}><RotateCcw size={15} aria-hidden="true" />Clear filters</button>
       </div>

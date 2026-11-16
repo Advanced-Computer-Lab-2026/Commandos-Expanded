@@ -1,5 +1,6 @@
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalSelect from '../../components/common/PortalSelect';
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { listUserAccounts } from '../../api/userAccountApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -42,7 +43,7 @@ export default function UserAccountsPage() {
   }
 
   return <>
-    <div className="page-heading"><div><p className="eyebrow">ACCOUNT MANAGEMENT</p><h1>User accounts</h1><p>Manage account access while preserving university records.</p></div></div>
+    <div className="page-heading"><div><p className="eyebrow">ACCOUNT MANAGEMENT</p><h1>User accounts</h1><p>Manage account access while preserving university records.</p></div><RefreshButton onClick={reload} /></div>
     {notice && <p className="success-message" role="status">{notice}</p>}
     <section className="data-card">
       <div className="toolbar">
@@ -60,7 +61,7 @@ export default function UserAccountsPage() {
             <td>{account._id === user._id ? <span className="help">Your account</span> : <button type="button" className={account.isActive ? 'danger' : 'secondary'} aria-label={`${account.isActive ? 'Deactivate' : 'Activate'} ${account.fullName}`} onClick={() => setSelected(account)}>{account.isActive ? 'Deactivate' : 'Activate'}</button>}</td>
           </tr>)}
         </tbody></table></div>}
-      {!loading && !error && result && <Pagination data={result} page={query.page} onPage={page => setQuery(previous => ({ ...previous, page }))} />}
+      {!loading && !error && result && <Pagination noun="accounts" data={result} page={query.page} onPage={page => setQuery(previous => ({ ...previous, page }))} />}
     </section>
     {selected && <AccountStatusDialog account={selected} onClose={() => setSelected(null)} onSuccess={saved} onReload={reload} />}
   </>;

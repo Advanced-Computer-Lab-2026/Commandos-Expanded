@@ -1,4 +1,5 @@
 import ActionMenu from '../layout/ActionMenu';
+import PageNumbers from '../common/PageNumbers';
 import { useSearchParams } from 'react-router-dom';
 export default function OfferingTable({ offerings, busy, onView, onEdit, onDelete, onToggle }) {
   const [query,setQuery] = useSearchParams();
@@ -18,5 +19,5 @@ export default function OfferingTable({ offerings, busy, onView, onEdit, onDelet
       <td data-label="Actions"><div className="offering-row-actions"><button type="button" className="text-button" disabled={busy} onClick={() => onEdit(offering)} aria-label={`Edit ${offering.course?.code} offering`}>Edit</button>
         <ActionMenu label="Actions" accessibleLabel={`Actions for ${offering.course?.code} offering ${offering._id}`}><button type="button" className="text-button" onClick={() => onView(offering)}>Details & slots</button><button type="button" className="text-button" disabled={busy} onClick={() => onToggle(offering._id)}>{offering.isPublished ? 'Unpublish' : 'Publish'}</button><button type="button" className="text-button danger-text" disabled={busy || offering.slots?.some(slot => slot.assignedStudentCount > 0)} onClick={() => onDelete(offering)}>Delete offering</button></ActionMenu></div></td>
     </tr>)}</tbody>
-  </table></div><nav className="offering-pagination" aria-label="Offering list pagination"><span>{offerings.length} offerings · Page {currentPage} of {pages}</span><div><button type="button" className="text-button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button><button type="button" className="text-button" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}>Next</button></div></nav></>;
+  </table></div><PageNumbers page={currentPage} total={offerings.length} limit={15} noun="offerings" onPage={setPage} /></>;
 }

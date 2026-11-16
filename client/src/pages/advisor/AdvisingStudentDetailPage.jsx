@@ -14,6 +14,7 @@ import ExtraHoursHistory from '../../components/advising/ExtraHoursHistory';
 import Modal from '../../components/admin/Modal';
 import WithdrawExtraHoursButton from '../../components/advisor/WithdrawExtraHoursButton';
 import { useState, useEffect } from 'react';
+import RefreshButton from '../../components/layout/RefreshButton';
 import '../../components/advising/advising.css';
 
 export function StudentAdvisingInformation() {
@@ -112,6 +113,7 @@ export default function AdvisingStudentDetailPage() {
               <h1>{student.fullName}</h1>
               <p><span>{student.studentId || 'Student ID not recorded'}</span><span className="student-profile-divider" aria-hidden="true">·</span><span>{student.email}</span></p>
             </div>
+            <RefreshButton onClick={() => { reloadStudent(); setExtraHoursReloadKey(value => value + 1); }} />
           </div>
 
           <nav className="academic-record-navigation" aria-label="Student record sections">

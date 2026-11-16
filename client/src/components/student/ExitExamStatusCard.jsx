@@ -1,4 +1,5 @@
 import { formatDateTime } from '../../utils/presentation';
+import PageNumbers from '../common/PageNumbers';
 import PortalState from '../layout/PortalState';
 import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import { useEffect, useState } from 'react';
@@ -37,10 +38,6 @@ export default function ExitExamStatusCard() {
       {request.reviewedBy?.fullName && <p>Reviewed by: {request.reviewedBy.fullName}</p>}
       {request.reviewedAt && <p>Decision date: {displayDate(request.reviewedAt)}</p>}
     </article>)}
-    {resource.data && resource.data.total > resource.data.limit && <nav className="actions" aria-label="My exit-exam request pages">
-      <button type="button" className="secondary" disabled={resource.loading || page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button>
-      <span>Page {resource.data.page} of {Math.ceil(resource.data.total / resource.data.limit)}</span>
-      <button type="button" className="secondary" disabled={resource.loading || page * resource.data.limit >= resource.data.total} onClick={() => setPage(value => value + 1)}>Next</button>
-    </nav>}
+    {resource.data && resource.data.total > resource.data.limit && <PageNumbers page={resource.data.page} total={resource.data.total} limit={resource.data.limit} noun="requests" disabled={resource.loading} onPage={setPage} />}
   </section>;
 }

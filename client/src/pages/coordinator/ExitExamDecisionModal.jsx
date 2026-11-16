@@ -1,6 +1,7 @@
 import PortalState from '../../components/layout/PortalState';
 import RefreshButton from '../../components/layout/RefreshButton';
 import PortalSelect from '../../components/common/PortalSelect';
+import PageNumbers from '../../components/common/PageNumbers';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Modal from '../../components/admin/Modal';
@@ -65,11 +66,7 @@ export function ExitExamReviewPage() {
       {request.coordinatorResponseNote && <p>Response: {request.coordinatorResponseNote}</p>}
       {request.status === 'Pending' && <button type="button" className="text-button portal-row-action" onClick={() => setSelected(request)}>Review request</button>}
     </article>)}
-    {resource.data && <nav className="actions" aria-label="Exit-exam request pages">
-      <button type="button" className="secondary" disabled={resource.loading || page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button>
-      <span>Page {page} of {Math.max(1, Math.ceil(resource.data.total / resource.data.limit))}</span>
-      <button type="button" className="secondary" disabled={resource.loading || page * resource.data.limit >= resource.data.total} onClick={() => setPage(value => value + 1)}>Next</button>
-    </nav>}
+    {resource.data && <PageNumbers page={page} total={resource.data.total || 0} limit={resource.data.limit || 10} noun="requests" disabled={resource.loading} onPage={setPage} />}
     {selected && <ExitExamDecisionModal request={selected} onClose={() => setSelected(null)} onSuccess={() => { setNotice('Exit-exam decision saved.'); resource.reload(); }} />}
   </div>;
 }

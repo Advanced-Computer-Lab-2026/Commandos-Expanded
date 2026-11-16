@@ -1,4 +1,5 @@
 import { formatDateTime as dateLabel } from "../../utils/presentation";
+import PageNumbers from '../common/PageNumbers';
 import { useEffect, useState } from 'react';
 import { getMySlotChangeRequests } from '../../api/studentSlotChangeApi';
 import WithdrawSlotChangeButton from './WithdrawSlotChangeButton';
@@ -82,11 +83,7 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
         {request.status === 'Approved' && <><h4>Approved replacement slot</h4><SlotDetails slot={request.approvedReplacementSlot} /></>}
         <WithdrawSlotChangeButton request={request} onWithdrawn={refresh} />
       </article>)}
-      {data.total > data.limit && <nav aria-label="Slot-change request pages" className="actions">
-        <button type="button" className="secondary" disabled={result.loading || page <= 1} onClick={() => changePage(page - 1)}>Previous</button>
-        <span>Page {data.page} of {Math.ceil(data.total / data.limit)}</span>
-        <button type="button" className="secondary" disabled={result.loading || page * data.limit >= data.total} onClick={() => changePage(page + 1)}>Next</button>
-      </nav>}
+      {data.total > data.limit && <PageNumbers page={data.page} total={data.total} limit={data.limit} noun="requests" disabled={result.loading} onPage={changePage} />}
     </>}
   </section>;
 }

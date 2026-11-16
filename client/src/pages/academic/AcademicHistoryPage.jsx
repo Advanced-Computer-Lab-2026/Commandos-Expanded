@@ -8,6 +8,7 @@ import ResourceState from '../../components/admin/ResourceState';
 import { homeForRole } from '../../context/authSession';
 import PortalState from '../../components/layout/PortalState';
 import { ReturnLink } from '../../components/layout/PageHeader';
+import RefreshButton from '../../components/layout/RefreshButton';
 import './academicHistory.css';
 
 const loadHistory = ({ studentId }, signal) => getStudentAcademicHistory(studentId, signal).then(response => response.data);
@@ -50,6 +51,7 @@ export default function AcademicHistoryPage() {
         <h1>Academic history</h1>
         <p>{student.fullName} · {student.studentId || 'No student ID'}</p>
       </div>
+      <RefreshButton onClick={resource.reload} />
     </div>
     {['Advisor', 'Coordinator'].includes(user.role) &&
       <Link className="secondary" to={`${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${student.id}/transcript`}>View transcript</Link>}

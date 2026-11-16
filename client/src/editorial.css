@@ -54,9 +54,9 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell .student-extra-hours-section { padding:26px; }
 .ed-shell .timetable { border-color:var(--line-strong); color:var(--ink); }
 .ed-shell :is(.timetable-header,.timetable-times) { background:#f2f4ef; border-color:var(--line); }
-.ed-shell .timetable-slot-lecture { background:#e1ece5; border-color:#4e7b66; }
-.ed-shell .timetable-slot-tutorial { background:#f5edda; border-color:#b39357; }
-.ed-shell .timetable-slot-lab { background:#e8e7ee; border-color:#9087a4; }
+.ed-shell .timetable-slot-lecture { background:var(--lecture-bg); border-color:var(--lecture-border); }
+.ed-shell .timetable-slot-tutorial { background:var(--tutorial-bg); border-color:var(--tutorial-border); }
+.ed-shell .timetable-slot-lab { background:var(--lab-bg); border-color:var(--lab-border); }
 .ed-shell :is(.student-directory-filters,.audit-filter-panel,.sc-filters,.financial-filters) { background:transparent; border-color:var(--line); border-radius:6px; box-shadow:none; }
 .ed-shell :is(input,select,textarea), .admin-login :is(input,select,textarea) { background:#fff; color:var(--ink); border:1px solid var(--line-strong); border-radius:5px; font:inherit; }
 .ed-shell :is(input,select,textarea):focus, .admin-login input:focus { border-color:var(--forest); }
@@ -84,7 +84,7 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell table td strong { color:var(--ink); }
 .ed-shell table tbody tr:hover { background:#f5f7f2; }
 .ed-shell :is(.badge,.status-pill) { border-radius:4px; font-size:10px; font-weight:650; padding:5px 8px; box-shadow:none; }
-.ed-shell :is(.badge.green,.badge.accepted) { background:var(--forest-wash); color:var(--forest-dark); }
+.ed-shell :is(.badge.green,.badge.accepted,.badge.success) { background:var(--forest-wash); color:var(--forest-dark); }
 .ed-shell :is(.badge.yellow,.badge.orange) { background:#f9f0df; color:#92631b; }
 .ed-shell .resource-state { background:var(--paper); border-color:var(--line); box-shadow:none; }
 .ed-shell .muted, .ed-shell .cell-subtitle { color:var(--sub); }
@@ -132,3 +132,6 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell .page-heading>div:first-child { flex:1 1 360px; min-width:0; }
 .ed-shell .page-heading h1 { color:var(--ink); font:400 30px/1.2 Georgia,'Times New Roman',serif; letter-spacing:-.6px; margin:0 0 8px; }
 .ed-shell .page-heading p:not(.eyebrow) { font-size:13px; line-height:1.5; color:var(--sub); }
+
+.ed-shell .badge.purple { background:var(--forest-wash); color:var(--forest-dark); }
+.ed-shell :is(.badge.timetable-slot-lecture,.badge.timetable-slot-tutorial,.badge.timetable-slot-lab) { color:var(--ink); }

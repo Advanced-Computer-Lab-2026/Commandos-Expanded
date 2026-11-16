@@ -1,10 +1,12 @@
 import { formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
+import PageHeader, { ReturnLink } from '../layout/PageHeader';
+import './draftScheduleWorkspace.css';
 import PortalSelect from '../common/PortalSelect';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ChevronDown, ChevronUp, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronUp, ChevronRight, CalendarDays, MapPin, UserRound } from 'lucide-react';
 import { useAuth } from '../../context/authSession';
 import ResourceState from '../admin/ResourceState';
 import Modal from '../admin/Modal';
@@ -242,12 +244,13 @@ export function AdvisingDraftSchedulePage() {
   const [pickingPhase, setPickingPhase] = useState(null);
   const [expandedCourseId, setExpandedCourseId] = useState(null);
   const [notice, setNotice] = useState('');
+  const [workspaceTab, setWorkspaceTab] = useState('schedule');
   const data = resource.data;
   const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
   const defaultReturn = base + (user.role === 'Advisor' ? '/advising-students/' : '/students/') + studentId;
   const allowedReturns = [base + '/students/' + studentId, base + '/advising-students/' + studentId];
   const returnTo = allowedReturns.includes(location.state?.returnTo) ? location.state.returnTo : defaultReturn;
-  const back = <Link className="secondary" to={returnTo}>Back to student details</Link>;
+  const back = <ReturnLink to={returnTo}>Return to student record</ReturnLink>;
 
   if (!data) return <div className="page-container" style={{ padding: 24 }}>{back}<ResourceState loading={!resource.loadError} error={resource.loadError} retry={resource.reload} /></div>;
   if (!data.schedule) return <div className="page-container" style={{ padding: 24 }}>{back}<div className="resource-state">No draft exists for the current term. Create one from the student details page.</div></div>;
@@ -305,44 +308,35 @@ export function AdvisingDraftSchedulePage() {
 
 
   return (
-    <div className="page-container" style={{ padding: '20px 24px' }}>
-      <div className="page-heading" style={{ marginBottom: 12 }}>
-        {back}
-        <div>
-          <h1 style={{ fontSize: 24, margin: '4px 0' }}>Student Academic Schedule</h1>
-          <p style={{ margin: 0, color: '#64748b', fontSize: 14 }}>
-            {data.student.fullName} · {data.term.name} · <strong style={{ color: editable ? '#2563eb' : '#64748b' }}>{schedule.status}</strong>
-          </p>
-        </div>
-
-        {editable && <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
+    <div className="page-container advising-draft-workspace">
+      <PageHeader eyebrow="ACADEMIC SCHEDULE" title="Student academic schedule"
+        back={back}
+        description={<>{data.student.fullName} · {data.term.name} · <StatusBadge>{schedule.status}</StatusBadge></>}
+        actions={editable && <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
           busy={resource.busy} disabled={!data.availability.allowed}
-          onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />}
-      </div>
+          onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />} />
 
       {!canManage && <p role="note">Read-only: only this student’s assigned advisor or a coordinator can manage their schedule.</p>}
       {canManage && <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability} onChanged={resource.reload} />}
       {/* Credit Hours Summary Bar placed directly above the schedule */}
-      <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} />
+      <CreditHoursSummary compact budget={courseBudget} consumed={courseBudget.consumedHours} />
       {['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule.status) &&
-        <DraftValidationErrorsAlert studentId={studentId} schedule={schedule} busy={resource.busy} />}
+        <DraftValidationErrorsAlert compact studentId={studentId} schedule={schedule} busy={resource.busy} />}
 
       {notice && <p className="success-message" role="status" style={{ margin: '8px 0 16px' }}>{notice}</p>}
       {resource.error && <p className="form-error" role="alert" style={{ margin: '8px 0 16px' }}>{resource.error}</p>}
 
-      {/* Side-by-side workspace: Timetable on left, Registered Courses & Slots Accordion on right */}
-      <div
-        className="schedule-workspace-grid"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1.45fr) minmax(360px, 460px)',
-          gap: 20,
-          alignItems: 'start',
-          minHeight: 0
-        }}
-      >
-        {/* Left Column: Weekly Timetable Grid */}
-        <div style={{ minWidth: 0 }}>
+      <div className="draft-workspace-tabs" role="tablist" aria-label="Schedule workspace" onKeyDown={event => {
+        const next = ['ArrowRight', 'ArrowLeft'].includes(event.key) ? (workspaceTab === 'schedule' ? 'courses' : 'schedule')
+          : event.key === 'Home' ? 'schedule' : event.key === 'End' ? 'courses' : null;
+        if (next) { event.preventDefault(); setWorkspaceTab(next); event.currentTarget.querySelector(`#draft-${next}-tab`).focus(); }
+      }}>
+        <button id="draft-schedule-tab" type="button" role="tab" aria-selected={workspaceTab === 'schedule'}
+          aria-controls="draft-schedule-panel" tabIndex={workspaceTab === 'schedule' ? 0 : -1} onClick={() => setWorkspaceTab('schedule')}>Weekly schedule</button>
+        <button id="draft-courses-tab" type="button" role="tab" aria-selected={workspaceTab === 'courses'}
+          aria-controls="draft-courses-panel" tabIndex={workspaceTab === 'courses' ? 0 : -1} onClick={() => setWorkspaceTab('courses')}>Courses & slots ({schedule.selectedCourses.length})</button>
+      </div>
+      <section id="draft-schedule-panel" role="tabpanel" aria-labelledby="draft-schedule-tab" hidden={workspaceTab !== 'schedule'}>
           <TimetableGrid
             slots={schedule.assignedSlots || []}
             showCourseName
@@ -360,6 +354,8 @@ export function AdvisingDraftSchedulePage() {
                     );
                     if (matchingCourse) {
                       setExpandedCourseId(matchingCourse.courseId || matchingCourse.id);
+                      setWorkspaceTab('courses');
+                      document.getElementById('draft-courses-tab')?.focus();
                     }
                   }}
                 >
@@ -380,10 +376,8 @@ export function AdvisingDraftSchedulePage() {
               </>
             ) : null}
           />
-        </div>
-
-        {/* Right Column: Registered Courses List with expandable slot assignment */}
-        <div style={{ minWidth: 0 }}>
+      </section>
+      <section id="draft-courses-panel" role="tabpanel" aria-labelledby="draft-courses-tab" hidden={workspaceTab !== 'courses'}>
           <RegisteredCoursesSidebar
             studentId={studentId}
             schedule={schedule}
@@ -397,12 +391,11 @@ export function AdvisingDraftSchedulePage() {
             setExpandedCourseId={setExpandedCourseId}
             setGlobalNotice={setNotice}
           />
-        </div>
-      </div>
+      </section>
 
-      {/* Collapsible Student Preferences & Requests Panel below the side-by-side view */}
+      {/* Preferences remain available alongside both workspace views. */}
       <details className="data-card" style={{ marginTop: 24, padding: 16 }}>
-        <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 15, color: '#1e293b' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 15, color: 'var(--ink)' }}>
           Student Preferences & Advising Notes
         </summary>
         <div style={{ marginTop: 16 }}>
@@ -517,12 +510,12 @@ function RegisteredCoursesSidebar({
 
   return (
     <section className="data-card" aria-label="Draft registered courses" style={{ padding: 18, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14, borderBottom: '1px solid #e2e8f0', paddingBottom: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14, borderBottom: '1px solid var(--line)', paddingBottom: 12 }}>
         <div>
-          <h2 style={{ fontSize: 18, margin: 0, fontWeight: 700, color: '#1e293b' }}>
+          <h2 style={{ fontSize: 18, margin: 0, fontWeight: 700, color: 'var(--ink)' }}>
             Registered Courses ({schedule.selectedCourses.length})
           </h2>
-          <small style={{ color: '#64748b' }}>Expand a course, then scroll within the list to view its lecture, tutorial and lab slots.</small>
+          <small style={{ color: 'var(--sub)' }}>Expand a course to view and manage its lecture, tutorial and lab slots.</small>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button
@@ -555,7 +548,7 @@ function RegisteredCoursesSidebar({
       )}
 
       {!schedule.selectedCourses.length ? (
-        <div style={{ padding: 24, textAlign: 'center', color: '#64748b' }}>
+        <div style={{ padding: 24, textAlign: 'center', color: 'var(--sub)' }}>
           <p style={{ margin: '0 0 12px' }}>No courses have been added to this draft schedule.</p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
             <button
@@ -581,8 +574,7 @@ function RegisteredCoursesSidebar({
       ) : (
         <div role="region" aria-label="Registered courses and available slots" tabIndex={0}
           style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0,
-            overflowY: 'auto', overflowX: 'hidden', maxHeight: 'clamp(280px, calc(100dvh - 270px), 720px)',
-            scrollbarGutter: 'stable', WebkitOverflowScrolling: 'touch', paddingRight: 4 }}>
+            paddingRight: 4 }}>
           {schedule.selectedCourses.map(course => {
             const courseKey = course.courseId || course.id;
             const isExpanded = String(expandedCourseId) === String(courseKey);
@@ -595,13 +587,12 @@ function RegisteredCoursesSidebar({
               <div
                 key={course.id || courseKey}
                 style={{
-                  border: isExpanded ? '1px solid #3b82f6' : '1px solid #e2e8f0',
+                  border: isExpanded ? '1px solid var(--forest)' : '1px solid var(--line)',
                   borderRadius: 8,
-                  backgroundColor: '#ffffff',
-                  boxShadow: isExpanded ? '0 2px 8px rgba(59, 130, 246, 0.12)' : '0 1px 3px rgba(0, 0, 0, 0.05)',
+                  backgroundColor: 'var(--paper)',
+                  boxShadow: isExpanded ? '0 2px 8px rgba(29, 41, 40, 0.08)' : '0 1px 3px rgba(0, 0, 0, 0.05)',
                   transition: 'border-color 150ms ease, box-shadow 150ms ease',
-                  // Keep expanded slot content at full height so the list scrolls
-                  // instead of shrinking the card and clipping its tutorial/lab rows.
+                  // Keep expanded slot content in the page scroll without clipping rows.
                   flex: '0 0 auto',
                   overflow: 'hidden'
                 }}
@@ -618,8 +609,8 @@ function RegisteredCoursesSidebar({
                     justifyContent: 'space-between',
                     gap: 10,
                     cursor: 'pointer',
-                    backgroundColor: isExpanded ? '#f0f7ff' : '#f8fafc',
-                    borderBottom: isExpanded ? '1px solid #bfdbfe' : 'none',
+                    backgroundColor: isExpanded ? 'var(--forest-wash)' : 'var(--canvas)',
+                    borderBottom: isExpanded ? '1px solid var(--line-strong)' : 'none',
                     userSelect: 'none'
                   }}
                   onClick={() => {
@@ -636,11 +627,11 @@ function RegisteredCoursesSidebar({
                 >
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <strong style={{ fontSize: 14, color: '#1e293b' }}>
+                      <strong style={{ fontSize: 14, color: 'var(--ink)' }}>
                         {course.isBachelorProject ? 'Bachelor Project' : course.courseCode}
                       </strong>
                       {!course.isBachelorProject && (
-                        <span className="badge" style={{ fontSize: 11, background: '#e2e8f0', color: '#334155' }}>
+                        <span className="badge" style={{ fontSize: 11, background: 'var(--line)', color: 'var(--text)' }}>
                           {course.creditHours} hrs
                         </span>
                       )}
@@ -652,7 +643,7 @@ function RegisteredCoursesSidebar({
                         <span className="badge success" style={{ fontSize: 11 }}>Elective</span>
                       )}
                     </div>
-                    <div style={{ fontSize: 12, color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: 12, color: 'var(--sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {course.courseName}
                     </div>
                   </div>
@@ -674,7 +665,7 @@ function RegisteredCoursesSidebar({
                         onRemove={handleDropCourse} />
                     )}
 
-                    <span style={{ color: '#64748b', display: 'flex', alignItems: 'center' }}>
+                    <span style={{ color: 'var(--sub)', display: 'flex', alignItems: 'center' }}>
                       {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                     </span>
                   </div>
@@ -682,13 +673,13 @@ function RegisteredCoursesSidebar({
 
                 {/* Expanded Slot Accordion Body */}
                 {isExpanded && (
-                  <div style={{ padding: 14, backgroundColor: '#ffffff' }}>
+                  <div style={{ padding: 14, backgroundColor: 'var(--paper)' }}>
                     {course.isBachelorProject ? (
                       <p className="muted" style={{ margin: 0, fontSize: 13, fontStyle: 'italic' }}>
                         The bachelor project has no weekly lecture, tutorial or lab slots.
                       </p>
                     ) : cache?.loading && !cache?.data ? (
-                      <div style={{ padding: '16px 0', textAlign: 'center', color: '#64748b', fontSize: 13 }}>
+                      <div style={{ padding: '16px 0', textAlign: 'center', color: 'var(--sub)', fontSize: 13 }}>
                         Loading available slots…
                       </div>
                     ) : cache?.error ? (
@@ -709,7 +700,7 @@ function RegisteredCoursesSidebar({
                       </p>
                     ) : (
                       <>
-                        {cache?.loading && <small role="status" style={{ display: 'block', color: '#64748b', marginBottom: 8 }}>Updating slot availability…</small>}
+                        {cache?.loading && <small role="status" style={{ display: 'block', color: 'var(--sub)', marginBottom: 8 }}>Updating slot availability…</small>}
                         <CourseSlotsAccordionList
                           slots={cache.data.slots}
                           assignedSlots={(schedule.assignedSlots || []).filter(s => String(s.course) === String(course.courseId || course.id) || s.courseCode === course.courseCode)}
@@ -763,9 +754,9 @@ function CourseSlotsAccordionList({
             justifyContent: 'space-between',
             marginBottom: 8,
             paddingBottom: 4,
-            borderBottom: '1px solid #f1f5f9'
+            borderBottom: '1px solid var(--line)'
           }}>
-            <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#475569', letterSpacing: '.03em' }}>
+            <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--sub)', letterSpacing: '.03em' }}>
               {group.title} ({group.items.length})
             </span>
             <span className="muted">{assignedSlots.filter(s => s.componentType === group.type).length} / {requiredSlots[group.type] ?? '—'} required meetings assigned</span>
@@ -787,8 +778,8 @@ function CourseSlotsAccordionList({
                   style={{
                     padding: '10px 12px',
                     borderRadius: 6,
-                    border: isAssigned ? '2px solid #2563eb' : '1px solid #e2e8f0',
-                    backgroundColor: isAssigned ? '#eff6ff' : '#ffffff',
+                    border: isAssigned ? '2px solid var(--forest)' : '1px solid var(--line)',
+                    backgroundColor: isAssigned ? 'var(--forest-wash)' : 'var(--paper)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 6,
@@ -804,7 +795,7 @@ function CourseSlotsAccordionList({
                       >
                         {slot.componentType}
                       </span>
-                      <strong style={{ fontSize: 13, color: '#1e293b' }}>
+                      <strong style={{ fontSize: 13, color: 'var(--ink)' }}>
                         Group {slot.groupNumber}
                         {slot.componentType !== 'lecture' && ` · ${slot.componentType === 'lab' ? 'Lab' : 'Tut'} ${slot.tutorialNumber || 1}`}
                       </strong>
@@ -850,12 +841,12 @@ function CourseSlotsAccordionList({
                   </div>
 
                   {/* Day, Time, Room, Instructor */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 12, color: '#475569' }}>
-                    <span>
-                      📅 <strong>{slot.day}</strong> {slot.startTime}–{slot.endTime}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 12, color: 'var(--sub)' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <CalendarDays size={13} aria-hidden="true" /> <strong>{slot.day}</strong> {slot.startTime}–{slot.endTime}
                     </span>
-                    <span>📍 {slot.room || 'Location pending'}</span>
-                    {slot.instructor && <span>👤 {slot.instructor}</span>}
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><MapPin size={13} aria-hidden="true" /> {slot.room || 'Location pending'}</span>
+                    {slot.instructor && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UserRound size={13} aria-hidden="true" /> {slot.instructor}</span>}
                   </div>
 
                   {/* Seat capacity & clash warnings */}
@@ -883,12 +874,12 @@ function CourseSlotsAccordionList({
   );
 }
 
-function CreditHoursSummary({ budget, consumed }) {
+function CreditHoursSummary({ budget, consumed, compact = false }) {
   const allowed = budget.allowedHours;
   const base = budget.baseAllowance ?? allowed;
   const extra = budget.approvedExtraHours ?? 0;
   const remaining = Math.max(0, Math.round((allowed - consumed) * 1e6) / 1e6);
-  return <section className="academic-credit-summary" aria-label="Credit hours summary"><dl>{[
+  return <section className={`academic-credit-summary${compact ? ' academic-credit-summary--compact' : ''}`} aria-label="Credit hours summary"><dl>{[
     ['Allowed (base)', base, 'Allowed credit hours'], ['Approved extra', extra, 'Approved extra credit hours'],
     ['Total allowed', allowed, 'Total allowed credit hours'], ['Selected (registered)', consumed, 'Selected credit hours'],
     ['Remaining', remaining, 'Remaining credit hours'],

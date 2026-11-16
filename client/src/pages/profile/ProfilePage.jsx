@@ -74,7 +74,7 @@ export default function ProfilePage() {
 
       {dbError && !loading && (
         <div className="resource-state" role="alert">
-          <p style={{ color: '#000000', fontWeight: 600, fontSize: '15px', marginBottom: '12px' }}>
+          <p style={{ color: 'var(--ink)', fontWeight: 600, fontSize: '15px', marginBottom: '12px' }}>
             Your profile could not be loaded. Please try again.
           </p>
           <button type="button" className="secondary" onClick={reload}>
@@ -95,7 +95,7 @@ const pageStyles = {
     minHeight: 'auto',
     boxSizing: 'border-box',
     fontFamily: 'inherit',
-    color: '#000000',
+    color: 'var(--ink)',
   },
   centerState: {
     textAlign: 'center',
@@ -104,14 +104,14 @@ const pageStyles = {
   spinner: {
     width: '36px',
     height: '36px',
-    border: '3px solid #e5e7eb',
+    border: '3px solid var(--line)',
     borderTop: '3px solid var(--forest)',
     borderRadius: '50%',
     margin: '0 auto 14px auto',
     animation: 'spin 1s linear infinite',
   },
   stateText: {
-    color: '#000000',
+    color: 'var(--ink)',
     fontSize: '14px',
   },
 };

@@ -5,6 +5,9 @@
   --line:#e1e5df; --line-strong:#cbd3cb; --sub:#59665e; --focus:#1c665a;
   --text:#30403c; --text-h:var(--ink); --bg:var(--canvas); --border:var(--line);
   --accent:var(--forest); --accent-bg:var(--forest-wash); --accent-border:var(--line-strong);
+  --lecture-bg:#e1ece5; --lecture-border:#4e7b66;
+  --tutorial-bg:#f5edda; --tutorial-border:#b39357;
+  --lab-bg:#e8e7ee; --lab-border:#9087a4;
   --danger:#a34536; --warning:#92631b; --code-bg:#f1f3ed;
   --sans:Inter,'Segoe UI',system-ui,sans-serif; --heading:var(--sans); --mono:ui-monospace,Consolas,monospace;
   --ed-bg:var(--canvas); --ed-paper:var(--paper); --ed-sidebar:var(--sidebar); --ed-ink:var(--ink);

@@ -4,7 +4,6 @@ import { ApiError } from '../utils/ApiError.js';
 import { enumeration, pagination, searchText, objectId } from '../utils/adminValidation.js';
 
 const actions = ActivityLog.schema.path('action').enumValues;
-const DAY_MS = 24 * 60 * 60 * 1000;
 const CSV_COLUMNS = [
   ['Action', entry => entry.action],
   ['Description', descriptionFor],
@@ -19,7 +18,7 @@ const CSV_COLUMNS = [
   ['Reopening Reason', entry => entry.reopeningReason],
 ];
 
-function dateBoundary(value, label, endOfDay = false) {
+function calendarDate(value, label) {
   if (value === undefined || value === '') return null;
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new ApiError(400, `Invalid ${label}.`);
@@ -29,8 +28,7 @@ function dateBoundary(value, label, endOfDay = false) {
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
     throw new ApiError(400, `Invalid ${label}.`);
   }
-  if (endOfDay) date.setTime(date.getTime() + DAY_MS - 1);
-  return date;
+  return value;
 }
 
 function descriptionFor(entry) {
@@ -93,16 +91,19 @@ async function buildFilter(query = {}) {
     }));
   }
 
-  const startDate = dateBoundary(query.startDate, 'start date');
-  const endDate = dateBoundary(query.endDate, 'end date', true);
+  const startDate = calendarDate(query.startDate, 'start date');
+  const endDate = calendarDate(query.endDate, 'end date');
   if (startDate && endDate && startDate > endDate) {
     throw new ApiError(400, 'Start date must be on or before end date.');
   }
   if (startDate || endDate) {
-    filter.actionDate = {
-      ...(startDate ? { $gte: startDate } : {}),
-      ...(endDate ? { $lte: endDate } : {}),
-    };
+    // Match the Cairo dates displayed in the table, as financial history does.
+    // MongoDB's timezone conversion also handles 23/25-hour DST days.
+    const day = { $dateToString: { date: '$actionDate', format: '%Y-%m-%d', timezone: 'Africa/Cairo' } };
+    filter.$expr = { $and: [
+      ...(startDate ? [{ $gte: [day, startDate] }] : []),
+      ...(endDate ? [{ $lte: [day, endDate] }] : []),
+    ] };
   }
 
   return filter;

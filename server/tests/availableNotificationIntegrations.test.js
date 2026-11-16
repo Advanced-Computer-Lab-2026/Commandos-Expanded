@@ -14,6 +14,7 @@ import FinancialRecord from '../models/FinancialRecord.js';
 import PaymentAttempt from '../models/PaymentAttempt.js';
 import Notification from '../models/Notification.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
+import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import { seedSlotChange } from './helpers/slotChangeApp.js';
 import { deriveWorkflow, listWorkflowDashboard } from '../services/workflowDashboardService.js';
 
@@ -592,4 +593,53 @@ test('119 unassigned or inactive advisors receive no slot notices', async () => 
   assert.equal((await slotSubmission(f)).status, 201);
   assert.equal((await http(f.s4.student, `/api/slot-change-adjudication/requests/${f.s4.request._id}/withdraw`, 'POST')).status, 200);
   assert.equal(await Notification.countDocuments(), 0);
+});
+
+test('6/59/122 directory, details, overview and profile agree on settlement and reversal workflow', async () => {
+  const request = await approved();
+  const assertWorkflow = async expected => {
+    const directory = await http(coordinator, '/api/student-details?search=64-1234');
+    const dashboard = await http(coordinator, '/api/workflow-dashboard?search=64-1234');
+    const detail = await http(coordinator, '/api/student-details/'+id(student));
+    const overview = await http(advisor, '/api/advising-overview/student/'+id(student)+'/overview');
+    const profile = await http(student, '/api/profile/me');
+    for (const response of [directory, dashboard, detail, overview, profile]) assert.equal(response.status, 200, JSON.stringify(response.body));
+    for (const row of [directory.body.items[0], dashboard.body.items[0], detail.body.student, overview.body]) {
+      assert.equal(row.workflowStatus, expected);
+      assert.equal(row.blockingStep || 'None', dashboard.body.items[0].blockingStep);
+    }
+    assert.equal(profile.body.data.scheduleStatus, expected);
+  };
+  await User.updateOne({ _id: student._id }, { $set: { workflowStatus: 'Processed' } });
+  await assertWorkflow('Awaiting Payment Choice');
+  await ExtraHoursRequest.updateOne({ _id: request._id }, { $set: { settlementStatus: 'Deferred to Next Installment', isHoursActivated: true } });
+  await assertWorkflow('Deferred to Next Installment');
+  await FinancialReversalRequest.collection.insertOne({ student: student._id, term: term._id,
+    request: request._id, financialRecord: new mongoose.Types.ObjectId(), status: 'Pending', updatedAt: new Date() });
+  await assertWorkflow('Pending Approval');
+  const filtered = await http(coordinator, '/api/student-details?status=Pending%20Approval&blockingStep=Awaiting%20Coordinator%20Approval');
+  assert.equal(filtered.body.total, 1);
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { status: 'Processed' } });
+  await assertWorkflow('Processed');
+});
+
+test('settlement documents expose own pending reversal once and clear it after a decision', async () => {
+  const request = await approved();
+  await http(student, financial(request, 'choice'), 'POST', { choice: 'Pay Now' });
+  assert.equal((await http(student, financial(request, 'pay'), 'POST', { method: 'Wallet' })).status, 200);
+  const record = await FinancialRecord.findOne({ request: request._id });
+  const path = `/api/financial/me/documents/${record._id}/reversal-request`;
+  const submitted = await http(student, path, 'POST', { reason: 'Cancel optional course' });
+  assert.equal(submitted.status, 201, JSON.stringify(submitted.body));
+  const pendingId = submitted.body._id;
+  const list = () => http(student, '/api/financial/me/extra-hours');
+  let response = await list();
+  const document = response.body.requests[0].records[0];
+  assert.deepEqual(document.pendingReversal, { id: pendingId, status: 'Pending' });
+  assert.equal((await http(student, path, 'POST', { reason: 'Repeated request' })).status, 409);
+  const foreign = await http(otherStudent, '/api/financial/me/extra-hours');
+  assert.ok(!JSON.stringify(foreign.body).includes(pendingId));
+  assert.equal((await http(coordinator, `/api/financial/reversal-requests/${pendingId}/decision`, 'POST', { decision: 'Rejected', note: 'Charge remains valid' })).status, 200);
+  response = await list();
+  assert.equal(response.body.requests[0].records[0].pendingReversal, null);
 });

@@ -34,10 +34,10 @@ beforeEach(async () => {
   users = { coordinator, admin, advisor, student };
 
   const entries = [
-    { action: 'Schedule Updated', actionDate: '2026-03-09T23:59:59.999Z', scheduleVersion: 1 },
-    { action: 'Marked Ready for Student Review', actionDate: '2026-03-10T00:00:00.000Z', scheduleVersion: 2 },
-    { action: 'Schedule Updated', actionDate: '2026-03-10T23:59:59.999Z', scheduleVersion: 3, metadata: { newGroup: 'G14' } },
-    { action: 'Schedule Processed', actionDate: '2026-03-11T00:00:00.000Z', scheduleVersion: 4 },
+    { action: 'Schedule Updated', actionDate: '2026-03-09T21:59:59.999Z', scheduleVersion: 1 },
+    { action: 'Marked Ready for Student Review', actionDate: '2026-03-09T22:00:00.000Z', scheduleVersion: 2 },
+    { action: 'Schedule Updated', actionDate: '2026-03-10T21:59:59.999Z', scheduleVersion: 3, metadata: { newGroup: 'G14' } },
+    { action: 'Schedule Processed', actionDate: '2026-03-10T22:00:00.000Z', scheduleVersion: 4 },
   ];
   await ActivityLog.insertMany(entries.map(entry => ({
     student: student._id,
@@ -95,19 +95,19 @@ test('action, start-date, end-date, combined filters and inclusive calendar-day 
   const start = await request(coordinator, '?startDate=2026-03-10');
   assert.equal(start.body.total, 3);
   assert.equal(start.body.items.at(-1).action, 'Marked Ready for Student Review');
-  assert.equal(start.body.items.at(-1).actionDate, '2026-03-10T00:00:00.000Z');
+  assert.equal(start.body.items.at(-1).actionDate, '2026-03-09T22:00:00.000Z');
 
   const end = await request(coordinator, '?endDate=2026-03-10');
   assert.equal(end.body.total, 3);
-  assert.equal(end.body.items[0].actionDate, '2026-03-10T23:59:59.999Z');
-  assert.equal(end.body.items.at(-1).actionDate, '2026-03-09T23:59:59.999Z');
+  assert.equal(end.body.items[0].actionDate, '2026-03-10T21:59:59.999Z');
+  assert.equal(end.body.items.at(-1).actionDate, '2026-03-09T21:59:59.999Z');
 
   const action = await request(coordinator, '?action=Schedule%20Updated');
   assert.equal(action.body.total, 2);
 
   const combined = await request(coordinator, '?action=Schedule%20Updated&startDate=2026-03-10&endDate=2026-03-10');
   assert.equal(combined.body.total, 1);
-  assert.equal(combined.body.items[0].actionDate, '2026-03-10T23:59:59.999Z');
+  assert.equal(combined.body.items[0].actionDate, '2026-03-10T21:59:59.999Z');
   assert.match(combined.body.items[0].description, /G14/);
 });
 
@@ -130,7 +130,7 @@ test('search combines with action and date filters and keeps pagination totals a
   const combined = await request(coordinator, '?search=123&action=Schedule%20Updated&startDate=2026-03-10&endDate=2026-03-10');
   assert.equal(combined.body.total, 1);
   assert.equal(combined.body.items[0].action, 'Schedule Updated');
-  assert.equal(combined.body.items[0].actionDate, '2026-03-10T23:59:59.999Z');
+  assert.equal(combined.body.items[0].actionDate, '2026-03-10T21:59:59.999Z');
 
   const first = await request(coordinator, '?search=cora&limit=2&page=1');
   const second = await request(coordinator, '?search=cora&limit=2&page=2');
@@ -147,10 +147,10 @@ test('pagination returns accurate totals and sorts newest first', async () => {
   assert.equal(first.body.total, 4);
   assert.equal(first.body.page, 1);
   assert.equal(first.body.items.length, 2);
-  assert.equal(first.body.items[0].actionDate, '2026-03-11T00:00:00.000Z');
+  assert.equal(first.body.items[0].actionDate, '2026-03-10T22:00:00.000Z');
   assert.equal(second.body.page, 2);
   assert.equal(second.body.items.length, 2);
-  assert.equal(second.body.items[0].actionDate, '2026-03-10T00:00:00.000Z');
+  assert.equal(second.body.items[0].actionDate, '2026-03-09T22:00:00.000Z');
 });
 
 test('invalid actions, dates, ranges and pagination are rejected', async () => {
@@ -280,4 +280,26 @@ test('CSV export includes every matching MongoDB record for large result sets', 
   const result = await request(users.admin, '/export?action=Schedule%20Updated&search=123');
   assert.equal(result.status, 200);
   assert.equal(parseCsv(result.body).length - 1, 227);
+});
+
+test('date range and CSV include the displayed Cairo day across winter, summer and DST transition', async () => {
+  for (const [day, start, end] of [
+    ['2026-11-16', '2026-11-15T22:00:00.000Z', '2026-11-16T21:59:59.999Z'],
+    ['2026-07-04', '2026-07-03T21:00:00.000Z', '2026-07-04T20:59:59.999Z'],
+    ['2026-04-24', '2026-04-23T22:00:00.000Z', '2026-04-24T20:59:59.999Z'],
+  ]) {
+    const dates = [new Date(+new Date(start)-1), new Date(start), new Date(end), new Date(+new Date(end)+1)];
+    const rows = await ActivityLog.insertMany(dates.map((actionDate, index) => ({
+      student: users.student._id, studentId: '64-12345', staffMember: users.coordinator._id,
+      staffFullName: 'Cora Coordinator', staffEmail: 'cora@guc.edu.eg', staffRole: 'Coordinator',
+      action: 'Schedule Processed', actionDate, scheduleVersion: index+10,
+    })));
+    const query = `?startDate=${day}&endDate=${day}&action=Schedule%20Processed`;
+    const result = await request(users.coordinator, query);
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body.items.map(item => item.id).sort(), [String(rows[1]._id), String(rows[2]._id)].sort());
+    const csv = await request(users.admin, '/export'+query);
+    assert.ok(csv.body.includes(start)); assert.ok(csv.body.includes(end));
+    assert.ok(!csv.body.includes(dates[0].toISOString())); assert.ok(!csv.body.includes(dates[3].toISOString()));
+  }
 });

@@ -676,3 +676,5 @@
   .extra-hours-settlement-page .eh-payment-methods > .eh-button,
   .extra-hours-settlement-page .eh-sandbox-actions .eh-button { min-height: 44px; }
 }
+.financial-reversal-pending { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; padding-top: 8px; color: #50665a; }
+[id^="financial-reversal-"] { scroll-margin-top: 80px; }

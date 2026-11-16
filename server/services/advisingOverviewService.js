@@ -2,14 +2,12 @@ import User from '../models/User.js';
 import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Schedule from '../models/Schedule.js';
-import SlotChangeRequest from '../models/SlotChangeRequest.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
-import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import { ApiError } from '../utils/ApiError.js';
 import { validateId } from '../utils/advisingRules.js';
 import { academicResults, mandatoryCourseState } from '../utils/academicRecords.js';
 import { bachelorEligibility, creditAllowance, isProbation } from './bachelorProjectService.js';
-import { deriveWorkflow } from './workflowDashboardService.js';
+import { withStudentWorkflows } from './studentWorkflow.js';
 import { summarizeHourPlan } from './studentHourPlanService.js';
 
 export async function getStudentOverview(studentId) {
@@ -33,15 +31,10 @@ export async function getStudentOverview(studentId) {
   }
   if ([...failures.values()].some(values => values.size > 2)) reasons.add('More than two failed courses in a season');
   const scope = { student: studentId, term: term?._id };
-  const [schedule, slots, extras, removals] = term ? await Promise.all([
-    Schedule.findOne(scope).lean(), SlotChangeRequest.find(scope).lean(),
-    ExtraHoursRequest.find(scope).lean(), MandatoryRemovalRequest.find(scope).lean(),
-  ]) : [null, [], [], []];
-  const workflow = deriveWorkflow(student, schedule, [
-    ...slots.map(request => ({ ...request, type: 'Slot Change' })),
-    ...extras.map(request => ({ ...request, type: 'Extra Hours', status: request.coordinatorDecision })),
-    ...removals.map(request => ({ ...request, type: 'Mandatory Removal' })),
-  ]);
+  const [schedule, extras] = term ? await Promise.all([
+    Schedule.findOne(scope).lean(), ExtraHoursRequest.find(scope).lean(),
+  ]) : [null, []];
+  const [workflow] = await withStudentWorkflows([student]);
 
   return {
     studentId: student._id,
@@ -54,6 +47,6 @@ export async function getStudentOverview(studentId) {
     bachelorProjectEligible: eligibility.eligible,
     bachelorProjectAssessment: eligibility,
     scheduleStatus: schedule?.status || 'Not Started',
-    workflowStatus: workflow.status, blockingStep: workflow.blockingStep,
+    workflowStatus: workflow.workflowStatus, blockingStep: workflow.blockingStep,
   };
 }

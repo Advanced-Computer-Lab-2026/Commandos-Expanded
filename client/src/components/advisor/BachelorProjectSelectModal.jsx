@@ -1,6 +1,8 @@
 import { formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
+import PageHeader, { ReturnLink } from '../layout/PageHeader';
+import './draftScheduleWorkspace.css';
 import PortalSelect from '../common/PortalSelect';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -242,12 +244,13 @@ export function AdvisingDraftSchedulePage() {
   const [pickingPhase, setPickingPhase] = useState(null);
   const [expandedCourseId, setExpandedCourseId] = useState(null);
   const [notice, setNotice] = useState('');
+  const [workspaceTab, setWorkspaceTab] = useState('schedule');
   const data = resource.data;
   const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
   const defaultReturn = base + (user.role === 'Advisor' ? '/advising-students/' : '/students/') + studentId;
   const allowedReturns = [base + '/students/' + studentId, base + '/advising-students/' + studentId];
   const returnTo = allowedReturns.includes(location.state?.returnTo) ? location.state.returnTo : defaultReturn;
-  const back = <Link className="secondary" to={returnTo}>Back to student details</Link>;
+  const back = <ReturnLink to={returnTo}>Return to student record</ReturnLink>;
 
   if (!data) return <div className="page-container" style={{ padding: 24 }}>{back}<ResourceState loading={!resource.loadError} error={resource.loadError} retry={resource.reload} /></div>;
   if (!data.schedule) return <div className="page-container" style={{ padding: 24 }}>{back}<div className="resource-state">No draft exists for the current term. Create one from the student details page.</div></div>;
@@ -305,44 +308,35 @@ export function AdvisingDraftSchedulePage() {
 
 
   return (
-    <div className="page-container" style={{ padding: '20px 24px' }}>
-      <div className="page-heading" style={{ marginBottom: 12 }}>
-        {back}
-        <div>
-          <h1 style={{ fontSize: 24, margin: '4px 0' }}>Student Academic Schedule</h1>
-          <p style={{ margin: 0, color: '#64748b', fontSize: 14 }}>
-            {data.student.fullName} · {data.term.name} · <strong style={{ color: editable ? '#2563eb' : '#64748b' }}>{schedule.status}</strong>
-          </p>
-        </div>
-
-        {editable && <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
+    <div className="page-container advising-draft-workspace">
+      <PageHeader eyebrow="ACADEMIC SCHEDULE" title="Student academic schedule"
+        back={back}
+        description={<>{data.student.fullName} · {data.term.name} · <StatusBadge>{schedule.status}</StatusBadge></>}
+        actions={editable && <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
           busy={resource.busy} disabled={!data.availability.allowed}
-          onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />}
-      </div>
+          onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />} />
 
       {!canManage && <p role="note">Read-only: only this student’s assigned advisor or a coordinator can manage their schedule.</p>}
       {canManage && <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability} onChanged={resource.reload} />}
       {/* Credit Hours Summary Bar placed directly above the schedule */}
-      <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} />
+      <CreditHoursSummary compact budget={courseBudget} consumed={courseBudget.consumedHours} />
       {['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule.status) &&
-        <DraftValidationErrorsAlert studentId={studentId} schedule={schedule} busy={resource.busy} />}
+        <DraftValidationErrorsAlert compact studentId={studentId} schedule={schedule} busy={resource.busy} />}
 
       {notice && <p className="success-message" role="status" style={{ margin: '8px 0 16px' }}>{notice}</p>}
       {resource.error && <p className="form-error" role="alert" style={{ margin: '8px 0 16px' }}>{resource.error}</p>}
 
-      {/* Side-by-side workspace: Timetable on left, Registered Courses & Slots Accordion on right */}
-      <div
-        className="schedule-workspace-grid"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1.45fr) minmax(360px, 460px)',
-          gap: 20,
-          alignItems: 'start',
-          minHeight: 0
-        }}
-      >
-        {/* Left Column: Weekly Timetable Grid */}
-        <div style={{ minWidth: 0 }}>
+      <div className="draft-workspace-tabs" role="tablist" aria-label="Schedule workspace" onKeyDown={event => {
+        const next = ['ArrowRight', 'ArrowLeft'].includes(event.key) ? (workspaceTab === 'schedule' ? 'courses' : 'schedule')
+          : event.key === 'Home' ? 'schedule' : event.key === 'End' ? 'courses' : null;
+        if (next) { event.preventDefault(); setWorkspaceTab(next); event.currentTarget.querySelector(`#draft-${next}-tab`).focus(); }
+      }}>
+        <button id="draft-schedule-tab" type="button" role="tab" aria-selected={workspaceTab === 'schedule'}
+          aria-controls="draft-schedule-panel" tabIndex={workspaceTab === 'schedule' ? 0 : -1} onClick={() => setWorkspaceTab('schedule')}>Weekly schedule</button>
+        <button id="draft-courses-tab" type="button" role="tab" aria-selected={workspaceTab === 'courses'}
+          aria-controls="draft-courses-panel" tabIndex={workspaceTab === 'courses' ? 0 : -1} onClick={() => setWorkspaceTab('courses')}>Courses & slots ({schedule.selectedCourses.length})</button>
+      </div>
+      <section id="draft-schedule-panel" role="tabpanel" aria-labelledby="draft-schedule-tab" hidden={workspaceTab !== 'schedule'}>
           <TimetableGrid
             slots={schedule.assignedSlots || []}
             showCourseName
@@ -360,6 +354,8 @@ export function AdvisingDraftSchedulePage() {
                     );
                     if (matchingCourse) {
                       setExpandedCourseId(matchingCourse.courseId || matchingCourse.id);
+                      setWorkspaceTab('courses');
+                      document.getElementById('draft-courses-tab')?.focus();
                     }
                   }}
                 >
@@ -380,10 +376,8 @@ export function AdvisingDraftSchedulePage() {
               </>
             ) : null}
           />
-        </div>
-
-        {/* Right Column: Registered Courses List with expandable slot assignment */}
-        <div style={{ minWidth: 0 }}>
+      </section>
+      <section id="draft-courses-panel" role="tabpanel" aria-labelledby="draft-courses-tab" hidden={workspaceTab !== 'courses'}>
           <RegisteredCoursesSidebar
             studentId={studentId}
             schedule={schedule}
@@ -397,10 +391,9 @@ export function AdvisingDraftSchedulePage() {
             setExpandedCourseId={setExpandedCourseId}
             setGlobalNotice={setNotice}
           />
-        </div>
-      </div>
+      </section>
 
-      {/* Collapsible Student Preferences & Requests Panel below the side-by-side view */}
+      {/* Preferences remain available alongside both workspace views. */}
       <details className="data-card" style={{ marginTop: 24, padding: 16 }}>
         <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 15, color: '#1e293b' }}>
           Student Preferences & Advising Notes
@@ -522,7 +515,7 @@ function RegisteredCoursesSidebar({
           <h2 style={{ fontSize: 18, margin: 0, fontWeight: 700, color: '#1e293b' }}>
             Registered Courses ({schedule.selectedCourses.length})
           </h2>
-          <small style={{ color: '#64748b' }}>Expand a course, then scroll within the list to view its lecture, tutorial and lab slots.</small>
+          <small style={{ color: '#64748b' }}>Expand a course to view and manage its lecture, tutorial and lab slots.</small>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button
@@ -581,8 +574,7 @@ function RegisteredCoursesSidebar({
       ) : (
         <div role="region" aria-label="Registered courses and available slots" tabIndex={0}
           style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0,
-            overflowY: 'auto', overflowX: 'hidden', maxHeight: 'clamp(280px, calc(100dvh - 270px), 720px)',
-            scrollbarGutter: 'stable', WebkitOverflowScrolling: 'touch', paddingRight: 4 }}>
+            paddingRight: 4 }}>
           {schedule.selectedCourses.map(course => {
             const courseKey = course.courseId || course.id;
             const isExpanded = String(expandedCourseId) === String(courseKey);
@@ -600,8 +592,7 @@ function RegisteredCoursesSidebar({
                   backgroundColor: '#ffffff',
                   boxShadow: isExpanded ? '0 2px 8px rgba(59, 130, 246, 0.12)' : '0 1px 3px rgba(0, 0, 0, 0.05)',
                   transition: 'border-color 150ms ease, box-shadow 150ms ease',
-                  // Keep expanded slot content at full height so the list scrolls
-                  // instead of shrinking the card and clipping its tutorial/lab rows.
+                  // Keep expanded slot content in the page scroll without clipping rows.
                   flex: '0 0 auto',
                   overflow: 'hidden'
                 }}
@@ -883,12 +874,12 @@ function CourseSlotsAccordionList({
   );
 }
 
-function CreditHoursSummary({ budget, consumed }) {
+function CreditHoursSummary({ budget, consumed, compact = false }) {
   const allowed = budget.allowedHours;
   const base = budget.baseAllowance ?? allowed;
   const extra = budget.approvedExtraHours ?? 0;
   const remaining = Math.max(0, Math.round((allowed - consumed) * 1e6) / 1e6);
-  return <section className="academic-credit-summary" aria-label="Credit hours summary"><dl>{[
+  return <section className={`academic-credit-summary${compact ? ' academic-credit-summary--compact' : ''}`} aria-label="Credit hours summary"><dl>{[
     ['Allowed (base)', base, 'Allowed credit hours'], ['Approved extra', extra, 'Approved extra credit hours'],
     ['Total allowed', allowed, 'Total allowed credit hours'], ['Selected (registered)', consumed, 'Selected credit hours'],
     ['Remaining', remaining, 'Remaining credit hours'],

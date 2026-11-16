@@ -5,6 +5,7 @@ import User from '../models/User.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import FinancialRecord from '../models/FinancialRecord.js';
+import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import PaymentAttempt from '../models/PaymentAttempt.js';
 import Notification from '../models/Notification.js';
 import Schedule from '../models/Schedule.js';
@@ -232,12 +233,17 @@ export async function listMyExtraHoursSettlements(actor, options = {}) {
   const requests = await ExtraHoursRequest.find({ student: studentId, ...(options.includeDecisions === 'true' ? {} : { coordinatorDecision: 'Approved' }) })
     .select(publicRequestFields).populate('term', 'name academicYear season').sort({ updatedAt: -1, _id: -1 }).lean();
   const requestIds = requests.map(item => item._id);
-  const [records, attempts] = await Promise.all([
+  const [records, attempts, reversals] = await Promise.all([
     FinancialRecord.find({ student: studentId, request: { $in: requestIds } }).select('request amount recordType settlementOption status transactionReference deferredChargeReference linkedInstallmentTerm paymentMethod confirmationDate createdAt').sort({ createdAt: -1 }).lean(),
     PaymentAttempt.find({ student: studentId, request: { $in: requestIds } }).select('request attemptNumber provider status transactionReference failureReason attemptedAt').sort({ attemptedAt: -1 }).lean(),
+    FinancialReversalRequest.find({ student: studentId, request: { $in: requestIds }, status: 'Pending' })
+      .select('financialRecord status').lean(),
   ]);
   return { paymobConfigured: paymobConfigured(), requests: requests.map(request => ({ ...safeRequest(request), term: request.term,
-    records: records.filter(record => String(record.request) === String(request._id)).map(record => ({ ...record, id: referenceId(record) })),
+    records: records.filter(record => String(record.request) === String(request._id)).map(record => {
+      const pending = reversals.find(row => referenceId(row.financialRecord) === referenceId(record));
+      return { ...record, id: referenceId(record), pendingReversal: pending ? { id: referenceId(pending), status: pending.status } : null };
+    }),
     attempts: attempts.filter(attempt => String(attempt.request) === String(request._id)).map(attempt => ({ ...attempt, id: referenceId(attempt) })),
   })) };
 }

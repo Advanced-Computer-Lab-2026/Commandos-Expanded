@@ -25,7 +25,7 @@ describe('student directory navigation data', () => {
   it('combines multiple selections in every directory filter with unified search for both staff roles', async () => {
     await User.updateOne({ _id: f.sara._id }, { assignedAdvisor: f.alice._id, major: 'CS', currentSemester: 7, academicStanding: 'Probation', workflowStatus: 'Draft', blockingStep: 'Awaiting Draft Completion', isActive: false });
     await User.updateOne({ _id: f.nour._id }, { major: 'DMET', currentSemester: 8, academicStanding: 'Good Academic Standing', workflowStatus: 'Schedule Assigned', blockingStep: 'None', isActive: true });
-    await Schedule.create({ student: f.nour._id, term: f.schedule.term, scheduleType: 'Standard', allowedCreditHours: 34 });
+    await Schedule.create({ student: f.nour._id, term: f.schedule.term, scheduleType: 'Standard', status: 'Processed', allowedCreditHours: 34 });
     await AcademicTerm.updateOne({ _id: f.schedule.term }, { isCurrent: true });
     const multiple = new URLSearchParams();
     for (const [key, values] of Object.entries({ studentType: ['Normal Student', 'Advising Student'], major: ['CS', 'DMET'], semester: ['7', '8'], advisor: [String(f.alice._id), 'unassigned'], standing: ['Probation', 'Good Academic Standing'], accountStatus: ['Active', 'Inactive'], status: ['Draft', 'Schedule Assigned'], blockingStep: ['Awaiting Draft Completion', 'None'] })) {
@@ -81,7 +81,8 @@ describe('student directory navigation data', () => {
     const oversized = await app.call('GET', '/users/instructors?search=' + 'a'.repeat(201), f.admin);
     assert.equal(oversized.status, 400);
   });
-  it('filters the directory by all saved student workflow and account fields', async () => {
+  it('filters directory workflow from current schedule actions alongside account fields', async () => {
+    await AcademicTerm.updateOne({ _id: f.schedule.term }, { isCurrent: true });
     await User.updateOne({ _id: f.sara._id }, {
       assignedAdvisor: f.alice._id, major: 'CS', currentSemester: 7,
       academicStanding: 'Probation', workflowStatus: 'Draft', blockingStep: 'Awaiting Draft Completion', isActive: false,
@@ -103,6 +104,7 @@ describe('student directory navigation data', () => {
     assert.equal((await app.call('GET','/student-details')).status,401);
   });
   it('accepts only the requested blocking statuses for administrators and coordinators', async () => {
+    await AcademicTerm.updateOne({ _id: f.schedule.term }, { isCurrent: true });
     for (const actor of [f.admin, f.coord]) {
       for (const blocking of blockingStatuses) {
         const result = await app.call('GET', '/student-details?blockingStep=' + encodeURIComponent(blocking), actor);
@@ -111,7 +113,7 @@ describe('student directory navigation data', () => {
       for (const obsolete of ['Pending student review', 'Schedule incomplete', 'Pending swap request', 'Schedule not assigned']) {
         assert.equal((await app.call('GET', '/student-details?blockingStep=' + encodeURIComponent(obsolete), actor)).status, 400);
       }
-      await User.updateOne({ _id: f.sara._id }, { workflowStatus: 'Processed' });
+      await Schedule.updateOne({ _id: f.schedule._id }, { status: 'Processed' });
       const unblocked = await app.call('GET', '/student-details?blockingStep=None', actor);
       assert.equal(unblocked.body.total, 1);
       assert.equal(unblocked.body.items[0]._id, String(f.sara._id));

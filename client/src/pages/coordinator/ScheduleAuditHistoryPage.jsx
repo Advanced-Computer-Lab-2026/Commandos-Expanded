@@ -109,7 +109,7 @@ export default function ScheduleAuditHistoryPage() {
           <div className="audit-heading-icon"><FileClock size={20} aria-hidden="true" /></div>
           <div>
             <h2>Activity records</h2>
-            <p>Records are shown newest first. Date filters include the full selected days.</p>
+            <p>Records are shown newest first. Date filters include the full selected days in Cairo time.</p>
           </div>
           <div className="audit-header-controls">
             <label className="audit-view-select" htmlFor="audit-history-view">

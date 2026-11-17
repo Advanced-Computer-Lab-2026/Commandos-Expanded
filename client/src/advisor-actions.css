@@ -732,6 +732,10 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
 .ed-shell .admin-modal .popup-card:not(.is-danger) .popup-note svg { color: var(--forest); }
 .ed-shell .admin-modal .popup-card:not(.is-danger) > p.popup-note { color: var(--ink); }
 
+/* Sidebar: no visible scrollbar; a soft shadow at the top/bottom edge shows there is more to scroll to */
+.ed-shell .ed-navigation { scrollbar-width: none; -ms-overflow-style: none; background: linear-gradient(var(--sidebar) 30%, rgba(0, 0, 0, 0)) top / 100% 28px no-repeat local, linear-gradient(rgba(0, 0, 0, 0), var(--sidebar) 70%) bottom / 100% 28px no-repeat local, radial-gradient(farthest-side at 50% 0, rgba(22, 47, 38, .16), rgba(0, 0, 0, 0)) top / 100% 10px no-repeat scroll, radial-gradient(farthest-side at 50% 100%, rgba(22, 47, 38, .16), rgba(0, 0, 0, 0)) bottom / 100% 10px no-repeat scroll; }
+.ed-shell .ed-navigation::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
 /* My profile */
 .ed-shell .ed-main .profile-page { padding: 0 0 30px; }
 .ed-shell .ed-main .profile-view { display: grid; gap: 16px; max-width: 980px; }

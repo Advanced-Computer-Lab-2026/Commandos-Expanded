@@ -1,5 +1,7 @@
 import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
+import { BookOpen } from 'lucide-react';
+import { courseTypes, courseTypeLabel } from './courseTypes';
 import Modal from './Modal';
 import { useResource, useSubmission } from './adminHooks';
 import { prerequisiteOptions } from '../../api/courseCatalogueApi';
@@ -22,23 +24,33 @@ export default function CourseForm({ course, title, save, onClose, onSuccess }) 
     && !activeOptions.some(option => option._id === prerequisite._id));
   const prerequisiteChoices = [...activeOptions, ...retainedPrerequisites];
   const hoursMismatch = values.creditHours !== '' && Number(values.creditHours) !== total;
-  return <Modal title={title} subtitle="Manage core courses, electives and humanities in one catalogue." onClose={onClose} busy={busy}>
-    <form onSubmit={event => { event.preventDefault(); if (hoursMismatch) return; submit(() => save({ ...values, ...Object.fromEntries(numeric.map(key => [key, Number(values[key])])), totalHours: total, ...(course ? { updatedAt: course.updatedAt } : {}) })); }}>
-      <fieldset disabled={busy} className="form-grid">
-        <label>Course code<input name="code" value={values.code} onChange={change} required maxLength={40} placeholder="CSEN 102" /></label>
-        <label>Course type<PortalSelect label="Course type" name="courseType" value={values.courseType} onChange={change}>{['core', 'elective', 'huma'].map(x => <option key={x}>{x}</option>)}</PortalSelect></label>
-        <label className="span-two">Course name<input name="name" value={values.name} onChange={change} required maxLength={200} /></label>
-        <label>Faculty<input name="faculty" value={values.faculty} onChange={change} required /></label>
-        <label>Major<PortalSelect label="Major" name="major" value={values.major} onChange={change}>{['CS', 'DMET', 'Both', 'None'].map(x => <option key={x}>{x}</option>)}</PortalSelect></label>
-        <label>Credit hours<input name="creditHours" type="number" min="0.5" step="0.5" value={values.creditHours} onChange={change} required /></label>
-        <label>Recommended semester<input name="recommendedSemester" type="number" min="1" max="10" step="1" value={values.recommendedSemester} onChange={change} required /></label>
-        <label>Offering season<PortalSelect label="Offering season Both = Winter and Spring. All includes Summer." name="offeringSeason" value={values.offeringSeason} onChange={change}>{['Winter', 'Spring', 'Summer', 'Both', 'All'].map(x => <option key={x}>{x}</option>)}</PortalSelect><small>Both = Winter and Spring. All includes Summer.</small></label>
-        <div className="form-section span-two"><h3>Weekly contact hours</h3><p>Lecture + tutorial + lab = {total} total hours. This must equal Credit Hours.</p>{hoursMismatch && <p className="form-error" role="alert">Credit hours must equal the sum of lecture, tutorial and lab hours.</p>}</div>
-        {['lectureHours', 'tutorialHours', 'labHours'].map((key, i) => <label key={key}>{['Lecture hours', 'Tutorial hours', 'Lab hours'][i]}<input name={key} type="number" min="0" step="0.5" value={values[key]} onChange={change} required /></label>)}
-        <div className="span-two"><h3>Prerequisites</h3><p className="help">Select existing courses. Leave empty if none are required.</p>
+  return <Modal title={title} subtitle="Manage core courses, electives and humanities in one catalogue." onClose={onClose} busy={busy} showClose={false}>
+    <form className="popup-form" onSubmit={event => { event.preventDefault(); if (hoursMismatch) return; submit(() => save({ ...values, ...Object.fromEntries(numeric.map(key => [key, Number(values[key])])), totalHours: total, ...(course ? { updatedAt: course.updatedAt } : {}) })); }}>
+      <div className="popup-hero">
+        <span className="popup-hero-badge" aria-hidden="true"><BookOpen size={22} /></span>
+        <div><strong>{values.code.trim() || 'New course'}</strong><span>{values.name.trim() || 'Add the course details below'}</span></div>
+        <span className="popup-hero-pill">{courseTypeLabel(values.courseType)}</span>
+      </div>
+      <fieldset disabled={busy} className="popup-fields">
+        <section className="popup-card"><h3>Course details</h3><div className="form-grid">
+          <label>Course code<input name="code" value={values.code} onChange={change} required maxLength={40} placeholder="CSEN 102" /></label>
+          <label>Course type<PortalSelect label="Course type" name="courseType" value={values.courseType} onChange={change}>{courseTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</PortalSelect></label>
+          <label className="span-two">Course name<input name="name" value={values.name} onChange={change} required maxLength={200} /></label>
+          <label>Faculty<input name="faculty" value={values.faculty} onChange={change} required /></label>
+          <label>Major<PortalSelect label="Major" name="major" value={values.major} onChange={change}>{['CS', 'DMET', 'Both', 'None'].map(x => <option key={x}>{x}</option>)}</PortalSelect></label>
+        </div></section>
+        <section className="popup-card"><h3>Credits and offering</h3><div className="form-grid">
+          <label>Credit hours<input name="creditHours" type="number" min="0" step="1" value={values.creditHours} onChange={change} required /></label>
+          <label>Recommended semester<input name="recommendedSemester" type="number" min="1" max="10" step="1" value={values.recommendedSemester} onChange={change} required /></label>
+          <label className="span-two">Offering season<PortalSelect label="Offering season Both = Winter and Spring. All includes Summer." name="offeringSeason" value={values.offeringSeason} onChange={change}>{['Winter', 'Spring', 'Summer', 'Both', 'All'].map(x => <option key={x}>{x}</option>)}</PortalSelect><small>Both = Winter and Spring. All includes Summer.</small></label>
+        </div></section>
+        <section className="popup-card"><h3>Weekly contact hours</h3><p>Lecture + tutorial + lab = {total} total hours. This must equal Credit Hours.</p>{hoursMismatch && <p className="form-error" role="alert">Credit hours must equal the sum of lecture, tutorial and lab hours.</p>}<div className="form-grid popup-grid-three">
+          {['lectureHours', 'tutorialHours', 'labHours'].map((key, i) => <label key={key}>{['Lecture hours', 'Tutorial hours', 'Lab hours'][i]}<input name={key} type="number" min="0" step="1" value={values[key]} onChange={change} required /></label>)}
+        </div></section>
+        <section className="popup-card"><h3>Prerequisites</h3><p>Select existing courses. Leave empty if none are required.</p>
           {options.loading ? <p role="status">Loading courses…</p> : options.error ? <p role="alert">{options.error} <button type="button" onClick={options.reload}>Retry</button></p> :
           <div className="prerequisite-list">{prerequisiteChoices.filter(p => p._id !== course?._id).map(p => <label key={p._id} className="check-label"><input type="checkbox" checked={values.prerequisites.includes(p._id)} onChange={event => setValues(v => ({ ...v, prerequisites: event.target.checked ? [...v.prerequisites, p._id] : v.prerequisites.filter(id => id !== p._id) }))} /> <span><strong>{p.code}</strong> {p.name}{retainedPrerequisites.some(item => item._id === p._id) && <small> (deleted from catalogue; existing prerequisite)</small>}</span></label>)}{prerequisiteChoices.length === 0 && <p>No other courses yet.</p>}</div>}
-        </div>
+        </section>
       </fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}
       <footer className="modal-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={busy || hoursMismatch || options.loading || !!options.error}>{busy ? 'Saving…' : 'Save course'}</button></footer>

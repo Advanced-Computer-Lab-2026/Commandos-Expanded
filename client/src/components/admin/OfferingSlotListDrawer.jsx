@@ -1,23 +1,48 @@
+import { BookOpen, Clock, DoorOpen, UserRound } from 'lucide-react';
 import { offeringMajorLabel } from '../../utils/offeringValidation';
 import Modal from './Modal';
-import PortalState from '../layout/PortalState';
+import { roleNote, staffOf } from './offeringStaff';
+
+const TYPE_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
 
 export default function OfferingSlotListDrawer({ offering, onClose }) {
   const slots = offering.slots || [];
-  return <Modal title={`${offering.course?.code} · ${offering.course?.name}`} subtitle="Offering details and slots" onClose={onClose}>
-    <div className="portal-record-body">
-      <dl className="portal-summary-list">
-        <div><dt>Term</dt><dd>{offering.term?.name || offering.season} · {offering.academicYear}</dd></div>
-        <div><dt>Publication</dt><dd>{offering.isPublished ? 'Published' : 'Unpublished'}</dd></div>
-        <div><dt>Instructors</dt><dd>{(offering.assignedInstructors || []).map(i => i.fullName || i.name || i).join(', ') || 'None assigned'}</dd></div>
-        <div><dt>Eligible groups</dt><dd>{(offering.eligibleMajorGroups || []).map(g => `${offeringMajorLabel(g.major)} · Semester ${g.semester}`).join(', ') || 'None configured'}</dd></div>
-      </dl>
-      <div className="portal-section-heading"><h3>Schedule slots <small>({slots.length})</small></h3></div>
-      {slots.length ? <div className="table-scroll"><table className="offering-slot-list"><thead><tr><th scope="col">Component / group</th><th scope="col">When</th><th scope="col">Room / instructor</th><th scope="col">Capacity</th></tr></thead><tbody>{slots.map((slot, index) => <tr key={slot._id || index}>
-        <td><strong>{slot.componentType} · Group {slot.groupNumber || '—'}</strong><small>{offeringMajorLabel(slot.major || 'Both')}{slot.componentType !== 'lecture' ? ` · Tutorial ${slot.tutorialNumber || '—'}` : ''}</small></td>
-        <td>{slot.day}<small>{slot.startTime}–{slot.endTime}</small></td><td>{slot.room || 'Room not set'}<small>{slot.instructor || 'None assigned'}</small></td>
-        <td><strong>{slot.remainingCapacity ?? slot.maxCapacity - (slot.assignedStudentCount || 0)} available</strong><small>{slot.assignedStudentCount || 0} assigned / {slot.maxCapacity} maximum</small></td>
-      </tr>)}</tbody></table></div> : <PortalState title="No schedule slots" description="Edit this offering to configure its lectures, tutorials and labs." />}
+  const staff = staffOf(offering.assignedInstructors);
+  const groups = (offering.eligibleMajorGroups || []).map(g => `${offeringMajorLabel(g.major)} · Semester ${g.semester}`).join(', ');
+  return <Modal title={`${offering.course?.code} · ${offering.course?.name}`} subtitle="Offering details and slots" onClose={onClose} showClose={false}>
+    <div className="popup-form">
+      <div className="popup-hero">
+        <span className="popup-hero-badge" aria-hidden="true"><BookOpen size={22} /></span>
+        <div><strong>{offering.course?.code}</strong><span>{offering.course?.name}</span></div>
+        <span className="popup-hero-pill">{offering.isPublished ? 'Published' : 'Unpublished'}</span>
+      </div>
+      <div className="popup-fields">
+        <section className="popup-card"><h3>Offering details</h3>
+          <dl className="popup-facts">
+            <div><dt>Term</dt><dd>{offering.term?.name || offering.season}</dd></div>
+            <div><dt>Academic year</dt><dd>{offering.academicYear}</dd></div>
+            <div className="is-wide"><dt>Eligible groups</dt><dd>{groups || 'None configured'}</dd></div>
+          </dl>
+        </section>
+        <section className="popup-card"><h3>Instructors</h3>
+          {staff.length ? <ul className="popup-chips">{staff.map((person, index) => <li key={person.name + index}><strong>{person.name}</strong>{roleNote(person) && <span>{roleNote(person)}</span>}</li>)}</ul> : <p className="popup-empty">None assigned.</p>}
+        </section>
+        <section className="popup-card"><h3>Schedule slots ({slots.length})</h3>
+          {slots.length ? <ul className="popup-slots">{slots.map((slot, index) => {
+            const available = slot.remainingCapacity ?? slot.maxCapacity - (slot.assignedStudentCount || 0);
+            return <li key={slot._id || index} className={`popup-slot popup-slot--${slot.componentType}`}>
+              <div className="popup-slot-head"><strong>{TYPE_LABELS[slot.componentType] || slot.componentType} · Group {slot.groupNumber || '—'}</strong><span className="popup-slot-capacity">{available} available</span></div>
+              <div className="popup-slot-lines">
+                <span><Clock size={14} aria-hidden="true" />{slot.day} · {slot.startTime}–{slot.endTime}</span>
+                <span><DoorOpen size={14} aria-hidden="true" />{slot.room || 'Room not set'}</span>
+                <span><UserRound size={14} aria-hidden="true" />{slot.instructor || 'None assigned'}</span>
+              </div>
+              <small>{offeringMajorLabel(slot.major || 'Both')}{slot.componentType !== 'lecture' ? ` · Tutorial ${slot.tutorialNumber || '—'}` : ''} · {slot.assignedStudentCount || 0} assigned / {slot.maxCapacity} maximum</small>
+            </li>;
+          })}</ul> : <p className="popup-empty">No schedule slots yet. Edit this offering to configure its lectures, tutorials and labs.</p>}
+        </section>
+      </div>
+      <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button></footer>
     </div>
   </Modal>;
 }

@@ -225,7 +225,8 @@ export default function CreateOfferingModal() {
               />
             </div>}
           </fieldset>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '30px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '30px' }}>
+            <button type="button" className="secondary" onClick={() => guard.request(() => navigate(returnTo))}><ChevronLeft size={16} /> Cancel</button>
             <button className="primary" onClick={handleNext} disabled={!formData.term || !formData.course || !formData.eligibleMajorGroups.length || formData.eligibleMajorGroups.some(group => !group.semester)}>
               Next step <ChevronRight size={16} />
             </button>
@@ -461,7 +462,7 @@ function ScheduleGrid({ onError, slots, otherSlots, allTermSlots, setSlots, onCe
                             onDragStart={(e) => handleDragStart(e, idx)}
                             style={{
                               padding: '5px',
-                              background: slot.componentType === 'lecture' ? '#eaf2ff' : slot.componentType === 'tutorial' ? '#f3edfc' : '#e9f6f0',
+                              background: slot.componentType === 'lecture' ? '#e9f1ec' : slot.componentType === 'tutorial' ? '#f8f1e1' : '#efedf4',
                               border: '1px solid #dce3ed', borderRadius: '4px', fontSize: '10px', cursor: 'grab', pointerEvents: 'auto'
                             }}
                           >
@@ -520,7 +521,7 @@ function RightPanelTabs({
             onClick={() => { setTab(t); setIsAdding(false); }}
             style={{
               flex: 1, padding: '10px', border: 'none', background: 'none',
-              borderBottom: tab === t ? '2px solid #2663dc' : '2px solid transparent',
+              borderBottom: tab === t ? '2px solid var(--forest)' : '2px solid transparent',
               color: tab === t ? 'var(--forest)' : '#53627a', fontWeight: tab === t ? 'bold' : 'normal',
               textTransform: 'capitalize'
             }}

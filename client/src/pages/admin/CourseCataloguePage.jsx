@@ -18,8 +18,8 @@ import { useResource } from '../../components/admin/adminHooks';
 import { courseTypes } from '../../components/admin/courseTypes';
 
 const plain = list => list.map(x => [x, x]);
-const filterFields = [['courseType', 'Type', courseTypes], ['major', 'Major', plain(['CS', 'DMET', 'Both', 'None'])], ['offeringSeason', 'Season', plain(['Winter', 'Spring', 'Summer', 'Both', 'All'])]];
-const EMPTY_FILTERS = { courseType: '', major: '', offeringSeason: '' };
+const filterFields = [['courseType', 'Type', courseTypes], ['major', 'Major', plain(['CS', 'DMET', 'Both', 'None'])], ['offeringSeason', 'Season', plain(['Winter', 'Spring', 'Summer', 'Both', 'All'])], ['semester', 'Semester', Array.from({ length: 10 }, (_, index) => [String(index + 1), `Semester ${index + 1}`])]];
+const EMPTY_FILTERS = { courseType: '', major: '', offeringSeason: '', semester: '' };
 
 export default function CourseCataloguePage() {
   const [query, setQuery] = useState({ page: 1, search: '', ...EMPTY_FILTERS }), [modal, setModal] = useState(null), [notice, setNotice] = useState(''), [toast, setToast] = useState(null);

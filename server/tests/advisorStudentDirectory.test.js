@@ -10,6 +10,7 @@ test('Req 50 lists all advising students by default and filters my students only
   const app = await startTestApp();
   try {
     const fixtures = await seed();
+    await mongoose.connection.collection('academicterms').updateOne({ _id: fixtures.schedule.term }, { $set: { isCurrent: true } });
     await User.updateOne({ _id: fixtures.alice._id }, { $set: { isAdvisingActive: true } });
     await User.updateOne({ _id: fixtures.sara._id }, { $set: { assignedAdvisor: fixtures.alice._id } });
     const other = await fixtures.makeUser({ fullName: 'Other Student', email: 'other@student.guc.edu.eg', role: 'Advising Student', assignedAdvisor: fixtures.bob._id });
@@ -24,7 +25,7 @@ test('Req 50 lists all advising students by default and filters my students only
     const mine = await listStudents(fixtures.alice._id, { advisorId: 'me' });
     assert.equal(mine.total, 1);
     assert.equal(String(mine.items[0]._id), String(fixtures.sara._id));
-    await User.updateOne({ _id: fixtures.sara._id }, { $set: { workflowStatus: 'Ready for Student Review' } });
+    await mongoose.connection.collection('schedules').updateOne({ _id: fixtures.schedule._id }, { $set: { status: 'Ready for Student Review' } });
     const ready = await listStudents(fixtures.alice._id, { workflowStatus: 'Ready for Student Review' });
     assert.equal(ready.total, 1);
     assert.equal(String(ready.items[0]._id), String(fixtures.sara._id));
@@ -51,6 +52,7 @@ test('Req 50 lists all advising students by default and filters my students only
     await User.updateOne({ _id: fixtures.sara._id }, { $set: { advisingReasons: ['Probation'] } });
     const combined = { advisorId: String(fixtures.alice._id), major: 'CS', advisingReason: 'Probation', workflowStatus: 'Ready for Student Review', pendingRequestType: category.value };
     await User.updateOne({ _id: other._id }, { $set: { major: 'DMET', advisingReasons: ['Unattended courses'], workflowStatus: 'Processed' } });
+    await mongoose.connection.collection('schedules').insertOne({ student: other._id, term: fixtures.schedule.term, scheduleType: 'Advising', status: 'Processed', allowedCreditHours: 30 });
     await mongoose.connection.db.collection('extrahoursrequests').insertOne({ student: other._id, coordinatorDecision: 'Pending' });
     const multi = new URLSearchParams();
     for (const [key, values] of Object.entries({ advisorId: ['me', String(fixtures.bob._id)], major: ['CS', 'DMET'], advisingReason: ['Probation', 'Unattended courses'], workflowStatus: ['Ready for Student Review', 'Processed'], pendingRequestType: ['Slot Change', 'Extra Hours'] })) {
@@ -90,7 +92,7 @@ test('Req 50 lists all advising students by default and filters my students only
     assert.equal((await listStudents(fixtures.alice._id, { search: '99-54321', searchBy: 'fullName' })).total, 0, 'explicit search fields remain supported');
     assert.equal((await listStudents(fixtures.alice._id, { search: '99-54321', advisorId: 'me' })).total, 0, 'combined search respects advisor filters');
     await User.updateOne({ _id: other._id }, { $set: { workflowStatus: 'Processed' } });
-    await User.updateOne({ _id: unassigned._id }, { $set: { workflowStatus: 'Reopened' } });
+    await mongoose.connection.collection('schedules').insertOne({ student: unassigned._id, term: fixtures.schedule.term, scheduleType: 'Advising', status: 'Draft', reopeningReason: 'Correct timetable', allowedCreditHours: 30 });
     assert.equal((await listStudents(fixtures.alice._id, { workflowStatus: 'Processed' })).total, 1);
     assert.equal((await listStudents(fixtures.alice._id, { workflowStatus: 'Reopened' })).total, 1);
     assert.equal((await listStudents(fixtures.alice._id, { pendingRequestType: category.value, advisorId: String(fixtures.bob._id) })).total, 0);

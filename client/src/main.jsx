@@ -12,5 +12,6 @@ createRoot(document.getElementById('root')).render(
 )
 
 import './academic-workspaces.css';
+import './interaction-states.css';
 import './elevation.css'; // so it overrides the earlier flat box-shadow rules
 import './advisor-actions.css'; // last: uses the elevation tokens

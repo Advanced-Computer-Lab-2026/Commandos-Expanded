@@ -1,52 +1,52 @@
 #root:has(.admin-shell), #root:has(.admin-login) { width:100%; max-width:none; border:0; text-align:left; }
 #root:has(nav[aria-label="Staff navigation"]) { width:100%; max-width:none; border:0; text-align:left; }
-.coordinator-shell,.coordinator-dialog { --bg:white; --text:#53627a; --text-h:#182844; --border:#e4e9f1; --accent:#2663dc; --accent-bg:#eaf1ff; --accent-border:#dfe9fc; }
+.coordinator-shell,.coordinator-dialog { --bg:var(--paper); --text:var(--sub); --text-h:var(--ink); --border:var(--line); --accent:var(--forest); --accent-bg:var(--forest-wash); --accent-border:var(--line-strong); }
 .student-details .student-summary { margin:18px 0 24px; background:white; }
 .student-details .student-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-bottom:24px; }
 .student-details .student-fact { padding:18px 20px; background:white; border:1px solid #e1e7ef; border-radius:10px; }
-.student-fact small { color:#8390a4; font-size:11px; }
-.student-fact div { color:#24334c; margin-top:6px; overflow-wrap:anywhere; }
+.student-fact small { color:var(--sub); font-size:11px; }
+.student-fact div { color:var(--ink); margin-top:6px; overflow-wrap:anywhere; }
 .student-details .activity-card { padding:24px; }
 .student-details .student-summary { border-color:#d8dee8; box-shadow:0 14px 34px #10182712; }
-.student-details .student-summary h1 { color:#111827; font-size:30px; letter-spacing:-.7px; }
+.student-details .student-summary h1 { color:var(--ink); font-size:30px; letter-spacing:-.7px; }
 .student-details .student-summary p { color:#384457; }
 .student-details .student-fact { background:#fff; border-color:#dce2ea; box-shadow:0 5px 18px #10182708; }
 .student-details .student-fact small { color:#596579; font-weight:650; letter-spacing:.04em; text-transform:uppercase; }
-.student-details .student-fact div { color:#101827; font-weight:600; }
-.student-details .activity-card { border-color:#d8dee8; color:#202a3a; }
-.student-details .activity-card h2 { color:#111827; }
+.student-details .student-fact div { color:var(--ink); font-weight:600; }
+.student-details .activity-card { border-color:#d8dee8; color:var(--text); }
+.student-details .activity-card h2 { color:var(--ink); }
 .student-directory-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px; align-items:end; padding:20px 22px; background:#fafbfc; border-bottom:1px solid #e5eaf2; }
-.student-directory-filters select { color:#111827; }
-.student-filter-heading { grid-column:1/-1; display:flex; align-items:center; gap:9px; color:#182844; }
+.student-directory-filters select { color:var(--ink); }
+.student-filter-heading { grid-column:1/-1; display:flex; align-items:center; gap:9px; color:var(--ink); }
 .student-filter-heading h3 { margin:0; }
 .student-filter-clear { grid-column:1/-1; justify-self:end; }
 .badge.green { background:#e8f5ed; color:#28764b; }
 .badge.yellow,.badge.orange { background:#fff4dc; color:#946316; }
 .badge.red { background:#fff0f1; color:#a93042; }
-.badge.purple { background:#f2edfc; color:#7654a4; }
-.badge.gray { background:#eef1f5; color:#68768a; }
+.badge.purple { background:var(--forest-wash); color:var(--forest-dark); }
+.badge.gray { background:var(--canvas); color:var(--sub); }
 
 /* Graduation Plan Status Badges */
-.badge.private-draft { background:#eef1f5; color:#68768a; font-weight:500; }
-.badge.submitted { background:#d6e4f0; color:#2b6cb7; font-weight:500; }
+.badge.private-draft { background:var(--canvas); color:var(--sub); font-weight:500; }
+.badge.submitted { background:#fcf3df; color:var(--warning); font-weight:500; }
 .badge.accepted { background:#e8f5e9; color:#2e7d32; font-weight:500; }
 .badge.rejected { background:#fce4ec; color:#c2185b; font-weight:500; }
-.admin-shell .table-scroll table { color:#111827; }
-.admin-shell .table-scroll td { color:#202a3a; }
-.admin-shell .table-scroll td strong { color:#111827; }
-.student-details > .secondary { color:#111827; }
+.admin-shell .table-scroll table { color:var(--ink); }
+.admin-shell .table-scroll td { color:var(--text); }
+.admin-shell .table-scroll td strong { color:var(--ink); }
+.student-details > .secondary { color:var(--ink); }
 .activity-card h2 { margin-bottom:16px; }
 .activity-card li { padding:12px 0; color:#6b7890; }
-.advisor-directory .empty-row { padding:42px 20px; text-align:center; color:#8390a4; }
+.advisor-directory .empty-row { padding:42px 20px; text-align:center; color:var(--sub); }
 .coordinator-dialog form > label { margin-bottom:10px; }
 .coordinator-dialog p { line-height:1.6; }
 .coordinator-dialog button { border-radius:7px; font-weight:600; }
 .coordinator-dialog input[type="radio"] { width:16px; flex-shrink:0; }
 .coordinator-dialog label:has(input[type="radio"]) { flex-direction:row; align-items:center; }
-.admin-shell,.admin-login,.admin-modal { color:#24334c; background:#f6f8fc; font:14px/1.5 "Segoe UI",system-ui,sans-serif; letter-spacing:0; color-scheme:light; }
+.admin-shell,.admin-login,.admin-modal { color:var(--ink); background:#f6f8fc; font:14px/1.5 "Segoe UI",system-ui,sans-serif; letter-spacing:0; color-scheme:light; }
 .admin-shell *,.admin-login *,.admin-modal * { box-sizing:border-box; }
-.admin-shell h1,.admin-login h1 { color:#182844; font-size:30px; line-height:1.2; letter-spacing:-.8px; font-weight:650; margin:5px 0 10px; }
-.admin-shell h2,.admin-modal h2 { color:#182844; font-size:21px; line-height:1.35; letter-spacing:-.4px; margin:0 0 5px; font-weight:650; }
+.admin-shell h1,.admin-login h1 { color:var(--ink); font-size:30px; line-height:1.2; letter-spacing:-.8px; font-weight:650; margin:5px 0 10px; }
+.admin-shell h2,.admin-modal h2 { color:var(--ink); font-size:21px; line-height:1.35; letter-spacing:-.4px; margin:0 0 5px; font-weight:650; }
 .admin-shell h3,.admin-modal h3 { font-size:14px; font-weight:650; margin:0 0 6px; }
 .admin-shell p,.admin-modal p,.admin-login p { margin:0; }
 .admin-shell button,.admin-modal button,.admin-login button { font:inherit; cursor:pointer; }
@@ -136,18 +136,18 @@
 .student-directory-actions a,.student-directory-actions button { white-space:normal; text-align:left; }
 .admin-shell tbody tr:last-child td { border:0; }
 .admin-shell tbody tr:hover { background:#fbfcff; }
-.cell-subtitle { display:block; color:#8390a4; font-size:11px; margin-top:4px; white-space:normal; min-width:105px; max-width:290px; }
+.cell-subtitle { display:block; color:var(--sub); font-size:11px; margin-top:4px; white-space:normal; min-width:105px; max-width:290px; }
 .text-button { border:0; background:none; padding:0; color:#255abc; font-weight:650!important; }
-.badge { display:inline-block; background:#eaf2ff; color:#3564a7; padding:3px 9px; border-radius:5px; font-size:10px; text-transform:capitalize; }
+.badge { display:inline-block; background:var(--canvas); color:var(--sub); padding:3px 9px; border-radius:5px; font-size:10px; text-transform:capitalize; }
 .badge.elective { background:#e9f6f0; color:#327f62; }
 .badge.huma { background:#f3edfc; color:#8063a4; }
 .icon-button { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:5px; border:1px solid transparent; background:transparent; color:#7c8da5; border-radius:6px; }
 .icon-button:hover { color:#245dce; background:#edf3ff; border-color:#dae7fb; }
 .row-actions { display:flex; gap:2px; }
-.pagination { padding:15px 22px; border-top:1px solid #e9edf4; display:flex; justify-content:space-between; align-items:center; color:#8390a4; font-size:11px; }
+.pagination { padding:15px 22px; border-top:1px solid #e9edf4; display:flex; justify-content:space-between; align-items:center; color:var(--sub); font-size:11px; }
 .pagination div { display:flex; gap:8px; }
 .pagination button { padding:6px 12px; }
-.resource-state { text-align:center; padding:60px 20px; color:#77869d; }
+.resource-state { text-align:center; padding:60px 20px; color:var(--sub); }
 .eligibility-group-editor { padding:16px; border:1px solid #e1e7ef; border-radius:9px; background:#fbfcfe; }
 .eligibility-group-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:12px; }
 .eligibility-group-heading .help { margin:4px 0 0; }
@@ -189,11 +189,11 @@
 .admin-modal { width:min(680px,calc(100vw - 32px)); max-height:calc(100svh - 40px); padding:0; border:1px solid #dde5ef; border-radius:14px; background:white; box-shadow:0 24px 80px #13274638; }
 .admin-modal::backdrop { background:#13274666; backdrop-filter:blur(3px); }
 .modal-heading { display:flex; justify-content:space-between; gap:15px; padding:25px 28px 22px; border-bottom:1px solid #e8edf4; }
-.modal-heading p { font-size:12px; color:#8590a2; }
+.modal-heading p { font-size:12px; color:var(--sub); }
 .form-grid { border:0; margin:0; padding:24px 28px; display:grid; grid-template-columns:1fr 1fr; gap:18px; min-width:0; }
 .span-two { grid-column:1/-1; }
 .form-section { padding-top:8px; border-top:1px solid #e8edf4; }
-.form-section p,.help { font-size:12px; color:#8590a2; margin:6px 0 12px!important; }
+.form-section p,.help { font-size:12px; color:var(--sub); margin:6px 0 12px!important; }
 .form-grid small { font-size:10px; color:#8a96a8; font-weight:400; }
 .modal-actions { display:flex; gap:10px; justify-content:flex-end; padding:18px 28px; border-top:1px solid #e8edf4; background:#fbfcfe; }
 .form-error { margin:0 28px 20px!important; padding:12px; background:#fff0f1; color:#a93042; border:1px solid #f5d3da; border-radius:6px; font-size:13px; }
@@ -212,7 +212,7 @@
 .login-card fieldset { border:0; padding:0; display:grid; gap:18px; margin-bottom:22px; }
 .login-card form button { width:100%; }
 .login-card .form-error { margin:0 0 20px!important; }
-.login-card a { color:#3564a7; font-size:12px; }
+.login-card a { color:var(--forest); font-size:12px; }
 @media (min-width: 701px) {
   .admin-sidebar {
     position: sticky;

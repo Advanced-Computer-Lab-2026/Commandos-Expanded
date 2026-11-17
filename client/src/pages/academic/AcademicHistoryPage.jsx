@@ -60,6 +60,7 @@ export default function AcademicHistoryPage() {
     <Courses title="Completed courses" courses={history.completed} kind="completed" open={open.completed} onToggle={() => toggle('completed')} />
 
     <Courses title="Current courses" courses={history.current} kind="current" open={open.current} onToggle={() => toggle('current')} />
+    <p>{history.currentTerm ? `Current term: ${history.currentTerm}` : 'No current academic term is configured.'}</p>
     <Courses title="Remaining courses" courses={history.remaining} kind="remaining" open={open.remaining} onToggle={() => toggle('remaining')} />
   </div>;
 }

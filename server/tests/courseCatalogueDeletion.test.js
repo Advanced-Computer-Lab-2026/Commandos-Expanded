@@ -49,6 +49,15 @@ test('referenced catalogue deletion is blocked and legacy deleted courses retain
   assert.equal((await request('/course-catalogue/'+course.id,'DELETE',{},coordinator)).status,403);
   assert.equal((await request('/course-catalogue/'+course.id,'DELETE',{updatedAt:new Date(0).toISOString()})).status,409);
   assert.equal((await Course.findById(course.id)).isDeleted,false);
+  const semesterOne = await request('/course-catalogue?semester=1&limit=100');
+  assert.equal(semesterOne.status,200); assert.equal(semesterOne.body.total,2);
+  assert.ok(semesterOne.body.items.every(item=>item.recommendedSemester===1));
+  const semesterPrerequisites = semesterOne.body.items.find(item=>item._id===dependent.id);
+  assert.equal(semesterPrerequisites.prerequisites[0].code,course.code);
+  const combinedSemester = await request('/course-catalogue?semester=1&search=DEPENDENT&major=Both&courseType=core');
+  assert.equal(combinedSemester.body.total,1); assert.equal(combinedSemester.body.items[0]._id,dependent.id);
+  assert.equal((await request('/course-catalogue?semester=2')).body.total,0);
+  for(const value of ['0','11','1.5','invalid']) assert.equal((await request('/course-catalogue?semester='+value)).status,400);
   const courseBefore=await Course.findById(course.id).lean();
   const blocked=await request('/course-catalogue/'+course.id,'DELETE',{updatedAt:course.updatedAt.toISOString()});
   assert.equal(blocked.status,409,JSON.stringify(blocked.body));

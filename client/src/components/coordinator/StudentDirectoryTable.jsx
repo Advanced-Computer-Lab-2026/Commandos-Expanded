@@ -60,6 +60,6 @@ function StudentRow({ student, basePath, showAcademicHistory }) {
       <div><dt>Email</dt><dd>{student.email || "—"}</dd></div>
       <div><dt>Last update</dt><dd>{formatDate(student.lastUpdate || student.updatedAt)}</dd></div>
       <div><dt>Account status</dt><dd>{student.isActive ? "Active" : "Inactive"}</dd></div>
-    </dl><div className="portal-record-actions"><Link className="roster-record-link" to={`${basePath}/${student._id}`}>Open student record<ArrowRight size={14} aria-hidden="true" /></Link>{showAcademicHistory && <Link className="roster-record-link" to={`${basePath}/${student._id}/history`}>Academic history<ArrowRight size={14} aria-hidden="true" /></Link>}</div></td></tr>}
+    </dl>{showAcademicHistory && <div className="portal-record-actions"><Link className="roster-record-link" to={`${basePath}/${student._id}/history`}>Academic history<ArrowRight size={14} aria-hidden="true" /></Link></div>}</td></tr>}
   </Fragment>;
 }

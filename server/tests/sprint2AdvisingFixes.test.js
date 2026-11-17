@@ -584,6 +584,19 @@ for (const changed of ['GPA', 'inactive account', 'offering', 'hours', 'cost']) 
   assert.equal((await ExtraHoursRequest.findById(created._id)).coordinatorDecision,'Pending'); assert.equal(await Notification.countDocuments(),0);
   assert.equal((await decide(created,'Rejected','Eligibility no longer met')).status,200);
 });
+test('87 only Coordinator can decide; Administrator retains financial access separately', async () => {
+  const created = (await submit()).body;
+  const admin = await user('AdminDecision', 'Administrator');
+  const normal = await user('NormalDecision', 'Normal Student');
+  for (const actor of [admin, advisor, student, normal]) {
+    for (const decision of ['Approved', 'Rejected']) {
+      const response = await http(actor, `/api/extra-hours/requests/${created._id}/decide`, 'PATCH', { decision, note: 'Role boundary check' });
+      assert.equal(response.status, 403, actor.role);
+    }
+  }
+  assert.equal((await ExtraHoursRequest.findById(created._id)).coordinatorDecision, 'Pending');
+  assert.equal((await decide(created, 'Rejected', 'Coordinator decision')).status, 200);
+});
 test('87 requires a response note and approval does not activate courses or hours', async () => {
   const created = (await submit()).body;
   for (const note of [null,'','  ','x'.repeat(1001)]) assert.equal((await decide(created,'Approved',note)).status,400);

@@ -9,7 +9,15 @@ import {
 import { ApiError } from '../utils/ApiError.js';
 
 const allowedStatuses = new Set(['Submitted', 'Accepted', 'Rejected']);
-const filterKeys = ['status', 'advisorId', 'from', 'to', 'search'];
+const filterKeys = ['status', 'advisorId', 'from', 'to', 'submittedDate', 'search'];
+
+function queryValues(query, key) {
+  const value = query[key];
+  if (value === undefined || value === '') return [];
+  const values = Array.isArray(value) ? value : [value];
+  if (values.length > 100) throw new ApiError(400, `Invalid ${key} filter.`);
+  return [...new Set(values.map(item => queryValue({ [key]: item }, key)).filter(Boolean))];
+}
 
 function queryValue(query, key) {
   const value = query[key];
@@ -36,16 +44,17 @@ function hasCoordinatorFilters(query) {
 }
 
 function parseCoordinatorFilters(query) {
-  const status = queryValue(query, 'status');
-  const advisorId = queryValue(query, 'advisorId');
+  const status = queryValues(query, 'status');
+  const advisorId = queryValues(query, 'advisorId');
   const search = queryValue(query, 'search');
   const from = parseDateFilter(queryValue(query, 'from'), 'from');
   const to = parseDateFilter(queryValue(query, 'to'), 'to');
+  const submittedDate = parseDateFilter(queryValue(query, 'submittedDate'), 'submission');
 
-  if (status && !allowedStatuses.has(status)) {
+  if (status.some(value => !allowedStatuses.has(value))) {
     throw new ApiError(400, 'Invalid status filter.');
   }
-  if (advisorId && !/^[a-f\d]{24}$/i.test(advisorId)) {
+  if (advisorId.some(value => !/^[a-f\d]{24}$/i.test(value))) {
     throw new ApiError(400, 'Invalid advisor filter.');
   }
   if (search && search.length > 120) {
@@ -55,7 +64,7 @@ function parseCoordinatorFilters(query) {
     throw new ApiError(400, 'The start date must be on or before the end date.');
   }
 
-  return { status, advisorId, from, to, search };
+  return { status, advisorId, from, to, submittedDate, search };
 }
 
 /**

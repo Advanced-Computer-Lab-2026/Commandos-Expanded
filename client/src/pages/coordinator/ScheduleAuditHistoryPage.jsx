@@ -102,7 +102,7 @@ export default function ScheduleAuditHistoryPage() {
           <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
           <h1>{studentId ? 'Student processing history' : 'Schedule audit history'}</h1>
           <p>Review recorded schedule activity, who performed it, and when it happened.</p>
-          {studentId && <Link to={`/coordinator/students/${studentId}`}>Back to student details</Link>}
+          {studentId && <Link to={`/${user?.role === 'Administrator' ? 'admin' : 'coordinator'}/students/${studentId}`}>Back to student details</Link>}
         </div>
         <RefreshButton disabled={loading} onClick={retry} />
       </div>
@@ -120,7 +120,7 @@ export default function ScheduleAuditHistoryPage() {
           <div className="audit-heading-icon"><FileClock size={20} aria-hidden="true" /></div>
           <div>
             <h2>Activity records</h2>
-            <p>Records are shown newest first. Date filters include the full selected days.</p>
+            <p>Records are shown newest first. Date filters include the full selected days in Cairo time.</p>
           </div>
           <div className="audit-header-controls">
             <label className="audit-view-select" htmlFor="audit-history-view">

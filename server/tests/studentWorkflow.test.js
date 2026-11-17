@@ -15,10 +15,11 @@ test('normal swap statuses and blockers follow the normal workflow', () => {
     assert.equal(result.blockingStep, state === 'Open' ? 'Awaiting Swap Completion' : null);
   }
 });
-test('advising processing and reopening have separate display/filter values; review and incomplete blockers are explicit', () => {
-  for (const state of ['Processed', 'Reopened']) assert.equal(workflowFor({ role: 'Advising Student', workflowStatus: state }).workflowStatus, state);
-  assert.equal(workflowFor({ role: 'Advising Student', workflowStatus: 'Ready for Student Review' }).blockingStep, 'Awaiting Student Review');
-  assert.equal(workflowFor({ role: 'Advising Student', workflowStatus: 'Draft' }).blockingStep, 'Awaiting Draft Completion');
+test('advising statuses follow schedule actions rather than editable User snapshots', () => {
+  for (const status of ['Processed', 'Reopened']) {
+    assert.equal(workflowFor({ role: 'Advising Student', workflowStatus: 'Draft' }, { status }).workflowStatus, status);
+  }
+  assert.equal(workflowFor({ role: 'Advising Student', workflowStatus: 'Processed' }).workflowStatus, 'Not Started');
 });
 test('current schedule actions override stale student snapshots and provide their update time', () => {
   const updatedAt = new Date('2026-10-07T10:00:00Z');
@@ -30,7 +31,7 @@ test('current schedule actions override stale student snapshots and provide thei
   for (const status of ['Processed', 'Reopened']) {
     assert.equal(workflowFor(advising, { scheduleType: 'Advising', status }).workflowStatus, status);
   }
-  assert.equal(workflowFor({ role: 'Normal Student', workflowStatus: 'Swap Withdrawn' }, { scheduleType: 'Standard', status: 'Draft' }).workflowStatus, 'Schedule Assigned');
+  assert.equal(workflowFor({ role: 'Normal Student', workflowStatus: 'Swap Withdrawn' }, { scheduleType: 'Standard', status: 'Draft' }).workflowStatus, null);
 });
 
 test('missing normal schedule overrides old workflow and swap records', () => {
@@ -39,26 +40,24 @@ test('missing normal schedule overrides old workflow and swap records', () => {
   assert.equal(result.blockingStep, 'Awaiting Schedule Processing');
 });
 
-test('advising blockers identify each outstanding workflow step', () => {
-  const expected = {
-    'Not Started': 'Awaiting Draft Creation',
-    Draft: 'Awaiting Draft Completion',
-    Reopened: 'Awaiting Draft Completion',
-    'Ready for Student Review': 'Awaiting Student Review',
-    'Change Request Pending': 'Awaiting Slot-Change Decision',
-    'Pending Approval': 'Awaiting Coordinator Approval',
-    'Awaiting Payment Choice': 'Awaiting Payment Choice',
-    'Deferred to Next Installment': 'Awaiting Schedule Processing',
-    'Ready to Process': 'Awaiting Schedule Processing',
-    Processed: null,
-  };
-  for (const [workflowStatus, blocker] of Object.entries(expected)) {
-    assert.equal(workflowFor({ role: 'Advising Student', workflowStatus }).blockingStep, blocker);
+test('advising blockers derive from pending approvals, review and settlement actions', () => {
+  const student = { role: 'Advising Student', workflowStatus: 'Processed', blockingStep: 'None' };
+  const draft = { scheduleType: 'Advising', status: 'Draft' };
+  const cases = [
+    [null, [], 'Not Started', 'Awaiting Draft Creation'],
+    [draft, [], 'Draft', 'Awaiting Draft Completion'],
+    [{ ...draft, reopeningReason: 'Correction' }, [], 'Reopened', 'Awaiting Draft Completion'],
+    [{ ...draft, status: 'Ready for Student Review' }, [], 'Ready for Student Review', 'Awaiting Student Review'],
+    [draft, [{ type: 'Slot Change', status: 'Pending' }], 'Change Request Pending', 'Awaiting Slot-Change Decision'],
+    [draft, [{ type: 'Financial Reversal', status: 'Pending' }], 'Pending Approval', 'Awaiting Coordinator Approval'],
+    [draft, [{ type: 'Extra Hours', status: 'Approved', settlementStatus: 'Awaiting Payment Choice' }], 'Awaiting Payment Choice', 'Awaiting Payment Choice'],
+    [draft, [{ type: 'Extra Hours', status: 'Approved', paymentChoice: 'Pay Now', settlementStatus: 'Awaiting Payment Choice' }], 'Awaiting Payment Choice', 'Awaiting Payment Completion'],
+    [draft, [{ type: 'Extra Hours', status: 'Approved', settlementStatus: 'Deferred to Next Installment', isHoursActivated: true }], 'Deferred to Next Installment', 'Awaiting Schedule Processing'],
+    [{ ...draft, status: 'Processed' }, [{ type: 'Slot Change', status: 'Pending' }], 'Processed', null],
+  ];
+  for (const [schedule, requests, status, blocker] of cases) {
+    const result = workflowFor(student, schedule, null, requests);
+    assert.equal(result.workflowStatus, status); assert.equal(result.blockingStep, blocker);
   }
-  assert.equal(workflowFor({ role: 'Advising Student' }, {
-    scheduleType: 'Advising', status: 'Draft', validationIssues: ['Slot clash'],
-  }).blockingStep, 'Schedule Validation Issue');
-  const awaitingPayment = { role: 'Advising Student', workflowStatus: 'Awaiting Payment Choice', blockingStep: 'Awaiting Payment Completion' };
-  assert.equal(workflowFor(awaitingPayment).blockingStep, 'Awaiting Payment Completion');
-  assert.equal(workflowFor(awaitingPayment, { scheduleType: 'Advising', status: 'Processed' }).blockingStep, null);
+  assert.equal(workflowFor(student, { ...draft, validationIssues: ['Slot clash'] }).blockingStep, 'Schedule Validation Issue');
 });

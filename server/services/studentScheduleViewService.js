@@ -6,7 +6,7 @@ import CourseOffering from '../models/CourseOffering.js';
 import Schedule from '../models/Schedule.js';
 import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
-import { workflowFor } from './studentWorkflow.js';
+import { scheduleDisplayStatus } from '../utils/scheduleWorkflowRules.js';
 
 const studentRoles = ['Normal Student', 'Advising Student'];
 const components = ['lecture', 'tutorial', 'lab'];
@@ -49,7 +49,8 @@ export async function loadMySchedule(user, processedOnly = false, registeredCour
   if (processedOnly && schedule.status !== 'Processed') {
     throw new ApiError(409, 'Your schedule must be processed before you can download or print it.');
   }
-  const workflowStatus = workflowFor(user, schedule).workflowStatus;
+  // Visibility follows the schedule lifecycle, independently of administrative blockers.
+  const workflowStatus = scheduleDisplayStatus(schedule);
   const visible = schedule.status === 'Processed' || (user.role === 'Advising Student'
     && schedule.scheduleType === 'Advising' && workflowStatus === 'Ready for Student Review' && completeReviewSchedule(schedule));
   const coursesVisible = registeredCoursesOnly && user.role === 'Advising Student'

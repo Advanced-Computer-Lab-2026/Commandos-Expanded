@@ -107,19 +107,19 @@ export default function AdvisingStudentDetailPage() {
 
       {student && (
         <div className="student-info-container">
-          <div className="page-heading student-profile-header">
+          <div className="page-heading student-profile-header data-card">
             <div>
               <p className="eyebrow">STUDENT ADVISING DETAILS</p>
               <h1>{student.fullName}</h1>
               <p><span>{student.studentId || 'Student ID not recorded'}</span><span className="student-profile-divider" aria-hidden="true">·</span><span>{student.email}</span></p>
             </div>
-            <RefreshButton onClick={() => { reloadStudent(); setExtraHoursReloadKey(value => value + 1); }} />
-          </div>
-
-          <nav className="academic-record-navigation" aria-label="Student record sections">
-            <Link to={`${base}/students/${id}/schedule`}>Schedule</Link>
-            <Link to={`${base}/students/${id}/history`}>Academic history</Link>
-            <Link to={`${base}/students/${id}/transcript`}>Transcript</Link>
+          <RefreshButton onClick={() => { reloadStudent(); setExtraHoursReloadKey(value => value + 1); }} />
+          <section className="student-suggested-actions" aria-label="Suggested actions">
+          <h2>Suggested actions</h2>
+          <nav className="student-action-grid" aria-label="Student record actions">
+            <Link className="secondary" to={`${base}/students/${id}/schedule`}>View schedule</Link>
+            <Link className="secondary" to={`${base}/students/${id}/history`}>View academic history</Link>
+            <Link className="secondary" to={`${base}/students/${id}/transcript`}>View transcript</Link>
             {user.role === 'Advisor' && (
               <span className="extra-hours-action" tabIndex={extraHoursBlockedReason ? 0 : undefined}
                 aria-label={extraHoursBlockedReason ? 'Request extra hours unavailable' : undefined}
@@ -133,6 +133,8 @@ export default function AdvisingStudentDetailPage() {
               </span>
             )}
           </nav>
+          </section>
+          </div>
 
           {overviewError && <PortalState tone="error" title="Advising summary could not be loaded" description={overviewError} actionLabel="Try again" onAction={() => setOverviewRevision(value => value + 1)} />}
           {overview && <StudentAdvisingOverviewBanner data={overview} />}

@@ -205,7 +205,8 @@ export default function ExtraHoursSettlementPage() {
                 ? <><div><dt>Payment method</dt><dd>{record.paymentMethod || record.settlementOption}</dd></div><div><dt>Transaction reference</dt><dd>{record.transactionReference}</dd></div></>
                 : <><div><dt>Related installment</dt><dd>{record.linkedInstallmentTerm}</dd></div><div><dt>Amount due</dt><dd>{money(record.amount)}</dd></div><div><dt>Deferred charge</dt><dd>{record.deferredChargeReference}</dd></div></>}
             </dl>}
-            <ReversalRequestForm record={record} onSubmitted={() => setReversalRevision(value => value + 1)} />
+            <ReversalRequestForm key={`${record.id}:${record.pendingReversal?.id || 'none'}`} record={record}
+              onSubmitted={() => { setReversalRevision(value => value + 1); return reload(); }} />
           </li>)}</ul></div>}
         </section>;
       })}

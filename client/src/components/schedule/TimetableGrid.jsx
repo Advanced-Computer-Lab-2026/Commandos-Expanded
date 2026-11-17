@@ -69,7 +69,7 @@ export default function TimetableGrid({ slots = [], showCourseName = true, showD
             {selectedSlot.componentType !== 'lecture' && <div><dt><Hash size={16} aria-hidden="true" />{selectedSlot.componentType === 'lab' ? 'Lab number' : 'Tutorial number'}</dt><dd>{selectedSlot.tutorialNumber || 'Not set'}</dd></div>}
           </dl>
           {typeof slotActions === 'function' && (
-            <div style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div className="slot-detail-actions">
               {slotActions(selectedSlot, () => setSelectedSlot(null))}
             </div>
           )}

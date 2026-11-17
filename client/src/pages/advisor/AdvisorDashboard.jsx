@@ -52,7 +52,7 @@ export function AdvisorDashboard() {
     </section>
     <section aria-labelledby="advisor-decisions-title"><h2 id="advisor-decisions-title">Review and planning</h2>
       <Link className="academic-workspace-link" to="/advisor/slot-changes"><strong>Slot-change requests</strong><span>Review requests and their current decisions</span><span aria-hidden="true">→</span></Link>
-      <Link className="academic-workspace-link" to="/advisor/graduation-plans"><strong>Graduation plans</strong><span>Build and maintain students’ academic plans</span><span aria-hidden="true">→</span></Link>
+      <Link className="academic-workspace-link" to="/advisor/graduation-plans/drafts"><strong>Graduation plans</strong><span>Build and maintain students’ academic plans</span><span aria-hidden="true">→</span></Link>
     </section>
     <p className="academic-workspace-description">Contact details and office hours are in <Link to="/advisor/profile">your profile</Link>.</p>
   </div>;

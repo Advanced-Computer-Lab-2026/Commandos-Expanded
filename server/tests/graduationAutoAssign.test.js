@@ -56,6 +56,12 @@ test('only approved exit exams bypass offerings, prerequisites and taught-hour l
   assert.equal(position(result, 'B'), -1);
 });
 
+test('approved exit exams remain exams even when a regular taught placement is available', () => {
+  const result = solve([course('A', 3, [0], [], { exitExamApproved: true })]);
+  assert.equal(result.unassignedCourses.length, 0);
+  assert.equal(result.termsPlan[0].courses[0].isExitExam, true);
+});
+
 test('bounded searches clearly report an incomplete search and never mutate context', () => {
   const courses = [course('A', 3, [0]), course('B', 3, [1])];
   const before = JSON.stringify(courses);

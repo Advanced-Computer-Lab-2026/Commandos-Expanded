@@ -102,7 +102,7 @@ export default function GradPlanReviewListPage() {
         <div className="graduation-card-heading">
           <div>
             <h2>Plan results</h2>
-            <p>Private advisor drafts are not visible in this list.</p>
+            <p>Submitted, accepted and rejected plans are shown here. Private draft edits remain visible only to their advisor.</p>
           </div>
         </div>
 
@@ -118,42 +118,27 @@ export default function GradPlanReviewListPage() {
             onAction={Object.keys(filters).length ? () => { setSearchText(''); setFilters({}); } : undefined} />
         ) : (
           <div className="table-scroll">
-            <table className="graduation-plans-table">
+            <table className="graduation-plans-table graduation-review-table">
               <caption className="sr-only">Submitted graduation plans and their statuses</caption>
-              <colgroup>
-                <col className="graduation-student-name-column" />
-                <col className="graduation-student-id-column" />
-                <col className="graduation-advisor-name-column" />
-                <col className="graduation-advisor-email-column" />
-                <col className="graduation-status-column" />
-                <col className="graduation-terms-column" />
-                <col className="graduation-submitted-column" />
-                <col className="graduation-action-column" />
-              </colgroup>
               <thead>
                 <tr>
-                  <th scope="col">Student Name</th>
-                  <th scope="col">Student ID</th>
-                  <th scope="col">Advisor Name</th>
-                  <th scope="col">Advisor GUC Email</th>
+                  <th scope="col">Student</th>
+                  <th scope="col">Advisor</th>
                   <th scope="col">Status</th>
                   <th scope="col">Terms</th>
                   <th scope="col">Submitted Date</th>
-                  <th scope="col">Decision</th>
+                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {plans.map((plan) => (
                   <tr key={plan._id}>
-                    <td>{plan.student?.fullName ?? 'Unknown student'}</td>
-                    <td>{plan.student?.studentId ?? '—'}</td>
-                    <td>{plan.advisor?.fullName ?? 'Unknown advisor'}</td>
-                    <td>{plan.advisor?.email ?? '—'}</td>
-                    <td><StatusBadge>{plan.status}</StatusBadge></td>
-                    <td>{termCount(plan)}</td>
+                    <td>{plan.student?.fullName ?? 'Unknown student'}<span className="cell-subtitle">{plan.student?.studentId ?? '—'}</span></td>
+                    <td>{plan.advisor?.fullName ?? 'Unknown advisor'}<span className="cell-subtitle">{plan.advisor?.email ?? '—'}</span></td>
+                    <td><StatusBadge>{plan.status}</StatusBadge>{plan.returnedForCorrection && <span className="cell-subtitle">Returned for correction</span>}</td>
+                    <td>{plan.snapshotUnavailable ? 'Earlier plan details not recorded' : termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
                     <td>
-                      {plan.status === 'Submitted' ? (
                         <button
                           className="text-button portal-row-action"
                           type="button"
@@ -162,9 +147,8 @@ export default function GradPlanReviewListPage() {
                             setDecisionPlan(plan);
                           }}
                         >
-                          Review
+                          {plan.status === 'Submitted' ? 'Review' : 'Details'}
                         </button>
-                      ) : <span aria-label="No action available">—</span>}
                     </td>
                   </tr>
                 ))}

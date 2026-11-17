@@ -651,3 +651,7 @@
     grid-row: 1;
   }
 }
+.graduation-plans-page .graduation-plans-table.graduation-review-table { min-width: 760px; table-layout: auto; }
+.graduation-review-table .cell-subtitle { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.plan-recorded-decision { margin: 18px 28px; padding-block: 16px; border-top: 1px solid #dbe2dc; }
+.plan-recorded-decision p { white-space: pre-wrap; overflow-wrap: anywhere; }

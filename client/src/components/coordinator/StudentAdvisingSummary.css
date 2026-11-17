@@ -1,0 +1,30 @@
+.advising-summary { margin:0 0 24px; }
+.advising-summary-statusbar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 0; }
+.advising-summary-pills { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+.advising-summary-pill { display:inline-flex; align-items:baseline; flex-wrap:wrap; gap:4px; padding:5px 9px; border-radius:16px; background:var(--sidebar); color:var(--text); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.advising-summary-pill>span { font-weight:600; }
+.advising-summary-pill.is-blocked { background:#fff1d6; color:#79500d; }
+.advising-summary-pill.is-clear { background:var(--forest-wash); color:var(--forest-dark); }
+.advising-summary-updated { display:grid; gap:3px; flex-shrink:0; text-align:right; font-size:12px; font-variant-numeric:tabular-nums; }
+.advising-summary-updated>span:first-child { color:var(--sub); }
+.advising-summary-cards { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+.advising-summary-card { min-width:0; padding:20px; border:1px solid var(--line); border-radius:8px; background:var(--paper); }
+.ed-shell .advising-summary-card h2 { display:flex; align-items:center; gap:8px; margin:0 0 20px; font-size:16px; font-weight:600; line-height:1.4; }
+.advising-summary-card dl { margin:0; }
+.advising-summary-card dt { color:var(--sub); font-size:12px; line-height:1.5; }
+.advising-summary-card dd { margin:0; color:var(--ink); font-size:14px; font-weight:550; line-height:1.6; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.advising-summary-profile { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 16px; }
+.advising-summary-profile dt { white-space:nowrap; margin-bottom:6px; }
+.advising-summary-rows { display:grid; gap:12px; }
+.advising-summary-rows>div { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.advising-summary-rows>div:last-child { border-bottom:0; padding-bottom:0; }
+.advising-summary-rows dd { text-align:right; }
+.advising-summary-rows:not(.advising-summary-eligibility) dd { white-space:nowrap; }
+.advising-summary-qualifier { font-size:11px; }
+.advising-summary-eligibility>div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+@media(min-width:1024px) { .advising-summary-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) {
+  .advising-summary-statusbar { align-items:flex-start; flex-direction:column; gap:12px; }
+  .advising-summary-updated { text-align:left; }
+  .advising-summary-card { padding:16px; }
+}

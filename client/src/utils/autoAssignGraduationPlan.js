@@ -10,7 +10,7 @@ export function autoAssignGraduationPlan(context, maxSteps = 50000) {
     const regular = course.availableTerms?.includes(keyOf(term))
       && (course.offeringSeason === term.termSeason || course.offeringSeason === 'All'
         || (course.offeringSeason === 'Both' && term.termSeason !== 'Summer'));
-    return [ ...(regular ? [{ index, isExitExam: false }] : []),
+    return [ ...(regular && !course.exitExamApproved ? [{ index, isExitExam: false }] : []),
       ...(course.exitExamApproved ? [{ index, isExitExam: true }] : []) ];
   })]));
   // Prerequisites must be placed first, even if the catalogue is sorted by code.

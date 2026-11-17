@@ -8,5 +8,5 @@ export const getSlotChangeContext = signal =>
 export const createSlotChangeRequest = (body, signal) =>
   client.post(basePath, body, { signal }).then(response => response.data);
 
-export const getMySlotChangeRequests = (page = 1, signal) =>
-  client.get(basePath, { params: { page, limit: 20 }, signal }).then(response => response.data);
+export const getMySlotChangeRequests = (page = 1, signal, status) =>
+  client.get(basePath, { params: { page, limit: 20, ...(status ? { status } : {}) }, signal }).then(response => response.data);

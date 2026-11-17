@@ -137,6 +137,10 @@ export async function listMySlotChangeRequests(user, query = {}) {
   const limit = parsePage(query.limit, 20, 100);
   if (!Number.isSafeInteger((page - 1) * limit)) throw new ApiError(400, 'Invalid request pagination.');
   const filter = { student: user._id };
+  if (query.status !== undefined) {
+    if (!['Pending', 'Approved', 'Rejected', 'Withdrawn'].includes(query.status)) throw new ApiError(400, 'Invalid slot-change request status.');
+    filter.status = query.status;
+  }
   const [records, total] = await Promise.all([
     SlotChangeRequest.find(filter)
       .select('term schedule course componentType currentSlot approvedReplacementSlot preferenceNote status responseNote resolvedBy resolvedAt createdAt updatedAt')

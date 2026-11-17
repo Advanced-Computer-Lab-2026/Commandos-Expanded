@@ -616,6 +616,10 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
 .ed-shell .term-current-pill { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid #9fc1ae; border-radius: 999px; background: var(--forest-wash); color: var(--forest-dark); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .ed-shell .ed-main .term-state-pill { display: flex; align-items: center; width: fit-content; margin-top: 4px; padding: 2px 9px; border: 1px solid #dfe0d8; border-radius: 999px; background: #f4f4ef; color: #55604f; font-size: 11px; font-weight: 600; }
 .ed-shell .ed-main .term-state-pill.is-open { border-color: #d3e2d8; background: var(--forest-wash); color: var(--forest-dark); }
+.ed-shell .ed-main .term-state-pill.is-current { border-color: #9fc1ae; background: var(--forest-wash); color: var(--forest-dark); font-weight: 700; }
+.ed-shell .ed-main .term-state-pill.is-upcoming { border-color: #ead9b5; background: #fbf5e6; color: #92631b; }
+.ed-shell .ed-main .terms-table tbody tr.term-current-row { background: rgba(237, 244, 239, .55); }
+.ed-shell .ed-main .terms-table thead th .term-header-timezone { display: block; margin-top: 3px; color: var(--sub); font-size: 10px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 @media (prefers-reduced-motion: reduce) { .ed-shell .ed-main .terms-table tbody tr { animation: none; } }
 
 /* Pop up fix: tinted summary header, grouped cards, sticky footer, no X */
@@ -953,3 +957,7 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
 .ed-shell .admin-modal .planning-slot-state.is-published::before { background: var(--forest); }
 .ed-shell .admin-modal .popup-stats.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ed-shell .admin-modal .popup-facts .is-wide { grid-column: 1 / -1; }
+
+/* Advisor student record: Refresh sits at the card's top-right corner (the suggested-actions block now lives inside this header) */
+.ed-shell .ed-main .student-profile-header { position: relative; }
+.ed-shell .ed-main .student-profile-header > .portal-refresh { position: absolute; top: 18px; right: 20px; }

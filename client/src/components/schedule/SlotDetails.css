@@ -1,0 +1,22 @@
+.admin-modal:has(.slot-detail-content) { width:min(620px,calc(100% - 32px)); }
+.slot-detail-content { padding:24px 28px; }
+.slot-details { min-width:0; }
+.slot-details + .slot-details { margin-top:24px; }
+.admin-modal .slot-details h3 { margin:0 0 16px; color:var(--ink); font-size:16px; font-weight:650; line-height:1.4; }
+.slot-details dl { margin:0; }
+.slot-details dd { margin:0; color:var(--ink); overflow-wrap:anywhere; }
+.slot-details dt { color:var(--sub); font-size:13px; font-weight:400; }
+.slot-details-summary { display:grid; grid-template-columns:1fr 1.2fr; gap:20px; padding:18px 20px; background:var(--forest-wash); border-radius:8px; }
+.slot-details-summary dt { display:flex; align-items:center; gap:7px; margin-bottom:6px; }
+.slot-details-summary dd { font-size:18px; font-weight:600; line-height:1.5; font-variant-numeric:tabular-nums; }
+.slot-details-facts { padding-top:12px; }
+.slot-details-facts>div { display:grid; grid-template-columns:140px minmax(0,1fr); align-items:baseline; gap:16px; padding:13px 0; border-bottom:1px solid var(--line); }
+.slot-details-facts>div:last-child { border-bottom:0; padding-bottom:0; }
+.slot-details-facts dd { font-size:14px; font-weight:500; line-height:1.6; }
+.slot-detail-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
+.slot-course-component + .slot-course-component { margin-top:28px; padding-top:24px; border-top:1px solid var(--line); }
+@media(max-width:480px) {
+  .slot-detail-content { padding:20px; }
+  .slot-details-summary { grid-template-columns:1fr; gap:16px; padding:16px; }
+  .slot-details-facts>div { grid-template-columns:minmax(0,1fr); gap:4px; }
+}

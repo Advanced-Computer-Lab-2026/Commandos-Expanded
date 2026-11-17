@@ -74,7 +74,7 @@ export default function SlotChangeAdjudicationPage() {
 
     <div className="sc-results">
       <FilterToolbar search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={changeSearch} active={Boolean(search)}
-        label="Search slot-change requests" placeholder="Search by student ID, student name or course code" />} filterCount={Object.values(filters).filter(Boolean).length}>
+        label="Search slot-change requests" placeholder="Student ID, name or course code" />} filterCount={Object.values(filters).filter(Boolean).length}>
         <SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
           onChange={changeFilters} onClear={() => { setSearchText(''); changeSearch(''); changeFilters(emptyFilters); }} />
       </FilterToolbar>

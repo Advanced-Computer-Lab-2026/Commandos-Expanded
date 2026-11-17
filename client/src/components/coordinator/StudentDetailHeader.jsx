@@ -10,7 +10,7 @@ const badge = {
 };
 
 /* Req 9 — summary header of the student details page. */
-export default function StudentDetailHeader({ student, canAssignAdvisor, onAssignAdvisor }) {
+export default function StudentDetailHeader({ student, canAssignAdvisor, onAssignAdvisor, children }) {
   const isAdvising = student.studentType === 'Advising Student';
 
   return (
@@ -38,18 +38,16 @@ export default function StudentDetailHeader({ student, canAssignAdvisor, onAssig
             ) : (
               <p style={{ margin: '2px 0 8px' }}>No advisor assigned</p>
             )}
-            {canAssignAdvisor && (
-              <button
-                type="button"
-                className="primary"
-                onClick={onAssignAdvisor}
-              >
-                {student.assignedAdvisor ? 'Reassign advisor' : 'Assign advisor'}
-              </button>
-            )}
           </div>
         )}
       </div>
+      <section className="student-suggested-actions" aria-label="Suggested actions">
+        <h2>Suggested actions</h2>
+        <div className="student-action-grid">
+          {children}
+          {isAdvising && canAssignAdvisor && <button type="button" className="secondary" onClick={onAssignAdvisor}>{student.assignedAdvisor ? 'Reassign advisor' : 'Assign advisor'}</button>}
+        </div>
+      </section>
     </header>
   );
 }

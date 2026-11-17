@@ -1,27 +1,33 @@
-import PortalSelect from '../common/PortalSelect';
+import MultiFilterSelect from '../common/MultiFilterSelect';
 import { useState } from 'react';
 import { RotateCcw, Search } from 'lucide-react';
 import { useResource } from '../admin/adminHooks';
 import { getGraduationPlanAdvisors } from '../../api/gradPlanGovernanceApi';
+import { formatDate } from '../../utils/presentation';
 
 const loadAdvisors = (_query, signal) => getGraduationPlanAdvisors(signal);
-const emptyFilters = { status: '', advisorId: '', from: '', to: '' };
+const emptyFilters = { status: [], advisorId: [], submittedDate: '' };
 
+// Filters are staged: nothing is applied until "Apply filters" is pressed.
 export default function GradPlanFilterPanel({ filters, onApply, onClear, loading }) {
-  const [values, setValues] = useState(filters);
-  const advisorsResource = useResource(loadAdvisors);
+  const advisors = useResource(loadAdvisors);
+  const [values, setValues] = useState(() => ({ status: filters.status || [], advisorId: filters.advisorId || [], submittedDate: filters.submittedDate || '' }));
+  const update = (key, value) => setValues(current => ({ ...current, [key]: value }));
 
-  function update(key, value) {
-    setValues((current) => ({ ...current, [key]: value }));
+  function dateChanged(event) {
+    const input = event.currentTarget;
+    if (!input.validity.valid || input.validity.badInput) return;
+    if (input.value && !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(input.value)) return;
+    update('submittedDate', input.value);
   }
-
   function apply(event) {
     event.preventDefault();
-    onApply(Object.fromEntries(
-      Object.entries(values).filter(([, value]) => value !== ''),
-    ));
+    onApply({
+      ...(values.status.length ? { status: values.status } : {}),
+      ...(values.advisorId.length ? { advisorId: values.advisorId } : {}),
+      ...(values.submittedDate ? { submittedDate: values.submittedDate } : {}),
+    });
   }
-
   function clear() {
     setValues(emptyFilters);
     onClear();
@@ -30,38 +36,10 @@ export default function GradPlanFilterPanel({ filters, onApply, onClear, loading
   return (
     <div className="toolbar-filter-panel" role="group" aria-label="Filter submitted graduation plans">
       <form className="toolbar-filter-form" onSubmit={apply}>
-        <label>
-          Status
-          <PortalSelect label="Status" value={values.status} onChange={(event) => update('status', event.target.value)}>
-            <option value="">All statuses</option>
-            <option value="Submitted">Submitted</option>
-            <option value="Accepted">Accepted</option>
-            <option value="Rejected">Rejected</option>
-          </PortalSelect>
-        </label>
-
-        <label>
-          Advisor
-          <PortalSelect label="Advisor"
-            value={values.advisorId}
-            onChange={(event) => update('advisorId', event.target.value)}
-            disabled={advisorsResource.loading || Boolean(advisorsResource.error)}
-          >
-            <option value="">All advisors</option>
-            {advisorsResource.data?.advisors.map((advisor) => (
-              <option key={advisor._id} value={advisor._id}>{advisor.fullName}</option>
-            ))}
-          </PortalSelect>
-        </label>
-
-        <label>
-          Submitted from
-          <input type="date" value={values.from} onChange={(event) => update('from', event.target.value)} />
-        </label>
-
-        <label>
-          Submitted to
-          <input type="date" value={values.to} onChange={(event) => update('to', event.target.value)} />
+        <MultiFilterSelect label="Status" value={values.status} options={['Submitted', 'Accepted', 'Rejected'].map(value => ({ value, label: value }))} onChange={value => update('status', value)} />
+        <MultiFilterSelect label="Advisor" value={values.advisorId} options={(advisors.data?.advisors || []).map(advisor => ({ value: advisor._id, label: advisor.fullName }))} onChange={value => update('advisorId', value)} />
+        <label className="graduation-plan-submitted-date">Submission date (Cairo)
+          <input key={values.submittedDate || ''} type="date" min="1000-01-01" max="9999-12-31" aria-label="Submission date in Cairo" defaultValue={values.submittedDate || ''} onChange={dateChanged} onBlur={dateChanged} />
         </label>
 
         <div className="toolbar-filter-actions">
@@ -74,13 +52,14 @@ export default function GradPlanFilterPanel({ filters, onApply, onClear, loading
         </div>
       </form>
 
-      {advisorsResource.loading && <p className="grad-plan-filter-note" role="status">Loading advisors…</p>}
-      {advisorsResource.error && (
+      {advisors.loading && <p className="grad-plan-filter-note" role="status">Loading advisor options...</p>}
+      {advisors.error && (
         <p className="grad-plan-filter-error" role="alert">
-          {advisorsResource.error}
-          <button type="button" className="text-button" onClick={advisorsResource.reload}>Retry advisor list</button>
+          Advisor options could not be loaded.
+          <button type="button" className="text-button" onClick={advisors.reload}>Retry</button>
         </p>
       )}
+      {values.submittedDate && <p className="grad-plan-filter-note">Showing submissions on {formatDate(values.submittedDate)} in Africa/Cairo.</p>}
     </div>
   );
 }

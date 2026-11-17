@@ -10,7 +10,8 @@ export default function PlanTermAssignmentGrid({ context, termsPlan, onChange, d
   const [autoResult, setAutoResult] = useState(null);
   const byId = new Map(context.remainingCourses.map(course => [course.id, course]));
   const assignments = termsPlan.flatMap(term => term.courses);
-  const unassigned = context.remainingCourses.filter(course => !assignments.some(item => idOf(item) === course.id));
+  const approvedExams = context.remainingCourses.filter(course => course.exitExamApproved);
+  const unassigned = context.remainingCourses.filter(course => !course.exitExamApproved && !assignments.some(item => idOf(item) === course.id));
   const obsolete = assignments.filter(item => !byId.has(idOf(item)));
   function assign(courseId, destination, exitExam) {
     setAutoResult(null);
@@ -19,8 +20,9 @@ export default function PlanTermAssignmentGrid({ context, termsPlan, onChange, d
     if (destination !== '') updated[Number(destination)].courses.push({ course: courseId, isExitExam: exitExam ?? previous?.isExitExam ?? false });
     onChange(updated.map(({ academicYear, termSeason, courses }) => ({ academicYear, termSeason, courses })));
   }
-  const hoursFor = term => (termsPlan.find(item => keyOf(item) === keyOf(term))?.courses || []).filter(item => !item.isExitExam).reduce((sum,item) => sum + (byId.get(idOf(item))?.creditHours || 0), 0);
-  const examHours = assignments.filter(item => item.isExitExam).reduce((sum,item) => sum + (byId.get(idOf(item))?.creditHours || 0), 0);
+  const regularCoursesFor = term => (termsPlan.find(item => keyOf(item) === keyOf(term))?.courses || []).filter(item => !byId.get(idOf(item))?.exitExamApproved);
+  const hoursFor = term => regularCoursesFor(term).filter(item => !item.isExitExam).reduce((sum,item) => sum + (byId.get(idOf(item))?.creditHours || 0), 0);
+  const examHours = approvedExams.reduce((sum,course) => sum + course.creditHours, 0);
   function autoAssign() {
     const result = autoAssignGraduationPlan(context);
     onChange(result.termsPlan);
@@ -45,18 +47,22 @@ export default function PlanTermAssignmentGrid({ context, termsPlan, onChange, d
         {!!autoResult.unassignedCourses.length && <p>{autoResult.searchLimited ? 'Search limit reached. Review unassigned courses manually.' : 'The remaining courses cannot all fit the available terms. Check published offerings, prerequisite order and hour limits.'}</p>}</div>}
       <label>Find a course<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Course code or name" /></label>
       <div className="plan-course-list">{unassigned.filter(course => `${course.code} ${course.name}`.toLowerCase().includes(search.toLowerCase())).map(course => courseRow(course,-1))}</div>
-      {!unassigned.length && <p className="workspace-result-summary">All remaining courses have a term assignment.</p>}
+      {!unassigned.length && <p className="workspace-result-summary">All remaining courses are covered by term assignments or approved exit exams.</p>}
       {!!unassigned.length && !unassigned.some(course => `${course.code} ${course.name}`.toLowerCase().includes(search.toLowerCase())) && <p>No courses match this search.</p>}
     </section>
-    <section className="plan-terms" aria-labelledby={`${sectionId}-terms`}><h3 id={`${sectionId}-terms`}>Term assignments</h3><div className="plan-term-columns">{context.terms.map((term,index) => <section className="plan-term" key={keyOf(term)}><h4>{term.termSeason} {term.academicYear}<span>{hoursFor(term)} / {term.creditHourLimit} taught hours</span></h4>
-      {context.remainingCourses.filter(course => termsPlan.find(item => keyOf(item) === keyOf(term))?.courses.some(item => idOf(item) === course.id)).map(course => courseRow(course,index))}
-      {!termsPlan.find(item => keyOf(item) === keyOf(term))?.courses.length && <p>No courses assigned to this term.</p>}
+    <section className="plan-terms" aria-labelledby={`${sectionId}-terms`}>
+      {approvedExams.length > 0 && <section className="plan-approved-exams" aria-label="Approved exit exams"><h3>Approved exit exam</h3>
+        {approvedExams.map(course => <article key={course.id}><strong>{course.code} · {course.name}</strong><p>{course.creditHours} credit hours · Coordinator approved</p><p>This course is covered by an exit exam. No Winter, Spring or Summer placement is required.</p></article>)}
+      </section>}
+      <h3 id={`${sectionId}-terms`}>Term assignments</h3><div className="plan-term-columns">{context.terms.map((term,index) => <section className="plan-term" key={keyOf(term)}><h4>{term.termSeason} {term.academicYear}<span>{hoursFor(term)} / {term.creditHourLimit} taught hours</span></h4>
+      {context.remainingCourses.filter(course => !course.exitExamApproved && regularCoursesFor(term).some(item => idOf(item) === course.id)).map(course => courseRow(course,index))}
+      {!regularCoursesFor(term).length && <p>No taught courses assigned to this term.</p>}
     </section>)}</div></section>
     <aside className="plan-readiness" aria-label="Plan readiness"><h3>Validation & readiness</h3><details className="plan-rules"><summary>Planning rules</summary><p>{context.notice}</p></details><dl className="portal-summary-list"><div><dt>Remaining courses</dt><dd>{context.remainingCourses.length}</dd></div><div><dt>Unassigned</dt><dd>{unassigned.length}</dd></div><div><dt>Assigned taught hours</dt><dd>{context.terms.reduce((sum,term) => sum+hoursFor(term),0)}</dd></div></dl>
       {context.terms.filter(term => hoursFor(term)>term.creditHourLimit).map(term => <p className="plan-warning" role="alert" key={keyOf(term)}>Credit-hour limit exceeded: {term.termSeason} {term.academicYear}.</p>)}
       {!!obsolete.length && <div role="alert"><p>Some assignments are no longer remaining courses.</p><button type="button" className="text-button" onClick={() => onChange(termsPlan.map(term => ({...term,courses:term.courses.filter(item => byId.has(idOf(item)))})))}>Remove outdated assignments</button></div>}
-      <p>Approved exit-exam credits assigned: {examHours}. These do not count toward taught-hour limits.</p>
-      <p className="plan-warning">{unassigned.length ? `${unassigned.length} ${unassigned.length === 1 ? 'course remains' : 'courses remain'} unassigned. Private draft save is available.` : 'All courses are assigned. Server validation still checks offerings, prerequisites, limits and exit-exam approvals.'}</p>
+      <p>Approved exit-exam credits: {examHours}. These require no semester placement and do not count toward taught-hour limits.</p>
+      <p className="plan-warning">{unassigned.length ? `${unassigned.length} ${unassigned.length === 1 ? 'course remains' : 'courses remain'} unassigned. Private draft save is available.` : 'All courses are covered. Server validation still checks offerings, prerequisites, limits and exit-exam approvals.'}</p>
       <p>Submit saved drafts from My private drafts after validation.</p>
     </aside>
   </fieldset>;

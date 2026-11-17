@@ -33,6 +33,10 @@ export async function listCourses(query) {
   const search = searchText(query.search);
   if (search) filter.$or = ['code', 'name'].map(key => ({ [key]: { $regex: search, $options: 'i' } }));
   for (const key of ['courseType', 'major', 'offeringSeason']) if (query[key]) filter[key] = enumeration(query[key], Course.schema.path(key).enumValues, key);
+  if (query.semester !== undefined && query.semester !== '') {
+    if (typeof query.semester !== 'string' || !/^(?:[1-9]|10)$/.test(query.semester)) throw new ApiError(400, 'Invalid semester. Choose a semester from 1 to 10.');
+    filter.recommendedSemester = Number(query.semester);
+  }
   const [items, total] = await Promise.all([Course.find(filter).populate(populate).sort({ code: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(), Course.countDocuments(filter)]);
   return { items, total, page, limit };
 }

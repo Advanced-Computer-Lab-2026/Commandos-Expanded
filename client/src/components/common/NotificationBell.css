@@ -19,6 +19,8 @@
 .notification-mark-all:disabled { opacity:.5; cursor:default; }
 .notification-panel .notification-tools .action-menu-trigger { position:static; display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:7px 10px; border:0; background:transparent; color:var(--forest,#24584c); font-size:12px; line-height:1.4; white-space:nowrap; }
 .notification-panel .notification-tools .action-menu-trigger:is(:hover,[aria-expanded=true]) { background:var(--forest-wash,#edf4ef); }
+.notification-panel .notification-tools .notification-mark-all { display:inline-flex; align-items:center; justify-content:center; gap:6px; margin-left:auto; flex-shrink:0; min-height:32px; padding:7px 10px; border:0; background:transparent; color:var(--forest,#24584c); font-size:12px; font-weight:600; line-height:1.4; white-space:nowrap; }
+.notification-panel .notification-tools .notification-mark-all:not(:disabled):hover { background:var(--forest-wash,#edf4ef); }
 .notification-items { list-style:none; margin:0; padding:0; max-height:min(440px,65dvh); overflow:auto; overscroll-behavior:contain; }
 .notification-entry { position:relative; padding:13px 16px 10px 26px; border-bottom:1px solid #e8ece6; }
 .notification-entry.is-unread:before { content:""; position:absolute; top:20px; left:12px; width:5px; height:5px; background:#24584c; border-radius:50%; }

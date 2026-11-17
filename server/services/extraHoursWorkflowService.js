@@ -134,7 +134,7 @@ export async function getRequestDetails(actor, requestId) {
 }
 
 export async function decideRequest(actor, requestId, { decision, note }) {
-  requireActor(actor, ['Coordinator', 'Administrator']); validateId(requestId);
+  requireActor(actor, ['Coordinator']); validateId(requestId);
   if (!['Approved', 'Rejected'].includes(decision)) throw new ApiError(400, 'Choose Approved or Rejected.');
   if (typeof note !== 'string' || !note.trim() || note.trim().length > 1000) throw new ApiError(400, 'Enter a response note of 1 to 1000 characters.');
   return mongoose.connection.transaction(async session => {

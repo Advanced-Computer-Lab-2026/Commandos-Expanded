@@ -312,7 +312,7 @@ export default function CourseOfferingsPage() {
           <h1>Course offerings</h1>
           <p>Manage the weekly schedule for the academic term.</p>
         </div>
-        
+
         {isEditMode ? (
           <div className="offering-page-actions">
             {selectedSlots.size > 0 && (

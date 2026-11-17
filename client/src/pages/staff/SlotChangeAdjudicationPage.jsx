@@ -1,10 +1,13 @@
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useState } from 'react';
 import PortalState from '../../components/layout/PortalState';
+import FilterToolbar from '../../components/layout/FilterToolbar';
 
 import { getSlotChangeFilterOptions, listSlotChangeRequests } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
 import { useAuth } from '../../context/authSession';
-import SlotChangeSearchBar from '../../components/staff/SlotChangeSearchBar';
+import ToolbarSearch from '../../components/layout/ToolbarSearch';
+import PageNumbers from '../../components/common/PageNumbers';
 import SlotChangeFilterPanel from '../../components/staff/SlotChangeFilterPanel';
 import SlotChangeTable from '../../components/staff/SlotChangeTable';
 import SlotChangeDetailDrawer from '../../components/staff/SlotChangeDetailDrawer';
@@ -19,6 +22,7 @@ export default function SlotChangeAdjudicationPage() {
   const { user } = useAuth();
   const isCoordinator = user.role === 'Coordinator';
   const [search, setSearch] = useState('');
+  const [searchText, setSearchText] = useState('');
   const [filters, setFilters] = useState(emptyFilters);
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
@@ -65,32 +69,23 @@ export default function SlotChangeAdjudicationPage() {
         <h1>Slot-change requests</h1>
         <p>{isCoordinator ? 'Review slot-change requests from every advising student.' : 'Review slot-change requests from the students assigned to you.'}</p>
       </div>
-
+      <RefreshButton label="Refresh" onClick={reload} disabled={list.loading} />
     </div>
 
     <div className="sc-results">
-      <div className={`sc-filter-toolbar${isCoordinator ? ' sc-filter-toolbar--coordinator' : ''}`}>
-        <div className="sc-search-field"><span className="sc-control-label">Search requests</span>
-          <SlotChangeSearchBar value={search} onChange={changeSearch} />
-        </div>
+      <FilterToolbar search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={changeSearch} active={Boolean(search)}
+        label="Search slot-change requests" placeholder="Student ID, name or course code" />} filterCount={Object.values(filters).filter(Boolean).length}>
         <SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
-          onChange={changeFilters} />
-      </div>
-      <div className="sc-filter-actions">
-        <button type="button" className="secondary" disabled={!Object.values(filters).some(Boolean)} onClick={() => changeFilters(emptyFilters)}>Clear filters</button>
-      </div>
+          onChange={changeFilters} onClear={() => { setSearchText(''); changeSearch(''); changeFilters(emptyFilters); }} />
+      </FilterToolbar>
       {list.loading && <PortalState tone="loading" title="Loading slot-change requests" description="Retrieving requests for your workspace." />}
       {list.error && <PortalState tone="error" title="Requests couldn’t be loaded" description={list.error} actionLabel="Try again" onAction={reload} />}
-      {data && !list.error && !list.loading && <section className="data-card" aria-label="Request results">
+      {data && !list.error && !list.loading && <section id="slot-change-results" className="data-card" aria-label="Request results">
         {data.items.length
           ? <SlotChangeTable items={data.items} selectedId={selectedId} onSelect={setSelectedId} />
           : <PortalState tone={search || Object.values(filters).some(Boolean) ? 'filtered' : 'empty'} title={search || Object.values(filters).some(Boolean) ? 'No matching slot-change requests' : 'No slot-change requests yet'} description={search || Object.values(filters).some(Boolean) ? 'Try a different student ID, name or course code, or adjust the filters.' : 'Requests will appear here when an advising student asks to change an assigned slot.'} />}
       </section>}
-      {data && data.total > PAGE_SIZE && <nav className="sc-pagination" aria-label="Request pages">
-        <button type="button" className="secondary" disabled={list.loading || page <= 1} onClick={() => changePage(page - 1)}>Previous</button>
-        <span>Page {data.page} of {Math.ceil(data.total / data.limit)} · {data.total} requests</span>
-        <button type="button" className="secondary" disabled={list.loading || page * PAGE_SIZE >= data.total} onClick={() => changePage(page + 1)}>Next</button>
-      </nav>}
+      {data && data.total > PAGE_SIZE && <PageNumbers page={data.page} total={data.total} limit={data.limit} noun="requests" disabled={list.loading} onPage={changePage} />}
     </div>
 
     {selectedId && <SlotChangeDetailDrawer requestId={selectedId} onClose={closeDrawer} onChanged={reload} />}

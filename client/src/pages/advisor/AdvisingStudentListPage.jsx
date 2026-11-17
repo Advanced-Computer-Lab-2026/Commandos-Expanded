@@ -3,11 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { getAdvisorStudents } from '../../api/advisorStudentDirectoryApi';
 import AdvisingStudentTable from '../../components/advisor/AdvisingStudentTable';
 import StudentSearchBar from '../../components/common/StudentSearchBar';
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useAuth } from '../../context/authSession';
 import Modal from '../../components/admin/Modal';
 import { SlidersHorizontal } from 'lucide-react';
 import PortalState from '../../components/layout/PortalState';
 import StudentFilters from '../../components/common/StudentFilters';
+import PageNumbers from '../../components/common/PageNumbers';
 
 const emptyFilters = { advisorId: [], major: [], pendingRequestType: [], workflowStatus: [], advisingReason: [] };
 
@@ -93,6 +95,7 @@ export default function AdvisingStudentListPage() {
           <h1>Advising students</h1>
           <p>View all advising students, including students assigned to other advisors.</p>
         </div>
+        <RefreshButton disabled={loading} onClick={() => setReloadKey(key => key + 1)} />
       </div>
 
       <div className="advisor-roster-layout">
@@ -126,23 +129,7 @@ export default function AdvisingStudentListPage() {
           {error && <PortalState tone="error" title="Roster could not be loaded" description={error} actionLabel="Try again" onAction={() => { setLoading(true); setError(null); setReloadKey(k => k + 1); }} />}
           {!loading && !error && (students.length ? <AdvisingStudentTable students={students} basePath={base} /> : <PortalState tone="filtered" title="No students match" description="Try another name or adjust the roster filters." />)}
 
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '24px' }}>
-            <button
-              disabled={loading || !!error || pagination.page === 1}
-              onClick={() => changePage(pagination.page - 1)}
-              className="secondary"
-            >
-              Previous
-            </button>
-            <span style={{ alignSelf: 'center' }}>Page {pagination.page}</span>
-            <button
-              disabled={loading || !!error || pagination.page * pagination.limit >= total}
-              onClick={() => changePage(pagination.page + 1)}
-              className="secondary"
-            >
-              Next
-            </button>
-          </div>
+          <PageNumbers page={pagination.page} total={total} limit={pagination.limit} noun="students" disabled={loading || !!error} onPage={changePage} />
         </div>
 
 

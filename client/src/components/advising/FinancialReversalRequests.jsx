@@ -1,6 +1,7 @@
 import { formatDateTime, formatMoney } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
 import client from '../../api/axiosClient';
+import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
 
@@ -52,6 +53,7 @@ export default function FinancialReversalRequests({ staff = false, revision = 0,
     return () => controller.abort();
   }, [refresh, revision]);
   const reload = () => { setResult(null); setRefresh(value => value + 1); };
+  useWorkspaceRefresh(reload);
   return <section className="portal-secondary-panel" aria-label="Financial-reversal requests">
     <header><div><h2>Refunds & cancellations</h2><p>Student requests to reverse an extra-hours charge.</p></div></header>
     {!result ? <PortalState tone="loading" title="Checking reversal requests" description="Loading the latest refund and cancellation requests." /> : result.error ? <PortalState tone="error" title="Reversal requests couldn’t be loaded" description={result.error} actionLabel="Try again" onAction={reload} /> : !result.items.length ? <PortalState title="No reversal requests" description="Refund and charge-cancellation requests will appear here when a student submits one. No action is needed." />

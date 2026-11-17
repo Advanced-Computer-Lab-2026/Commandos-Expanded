@@ -43,7 +43,7 @@ export const button = {
   cursor: 'pointer',
   font: 'inherit',
 };
-export const primaryButton = { ...button, background: '#2663dc', borderColor: '#2663dc', color: '#fff' };
+export const primaryButton = { ...button, background: '#164438', borderColor: '#164438', color: '#fff' };
 export const dangerButton = { ...button, background: '#bd3341', borderColor: '#bd3341', color: '#fff' };
 export const errorText = { color: '#c0392b', margin: '8px 0 0', fontSize: 14 };
 export const hintText = { margin: '8px 0 0', fontSize: 14 };

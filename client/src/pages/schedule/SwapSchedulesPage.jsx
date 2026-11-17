@@ -1,4 +1,5 @@
 import PageHeader from '../../components/layout/PageHeader';
+import RefreshButton from '../../components/layout/RefreshButton';
 import RequestStatusButtons from '../../components/student/RequestStatusButtons';
 import { formatDateTime } from '../../utils/presentation';
 import { useCallback, useEffect, useState } from 'react';
@@ -65,10 +66,13 @@ const SwapSchedulesPage = () => {
   const groupNumbers = [...new Set(eligibleGroups.map(item => String(item.studyGroup)).filter(Boolean))];
 
   if (loading) return <div className="resource-state">Loading whole-schedule swap requests...</div>;
-  if (error && !data) return <div className="resource-state" role="alert">{error}</div>;
+  if (error && !data) return <div className="swap-workspace">
+    <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." actions={<RefreshButton onClick={refresh} />} />
+    <div className="resource-state" role="alert">{error}</div>
+  </div>;
 
   return <div className="swap-workspace">
-    <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." />
+    <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." actions={<RefreshButton onClick={refresh} disabled={!!busyId} />} />
     {data?.term && <p className="info-strip">Swap deadline · {formatDateTime(data.term.normalStudentSwapDeadline)} · Cairo</p>}
     {closed && <p role="status">The swap deadline has passed. Open requests are expired and swaps are closed.</p>}
     {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
@@ -78,11 +82,15 @@ const SwapSchedulesPage = () => {
       <p>Your current group is {data?.currentSchedule?.studyGroup || 'shown in your processed schedule'}. Choose one or more destination groups you would accept; your timetable stays unchanged until a swap is completed.</p>
       {activeRequest && <p role="status">You have an open request for groups {activeRequest.desiredGroups.join(', ')}. Withdraw it before submitting another.</p>}
       {!groupNumbers.length ? <p>No eligible destination groups are available for your registered courses.</p> : <div className="swap-group-choices">
-        {groupNumbers.map(group => <label key={group} className="swap-group-choice">
-          <input type="checkbox" checked={selectedGroups.includes(group)} disabled={closed || Boolean(activeRequest) || busyId === 'submit'}
-            onChange={event => setSelectedGroups(previous => event.target.checked ? [...previous, group] : previous.filter(item => item !== group))} />
-          Group {group}
-        </label>)}
+        {groupNumbers.map(group => {
+          // Groups already chosen in the open request stay visible as ticked, greyed-out boxes.
+          const requested = Boolean(activeRequest?.desiredGroups.map(String).includes(group));
+          return <label key={group} className={`swap-group-choice${requested ? ' swap-group-choice--requested' : ''}`}>
+            <input type="checkbox" checked={requested || selectedGroups.includes(group)} disabled={closed || Boolean(activeRequest) || busyId === 'submit'}
+              onChange={event => setSelectedGroups(previous => event.target.checked ? [...previous, group] : previous.filter(item => item !== group))} />
+            Group {group}{requested && <small>Requested</small>}
+          </label>;
+        })}
       </div>}
       <button type="button" className="primary" style={{ marginTop: 14 }} disabled={closed || Boolean(activeRequest) || !selectedGroups.length || busyId === 'submit'} onClick={submit}>
         {busyId === 'submit' ? 'Submitting…' : 'Submit swap request'}

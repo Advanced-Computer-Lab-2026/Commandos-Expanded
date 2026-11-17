@@ -1,3 +1,4 @@
+import RefreshButton from '../../components/layout/RefreshButton';
 import PortalSelect from '../../components/common/PortalSelect';
 import ActionMenu from '../../components/layout/ActionMenu';
 import ConfirmDialog from '../../components/layout/ConfirmDialog';
@@ -15,7 +16,7 @@ import OfferingSlotListDrawer from '../../components/admin/OfferingSlotListDrawe
 import DeleteOfferingDialog from '../../components/admin/DeleteOfferingDialog';
 import { offeringEligibilityError } from '../../utils/offeringValidation';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Plus, Pencil, Trash2, Check, Copy } from 'lucide-react';
+import { Plus, Pencil, Trash2, Check, Copy, ChevronDown, Send } from 'lucide-react';
 import { getCourseOfferingsByTerm, deleteCourseOffering, updateCourseOffering } from '../../api/courseOfferingApi';
 import { listTerms } from '../../api/academicTermApi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -313,14 +314,14 @@ export default function CourseOfferingsPage() {
         </div>
 
         {isEditMode ? (
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <div className="offering-page-actions">
             {selectedSlots.size > 0 && (
               <button className="danger" onClick={handleDeleteSelected}>
-                <Trash2 size={16}/> Delete {selectedSlots.size} selected items
+                <Trash2 size={16}/> Delete {selectedSlots.size} selected
               </button>
             )}
             {selectedCourseId && <button className="secondary" onClick={() => navigate(`/admin/course-offerings/edit/${draftOfferings[0]?._id}`)} disabled={saving || !draftOfferings[0]}>
-              <Pencil size={16} /> Edit Course Offering
+              <Pencil size={16} /> Edit offering
             </button>}
             <button className="secondary" onClick={() => guard.request(discardDraft)} disabled={saving}>
               Cancel
@@ -331,10 +332,10 @@ export default function CourseOfferingsPage() {
           </div>
         ) : (
           <div className="offering-page-actions">
-
-            <ActionMenu label="Term actions" className="offering-page-options">
-              <button className="text-button" onClick={handleBulkPublish} disabled={saving || !hasUnpublished}>Publish all drafts</button>
-              <button className="text-button" onClick={handleDuplicateOfferings} disabled={loading || saving || !selectedTerm}><Copy size={14} /> Duplicate offerings</button>
+            <RefreshButton label="Refresh" onClick={loadOfferings} disabled={loading || saving || !selectedTerm} />
+            <ActionMenu label="Term actions" className="row-menu" popupClassName="row-menu-popup" icon={<ChevronDown size={15} aria-hidden="true" />}>
+              <button type="button" onClick={handleBulkPublish} disabled={saving || !hasUnpublished}><Send size={15} aria-hidden="true" />Publish all drafts</button>
+              <button type="button" onClick={handleDuplicateOfferings} disabled={loading || saving || !selectedTerm}><Copy size={15} aria-hidden="true" />Duplicate offerings</button>
             </ActionMenu>
             <button className="primary" onClick={() => navigate('new')} disabled={!selectedTerm}>
               <Plus size={18} /> Create offering
@@ -400,7 +401,7 @@ export default function CourseOfferingsPage() {
             <button type="button" aria-pressed={view === 'plan'} onClick={() => { if(view!=='plan')guard.request(()=>changeWorkspace({view:'plan'})); }}>Weekly plan</button>
           </div>
           <span>{currentOfferings.filter(o => !selectedCourseId || String(o.course?._id || o.course) === selectedCourseId).length} offerings · {isEditMode ? dirty ? 'Unsaved schedule changes' : 'No changes yet' : 'Select a course to edit its schedule'}</span>
-          {!isEditMode && view === 'plan' && <button type="button" className="secondary" onClick={handleEditClick} disabled={!selectedOffering || loading}><Pencil size={14} /> Edit schedule</button>}
+          {!isEditMode && view === 'plan' && <button type="button" className="row-action-button" onClick={handleEditClick} disabled={!selectedOffering || loading}><Pencil size={14} /> Edit schedule</button>}
         </div>
         {loadError ? <PortalState tone="error" title="Offerings could not be loaded" description={loadError} actionLabel="Try again" onAction={selectedTerm ? loadOfferings : loadTerms} /> : termsLoading || loading ? <PortalState tone="loading" title="Loading course offerings" /> : !terms.length ? <PortalState title="No academic terms" description="Create an academic term before adding course offerings." /> : !currentOfferings.length ?
           <PortalState title="No offerings in this term" description="Add a course offering or duplicate offerings from another term to begin planning." /> : !visibleOfferings.length ? <PortalState tone="filtered" title="No matching offerings" description="Try another course code or name, or clear the course filter." /> : view === 'list' ?

@@ -1,8 +1,10 @@
 import { formatDateTime } from '../../utils/presentation';
+import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import ResourceState from '../admin/ResourceState';
 import { useAdvisingResource } from './useAdvisingResource';
 export default function DraftContext({ studentId, termId }) {
   const resource = useAdvisingResource(`/advising/students/${encodeURIComponent(studentId)}/draft-context?termId=${encodeURIComponent(termId)}`);
+  useWorkspaceRefresh(resource.reload);
   const schedule = resource.data?.schedule;
   return <section className="data-card" aria-label="Persisted advising schedule context">
     <div className="advising-actions"><h2>Advising schedule context</h2></div>

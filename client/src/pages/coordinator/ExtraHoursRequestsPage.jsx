@@ -1,8 +1,11 @@
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import * as api from '../../api/extraHoursWorkflowApi';
 import ExtraHoursRequestsTable from '../../components/coordinator/ExtraHoursRequestsTable';
-import ExtraHoursSearchBar from '../../components/coordinator/ExtraHoursSearchBar';
+import FilterToolbar from '../../components/layout/FilterToolbar';
+import ToolbarSearch from '../../components/layout/ToolbarSearch';
+import PageNumbers from '../../components/common/PageNumbers';
 import ExtraHoursFilterPanel from '../../components/coordinator/ExtraHoursFilterPanel';
 import ExtraHoursDecisionModal from '../../components/coordinator/ExtraHoursDecisionModal';
 import './extraHoursRequests.css';
@@ -14,6 +17,7 @@ const ExtraHoursRequestsPage = () => {
   const [requests, setRequests] = useState([]);
   const [studentSearch, setStudentSearch] = useState('');
   const [filters, setFilters] = useState(emptyFilters);
+  const [draftFilters, setDraftFilters] = useState(emptyFilters);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -67,6 +71,8 @@ const ExtraHoursRequestsPage = () => {
     return () => { cancelled = true; };
   }, [filters]);
 
+  const resetAll = () => { setStudentSearch(''); setPage(1); setFilters(emptyFilters); setDraftFilters(emptyFilters); };
+
   const handleDecision = async (requestId, decisionData) => {
     try {
       await api.decideExtraHoursRequest(requestId, decisionData);
@@ -78,32 +84,32 @@ const ExtraHoursRequestsPage = () => {
   };
 
   return (
-    <div className="extra-hours-page">
+    <div className="extra-hours-page eh-requests-page">
       <header className="eh-page-heading">
         <div>
           <p className="eh-eyebrow">COORDINATOR WORKSPACE</p>
           <h1>Extra-hours requests</h1>
           <p>Review applications, verify course charges, and record your decision.</p>
         </div>
-
+        <RefreshButton label="Refresh" onClick={fetchRequests} disabled={loading} />
       </header>
 
-      <section className="eh-toolbar eh-multi-filter-toolbar" aria-label="Search and filter requests">
-        <ExtraHoursSearchBar value={studentSearch} onChange={setStudentSearch} onSearch={updateStudentFilter} />
-        <ExtraHoursFilterPanel
-          filters={filters}
-          options={filterOptions}
-          onFilterChange={newFilters => {
-            setPage(1);
-            setFilters(newFilters);
-            if (!newFilters.studentId) setStudentSearch('');
-          }}
-        />
-        {hasFilters(filters) && <button type="button" className="text-button eh-reset-filters" onClick={() => { setStudentSearch(''); setPage(1); setFilters(emptyFilters); }}>Reset filters</button>}
-      </section>
+      <FilterToolbar filterCount={['advisorId', 'decision', 'settlementOption', 'settlementStatus'].filter(key => filters[key].length > 0).length}
+        search={<ToolbarSearch value={studentSearch} onChange={setStudentSearch} onSearch={updateStudentFilter} active={Boolean(filters.studentId)}
+          label="Search by student ID" placeholder="Search by student ID" />}>
+        <div className="toolbar-filter-panel">
+          <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); setPage(1); setFilters(current => ({ ...draftFilters, studentId: current.studentId })); }}>
+            <ExtraHoursFilterPanel filters={draftFilters} options={filterOptions} onFilterChange={setDraftFilters} />
+            <div className="toolbar-filter-actions">
+              <button type="submit" className="primary">Apply filters</button>
+              <button type="button" className="secondary" disabled={!hasFilters(filters) && !hasFilters(draftFilters)} onClick={resetAll}>Clear filters</button>
+            </div>
+          </form>
+        </div>
+      </FilterToolbar>
       {reviewLoading && <p role="status">Checking current request eligibility…</p>}
 
-      <section className="eh-results-card" aria-label="Extra-hours request results" aria-busy={loading}>
+      <section id="extra-hours-queue" className="eh-results-card" aria-label="Extra-hours request results" aria-busy={loading}>
         <div className="eh-results-heading" ref={resultsHeading}>
           <div><h2>Request queue</h2><p>{requests.length} {requests.length === 1 ? 'request' : 'requests'} in the current view</p></div>
           {requests.some(request => request.coordinatorDecision === 'Pending') && (
@@ -120,13 +126,9 @@ const ExtraHoursRequestsPage = () => {
         ) : loading ? (
           <div className="eh-loading-state" role="status"><span className="eh-spinner" /> Loading requests…</div>
         ) : (
-          <ExtraHoursRequestsTable requests={requests.slice((currentPage - 1) * pageSize, currentPage * pageSize)} onSelectRequest={openRequest} filtered={hasFilters(filters)} onClearFilters={() => { setStudentSearch(''); setPage(1); setFilters(emptyFilters); }} />
+          <ExtraHoursRequestsTable requests={requests.slice((currentPage - 1) * pageSize, currentPage * pageSize)} onSelectRequest={openRequest} filtered={hasFilters(filters)} onClearFilters={resetAll} />
         )}
-        {!loading && !error && requests.length > pageSize && <nav className="portal-pagination" aria-label="Extra-hours results pages">
-          <span>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize,requests.length)} of {requests.length}</span>
-          <button type="button" className="secondary" disabled={currentPage === 1} onClick={() => { setPage(currentPage - 1); resultsHeading.current?.scrollIntoView({block:'start'}); }}>Previous</button>
-          <button type="button" className="secondary" disabled={currentPage === pages} onClick={() => { setPage(currentPage + 1); resultsHeading.current?.scrollIntoView({block:'start'}); }}>Next</button>
-        </nav>}
+        {!loading && !error && requests.length > pageSize && <PageNumbers page={currentPage} total={requests.length} limit={pageSize} noun="requests" onPage={next => { setPage(next); resultsHeading.current?.scrollIntoView({ block: 'start' }); }} />}
       </section>
 
       {selectedRequest && (

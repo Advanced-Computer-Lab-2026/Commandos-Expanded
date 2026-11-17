@@ -1,11 +1,14 @@
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
+import FilterToolbar from '../../components/layout/FilterToolbar';
+import RefreshButton from '../../components/layout/RefreshButton';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { displayDate, useResource } from '../../components/admin/adminHooks';
 import { getSubmittedPlans } from '../../api/gradPlanGovernanceApi';
 import GradPlanFilterPanel from '../../components/coordinator/GradPlanFilterPanel';
+import GradPlanSearchBar from '../../components/coordinator/GradPlanSearchBar';
 import PlanDecisionModal from '../../components/coordinator/PlanDecisionModal';
 import '../advisor/graduationPlans.css';
 
@@ -28,26 +31,20 @@ export default function GradPlanReviewListPage() {
   const acceptedCount = plans.filter((plan) => plan.status === 'Accepted').length;
   const rejectedCount = plans.filter((plan) => plan.status === 'Rejected').length;
 
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setFilters(current => {
-        const search = searchText.trim();
-        if ((current.search || '') === search) return current;
-        const next = { ...current };
-        if (search) next.search = search; else delete next.search;
-        return next;
-      });
-    }, 300);
-    return () => clearTimeout(timeout);
-  }, [searchText]);
-
-  function updateFilter(key, value) {
-    setFilters(current => {
-      const next = { ...current };
-      if (!value || (Array.isArray(value) && !value.length)) delete next[key];
-      else next[key] = value;
-      return next;
+  function applySearch(search) {
+    setFilters((current) => {
+      const nextFilters = { ...current };
+      if (search) nextFilters.search = search;
+      else delete nextFilters.search;
+      return nextFilters;
     });
+  }
+
+  function applyFilters(nextFilters) {
+    setFilters((current) => ({
+      ...(current.search ? { search: current.search } : {}),
+      ...nextFilters,
+    }));
   }
 
   return (
@@ -59,19 +56,27 @@ export default function GradPlanReviewListPage() {
           <p>Review submitted plans and their current statuses.</p>
         </div>
         <div className="portal-page-actions"><Link className="secondary" to="/coordinator/exit-exams">Review exit-exam requests</Link>
-          </div>
+          <RefreshButton label="Refresh" onClick={plansResource.reload} disabled={plansResource.loading} /></div>
       </div>
 
-      <GradPlanFilterPanel
-        filters={filters}
-        searchText={searchText}
-        onSearchChange={setSearchText}
-        onChange={updateFilter}
-        onClear={() => {
-          setSearchText('');
-          setFilters({});
-        }}
-      />
+      <FilterToolbar filterCount={Object.keys(filters).filter(key => key !== 'search').length}
+        search={<GradPlanSearchBar
+          searchText={searchText}
+          onChange={setSearchText}
+          onSearch={applySearch}
+          onClear={() => applySearch('')}
+          loading={plansResource.loading}
+        />}>
+        <GradPlanFilterPanel
+          filters={filters}
+          onApply={applyFilters}
+          onClear={() => {
+            setSearchText('');
+            setFilters({});
+          }}
+          loading={plansResource.loading}
+        />
+      </FilterToolbar>
       {notice && <p className="plan-decision-notice" role="status">{notice}</p>}
 
       <section className="graduation-summary" aria-label="Submitted graduation plan summary">
@@ -93,7 +98,7 @@ export default function GradPlanReviewListPage() {
         </article>
       </section>
 
-      <section className="data-card">
+      <section id="graduation-plan-results" className="data-card">
         <div className="graduation-card-heading">
           <div>
             <h2>Plan results</h2>

@@ -2,6 +2,7 @@ import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import RefreshButton from '../../components/layout/RefreshButton';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
@@ -64,13 +65,16 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
 
   return (
-    <div className="student-details">
-      <button type="button" className="secondary" onClick={handleBack} style={{ marginBottom: 16 }}>
+    <div className="student-details student-record-page">
+      <div className="student-record-actions">
+        <button type="button" className="secondary student-record-back" onClick={handleBack}>
           <ArrowLeft size={16} aria-hidden="true" />
           Back to results
         </button>
-
-
+        <div className="student-record-links">
+          <RefreshButton onClick={() => setReloadKey(key => key + 1)} />
+        </div>
+      </div>
       <StudentDetailHeader
         student={student}
         canAssignAdvisor={permissions.canAssignAdvisor}
@@ -96,10 +100,11 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
       {student.recentActivity.length === 0 ? (
         <p>No activity recorded yet.</p>
       ) : (
-        <ul style={{ paddingLeft: 18 }}>
+        <ul className="activity-list">
           {student.recentActivity.map((a) => (
             <li key={a._id}>
-              <strong style={{ color: 'var(--text-h)' }}>{a.action}</strong> by {a.staffFullName} ({a.staffRole}) — {fmt(a.actionDate)}
+              <strong>{a.action}</strong>
+              <span>by {a.staffFullName} ({a.staffRole}) — {fmt(a.actionDate)}</span>
             </li>
           ))}
         </ul>

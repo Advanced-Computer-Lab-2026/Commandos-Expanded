@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import PageHeader, { ReturnLink } from '../../components/layout/PageHeader';
-import { RefreshCw } from 'lucide-react';
+import RefreshButton from '../../components/layout/RefreshButton';
+import PortalState from '../../components/layout/PortalState';
 import { useAuth, homeForRole } from '../../context/authSession';
 import { getMyProfile } from '../../api/profileApi.js';
 import UserProfileCard from '../../components/profile/UserProfileCard.jsx';
@@ -61,57 +62,14 @@ export default function ProfilePage() {
   }, [reloadKey]);
 
   return (
-    <div style={pageStyles.container}>
+    <div className="profile-page">
       <PageHeader eyebrow="ACCOUNT" title="My profile" description="Your university account and academic contact details."
-        back={<ReturnLink to={homeForRole(user.role)}>{returnLabels[user.role] || 'Return to workspace'}</ReturnLink>} />
+        back={<ReturnLink to={homeForRole(user.role)}>{returnLabels[user.role] || 'Return to workspace'}</ReturnLink>}
+        actions={<RefreshButton disabled={loading} onClick={reload} />} />
 
-      {loading && (
-        <div style={pageStyles.centerState}>
-          <div style={pageStyles.spinner}></div>
-          <p style={pageStyles.stateText}>Loading profile details…</p>
-        </div>
-      )}
-
-      {dbError && !loading && (
-        <div className="resource-state" role="alert">
-          <p style={{ color: 'var(--ink)', fontWeight: 600, fontSize: '15px', marginBottom: '12px' }}>
-            Your profile could not be loaded. Please try again.
-          </p>
-          <button type="button" className="secondary" onClick={reload}>
-            <RefreshCw size={15} /> Retry
-          </button>
-        </div>
-      )}
-
+      {loading && <PortalState tone="loading" title="Loading profile details…" />}
+      {dbError && !loading && <PortalState tone="error" title="Your profile could not be loaded" description="Please try again." actionLabel="Retry" onAction={reload} />}
       {!loading && !dbError && profile && <UserProfileCard profile={profile} />}
     </div>
   );
 }
-
-const pageStyles = {
-  container: {
-    padding: '10px 0 30px',
-    backgroundColor: 'transparent',
-    minHeight: 'auto',
-    boxSizing: 'border-box',
-    fontFamily: 'inherit',
-    color: 'var(--ink)',
-  },
-  centerState: {
-    textAlign: 'center',
-    padding: '60px 0',
-  },
-  spinner: {
-    width: '36px',
-    height: '36px',
-    border: '3px solid var(--line)',
-    borderTop: '3px solid var(--forest)',
-    borderRadius: '50%',
-    margin: '0 auto 14px auto',
-    animation: 'spin 1s linear infinite',
-  },
-  stateText: {
-    color: 'var(--ink)',
-    fontSize: '14px',
-  },
-};

@@ -1,3 +1,4 @@
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyProfile } from '../../api/profileApi';
@@ -118,7 +119,7 @@ export function StudentDashboard() {
           <Link to="/student/profile" className="secondary" style={{ textDecoration: 'none' }}>
             <User size={16} /> View profile
           </Link>
-
+          <RefreshButton label="Refresh records" onClick={reload} disabled={loading} />
         </div>
       </div>
 

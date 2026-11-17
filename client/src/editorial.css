@@ -84,7 +84,13 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell table td strong { color:var(--ink); }
 .ed-shell table tbody tr:hover { background:#f5f7f2; }
 .ed-shell :is(.badge,.status-pill) { border-radius:4px; font-size:10px; font-weight:650; padding:5px 8px; box-shadow:none; }
-.ed-shell :is(.badge.green,.badge.accepted,.badge.success) { background:var(--forest-wash); color:var(--forest-dark); }
+.ed-shell :is(.badge.green,.badge.accepted) { background:var(--forest-wash); color:var(--forest-dark); }
+/* Badges without a colour variant (and .success) used the legacy blue; they use the site green instead. .muted and .warning had no rule at all. */
+.ed-shell .badge:not(.green,.yellow,.orange,.red,.purple,.gray,.private-draft,.submitted,.accepted,.rejected,.warning,.muted,.elective,.huma,.timetable-slot-lecture,.timetable-slot-tutorial,.timetable-slot-lab),
+.ed-shell .badge.success { background:var(--forest-wash); color:var(--forest-dark); }
+.ed-shell .badge.muted { background:#eef1ec; color:var(--sub); }
+.ed-shell .badge.warning { background:#f9f0df; color:#92631b; }
+.ed-shell .ed-main .badge strong { color:inherit; }
 .ed-shell :is(.badge.yellow,.badge.orange) { background:#f9f0df; color:#92631b; }
 .ed-shell .resource-state { background:var(--paper); border-color:var(--line); box-shadow:none; }
 .ed-shell .muted, .ed-shell .cell-subtitle { color:var(--sub); }

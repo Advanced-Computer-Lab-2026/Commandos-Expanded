@@ -1,5 +1,6 @@
 import { formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
+import RefreshButton from '../../components/layout/RefreshButton';
 import PortalState from '../../components/layout/PortalState';
 import { formatMoney } from '../../utils/presentation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -133,7 +134,7 @@ export default function ExtraHoursSettlementPage() {
   return <div className="advising-content extra-hours-settlement-page">
     <div className="page-heading eh-page-heading"><div><p className="eyebrow">STUDENT WORKSPACE</p><h1>Extra-hours payment</h1>
       <p>Choose when and how to settle an approved extra-hours request.</p></div>
-
+      <RefreshButton label="Refresh" onClick={() => reload()} disabled={loading} />
     </div>
     {import.meta.env.DEV && <p className="info-strip"><strong>Test mode</strong> · Sandbox card payments use test cards and do not charge real money.</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -146,7 +147,7 @@ export default function ExtraHoursSettlementPage() {
         const pendingGateway = request.attempts?.some(attempt => attempt.status === 'Pending');
         const canPay = waitingChoice && request.paymentChoice === 'Pay Now' && !pendingGateway;
         const canRetry = request.settlementStatus === 'Failed' && request.paymentChoice === 'Pay Now' && request.settlementOption === 'Payment Gateway' && !pendingGateway;
-        return <section className="data-card eh-request-card" key={id}>
+        return <section id={requests[0] === request ? 'extra-hours-requests' : undefined} className="data-card eh-request-card" key={id}>
           <div className="eh-request-header">
             <div><p className="eh-kicker">EXTRA HOURS REQUEST</p><h2 className="eh-request-title">{request.coordinatorDecision === 'Approved' ? 'Payment request' : 'Request decision'}</h2>
               <p className="eh-summary">{request.term?.name || 'Academic term'} <span>·</span> {money(request.totalCost)} <span>·</span> {request.totalRequestedHours} extra hours</p></div>
@@ -175,7 +176,7 @@ export default function ExtraHoursSettlementPage() {
               : <p className="eh-sandbox-availability">Sandbox card checkout is available in development mode.</p>}
             <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
           </div>}
-          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Refresh this page to see the result.</p></div>}
+          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Use Refresh at the top of the page to see the result.</p></div>}
           {canRetry && <div className="eh-payment-panel eh-payment-methods">
             <p role="status">The previous payment attempt was declined or cancelled. You can retry the sandbox card checkout.</p>
             <div className="eh-retry-actions">

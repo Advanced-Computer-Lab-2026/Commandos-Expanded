@@ -1,4 +1,5 @@
 import { formatDateTime } from '../../utils/presentation';
+import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import ResourceState from '../admin/ResourceState';
 import { useAdvisingResource } from './useAdvisingResource';
 import './advising.css';
@@ -12,6 +13,7 @@ function display(value) {
 export default function StudentPreferencesPanel({ studentId, termId }) {
   const path = `/advising/students/${encodeURIComponent(studentId)}/preferences${termId ? `?termId=${encodeURIComponent(termId)}` : ''}`;
   const resource = useAdvisingResource(path);
+  useWorkspaceRefresh(resource.reload);
   const data = resource.data;
   const preference = data?.preference;
   const orderedKeys = data?.priorityOrder || Object.keys(labels).filter(key => preference?.[key]?.length);

@@ -1,4 +1,5 @@
 import { ReturnLink } from '../../components/layout/PageHeader';
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import TranscriptPanel from '../../components/advising/TranscriptPanel';
@@ -20,6 +21,7 @@ export default function TranscriptPage() {
           <h1>{studentId ? 'Student transcript' : 'My transcript'}</h1>
           <p>Select an attended academic year and download its displayed results.</p>
         </div>
+        <RefreshButton />
       </div>
       <TranscriptPanel key={studentId || 'me'} studentId={studentId} />
     </div>

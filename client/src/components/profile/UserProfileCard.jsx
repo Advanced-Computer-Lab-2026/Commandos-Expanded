@@ -1,16 +1,66 @@
+import { Clock, GraduationCap, Mail, UserCheck, UserRound } from 'lucide-react';
 import StatusBadge from '../layout/StatusBadge';
+
+const initialsOf = name => (name || 'User').split(/\s+/).filter(Boolean).map(part => part[0].toUpperCase()).slice(0, 2).join('');
+const STAFF_ROLES = ['Advisor', 'Coordinator', 'Administrator'];
+
+function Card({ icon: Icon, title, wide = false, children }) {
+  return <section className={`profile-card${wide ? ' is-wide' : ''}`}><h3><Icon size={15} aria-hidden="true" />{title}</h3>{children}</section>;
+}
+function Stat({ label, value, empty, total = false }) {
+  const missing = value == null;
+  return <div className={total ? 'is-total' : undefined}><dd className={missing ? 'is-missing' : undefined}>{missing ? empty : <>{value}<small>hours</small></>}</dd><dt>{label}</dt></div>;
+}
+function Facts({ items }) {
+  return <dl className="profile-facts">{items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl>;
+}
+
 export default function UserProfileCard({ profile }) {
   if (!profile) return null;
-  const isStudent = ['Normal Student','Advising Student'].includes(profile.role);
-  const fields = [['Full name',profile.fullName],['GUC email',profile.email],['System role',profile.role]];
-  if (profile.role === 'Advising Student') fields.push(
-    ['Standard allowance', profile.standardAllowance == null ? 'Not recorded' : `${profile.standardAllowance} hours`],
-    ['Assumed ordinary-course hours', profile.plannedOrdinaryHours == null ? 'Not set' : `${profile.plannedOrdinaryHours} hours`],
-    ['Assumed total hours', profile.plannedSemesterLoad == null ? 'Not set' : `${profile.plannedSemesterLoad} hours`],
-  );
-  if (isStudent) fields.push(['Student ID',profile.studentId],['Student type',profile.studentType],['Faculty / major',`${profile.faculty || '—'} / ${profile.major || '—'}`],['Current semester',profile.currentSemester ? `Semester ${profile.currentSemester}` : '—'],['Academic standing',<StatusBadge key="standing">{profile.academicStanding}</StatusBadge>],['Schedule status',<StatusBadge key="schedule">{profile.scheduleStatus}</StatusBadge>],['Assigned academic advisor',profile.assignedAdvisor ? <span key="advisor">{profile.assignedAdvisor.fullName} · <a href={`mailto:${profile.assignedAdvisor.email}`}>{profile.assignedAdvisor.email}</a></span> : 'No advisor assigned']);
-  return <section className="portal-profile" aria-label="Profile details">
-    <header className="portal-profile-header"><span className="ed-avatar">{(profile.fullName || 'User').split(' ').map(part=>part[0]).slice(0,2).join('')}</span><div><h2>{profile.fullName}</h2><p>{profile.email}</p><div className="actions"><StatusBadge tone="neutral">{profile.role}</StatusBadge><StatusBadge>{profile.isActive ? 'Active' : 'Inactive'}</StatusBadge></div></div></header>
-    <dl className="portal-profile-facts">{fields.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl>
+  const isStudent = ['Normal Student', 'Advising Student'].includes(profile.role);
+  const advisor = profile.assignedAdvisor;
+  return <section className="profile-view" aria-label="Profile details">
+    <header className="profile-hero">
+      <span className="profile-avatar" aria-hidden="true">{initialsOf(profile.fullName)}</span>
+      <div className="profile-hero-text">
+        <h2>{profile.fullName}</h2>
+        <p><Mail size={14} aria-hidden="true" />{profile.email}</p>
+      </div>
+      <div className="profile-hero-pills">
+        <span className={`profile-pill${STAFF_ROLES.includes(profile.role) ? ' is-role-staff' : ''}`}>{profile.role}</span>
+        <span className={`profile-pill ${profile.isActive ? 'is-active' : 'is-inactive'}`}>{profile.isActive ? 'Active' : 'Inactive'}</span>
+      </div>
+    </header>
+
+    <div className="profile-grid">
+      <Card icon={UserRound} title="Account" wide={!isStudent}>
+        <Facts items={[['Full name', profile.fullName], ['GUC email', profile.email], ['System role', profile.role]]} />
+      </Card>
+
+      {isStudent && <Card icon={GraduationCap} title="Academic details">
+        <Facts items={[
+          ['Student ID', profile.studentId],
+          ['Student type', profile.studentType],
+          ['Faculty / major', `${profile.faculty || '—'} / ${profile.major || '—'}`],
+          ['Current semester', profile.currentSemester ? `Semester ${profile.currentSemester}` : '—'],
+          ['Academic standing', <StatusBadge key="standing">{profile.academicStanding}</StatusBadge>],
+          ['Schedule status', <StatusBadge key="schedule">{profile.scheduleStatus}</StatusBadge>],
+        ]} />
+      </Card>}
+
+      {profile.role === 'Advising Student' && <Card icon={Clock} title="Advising hours" wide>
+        <dl className="profile-stats">
+          <Stat label="Standard allowance" value={profile.standardAllowance} empty="Not recorded" />
+          <Stat label="Assumed ordinary-course hours" value={profile.plannedOrdinaryHours} empty="Not set" />
+          <Stat label="Assumed total hours" value={profile.plannedSemesterLoad} empty="Not set" total />
+        </dl>
+      </Card>}
+
+      {isStudent && <Card icon={UserCheck} title="Assigned academic advisor" wide>
+        {advisor
+          ? <div className="profile-advisor"><span className="profile-advisor-avatar" aria-hidden="true">{initialsOf(advisor.fullName)}</span><div><strong>{advisor.fullName}</strong><a href={`mailto:${advisor.email}`}>{advisor.email}</a></div></div>
+          : <p className="profile-empty">No advisor assigned</p>}
+      </Card>}
+    </div>
   </section>;
 }

@@ -1,0 +1,11 @@
+/* Calendar connection card: the connection state is a single button beside the title. */
+.advising-content .calendar-card { display: grid; gap: 12px; padding: 24px; }
+.advising-content .calendar-card > p { margin: 0; }
+.advising-content .calendar-card__header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.advising-content .calendar-card__header h2 { margin: 0; }
+.advising-content .calendar-status-button { min-width: 120px; padding: 9px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.advising-content .calendar-status-button--connected { background: var(--paper); border: 1px solid var(--line-strong); color: var(--forest); }
+.advising-content .calendar-status-button--connected:hover:not(:disabled),
+.advising-content .calendar-status-button--connected:focus-visible { background: var(--danger); border-color: var(--danger); color: #fff; }
+.advising-content .calendar-status-button:disabled { opacity: .55; cursor: not-allowed; }
+.advising-content .calendar-disclaimer { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--sub); font-size: 12px; font-style: italic; }

@@ -1,3 +1,4 @@
+import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import { useEffect, useState } from 'react';
 import { getDraftValidation, validateDraftSchedule } from '../../api/scheduleValidationApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -6,6 +7,7 @@ export default function DraftValidationErrorsAlert({ studentId, schedule, busy =
   const [state, setState] = useState(null);
   const [retry, setRetry] = useState(0);
   const key = `${studentId}:${schedule?.id || schedule?._id}:${schedule?.version}:${retry}`;
+  useWorkspaceRefresh(() => setRetry(value => value + 1));
   useEffect(() => {
     if (validation || !studentId || !schedule || busy || !['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule.status)) return undefined;
     const controller = new AbortController();
@@ -38,7 +40,6 @@ export default function DraftValidationErrorsAlert({ studentId, schedule, busy =
         <ul>{data.issues.map((issue, index) => <li key={`${issue.code}:${index}`}>{issue.message}</li>)}</ul>
       </div>)}
     {studentId && schedule && <div className="actions">
-
       {data?.permissions?.canManageSchedule !== false && <button type="button" className="secondary" disabled={busy || !data?.availability?.allowed} onClick={check}>Validate draft</button>}
     </div>}
     {data?.availability?.reason && <p role="status">{data.availability.reason}</p>}

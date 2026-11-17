@@ -2,7 +2,7 @@ import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useSt
 import { createPortal } from 'react-dom';
 
 // Portal the menu so table overflow never clips record actions.
-export default function ActionMenu({ label = 'Actions', accessibleLabel = label, children, className = '' }) {
+export default function ActionMenu({ label = 'Actions', accessibleLabel = label, children, className = '', popupClassName = '', icon = '▾' }) {
   const [open,setOpen] = useState(false);
   const [position,setPosition] = useState({top:0,left:0});
   const trigger = useRef(null), panel = useRef(null), id = useId();
@@ -29,8 +29,8 @@ export default function ActionMenu({ label = 'Actions', accessibleLabel = label,
     }
   }
   return <div className={`portal-row-options action-menu ${className}`}>
-    <button ref={trigger} type="button" className="text-button action-menu-trigger" aria-label={accessibleLabel} aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(value=>!value)} onKeyDown={keys}>{label} ▾</button>
-    {open&&createPortal(<div ref={panel} id={id} role="menu" aria-label={accessibleLabel} className="portal-action-popup" style={position} onKeyDown={keys} onClick={event=>{if(event.target.closest('button:not(:disabled),a'))close(true);}}>
+    <button ref={trigger} type="button" className="text-button action-menu-trigger" aria-label={accessibleLabel} aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(value=>!value)} onKeyDown={keys}>{label} {icon}</button>
+    {open&&createPortal(<div ref={panel} id={id} role="menu" aria-label={accessibleLabel} className={`portal-action-popup ${popupClassName}`.trim()} style={position} onKeyDown={keys} onClick={event=>{if(event.target.closest('button:not(:disabled),a'))close(true);}}>
       {Children.map(children,child=>isValidElement(child)?cloneElement(child,{role:'menuitem'}):child)}
     </div>,document.body)}
   </div>;

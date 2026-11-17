@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { listAdvisors } from '../../api/advisorManagementApi';
 import { errorMessage } from '../../api/errorMessage';
 import AddAdvisorModal from '../../components/coordinator/AddAdvisorModal';
-import RemoveAdvisorByEmailModal from '../../components/coordinator/RemoveAdvisorByEmailModal';
 import RemoveAdvisorDialog from '../../components/coordinator/RemoveAdvisorDialog';
-import { Plus, UserRoundCheck, Trash2 } from 'lucide-react';
+import AdvisorResultDialog from '../../components/coordinator/AdvisorResultDialog';
+import ToolbarSearch from '../../components/layout/ToolbarSearch';
+import RefreshButton from '../../components/layout/RefreshButton';
+import { Plus, Trash2, UserRoundPlus } from 'lucide-react';
 
 const cell = {};
 
@@ -12,10 +14,11 @@ const cell = {};
 export default function AdvisorManagementPage() {
   const [advisors, setAdvisors] = useState(null);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [result, setResult] = useState(null);
   const [adding, setAdding] = useState(null);
-  const [removingByEmail, setRemovingByEmail] = useState(false);
   const [removing, setRemoving] = useState(null);
+  const [searchText, setSearchText] = useState('');
+  const [search, setSearch] = useState('');
 
   const [reloadKey, setReloadKey] = useState(0);
   const reload = () => setReloadKey((k) => k + 1);
@@ -36,18 +39,23 @@ export default function AdvisorManagementPage() {
     };
   }, [reloadKey]);
 
-  const emailNote = (sent) => (sent ? 'A notification email was sent.' : 'The notification email could not be sent.');
+  const query = search.toLowerCase();
+  const visibleAdvisors = advisors?.filter(a => !query || [a.fullName, a.email, a.isAdvisingActive ? 'in advising roster' : 'not in advising roster'].some(value => String(value || '').toLowerCase().includes(query)));
 
   return (
     <div className="advisor-directory">
       <div className="page-heading">
         <div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Advisor management</h1><p>Manage the advising roster and support your students.</p></div>
-        <div style={{ display: 'flex', gap: 8 }}><button type="button" className="danger" onClick={() => setRemovingByEmail(true)}><Trash2 size={18} />Remove advisor</button>
-        <button type="button" className="primary" onClick={() => setAdding({ email: '' })}><Plus size={18} />Add advisor</button></div>
+        <RefreshButton label="Refresh advisors" disabled={advisors === null && !error} onClick={reload} />
       </div>
-      <div className="info-strip"><UserRoundCheck size={22} /><div><strong>The right support for every student</strong><p>Add advisors using their GUC email. Roster changes notify the advisor automatically.</p></div></div>
+      <div className="filter-toolbar advisor-toolbar">
+        <div className="filter-toolbar-row">
+          <ToolbarSearch value={searchText} onChange={setSearchText} onSearch={setSearch} active={Boolean(search)}
+            label="Search advisors" placeholder="Search advisors by name or GUC email" />
+          <button type="button" className="filter-toolbar-toggle filter-toolbar-action" onClick={() => setAdding({ email: '' })}><UserRoundPlus size={17} aria-hidden="true" /><span>Add advisor</span></button>
+        </div>
+      </div>
 
-      {notice && <p role="status" className="success-message">{notice}</p>}
       {error && <p role="alert" className="form-error">{error} <button className="text-button" onClick={reload}>Retry</button></p>}
 
       <section className="data-card"><div className="table-scroll"><table>
@@ -63,13 +71,14 @@ export default function AdvisorManagementPage() {
         <tbody>
           {advisors === null && !error && <tr><td className="empty-row" colSpan={4}>Loading…</td></tr>}
           {advisors?.length === 0 && <tr><td className="empty-row" colSpan={4}>No advisor accounts found.</td></tr>}
-          {advisors?.map((a) => (
+          {advisors?.length > 0 && visibleAdvisors.length === 0 && <tr><td className="empty-row" colSpan={4}>No advisors match your search.</td></tr>}
+          {visibleAdvisors?.map((a) => (
             <tr key={a.id}>
               <td style={{ ...cell, color: 'var(--text-h)' }}>{a.fullName}</td>
               <td style={cell}>{a.email}</td>
               <td style={cell}>{a.isAdvisingActive ? 'In advising roster' : 'Not in advising roster'}</td>
               <td style={{ ...cell, textAlign: 'right' }}>
-                {a.isAdvisingActive ? <button type="button" className="text-button danger-text portal-row-action" onClick={() => setRemoving(a)}><Trash2 size={15} />Remove</button> : <button type="button" className="secondary" onClick={() => setAdding(a)}><Plus size={15} />Add to roster</button>}
+                {a.isAdvisingActive ? <button type="button" className="advisor-remove-button" aria-label={`Remove ${a.fullName} from the advising roster`} onClick={() => setRemoving(a)}><Trash2 size={15} aria-hidden="true" />Remove</button> : <button type="button" className="row-action-button" onClick={() => setAdding(a)}><Plus size={15} aria-hidden="true" />Add to roster</button>}
               </td>
             </tr>
           ))}
@@ -80,30 +89,25 @@ export default function AdvisorManagementPage() {
         <AddAdvisorModal
           initialEmail={adding.email}
           onClose={() => setAdding(null)}
-          onAdded={({ advisor, emailSent }) => {
+          onAdded={(outcome) => {
             setAdding(null);
-            setNotice(`${advisor.fullName} was added to the advising system. ${emailNote(emailSent)}`);
+            setResult({ kind: 'added', ...outcome });
             reload();
           }}
         />
       )}
-      {removingByEmail && <RemoveAdvisorByEmailModal onClose={() => setRemovingByEmail(false)}
-        onRemoved={({ advisor, unassignedStudents, emailSent }) => {
-          setRemovingByEmail(false);
-          setNotice(`${advisor.fullName} was removed (${unassignedStudents} student(s) unassigned). ${emailNote(emailSent)}`);
-          reload();
-        }} />}
       {removing && (
         <RemoveAdvisorDialog
           advisor={removing}
           onClose={() => setRemoving(null)}
-          onRemoved={({ advisor, unassignedStudents, emailSent }) => {
+          onRemoved={(outcome) => {
             setRemoving(null);
-            setNotice(`${advisor.fullName} was removed from the advising system (${unassignedStudents} student(s) unassigned). ${emailNote(emailSent)}`);
+            setResult({ kind: 'removed', ...outcome });
             reload();
           }}
         />
       )}
+      {result && <AdvisorResultDialog {...result} onClose={() => setResult(null)} />}
     </div>
   );
 }

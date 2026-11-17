@@ -1,3 +1,4 @@
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import PortalState from '../../components/layout/PortalState';
@@ -43,7 +44,7 @@ export function AdvisorDashboard() {
   if (loading) return <PortalState tone="loading" title="Loading advising workspace" />;
   if (dbError || !profile) return <PortalState tone="error" title="Workspace could not be loaded" description="Your profile is temporarily unavailable." actionLabel="Try again" onAction={reload} />;
   return <div className="advisor-overview">
-    <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Advising workspace</h1><p>{profile.fullName}{(profile.department || profile.faculty) ? ` · ${profile.department || profile.faculty}` : ''}</p></div></div>
+    <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Advising workspace</h1><p>{profile.fullName}{(profile.department || profile.faculty) ? ` · ${profile.department || profile.faculty}` : ''}</p></div><RefreshButton label="Refresh" onClick={reload} /></div>
     <section aria-labelledby="advisor-start-title"><h2 id="advisor-start-title">Start with a student</h2>
       <p className="academic-workspace-description">Find an advising record to select courses, review academic progress or prepare a schedule.</p>
       <Link className="academic-workspace-link" to="/advisor/advising-students"><strong>Advising students</strong><span>Search the roster and open a student record</span><span aria-hidden="true">→</span></Link>

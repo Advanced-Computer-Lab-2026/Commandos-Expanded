@@ -1,3 +1,4 @@
+import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
 import ResourceState from '../admin/ResourceState';
@@ -29,7 +30,6 @@ function AnnualTranscript({ studentId, academicYear }) {
           <tbody>{group.courses.map((course, index) => <tr key={index}><td>{course.courseCode ?? 'Not recorded'}</td><td>{course.courseName ?? 'Not recorded'}</td><td>{course.grade ?? 'Not recorded'}</td><td>{course.creditHours ?? 'Not recorded'}</td><td>{course.outcome ?? 'Not recorded'}</td></tr>)}</tbody>
         </table></div>}
       </section>)}
-      <p className="muted">Stored results for the selected academic year, including makeup results where recorded.</p>
     </>}
   </>;
 }
@@ -37,6 +37,7 @@ function AnnualTranscript({ studentId, academicYear }) {
 export default function TranscriptPanel({ studentId }) {
   const base = studentId ? `/advising/students/${encodeURIComponent(studentId)}` : '/advising/me';
   const resource = useAdvisingResource(`${base}/transcript-years`);
+  useWorkspaceRefresh(resource.reload);
   const [selection, setSelection] = useState('');
   const years = resource.data?.years ?? [];
   const year = years.includes(selection) ? selection : years[0];

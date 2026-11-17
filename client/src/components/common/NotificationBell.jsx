@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import PageNumbers from './PageNumbers';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { getNotifications, markAsRead, markAllRead } from '../../api/notificationApi';
 import './NotificationBell.css';
 import PortalState from '../layout/PortalState';
-import { notificationSummary, notificationAction } from '../../utils/notificationPresentation';
+import RefreshButton from '../layout/RefreshButton';
+import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
+import { notificationSummary, notificationAction, notificationSections } from '../../utils/notificationPresentation';
 
 export default function NotificationBell({ fullPage = false }) {
   const [data, setData] = useState({ items: [], unreadCount: 0, page: 1, total: 0 });
@@ -43,6 +46,7 @@ export default function NotificationBell({ fullPage = false }) {
     }
   }, [unreadOnly]);
   const cancelRequests = useCallback(() => { generation.current++; }, []);
+  useWorkspaceRefresh(() => refresh(currentPage.current));
   useEffect(() => {
     let active = true;
     queueMicrotask(() => { if (active) refresh(); });
@@ -77,7 +81,8 @@ export default function NotificationBell({ fullPage = false }) {
       if (openLink && notification?.actionLink?.startsWith('/') && !notification.actionLink.startsWith('//')
         && !notification.actionLink.includes('\\')) {
         setIsOpen(false);
-        navigate(notification.actionLink);
+        // The shell scrolls to (and briefly highlights) the section the notification refers to.
+        navigate(notification.actionLink, { state: { notificationTarget: notificationSections(notification) } });
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to mark notifications as read.');
@@ -90,10 +95,11 @@ export default function NotificationBell({ fullPage = false }) {
     </button>}
     {(fullPage || isOpen) && <section id={panelId} className="notification-panel" aria-label="Notification list" aria-busy={loading}>
       <div className="notification-heading"><div>{fullPage ? <h1>Notifications</h1> : <strong>Notifications</strong>}<small>{data.unreadCount} unread</small></div>
+        {fullPage && <RefreshButton label="Refresh notifications" disabled={loading || busy} />}
         {!fullPage && <button type="button" className="notification-icon" aria-label="Close notifications" onClick={() => { setIsOpen(false); container.current?.querySelector('.notification-toggle')?.focus(); }}><X size={16} /></button>}
       </div>
       <div className="notification-tools"><div role="group" aria-label="Filter notifications" className="notification-filters">{[false, true].map(unread => <button key={String(unread)} type="button" aria-pressed={unreadOnly === unread} disabled={busy} onClick={() => { currentPage.current = 1; setUnreadOnly(unread); }}>{unread ? 'Unread' : 'All'}</button>)}</div>
-        <button type="button" className="notification-mark-all" disabled={busy || loading || data.unreadCount === 0} onClick={() => read(null, false)}><CheckCheck size={14} aria-hidden="true" /> Mark all read</button></div>
+        <button type="button" className="notification-mark-all" disabled={busy || loading || data.unreadCount === 0} onClick={() => read(null, false)}><CheckCheck size={14} aria-hidden="true" /> Mark all as read</button></div>
       {error && <PortalState tone="error" title="Notifications couldn’t be loaded" description={error} actionLabel="Try again" onAction={loading ? undefined : () => refresh(data.page)} />}
       {loading && <PortalState tone="loading" title="Checking for updates" />}
       {!loading && !error && !data.items.length && <PortalState title={unreadOnly ? 'You’re up to date' : 'No notifications yet'} description={unreadOnly ? 'There are no unread notifications. Choose All to see earlier updates.' : 'Schedule updates and decisions will appear here.'} />}
@@ -105,10 +111,12 @@ export default function NotificationBell({ fullPage = false }) {
           {!item.isRead && <button type="button" className="notification-mark-read" disabled={busy} onClick={() => read(item, false)} aria-label={`Mark ${item.title}${notificationSummary(item) ? ` for ${notificationSummary(item)}` : ''} as read`} title="Mark as read"><Check size={15}/></button>}
         </li>;
       })}</ol>}
-      {!error && data.total > (data.limit || 20) && <div className="notification-heading">
+      {!error && data.total > (data.limit || 20) && (fullPage
+        ? <PageNumbers page={data.page} total={data.total} limit={data.limit || 20} noun="notifications" disabled={busy || loading} onPage={refresh} />
+        : <div className="notification-heading">
         <button disabled={busy || loading || data.page === 1} onClick={() => refresh(data.page - 1)}>Previous</button>
         <span>Page {data.page}</span><button disabled={busy || loading || data.page * (data.limit || 20) >= data.total} onClick={() => refresh(data.page + 1)}>Next</button>
-      </div>}
+      </div>)}
       {!fullPage && <div className="notification-footer"><button type="button" onClick={() => { setIsOpen(false); navigate('/notifications'); }}>View all notifications →</button></div>}
     </section>}
   </div>;

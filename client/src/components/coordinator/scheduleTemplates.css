@@ -2,11 +2,6 @@
 .template-toolbar > label:first-child { flex:1; min-width:180px; }
 .template-actions { display:flex; gap:8px; }
 .template-course-codes { display:block; white-space:normal; min-width:180px; max-width:330px; }
-.template-timetable { margin-top:8px; white-space:normal; font-size:11px; }
-.template-timetable summary { cursor:pointer; color:var(--forest); }
-.template-timetable ul { margin:8px 0 0; padding-left:16px; }
-.template-timetable li { margin:6px 0; }
-.template-timetable li span { display:block; color:#8390a4; }
 .template-course-section,.template-publish { padding:0 28px 22px; }
 .template-course-list,.template-publish,.template-student-fields { border:0; margin:0; min-width:0; }
 .template-course-list,.template-student-fields { padding:0; }

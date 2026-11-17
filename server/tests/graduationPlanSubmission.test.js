@@ -297,6 +297,26 @@ test('113 rejection then 107 resubmission preserves decision history', async () 
   const notice = await Notification.findOne({ recipientId: student._id, category: 'Graduation Plan' });
   assert.match(notice.message, /rejected/);
 });
+
+test('same student can submit a new plan after acceptance and receive an independent rejection', async () => {
+  await approvedRequest();
+  const submitNew = async () => {
+    const { plan } = await emptyDraft();
+    return (await submitGraduationPlan(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString() })).plan;
+  };
+  const first = await submitNew();
+  await decideGraduationPlan({ coordinator, planId: id(first), decision: 'Accepted', note: 'First valid plan accepted.' });
+  const second = await submitNew();
+  assert.notEqual(id(first), id(second));
+  const rejection = await decideGraduationPlan({ coordinator, planId: id(second), decision: 'Rejected', note: 'Revise the new attempt.' });
+  const resubmitted = await submitGraduationPlan(advisor, id(second), { updatedAt: rejection.updatedAt.toISOString() });
+  await decideGraduationPlan({ coordinator, planId: id(resubmitted.plan), decision: 'Accepted', note: 'Corrected attempt accepted.' });
+  const original = await GraduationPlan.findById(first._id);
+  assert.equal(original.status, 'Accepted');
+  assert.equal(original.decisionHistory.length, 1);
+  assert.equal(original.coordinatorNote, 'First valid plan accepted.');
+  assert.deepEqual((await GraduationPlan.findById(second._id)).decisionHistory.map(entry => entry.decision), ['Rejected', 'Accepted']);
+});
 test('request lists respect ownership and coordinator visibility', async () => {
   await createExitExamRequest(advisor, requestBody());
   assert.equal((await listExitExamRequests(advisor)).total, 1);

@@ -30,7 +30,6 @@ export default function ExtraHoursSettlementPage() {
   const [checkoutError, setCheckoutError] = useState('');
   const [simulationResult, setSimulationResult] = useState('');
   const [simulationReference, setSimulationReference] = useState('');
-  const [sandboxReplay, setSandboxReplay] = useState(false);
   const [openDocument, setOpenDocument] = useState('');
   const [reversalRevision, setReversalRevision] = useState(0);
   const [paymobAvailable, setPaymobAvailable] = useState(false);
@@ -72,14 +71,11 @@ export default function ExtraHoursSettlementPage() {
     finally { setBusy(''); }
   };
   const startSimulation = id => {
-    const request = requests.find(item => item.id === id);
     setCheckoutRequestId(id);
     setCheckout(blankCheckout);
     setCheckoutError('');
     setSimulationResult('');
     setSimulationReference('');
-    setSandboxReplay(request?.settlementStatus === 'Paid'
-      && request.records?.some(record => record.recordType === 'Payment Receipt' && record.paymentMethod === 'Simulated test-card checkout'));
   };
   const finishGatewayAttempt = async event => {
     event.preventDefault();
@@ -184,11 +180,6 @@ export default function ExtraHoursSettlementPage() {
               {paymobAvailable && <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => setPaymobRequest(id)}>Retry Paymob sandbox</button>}
             </div>
           </div>}
-          {sandboxPaid && import.meta.env.DEV && <div className="eh-payment-panel eh-payment-methods eh-sandbox-replay-panel">
-            <p>This request was paid in sandbox mode. You can run more test outcomes; they won’t change your wallet or add the approved courses again.</p>
-            <button type="button" className="eh-button eh-button-secondary" disabled={busy === id} onClick={() => startSimulation(id)}>Run another sandbox test</button>
-          </div>}
-          {request.attempts?.length > 0 && <details className="eh-attempt-history"><summary>Payment attempts ({request.attempts.length})</summary><ul>{request.attempts.map(attempt => <li key={attempt.id}><strong>{attempt.provider}</strong> · {attempt.status === 'Completed' ? 'Approved' : attempt.status === 'Failed' ? 'Declined' : attempt.status}{attempt.transactionReference ? ` · ${attempt.transactionReference}` : ''}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul></details>}
           {request.records?.length > 0 && <div className="eh-documents"><h3>Payment documents</h3><ul>{request.records.map(record => ['Refunded', 'Cancelled'].includes(record.status)
             ? <li key={record.id}>{record.recordType} · {record.status} · {money(record.amount)} · {record.transactionReference || record.deferredChargeReference || '—'}</li>
             : <li key={record.id}>
@@ -235,25 +226,18 @@ export default function ExtraHoursSettlementPage() {
             {checkoutError && <p className="eh-checkout-error" role="alert">{checkoutError}</p>}
             <div className="eh-result-icon" aria-hidden="true">{simulationResult === 'Approved' ? '✓' : simulationResult === 'Cancelled' ? '↩' : '×'}</div>
             <h3>{simulationResult === 'Approved' ? 'Payment successful' : simulationResult === 'Cancelled' ? 'Payment cancelled' : 'Payment didn’t go through'}</h3>
-            <p className="eh-result-summary">{simulationResult === 'Approved' ? sandboxReplay
-              ? `Another sandbox attempt was approved for ${money(activeRequest?.totalCost || 0)}. No real charge was made.`
-              : `Paid ${money(activeRequest?.totalCost || 0)} with test card. No real charge was made.`
-              : simulationResult === 'Cancelled' ? sandboxReplay
-                ? 'This additional attempt was cancelled. Your earlier sandbox payment and applied courses are unchanged.'
-                : 'You were not charged. Your approved request is still available.'
-                : simulationResult === 'Declined: insufficient funds' ? sandboxReplay
-                  ? 'This additional attempt was declined for insufficient funds. Your earlier sandbox payment and applied courses are unchanged.'
-                  : 'The test issuer declined this card for insufficient funds. You haven’t been charged.'
-                  : sandboxReplay ? 'This additional attempt was declined. Your earlier sandbox payment and applied courses are unchanged.'
-                    : 'The test issuer declined this card. You haven’t been charged.'}</p>
+            <p className="eh-result-summary">{simulationResult === 'Approved'
+              ? `Paid ${money(activeRequest?.totalCost || 0)} with test card. No real charge was made.`
+              : simulationResult === 'Cancelled' ? 'You were not charged. Your approved request is still available.'
+                : simulationResult === 'Declined: insufficient funds' ? 'The test issuer declined this card for insufficient funds. You have not been charged.'
+                  : 'The test issuer declined this card. You have not been charged.'}</p>
             <div className={`eh-result-detail ${simulationResult === 'Approved' ? 'is-success' : 'is-failure'}`}>
-              <strong>{simulationResult === 'Approved' ? sandboxReplay ? 'ADDITIONAL TEST PAYMENT APPROVED' : 'NOW APPLIED TO YOUR ACCOUNT'
-                : sandboxReplay ? 'PREVIOUS PAYMENT STILL APPLIED' : 'NOT APPLIED'}</strong>
+              <strong>{simulationResult === 'Approved' ? 'NOW APPLIED TO YOUR ACCOUNT' : 'NOT APPLIED'}</strong>
               <dl>
-                <div><dt>Extra hours</dt><dd>{sandboxReplay ? 'Already applied · unchanged' : simulationResult === 'Approved' ? `+${activeRequest?.totalRequestedHours || 0} hours` : 'Unchanged'}</dd></div>
-                <div><dt>Courses</dt><dd>{sandboxReplay ? 'Already in schedule · unchanged' : simulationResult === 'Approved' ? activeRequest?.requestedCourses?.map(course => course.courseCode).join(', ') : 'Unchanged'}</dd></div>
+                <div><dt>Extra hours</dt><dd>{simulationResult === 'Approved' ? `+${activeRequest?.totalRequestedHours || 0} hours` : 'Unchanged'}</dd></div>
+                <div><dt>Courses</dt><dd>{simulationResult === 'Approved' ? activeRequest?.requestedCourses?.map(course => course.courseCode).join(', ') : 'Unchanged'}</dd></div>
               </dl>
-              {simulationResult !== 'Approved' && !sandboxReplay && <p>Your approved request stays open until payment succeeds.</p>}
+              {simulationResult !== 'Approved' && <p>Your approved request stays open until payment succeeds.</p>}
             </div>
             {simulationResult === 'Approved' && <div className="eh-result-detail eh-receipt-detail">
               <strong>TEST RECEIPT</strong>

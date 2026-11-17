@@ -6,7 +6,6 @@ import AcademicTerm from '../models/AcademicTerm.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import FinancialRecord from '../models/FinancialRecord.js';
 import PaymentAttempt from '../models/PaymentAttempt.js';
-import Notification from '../models/Notification.js';
 import Schedule from '../models/Schedule.js';
 import Course from '../models/Course.js';
 import CourseOffering from '../models/CourseOffering.js';
@@ -15,7 +14,7 @@ import { requireActor, referenceId, validateId } from '../utils/advisingRules.js
 import { creditAllowance, isProbation, validateCompanionCourses } from './bachelorProjectService.js';
 import { currentHourPolicy, lockHourPolicy } from './extraHoursLimitService.js';
 import { slotAllowsMajor, effectiveSlotMajor } from '../utils/slotMajor.js';
-import { releaseReservedExtraHoursSeats, simulatedPaymentMethod } from './extraHoursReversalService.js';
+import { simulatedPaymentMethod } from './extraHoursReversalService.js';
 import { paymobConfiguration, paymobConfigured, paymobProvider } from './paymobProvider.js';
 
 const money = value => Math.round(Number(value) * 100);
@@ -329,13 +328,9 @@ async function settleTestGateway(studentId, requestId, body = {}) {
   return ExtraHoursRequest.db.transaction(async session => {
     const request = await ownedRequest(studentId, requestId, session);
     await noPendingGateway(request, session);
-    const priorSandboxReceipt = await FinancialRecord.findOne({ student: studentId, request: request._id,
-      recordType: 'Payment Receipt', paymentMethod: simulatedPaymentMethod }).session(session).lean();
-    const replayingPaidSandbox = request.settlementStatus === 'Paid' && request.isHoursActivated
-      && request.settlementOption === 'Payment Gateway' && Boolean(priorSandboxReceipt);
-    if (request.paymentChoice !== 'Pay Now' || (!replayingPaidSandbox && (request.isHoursActivated
-      || !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus)))) {
-      throw new ApiError(409, 'Choose Pay Now before using the test-card checkout.');
+    if (request.paymentChoice !== 'Pay Now' || request.isHoursActivated
+      || !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus)) {
+      throw new ApiError(409, 'Only an unsettled request can be paid. Create a new eligible request for another payment.');
     }
     const attemptNumber = await PaymentAttempt.countDocuments({ request: request._id }).session(session) + 1;
     const attemptedAt = new Date();
@@ -346,7 +341,7 @@ async function settleTestGateway(studentId, requestId, body = {}) {
     }], { session });
     request.settlementOption = 'Payment Gateway';
     if (outcome.status === 'Completed') {
-      if (!replayingPaidSandbox) await activateApprovedCourses(request, session);
+      await activateApprovedCourses(request, session);
       request.settlementStatus = 'Paid';
       const [record] = await FinancialRecord.create([{
         student: studentId, request: request._id, amount: request.totalCost,
@@ -355,7 +350,7 @@ async function settleTestGateway(studentId, requestId, body = {}) {
       }], { session });
       await notifyStudent({ studentId, event: 'payment', sourceId: record._id,
         message: `Your simulated extra-hours payment of EGP ${request.totalCost.toFixed(2)} was approved in test mode. Reference: ${transactionReference}. No real payment was taken.`, session });
-    } else if (!replayingPaidSandbox) {
+    } else {
       request.settlementStatus = 'Failed';
     }
     await request.save({ session });
@@ -390,64 +385,9 @@ export async function resetMySandboxPayment(actor, requestId) {
     if (request.settlementStatus === 'Awaiting Payment Choice' && request.settlementOption === 'None'
       && ['Pay Now', null, undefined].includes(request.paymentChoice) && !request.isHoursActivated) return safeRequest(request);
 
-    const sandboxReceipts = await FinancialRecord.find({ student: studentId, request: request._id,
-      recordType: 'Payment Receipt', paymentMethod: simulatedPaymentMethod, status: 'Completed' }).session(session);
-    const otherCompletedReceipt = await FinancialRecord.exists({ student: studentId, request: request._id,
-      recordType: 'Payment Receipt', status: 'Completed', paymentMethod: { $ne: simulatedPaymentMethod } }).session(session);
-    if (otherCompletedReceipt) throw new ApiError(409, 'This request also has a non-sandbox payment and cannot be reset.');
-    if (!['Paid', 'Failed'].includes(request.settlementStatus)
-      || (request.settlementStatus === 'Paid' && (!request.isHoursActivated || request.settlementOption !== 'Payment Gateway' || !sandboxReceipts.length))
-      || (request.settlementStatus === 'Failed' && request.isHoursActivated)) {
-      throw new ApiError(409, 'This sandbox payment cannot be reset in its current state.');
+    if (request.settlementStatus !== 'Failed' || request.isHoursActivated) {
+      throw new ApiError(409, 'Completed payments cannot be reset. Use the reversal workflow or a new eligible request.');
     }
-
-    if (request.isHoursActivated) {
-      const schedule = await Schedule.findOne({ student: studentId, term: request.term, scheduleType: 'Advising' }).session(session);
-      if (!schedule || schedule.status !== 'Draft' || schedule.processedAt || schedule.processedBy || schedule.reopeningReason) throw new ApiError(409, 'Reset is available only while the advising schedule is an unprocessed draft.');
-      const appliedCourses = schedule.selectedCourses.filter(item => String(item.extraHoursRequest) === String(request._id));
-      if (appliedCourses.length !== request.requestedCourses.length
-        || appliedCourses.reduce((sum, item) => sum + Number(item.creditHours || 0), 0) !== request.requestedCourses.reduce((sum, item) => sum + Number(item.creditHours || 0), 0)) {
-        throw new ApiError(409, 'The courses activated by this request have changed; the sandbox payment was not reset.');
-      }
-      if (appliedCourses.some(course => course.isMandatory || course.isBachelorProject)) throw new ApiError(409, 'Protected courses cannot be removed by a sandbox reset.');
-      const courseIds = new Set(appliedCourses.map(item => String(item.course)));
-      if (schedule.selectedCourses.some(item => courseIds.has(String(item.course)) && String(item.extraHoursRequest) !== String(request._id))) {
-        throw new ApiError(409, 'Another schedule entry still uses a sandbox course. Remove that conflict before resetting.');
-      }
-      await releaseReservedExtraHoursSeats(schedule, courseIds, session);
-      schedule.selectedCourses = schedule.selectedCourses.filter(item => String(item.extraHoursRequest) !== String(request._id));
-      schedule.assignedSlots = schedule.assignedSlots.filter(item => !courseIds.has(String(item.course)));
-      const student = await User.findById(studentId).session(session);
-      if (!student) throw new ApiError(409, 'The student account is unavailable.');
-      const standard = creditAllowance(student);
-      const others = await ExtraHoursRequest.find({ _id: { $ne: request._id }, student: studentId, term: request.term,
-        coordinatorDecision: 'Approved', isHoursActivated: true, settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } }).session(session).lean();
-      const covered = Math.min(Math.max(0, 34 - standard), others.reduce((sum, item) => sum + item.totalRequestedHours, 0));
-      schedule.totalRegisteredHours = schedule.selectedCourses.reduce((sum, item) => sum + item.creditHours, 0);
-      schedule.allowedCreditHours = standard;
-      schedule.extraCreditHours = Math.max(0, schedule.totalRegisteredHours - schedule.allowedCreditHours);
-      schedule.remainingCreditHours = Math.max(0, standard + covered - schedule.totalRegisteredHours);
-      schedule.version += 1;
-      await schedule.save({ session });
-      const currentTerm = await AcademicTerm.exists({ _id: request.term, isCurrent: true }).session(session);
-      const updated = await User.updateOne({ _id: studentId, role: 'Advising Student' },
-        { $inc: { __v: 1 }, ...(currentTerm ? { $set: { creditHourAllowance: standard, workflowStatus: 'Awaiting Payment Choice', blockingStep: 'Awaiting Payment Choice' } } : {}) },
-        { session, runValidators: true });
-      if (updated.modifiedCount !== 1) throw new ApiError(409, 'The advising student account changed; the sandbox payment was not reset.');
-    } else if (await AcademicTerm.exists({ _id: request.term, isCurrent: true }).session(session)) {
-      await User.updateOne({ _id: studentId, role: 'Advising Student' },
-        { $set: { workflowStatus: 'Awaiting Payment Choice', blockingStep: 'Awaiting Payment Choice' } }, { session });
-    }
-
-    if (sandboxReceipts.length) {
-      const receiptIds = sandboxReceipts.map(record => record._id);
-      await FinancialRecord.updateMany({ _id: { $in: receiptIds } }, { $set: {
-        status: 'Cancelled', reversalReason: 'Sandbox payment reset for repeat testing.', reversedBy: studentId, reversedAt: new Date(),
-      } }, { session, runValidators: true });
-      await Notification.deleteMany({ recipientId: studentId,
-        eventKey: { $in: receiptIds.map(id => `student:payment:${id}:1`) } }, { session });
-    }
-
     request.settlementStatus = 'Awaiting Payment Choice';
     request.settlementOption = 'None';
     request.paymentChoice = 'Pay Now';

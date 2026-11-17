@@ -162,7 +162,7 @@ export async function reverseStaffFinancialRecord(actor, id, body, { session: ex
     await record.save({ session });
     const closedRecords = [record._id];
     if (simulated) {
-      // Replays create additional test receipts for the same single activation.
+      // Retain compatibility with historical sandbox replays that created multiple receipts.
       const otherReceipts = await FinancialRecord.find({ _id: { $ne: record._id },
         student: record.student, request: record.request, recordType: 'Payment Receipt',
         settlementOption: 'Payment Gateway', paymentMethod: simulatedPaymentMethod, status: 'Completed',

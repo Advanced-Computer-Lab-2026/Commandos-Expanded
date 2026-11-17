@@ -39,8 +39,8 @@ export async function createExitExamRequest(actor, body) {
     if (!lock.matchedCount) throw new ApiError(404, 'Advising student not found.');
     const eligibility = await getExitExamEligibility(actor, body.studentId);
     if (!eligibility.eligible || eligibility.course?.id !== body.courseId) throw new ApiError(409, eligibility.reason);
-    const exists = await ExitExamRequest.exists({ student: body.studentId, course: body.courseId, status: { $in: ['Pending', 'Approved'] } }).session(session);
-    if (exists) throw new ApiError(409, 'A pending or approved exit-exam request already exists for this course.');
+    const exists = await ExitExamRequest.exists({ student: body.studentId, course: body.courseId, status: 'Pending' }).session(session);
+    if (exists) throw new ApiError(409, 'A pending exit-exam request already exists for this course. Wait for its decision before requesting again.');
     const [request] = await ExitExamRequest.create([{ student: body.studentId, advisor: actor._id, course: body.courseId,
       reasonWhyCannotBeRepeated: reason, status: 'Pending' }], { session });
     await notifyCoordinators({ type: 'exitExam', requestId: request._id, studentId: body.studentId, session });

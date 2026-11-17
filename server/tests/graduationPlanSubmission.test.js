@@ -104,6 +104,62 @@ test('108 concurrent requests across advisors cannot create duplicates', async (
   assert.equal(await ExitExamRequest.countDocuments(), 1);
   assert.equal(await Notification.countDocuments({ category: 'Exit Exam' }), 1);
 });
+
+test('108 repeats after either decision without changing previous requests or notifications', async () => {
+  const history = [];
+  for (const decision of ['Approved', 'Rejected', 'Approved', 'Rejected']) {
+    const created = await http(advisor, '/exit-exams', 'POST', requestBody());
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    const pending = await ExitExamRequest.findById(created.data.request._id);
+    assert.equal(pending.status, 'Pending');
+    const duplicate = await http(other, '/exit-exams', 'POST', requestBody());
+    assert.equal(duplicate.status, 409);
+    const note = `Review attempt ${history.length + 1}: ${decision}`;
+    const reviewed = await decideExitExamRequest(coordinator, id(pending), { ...decisionBody(pending, decision), note });
+    history.push({ id: id(reviewed.request), decision, note, reviewedAt: reviewed.request.reviewedAt.toISOString() });
+    for (const entry of history) {
+      const stored = await ExitExamRequest.findById(entry.id);
+      assert.equal(stored.status, entry.decision);
+      assert.equal(stored.coordinatorResponseNote, entry.note);
+      assert.equal(stored.reviewedAt.toISOString(), entry.reviewedAt);
+    }
+  }
+  assert.equal(new Set(history.map(entry => entry.id)).size, 4);
+  assert.equal(await ExitExamRequest.countDocuments(), 4);
+  assert.equal(await Notification.countDocuments({ recipientId: coordinator._id, category: 'Exit Exam' }), 4);
+  assert.equal(await Notification.countDocuments({ recipientId: student._id, category: 'Exit Exam' }), 4);
+  assert.equal((await listMyExitExamRequests(student)).total, 4);
+});
+
+test('108 concurrent repeat requests after approval still create only one pending request', async () => {
+  await approvedRequest();
+  const results = await Promise.allSettled([createExitExamRequest(advisor, requestBody()), createExitExamRequest(other, requestBody())]);
+  assert.equal(results.filter(item => item.status === 'fulfilled').length, 1);
+  assert.equal(await ExitExamRequest.countDocuments({ status: 'Approved' }), 1);
+  assert.equal(await ExitExamRequest.countDocuments({ status: 'Pending' }), 1);
+  assert.equal(await Notification.countDocuments({ recipientId: coordinator._id, category: 'Exit Exam' }), 2);
+});
+
+test('108 repeated requests still require current failed-course eligibility', async () => {
+  const approved = (await approvedRequest()).request;
+  await User.updateOne({ _id: student._id }, { $set: { failedCourses: [] } });
+  await assert.rejects(createExitExamRequest(advisor, requestBody()), { status: 409 });
+  assert.equal(await ExitExamRequest.countDocuments(), 1);
+  assert.equal((await ExitExamRequest.findById(approved._id)).status, 'Approved');
+});
+
+test('107 a later pending or rejected attempt preserves the earlier exit-exam approval', async () => {
+  const original = (await approvedRequest()).request;
+  const repeated = (await createExitExamRequest(advisor, requestBody())).request;
+  assert.equal((await getGraduationPlanContext(advisor, id(student))).remainingCourses[0].exitExamApproved, true);
+  await decideExitExamRequest(coordinator, id(repeated), decisionBody(repeated, 'Rejected'));
+  assert.equal((await ExitExamRequest.findById(original._id)).status, 'Approved');
+  const { plan } = await emptyDraft();
+  const submitted = await submitGraduationPlan(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString() });
+  assert.equal(submitted.plan.termsPlan.flatMap(term => term.courses)[0].isExitExam, true);
+  const accepted = await decideGraduationPlan({ coordinator, planId: id(plan), decision: 'Accepted', note: 'Earlier approval remains valid.' });
+  assert.equal(accepted.status, 'Accepted');
+});
 test('109 approval persists note, coordinator identity and decision date', async () => {
   const { request } = await approvedRequest();
   assert.equal(request.status, 'Approved'); assert.equal(id(request.reviewedBy), id(coordinator));

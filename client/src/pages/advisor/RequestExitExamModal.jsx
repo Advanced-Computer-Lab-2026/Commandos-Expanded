@@ -26,7 +26,7 @@ export default function RequestExitExamModal({ studentId, onClose, onSuccess, in
     } catch (error) { setResource(previous => ({ ...previous, error: error.response?.data?.message || 'Could not create the request.' })); }
     finally { inFlight.current = false; setBusy(false); onBusyChange?.(false); }
   }
-  const existing = resource.requests.some(item => ['Pending', 'Approved'].includes(item.status)
+  const existing = resource.requests.some(item => item.status === 'Pending'
     && item.course?._id === resource.data?.course?.id);
   if (inline && resource.loading) return <p role="status">Checking exit-exam eligibility...</p>;
   if (inline && resource.data && !resource.data.eligible) return <div className="exit-exam-eligibility-error" role="alert">
@@ -44,7 +44,8 @@ export default function RequestExitExamModal({ studentId, onClose, onSuccess, in
     {resource.data?.eligible && <>
       <p><strong>{resource.data.student.fullName}</strong></p><p>{resource.data.reason}</p>
       {resource.data.course && <p>{resource.data.course.code} - {resource.data.course.name} ({resource.data.course.creditHours} credits)</p>}
-      {existing && <p role="status">You already have a pending or approved request for this course.</p>}
+      {existing && <p role="status">A request for this course is pending. You can request again after its decision.</p>}
+      {!existing && resource.requests.some(item => item.status !== 'Pending' && item.course?._id === resource.data.course?.id) && <p>Previous decisions remain in history. You can submit a new request for a separate review.</p>}
       <form onSubmit={submit}><fieldset disabled={busy || !resource.data.eligible || existing} style={{ border: 0, padding: 0 }}>
         <label>Why can this course not be repeated before graduation?
           <textarea required rows={4} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} /></label>

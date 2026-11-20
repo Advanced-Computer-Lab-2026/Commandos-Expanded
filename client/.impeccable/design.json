@@ -1,0 +1,345 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-20T19:00:24.633408+00:00",
+  "title": "Design System: Commandos Expanded Workspace",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0 285)",
+          "oklch(26% 0 285)",
+          "oklch(38% 0 285)",
+          "oklch(49% 0 285)",
+          "oklch(61% 0 285)",
+          "oklch(72% 0 285)",
+          "oklch(84% 0 285)",
+          "oklch(95% 0 285)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0 285)",
+          "oklch(26% 0 285)",
+          "oklch(38% 0 285)",
+          "oklch(49% 0 285)",
+          "oklch(61% 0 285)",
+          "oklch(72% 0 285)",
+          "oklch(84% 0 285)",
+          "oklch(95% 0 285)"
+        ]
+      },
+      "sidebar": {
+        "role": "neutral",
+        "displayName": "Sidebar",
+        "canonical": "#fafafa",
+        "tonalRamp": [
+          "oklch(15% 0 285)",
+          "oklch(26% 0 285)",
+          "oklch(38% 0 285)",
+          "oklch(49% 0 285)",
+          "oklch(61% 0 285)",
+          "oklch(72% 0 285)",
+          "oklch(84% 0 285)",
+          "oklch(95% 0 285)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#18181b",
+        "tonalRamp": [
+          "oklch(15% 0.006 285)",
+          "oklch(26% 0.006 285)",
+          "oklch(38% 0.006 285)",
+          "oklch(49% 0.006 285)",
+          "oklch(61% 0.006 285)",
+          "oklch(72% 0.006 285)",
+          "oklch(84% 0.006 285)",
+          "oklch(95% 0.006 285)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text",
+        "canonical": "#27272a",
+        "tonalRamp": [
+          "oklch(15% 0.006 285)",
+          "oklch(26% 0.006 285)",
+          "oklch(38% 0.006 285)",
+          "oklch(49% 0.006 285)",
+          "oklch(61% 0.006 285)",
+          "oklch(72% 0.006 285)",
+          "oklch(84% 0.006 285)",
+          "oklch(95% 0.006 285)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#64646e",
+        "tonalRamp": [
+          "oklch(15% 0.006 285)",
+          "oklch(26% 0.006 285)",
+          "oklch(38% 0.006 285)",
+          "oklch(49% 0.006 285)",
+          "oklch(61% 0.006 285)",
+          "oklch(72% 0.006 285)",
+          "oklch(84% 0.006 285)",
+          "oklch(95% 0.006 285)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#e4e4e7",
+        "tonalRamp": [
+          "oklch(15% 0.006 285)",
+          "oklch(26% 0.006 285)",
+          "oklch(38% 0.006 285)",
+          "oklch(49% 0.006 285)",
+          "oklch(61% 0.006 285)",
+          "oklch(72% 0.006 285)",
+          "oklch(84% 0.006 285)",
+          "oklch(95% 0.006 285)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Line Strong",
+        "canonical": "#d4d4d8",
+        "tonalRamp": [
+          "oklch(15% 0.006 285)",
+          "oklch(26% 0.006 285)",
+          "oklch(38% 0.006 285)",
+          "oklch(49% 0.006 285)",
+          "oklch(61% 0.006 285)",
+          "oklch(72% 0.006 285)",
+          "oklch(84% 0.006 285)",
+          "oklch(95% 0.006 285)"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash",
+        "canonical": "#f4f4f5",
+        "tonalRamp": [
+          "oklch(15% 0.006 285)",
+          "oklch(26% 0.006 285)",
+          "oklch(38% 0.006 285)",
+          "oklch(49% 0.006 285)",
+          "oklch(61% 0.006 285)",
+          "oklch(72% 0.006 285)",
+          "oklch(84% 0.006 285)",
+          "oklch(95% 0.006 285)"
+        ]
+      },
+      "focus": {
+        "role": "neutral",
+        "displayName": "Focus",
+        "canonical": "#52525b",
+        "tonalRamp": [
+          "oklch(15% 0.006 285)",
+          "oklch(26% 0.006 285)",
+          "oklch(38% 0.006 285)",
+          "oklch(49% 0.006 285)",
+          "oklch(61% 0.006 285)",
+          "oklch(72% 0.006 285)",
+          "oklch(84% 0.006 285)",
+          "oklch(95% 0.006 285)"
+        ]
+      },
+      "lecture": {
+        "role": "secondary",
+        "displayName": "Lecture",
+        "canonical": "#e1ece5",
+        "tonalRamp": [
+          "oklch(15% 0.025 155)",
+          "oklch(26% 0.025 155)",
+          "oklch(38% 0.025 155)",
+          "oklch(49% 0.025 155)",
+          "oklch(61% 0.025 155)",
+          "oklch(72% 0.025 155)",
+          "oklch(84% 0.025 155)",
+          "oklch(95% 0.025 155)"
+        ]
+      },
+      "tutorial": {
+        "role": "secondary",
+        "displayName": "Tutorial",
+        "canonical": "#f5edda",
+        "tonalRamp": [
+          "oklch(15% 0.04 85)",
+          "oklch(26% 0.04 85)",
+          "oklch(38% 0.04 85)",
+          "oklch(49% 0.04 85)",
+          "oklch(61% 0.04 85)",
+          "oklch(72% 0.04 85)",
+          "oklch(84% 0.04 85)",
+          "oklch(95% 0.04 85)"
+        ]
+      },
+      "lab": {
+        "role": "secondary",
+        "displayName": "Lab",
+        "canonical": "#e8e7ee",
+        "tonalRamp": [
+          "oklch(15% 0.012 300)",
+          "oklch(26% 0.012 300)",
+          "oklch(38% 0.012 300)",
+          "oklch(49% 0.012 300)",
+          "oklch(61% 0.012 300)",
+          "oklch(72% 0.012 300)",
+          "oklch(84% 0.012 300)",
+          "oklch(95% 0.012 300)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Page title",
+        "purpose": "Primary workspace heading."
+      },
+      "heading": {
+        "displayName": "Section heading",
+        "purpose": "Compact section labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Workspace base text."
+      },
+      "table": {
+        "displayName": "Table and controls",
+        "purpose": "Dense readable data and form controls."
+      }
+    },
+    "shadows": [
+      {
+        "name": "elev-1",
+        "value": "none",
+        "purpose": "Flat panels."
+      },
+      {
+        "name": "elev-2",
+        "value": "0 4px 16px #18181b14",
+        "purpose": "Filter popup separation."
+      },
+      {
+        "name": "elev-surface",
+        "value": "none",
+        "purpose": "Flat workspace surface."
+      }
+    ],
+    "motion": [],
+    "breakpoints": [
+      {
+        "name": "toolbar-wrap",
+        "value": "1100px"
+      },
+      {
+        "name": "mobile",
+        "value": "760px"
+      },
+      {
+        "name": "short-viewport",
+        "value": "650px",
+        "axis": "height"
+      }
+    ],
+    "notes": [
+      "Tonal ramps are synthesized OKLCH preview metadata, not additional implementation tokens.",
+      "Component snippets are appearance samples extracted from the shared implementation; interactive React behavior is not reproduced.",
+      "No live browser visual or focus verification was available."
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "description": "Neutral primary action.",
+      "html": "<button class=\"ds-primary\">Save changes</button>",
+      "css": ".ds-primary{background:var(--ink,#18181b);color:var(--paper,#fff);border:1px solid var(--ink,#18181b);border-radius:6px;font:14px/1.4 Inter,'Segoe UI',system-ui,sans-serif;padding:6px 10px;min-height:36px;cursor:pointer}.ds-primary:hover{background:#3f3f46;border-color:#3f3f46}.ds-primary:focus-visible{outline:2px solid var(--focus,#52525b);outline-offset:2px;}",
+      "refersTo": "button-primary"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "description": "Compact bordered secondary action.",
+      "html": "<button class=\"ds-secondary\">More filters</button>",
+      "css": ".ds-secondary{background:#fff;color:var(--ink,#18181b);border:1px solid var(--line,#e4e4e7);border-radius:6px;font:14px/1.4 Inter,'Segoe UI',system-ui,sans-serif;padding:7px 10px;min-height:36px;cursor:pointer}.ds-secondary:focus-visible{outline:2px solid var(--focus,#52525b);outline-offset:2px;}"
+    },
+    {
+      "name": "Search field",
+      "kind": "input",
+      "description": "Wide search field with a visible focus outline.",
+      "html": "<label class=\"ds-search\"><span>Search</span><input aria-label=\"Search students\" placeholder=\"Name or ID\" type=\"search\"></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:36px;background:#fff;border:1px solid var(--line,#e4e4e7);border-radius:6px;font:14px/1.4 Inter,'Segoe UI',system-ui,sans-serif}.ds-search input{min-width:0;width:100%;min-height:34px;padding:6px 0;border:0;outline:0;font:inherit}.ds-search:focus-within{outline:2px solid var(--focus,#52525b);outline-offset:2px;}",
+      "refersTo": "search-field"
+    },
+    {
+      "name": "Sidebar navigation",
+      "kind": "nav",
+      "description": "Quiet grouped-sidebar link treatment.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Workspace\"><a href=\"#students\" aria-current=\"page\">Students</a><a href=\"#advising\">Advising students</a></nav>",
+      "css": ".ds-nav{background:var(--sidebar,#fafafa);padding:0 10px;font:14px/1.3 Inter,'Segoe UI',system-ui,sans-serif}.ds-nav a{display:block;padding:7px 10px;color:#52525b;text-decoration:none}.ds-nav a[aria-current=page],.ds-nav a:hover{background:#ededf0;color:var(--ink,#18181b)}.ds-nav a:focus-visible{outline:2px solid var(--focus,#52525b);outline-offset:2px;}"
+    },
+    {
+      "name": "Success status",
+      "kind": "chip",
+      "description": "Semantic success colors remain distinct from neutral controls.",
+      "html": "<span class=\"ds-status\">Accepted</span>",
+      "css": ".ds-status{display:inline-block;background:#f0fdf4;color:#166534;font:14px/1.4 Inter,'Segoe UI',system-ui,sans-serif}"
+    },
+    {
+      "name": "Table panel",
+      "kind": "card",
+      "description": "Flat record panel with internal scrolling and sticky headers.",
+      "html": "<section class=\"ds-panel\"><table><thead><tr><th>Student</th><th>Status</th></tr></thead><tbody><tr><td>Student record</td><td>Eligible</td></tr></tbody></table></section>",
+      "css": ".ds-panel{border:1px solid var(--line,#e4e4e7);border-radius:6px;overflow:auto;max-height:180px;background:#fff;font:14px/1.4 Inter,'Segoe UI',system-ui,sans-serif}.ds-panel table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.ds-panel th{position:sticky;top:0;background:#fafafa;font-weight:500;text-align:left}.ds-panel td,.ds-panel th{padding:10px 12px}"
+    },
+    {
+      "name": "Detail tabs",
+      "kind": "custom",
+      "description": "Static appearance sample; keyboard and state behavior live in DetailTabs.jsx.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Student record\"><button role=\"tab\" aria-selected=\"true\">Schedule</button><button role=\"tab\" aria-selected=\"false\" tabindex=\"-1\">Academic history</button></div>",
+      "css": ".ds-tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line,#e4e4e7)}.ds-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 12px;color:var(--sub,#64646e);background:transparent;font:14px/1.4 Inter,'Segoe UI',system-ui,sans-serif;cursor:pointer}.ds-tabs button[aria-selected=true]{border-bottom-color:var(--ink,#18181b);color:var(--ink,#18181b);font-weight:600}.ds-tabs button:focus-visible{outline:2px solid var(--focus,#52525b);outline-offset:2px;}",
+      "refersTo": "tab-active"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Academic Workbench",
+    "overview": "The implemented workspace uses quiet neutral surfaces, compact controls and readable records. Academic status and meeting types retain meaningful color; navigation and routine actions stay neutral. This is a descriptive name for the current implementation, not a separate brand decision.",
+    "keyCharacteristics": [
+      "Compact, readable records.",
+      "Fixed shell with local scrolling.",
+      "Semantic color and persistent detail state."
+    ],
+    "rules": [
+      {
+        "name": "The Semantic Color Rule",
+        "body": "Keep success, warning, danger, eligibility, probation and lecture/tutorial/lab tones distinct; do not flatten meaningful pills into the neutral action palette.",
+        "section": "colors"
+      },
+      {
+        "name": "The Local Scroll Rule",
+        "body": "Keep the shell fixed and let table and timetable bodies scroll inside their panels, with sticky table headings.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "Do reuse the shared search, row, tab and timetable primitives.",
+      "Do preserve semantic status colors and visible keyboard focus.",
+      "Do keep drafts mounted when changing tabs or expanding a workspace."
+    ],
+    "donts": [
+      "Don't add redundant Open or View profile controls beside a navigable row.",
+      "Don't filter only one server page when supporting multiple scalar filter values.",
+      "Don't replace existing protected routes or API contracts for presentation changes."
+    ]
+  }
+}

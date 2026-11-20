@@ -1,7 +1,7 @@
 import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useState } from 'react';
 import PortalState from '../../components/layout/PortalState';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 
 import { getSlotChangeFilterOptions, listSlotChangeRequests } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -14,7 +14,7 @@ import SlotChangeDetailDrawer from '../../components/staff/SlotChangeDetailDrawe
 import '../../components/staff/slotChange.css';
 
 const PAGE_SIZE = 10;
-const emptyFilters = { status: '', advisorId: '', courseId: '', submittedFrom: '', submittedTo: '' };
+const emptyFilters = { status: [], advisorId: [], courseId: [], submittedFrom: '', submittedTo: '' };
 const noOptions = { statuses: [], courses: [], advisors: [] };
 
 /* Reqs 43-46 (and 47-48 from the details drawer): Advisors review their students' requests, Coordinators review all. */
@@ -73,17 +73,21 @@ export default function SlotChangeAdjudicationPage() {
     </div>
 
     <div className="sc-results">
-      <FilterToolbar search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={changeSearch} active={Boolean(search)}
-        label="Search slot-change requests" placeholder="Student ID, name or course code" />} filterCount={Object.values(filters).filter(Boolean).length}>
-        <SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
+      <SearchAndFilterBar filters={[
+        { key: 'status', label: 'Status', value: filters.status, options: options.statuses.map(value => ({ value, label: value })) },
+        ...(isCoordinator ? [{ key: 'advisorId', label: 'Advisor', value: filters.advisorId, options: [{ value: 'unassigned', label: 'No advisor assigned' }, ...options.advisors.map(item => ({ value: item.id, label: item.fullName }))] }] : []),
+        { key: 'courseId', label: 'Course', value: filters.courseId, options: options.courses.map(item => ({ value: item.id, label: item.code })) },
+      ]} onFilterChange={(key, value) => changeFilters({ ...filters, [key]: value })} search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={changeSearch} active={Boolean(search)}
+        label="Search slot-change requests" placeholder="Student ID, name or course code" />} filterCount={Object.values(filters).filter(value => value.length > 0).length}>
+        <SlotChangeFilterPanel key={JSON.stringify(filters)} filters={filters} options={options} showAdvisorFilter={isCoordinator}
           onChange={changeFilters} onClear={() => { setSearchText(''); changeSearch(''); changeFilters(emptyFilters); }} />
-      </FilterToolbar>
+      </SearchAndFilterBar>
       {list.loading && <PortalState tone="loading" title="Loading slot-change requests" description="Retrieving requests for your workspace." />}
       {list.error && <PortalState tone="error" title="Requests couldn’t be loaded" description={list.error} actionLabel="Try again" onAction={reload} />}
       {data && !list.error && !list.loading && <section id="slot-change-results" className="data-card" aria-label="Request results">
         {data.items.length
           ? <SlotChangeTable items={data.items} selectedId={selectedId} onSelect={setSelectedId} />
-          : <PortalState tone={search || Object.values(filters).some(Boolean) ? 'filtered' : 'empty'} title={search || Object.values(filters).some(Boolean) ? 'No matching slot-change requests' : 'No slot-change requests yet'} description={search || Object.values(filters).some(Boolean) ? 'Try a different student ID, name or course code, or adjust the filters.' : 'Requests will appear here when an advising student asks to change an assigned slot.'} />}
+          : <PortalState tone={search || Object.values(filters).some(value => value.length > 0) ? 'filtered' : 'empty'} title={search || Object.values(filters).some(value => value.length > 0) ? 'No matching slot-change requests' : 'No slot-change requests yet'} description={search || Object.values(filters).some(value => value.length > 0) ? 'Try a different student ID, name or course code, or adjust the filters.' : 'Requests will appear here when an advising student asks to change an assigned slot.'} />}
       </section>}
       {data && data.total > PAGE_SIZE && <PageNumbers page={data.page} total={data.total} limit={data.limit} noun="requests" disabled={list.loading} onPage={changePage} />}
     </div>

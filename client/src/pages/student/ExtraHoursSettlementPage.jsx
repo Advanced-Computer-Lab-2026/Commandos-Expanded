@@ -1,3 +1,5 @@
+import DetailTabs from '../../components/layout/DetailTabs';
+import PagedItems from '../../components/layout/PagedItems';
 import { formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
 import RefreshButton from '../../components/layout/RefreshButton';
@@ -138,8 +140,9 @@ export default function ExtraHoursSettlementPage() {
     </div>
     {import.meta.env.DEV && <p className="info-strip"><strong>Test mode</strong> · Sandbox card payments use test cards and do not charge real money.</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    {loading ? <p role="status">Loading approved requests…</p> : requests.length === 0 ? <PortalState title="No payments due" description="Approved extra-hours requests will appear here when they are ready for settlement." /> : <div style={{ display: 'grid', gap: 16 }}>
-      {requests.map(request => {
+    <DetailTabs label="Extra-hours settlement" tabs={[
+      { id: 'requests', label: 'Requests & payment', content: <>    {loading ? <p role="status">Loading approved requests…</p> : requests.length === 0 ? <PortalState title="No payments due" description="Approved extra-hours requests will appear here when they are ready for settlement." /> : <div style={{ display: 'grid', gap: 16 }}>
+      <PagedItems items={requests} label="Payment request" renderItem={request => {
         const id = request.id;
         const sandboxPaid = request.records?.some(record => record.recordType === 'Payment Receipt' && record.paymentMethod === 'Simulated test-card checkout' && record.status === 'Completed');
         const waitingChoice = request.settlementStatus === 'Awaiting Payment Choice';
@@ -209,9 +212,28 @@ export default function ExtraHoursSettlementPage() {
               onSubmitted={() => { setReversalRevision(value => value + 1); return reload(); }} />
           </li>)}</ul></div>}
         </section>;
-      })}
+      }} />
     </div>}
-    <FinancialReversalRequests revision={reversalRevision} />
+</> },
+      { id: 'history', label: 'Payment history', content: <>    {!loading && <section className="data-card eh-history-card" aria-labelledby="financial-history-heading">
+      <h2 className="section-title" id="financial-history-heading">Payment and deferred-charge history</h2>
+      {!history.length ? <PortalState title="No payment history yet" description="Receipts and deferred charges will appear here after a settlement is recorded." /> : <div className="table-scroll"><table>
+        <caption className="sr-only">Your extra-hours payment receipts and deferred charges</caption>
+        <thead><tr><th>Date</th><th>Academic term</th><th>Record</th><th>Amount</th><th>Settlement option</th><th>Status</th><th>Reference</th></tr></thead>
+        <tbody>{history.map(item => <tr key={item.id}>
+          <td>{formatDateTime(item.confirmationDate)}</td>
+          <td>{item.term?.name || 'Term unavailable'}</td>
+          <td>{item.recordType === 'Payment Receipt' ? 'Payment receipt' : 'Deferred-payment confirmation'}</td>
+          <td>{money(item.amount)}</td>
+          <td>{item.paymentMethod === 'Simulated test-card checkout' ? 'Sandbox card' : item.settlementOption}</td>
+          <td>{item.status}{item.paymentMethod === 'Simulated test-card checkout' ? ' · Sandbox' : ''}</td>
+          <td>{item.transactionReference || item.deferredChargeReference || '—'}</td>
+        </tr>)}</tbody>
+      </table></div>}
+    </section>}
+</> },
+      { id: 'reversals', label: 'Reversal requests', content: <FinancialReversalRequests revision={reversalRevision} /> },
+    ]} />
     {deferRequest && <ConfirmInstallmentDialog amount={deferRequest.totalCost} busy={!!busy} error={deferError}
       onCancel={() => { if (!busy) setDeferRequest(null); }} onConfirm={confirmDeferral} />}
     {paymobRequest && <section className="data-card" role="dialog" aria-modal="true" aria-label="Paymob billing details">
@@ -305,21 +327,5 @@ export default function ExtraHoursSettlementPage() {
           </>}
       </section>
     </div>}
-    {!loading && <section className="data-card eh-history-card" aria-labelledby="financial-history-heading">
-      <h2 className="section-title" id="financial-history-heading">Payment and deferred-charge history</h2>
-      {!history.length ? <PortalState title="No payment history yet" description="Receipts and deferred charges will appear here after a settlement is recorded." /> : <div className="table-scroll"><table>
-        <caption className="sr-only">Your extra-hours payment receipts and deferred charges</caption>
-        <thead><tr><th>Date</th><th>Academic term</th><th>Record</th><th>Amount</th><th>Settlement option</th><th>Status</th><th>Reference</th></tr></thead>
-        <tbody>{history.map(item => <tr key={item.id}>
-          <td>{formatDateTime(item.confirmationDate)}</td>
-          <td>{item.term?.name || 'Term unavailable'}</td>
-          <td>{item.recordType === 'Payment Receipt' ? 'Payment receipt' : 'Deferred-payment confirmation'}</td>
-          <td>{money(item.amount)}</td>
-          <td>{item.paymentMethod === 'Simulated test-card checkout' ? 'Sandbox card' : item.settlementOption}</td>
-          <td>{item.status}{item.paymentMethod === 'Simulated test-card checkout' ? ' · Sandbox' : ''}</td>
-          <td>{item.transactionReference || item.deferredChargeReference || '—'}</td>
-        </tr>)}</tbody>
-      </table></div>}
-    </section>}
   </div>;
 }

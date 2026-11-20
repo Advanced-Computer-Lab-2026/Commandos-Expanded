@@ -1,0 +1,20 @@
+# Client PM UX review
+
+The refactor is confined to `client/`. The shared implementation adapts the [shadcn Tasks dashboard](https://ui.shadcn.com/examples/tasks) and [Tabs pattern](https://ui.shadcn.com/docs/components/tabs) to the existing React application. [Tailwind's official Vite integration](https://tailwindcss.com/docs/installation/using-vite) is installed in `vite.config.js`; `src/workspace-ux.css` imports theme/utilities without Preflight to preserve existing forms.
+
+| PM rule | Changed files and resulting behavior |
+| --- | --- |
+| 1. Established React + Tailwind dashboard; readable type | `vite.config.js`, `package.json`, `src/workspace-ux.css`: compact neutral task-workspace treatment; body 15px, tables and controls 14px. |
+| 2. Fixed viewport and sidebar; compact header | `src/components/layout/AppShell.jsx`, `WorkspaceSurface.jsx`, `src/workspace-ux.css`: accordion navigation, Back/breadcrumbs, internal table scrolling. Genuine non-table overflow opens the same mounted route in a native scrollable dialog, preserving drafts; this is the explicit small-screen/zoom compromise. |
+| 3. Consistent search and filters | `src/components/layout/SearchAndFilterBar.jsx`, `src/components/common/MultiFilterSelect.jsx`, `src/utils/multiQuery.js`: wide search, up to three searchable checkbox filters, extras in More filters. Used across Students, Advising Students, Slot Changes, Mandatory Removals, Extra Hours, Financial Records, Graduation Plans and Activity History. Multiple values use OR within a filter and AND across filters; scalar endpoints fetch all pages before matching. |
+| 4. One meaningful status/allowance summary | `src/workspace-ux.css`, advisor/coordinator detail and academic components: compact status/credit strips replace repeated summaries; distinct semantic status and meeting colors remain. |
+| 5. Reduce cards and whitespace | `src/workspace-ux.css`, `src/components/layout/PagedItems.jsx`: flat panels, summary strips, dense tables and one-at-a-time record paging. |
+| 6. Clickable rows | `src/components/layout/ClickableRow.jsx` and roster/review/financial consumers: whole-row navigation with subtle chevron, a real keyboard action and independent nested controls; redundant Open/View profile actions removed. |
+| 7. Persistent detail tabs | `src/components/layout/DetailTabs.jsx`, `src/pages/advisor/AdvisingStudentDetailPage.jsx`, `src/pages/coordinator/StudentDetailPage.jsx`, `src/components/advisor/StudentPlansTab.jsx`: schedule, credit/academic, history/transcript, graduation-plan and activity sections grouped where applicable; visited panels retain drafts. Plan editing uses the existing protected builder. |
+| 8. Horizontal weekly time axis | `src/components/schedule/TimetableGrid.jsx`, `src/utils/timetableLayout.js`: days as rows, time as columns, visible days off and overlap lanes across normal, advising, draft, review and swap consumers. |
+| 9. Concise labels and guidance | `src/workspace-ux.css`, shared toolbar, row and detail components: shorter labels, badges, contextual labels/tooltips and compact headings replace repeated explanatory copy. |
+| 10. Preserve Sprint 1–3 behavior | `tests/preserved-contracts.json`, `tests/ui-workflows.test.mjs`, `tests/component-render.test.mjs`: guards for existing routes, auth/JWT, callbacks, uploads/downloads and API modules; existing validation, loading and confirmation flows remain in feature owners. `src/App.jsx` and protected auth/API modules are unchanged. |
+
+Validation: production build, changed/new JS/JSX ESLint, 16 client tests, 33 existing mocked utility/viewer tests and diff checks passed. All six material source-review findings were addressed. These checks do not establish end-to-end coverage.
+
+Browser validation was unavailable: Computer Use stopped because the active browser URL could not be determined. Live visual layout, focus behavior and every page at every viewport have **not** been verified. Shared primitive behavior is supported by source review and automated checks; responsive/zoom and native-dialog interaction still require a live browser pass.

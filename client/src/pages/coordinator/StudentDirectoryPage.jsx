@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import client from '../../api/axiosClient';
 import { useResource } from '../../components/admin/adminHooks';
 import { Pagination } from '../../components/admin/ResourceState';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import RefreshButton from '../../components/layout/RefreshButton';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import StudentFilterPanel from '../../components/coordinator/StudentFilterPanel';
@@ -46,20 +46,21 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
       <h1>Students</h1><p>Select a student to view details and manage their advisor.</p>
     </div><RefreshButton label="Refresh" disabled={resource.loading} onClick={() => { resource.reload(); advisorResource.reload(); }} /></div>
     <div className="staff-directory-layout"><div>
-      <FilterToolbar filterCount={activeCount}
+      <SearchAndFilterBar filterCount={activeCount}
+        quickContent={<StudentFilterPanel mode="quick" filters={query} setFilters={(key, value) => { setFilterDraft(null); updateQuery({ [key]: value, page: 1 }); }} />}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => updateQuery({ search: text, page: 1 })} active={Boolean(query.search)}
           label="Search students" placeholder="Search by student ID, name or email" />}>
         <div className="toolbar-filter-panel">
           {advisorResource.error && <p className="form-error" role="alert">Unable to load advisor names. <button type="button" className="text-button" onClick={advisorResource.reload}>Retry</button></p>}
           <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); updateQuery({ ...Object.fromEntries(Object.keys(emptyFilters).map(key => [key, draftFilters[key]])), page: 1 }); setFilterDraft(null); }}>
-            <StudentFilterPanel filters={draftFilters} advisors={advisorResource.data || []} setFilters={(key, value) => setFilterDraft(previous => ({ ...(previous || query), [key]: value }))} />
+            <StudentFilterPanel mode="remaining" filters={draftFilters} advisors={advisorResource.data || []} setFilters={(key, value) => setFilterDraft(previous => ({ ...(previous || query), [key]: value }))} />
             <div className="toolbar-filter-actions">
               <button type="submit" className="primary">Apply filters</button>
               <button type="button" className="secondary" onClick={clearAll}>Clear filters</button>
             </div>
           </form>
         </div>
-      </FilterToolbar>
+      </SearchAndFilterBar>
       <section id="student-directory-results" className="data-card">
         <StudentDirectoryTable students={resource.data?.items || []} loading={resource.loading} error={resource.error} onRetry={resource.reload} basePath={basePath} showAcademicHistory={user?.role === 'Coordinator'} />
         {!resource.loading && !resource.error && resource.data && <Pagination noun="students" data={resource.data} page={query.page} onPage={page => updateQuery({ page })} />}

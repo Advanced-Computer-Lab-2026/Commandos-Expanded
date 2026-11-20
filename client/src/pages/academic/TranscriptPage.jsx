@@ -4,8 +4,9 @@ import { useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import TranscriptPanel from '../../components/advising/TranscriptPanel';
 
-export default function TranscriptPage() {
-  const { studentId } = useParams();
+export default function TranscriptPage({ studentId: selectedStudentId } = {}) {
+  const route = useParams();
+  const studentId = selectedStudentId || route.studentId || route.id;
   const { user } = useAuth();
   const returnPath = studentId
     ? user.role === 'Coordinator' ? `/coordinator/students/${studentId}` : `/advisor/advising-students/${studentId}`

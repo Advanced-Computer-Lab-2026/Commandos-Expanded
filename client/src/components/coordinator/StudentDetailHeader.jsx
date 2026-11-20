@@ -3,7 +3,7 @@ const badge = {
   display: 'inline-block',
   padding: '2px 10px',
   borderRadius: 5,
-  fontSize: 10,
+  fontSize: 14,
   border: '1px solid var(--accent-border)',
   background: 'var(--accent-bg)',
   color: 'var(--text-h)',
@@ -22,7 +22,7 @@ export default function StudentDetailHeader({ student, canAssignAdvisor, onAssig
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <span style={badge}>{student.studentType}</span>
             <StatusBadge>{student.workflowStatus}</StatusBadge>
-            <StatusBadge>{student.accountStatus}</StatusBadge>
+            {student.accountStatus && <StatusBadge>{student.accountStatus}</StatusBadge>}
             <StatusBadge>{student.academicStanding}</StatusBadge>
           </div>
         </div>
@@ -42,7 +42,6 @@ export default function StudentDetailHeader({ student, canAssignAdvisor, onAssig
         )}
       </div>
       <section className="student-suggested-actions" aria-label="Suggested actions">
-        <h2>Suggested actions</h2>
         <div className="student-action-grid">
           {children}
           {isAdvising && canAssignAdvisor && <button type="button" className="secondary" onClick={onAssignAdvisor}>{student.assignedAdvisor ? 'Reassign advisor' : 'Assign advisor'}</button>}

@@ -1,5 +1,6 @@
+import { multiQuery } from '../utils/multiQuery.js';
 import client from './axiosClient';
-export const listCourses = (params, signal) => client.get('/course-catalogue', { params, signal }).then(r => r.data);
+export const listCourses = (params, signal) => multiQuery(query => client.get('/course-catalogue', { params: query, signal }).then(response => response.data), params, { courseType: item => item.courseType, major: item => item.major, offeringSeason: item => item.offeringSeason, semester: item => String(item.recommendedSemester) });
 export const getCourse = (id, signal) => client.get('/course-catalogue/' + id, { signal }).then(r => r.data);
 export const createCourse = body => client.post('/course-catalogue', body).then(r => r.data);
 export const updateCourse = (id, body) => client.patch('/course-catalogue/' + id, body).then(r => r.data);

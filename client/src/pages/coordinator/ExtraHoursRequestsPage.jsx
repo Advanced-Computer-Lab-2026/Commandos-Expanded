@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import * as api from '../../api/extraHoursWorkflowApi';
 import ExtraHoursRequestsTable from '../../components/coordinator/ExtraHoursRequestsTable';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PageNumbers from '../../components/common/PageNumbers';
 import ExtraHoursFilterPanel from '../../components/coordinator/ExtraHoursFilterPanel';
@@ -94,7 +94,11 @@ const ExtraHoursRequestsPage = () => {
         <RefreshButton label="Refresh" onClick={fetchRequests} disabled={loading} />
       </header>
 
-      <FilterToolbar filterCount={['advisorId', 'decision', 'settlementOption', 'settlementStatus'].filter(key => filters[key].length > 0).length}
+      <SearchAndFilterBar onMoreFiltersOpen={() => setDraftFilters(filters)} filters={[
+        { key: 'advisorId', label: 'Advisor', value: filters.advisorId, options: (filterOptions?.advisors || []).map(item => ({ value: item._id, label: item.fullName })) },
+        { key: 'decision', label: 'Decision', value: filters.decision, options: (filterOptions?.decisions || ['Pending', 'Approved', 'Rejected']).map(value => ({ value, label: value })) },
+        { key: 'settlementOption', label: 'Settlement', value: filters.settlementOption, options: (filterOptions?.settlementOptions || ['None', 'Wallet', 'Payment Gateway', 'Deferred Installment']).map(value => ({ value, label: value })) },
+      ]} onFilterChange={(key, value) => { setPage(1); setLoading(true); setFilters(previous => ({ ...previous, [key]: value })); setDraftFilters(previous => ({ ...previous, [key]: value })); }} filterCount={['advisorId', 'decision', 'settlementOption', 'settlementStatus'].filter(key => filters[key].length > 0).length}
         search={<ToolbarSearch value={studentSearch} onChange={setStudentSearch} onSearch={updateStudentFilter} active={Boolean(filters.studentId)}
           label="Search by student ID" placeholder="Search by student ID" />}>
         <div className="toolbar-filter-panel">
@@ -106,7 +110,7 @@ const ExtraHoursRequestsPage = () => {
             </div>
           </form>
         </div>
-      </FilterToolbar>
+      </SearchAndFilterBar>
       {reviewLoading && <p role="status">Checking current request eligibility…</p>}
 
       <section id="extra-hours-queue" className="eh-results-card" aria-label="Extra-hours request results" aria-busy={loading}>

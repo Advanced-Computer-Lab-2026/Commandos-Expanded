@@ -1,6 +1,7 @@
+import ClickableRow from '../../components/layout/ClickableRow';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import RefreshButton from '../../components/layout/RefreshButton';
 
 import { useState } from 'react';
@@ -59,7 +60,7 @@ export default function GradPlanReviewListPage() {
           <RefreshButton label="Refresh" onClick={plansResource.reload} disabled={plansResource.loading} /></div>
       </div>
 
-      <FilterToolbar filterCount={Object.keys(filters).filter(key => key !== 'search').length}
+      <SearchAndFilterBar filters={[{ key: 'status', label: 'Status', value: filters.status || [], options: ['Submitted', 'Accepted', 'Rejected'].map(value => ({ value, label: value })) }]} onFilterChange={(key, value) => setFilters(previous => ({ ...previous, [key]: value }))} filterCount={Object.keys(filters).filter(key => key !== 'search').length}
         search={<GradPlanSearchBar
           searchText={searchText}
           onChange={setSearchText}
@@ -76,7 +77,7 @@ export default function GradPlanReviewListPage() {
           }}
           loading={plansResource.loading}
         />
-      </FilterToolbar>
+      </SearchAndFilterBar>
       {notice && <p className="plan-decision-notice" role="status">{notice}</p>}
 
       <section className="graduation-summary" aria-label="Submitted graduation plan summary">
@@ -132,25 +133,16 @@ export default function GradPlanReviewListPage() {
               </thead>
               <tbody>
                 {plans.map((plan) => (
-                  <tr key={plan._id}>
+                  <ClickableRow key={plan._id} onOpen={() => { setNotice(''); setDecisionPlan(plan); }} label={`Open graduation plan for ${plan.student?.fullName || "student"}`}>
                     <td>{plan.student?.fullName ?? 'Unknown student'}<span className="cell-subtitle">{plan.student?.studentId ?? '—'}</span></td>
                     <td>{plan.advisor?.fullName ?? 'Unknown advisor'}<span className="cell-subtitle">{plan.advisor?.email ?? '—'}</span></td>
                     <td><StatusBadge>{plan.status}</StatusBadge>{plan.returnedForCorrection && <span className="cell-subtitle">Returned for correction</span>}</td>
                     <td>{plan.snapshotUnavailable ? 'Earlier plan details not recorded' : termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
                     <td>
-                        <button
-                          className="text-button portal-row-action"
-                          type="button"
-                          onClick={() => {
-                            setNotice('');
-                            setDecisionPlan(plan);
-                          }}
-                        >
-                          {plan.status === 'Submitted' ? 'Review' : 'Details'}
-                        </button>
+                        <span className="row-chevron" aria-hidden="true">&rsaquo;</span>
                     </td>
-                  </tr>
+                  </ClickableRow>
                 ))}
               </tbody>
             </table>

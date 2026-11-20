@@ -1,12 +1,13 @@
+import ClickableRow from '../../components/layout/ClickableRow';
 import { formatMoney, formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
 import MultiFilterSelect from '../../components/common/MultiFilterSelect';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PageNumbers from '../../components/common/PageNumbers';
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Download, Wallet } from 'lucide-react';
+import { NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
+import { Download, Wallet } from 'lucide-react';
 import { listFinancialRecords, exportFinancialRecords } from '../../api/staffFinancialRecordsApi';
 import { useAuth } from '../../context/authSession';
 import '../coordinator/scheduleAuditHistory.css';
@@ -48,7 +49,10 @@ function Filters({ params, onApply }) {
   };
   const clearAll = () => { setSearchText(''); setDraft({ date: '', settlementOption: [], status: [] }); onApply(new URLSearchParams()); };
   const filterCount = [appliedDate, appliedFilters.settlementOption.length, appliedFilters.status.length].filter(Boolean).length;
-  return <FilterToolbar filterCount={filterCount}
+  return <SearchAndFilterBar onMoreFiltersOpen={() => setDraft(appliedFilters)} filterCount={filterCount} filters={[
+    { key: 'settlementOption', label: 'Settlement', value: appliedFilters.settlementOption, options: options.map(value => ({ value, label: value })) },
+    { key: 'status', label: 'Status', value: appliedFilters.status, options: statuses.map(value => ({ value, label: value })) },
+  ]} onFilterChange={(key, value) => { const next = { ...appliedFilters, [key]: value }; setDraft(next); onApply(withValues(appliedSearch, next)); }}
     search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => onApply(withValues(text, appliedFilters))} active={Boolean(appliedSearch)}
       label="Search financial records" placeholder="Student ID, request ID or reference" maxLength={120} />}>
     <div className="toolbar-filter-panel">
@@ -64,7 +68,7 @@ function Filters({ params, onApply }) {
         </div>
       </form>
     </div>
-  </FilterToolbar>;
+  </SearchAndFilterBar>;
 }
 
 export default function FinancialRecordsPage() {
@@ -141,13 +145,13 @@ export default function FinancialRecordsPage() {
             <div className="fr-list-heading">
               <span className="fr-list-icon"><Wallet size={20} aria-hidden="true" /></span>
               <div><h2>Financial records</h2><p role="status">{data.total} {data.total === 1 ? 'record' : 'records'} found</p></div>
-              <span className="fr-list-count">{data.total}</span>
+
             </div>
             {data.items.length ? <div className="table-scroll audit-table-scroll">
               <table className="audit-history-table portal-financial-table">
                 <thead><tr>{['Student / request', 'Amount', 'Settlement', 'Reference / date (Cairo)', 'Details'].map(label =>
                   <th scope="col" key={label}>{label}</th>)}</tr></thead>
-                <tbody>{data.items.map(record => <tr key={record.id}>
+                <tbody>{data.items.map(record => <ClickableRow key={record.id} to={{ pathname: `${pathname.replace(/\/$/, "")}/${record.id}`, search }} label={`Open financial record ${reference(record)}`}>
                   <td data-label="Student / request"><strong>{record.student?.name || 'Unavailable'}</strong><span className="audit-cell-subtitle">{record.student?.studentId || '—'}</span><span className="audit-cell-subtitle">Request: {record.requestId || '—'}</span></td>
                   <td data-label="Amount">{amount(record.amount)}</td>
                   <td data-label="Settlement">
@@ -155,8 +159,8 @@ export default function FinancialRecordsPage() {
                     <span className="audit-cell-subtitle"><StatusBadge>{record.status}</StatusBadge></span>
                   </td>
                   <td data-label="Reference / date"><span>{reference(record)}</span><span className="audit-cell-subtitle">{date(record.date)}</span></td>
-                  <td data-label="Details"><Link to={{ pathname: `${pathname.replace(/\/$/, '')}/${record.id}`, search }} className="table-action-button" aria-label={`View details for ${reference(record)}`}>View details <ArrowRight size={15} aria-hidden="true" /></Link></td>
-                </tr>)}</tbody>
+                  <td data-label="Details"><span className="row-chevron" aria-hidden="true">&rsaquo;</span></td>
+                </ClickableRow>)}</tbody>
               </table>
             </div> : <PortalState tone={params.size ? 'filtered' : 'empty'} title={params.size ? 'No matching financial records' : 'No financial records yet'} description={params.size ? 'Try a different student ID or reference, or clear the filters to see all records.' : 'Payments and confirmed installment deferrals will appear here after a student settles an approved request.'} actionLabel={params.size ? 'Clear search and filters' : undefined} onAction={params.size ? () => setParams(new URLSearchParams()) : undefined} />}
             {(data.total > (data.limit || 20) || page > 1) && <PageNumbers page={page} total={data.total} limit={data.limit || 20} noun="records" onPage={changePage} />}

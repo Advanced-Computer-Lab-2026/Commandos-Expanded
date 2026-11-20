@@ -1,3 +1,9 @@
+import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
+import DetailTabs from '../../components/layout/DetailTabs';
+import AcademicHistoryPage from '../academic/AcademicHistoryPage';
+import TranscriptPage from '../academic/TranscriptPage';
+import StudentSchedulePage from '../schedule/studentSchedules';
+import StudentPlansTab from '../../components/advisor/StudentPlansTab';
 import { formatMoney } from "../../utils/presentation";
 import { formatDate } from '../../utils/presentation';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -107,19 +113,8 @@ export default function AdvisingStudentDetailPage() {
 
       {student && (
         <div className="student-info-container">
-          <div className="page-heading student-profile-header data-card">
-            <div>
-              <p className="eyebrow">STUDENT ADVISING DETAILS</p>
-              <h1>{student.fullName}</h1>
-              <p><span>{student.studentId || 'Student ID not recorded'}</span><span className="student-profile-divider" aria-hidden="true">·</span><span>{student.email}</span></p>
-            </div>
-          <RefreshButton onClick={() => { reloadStudent(); setExtraHoursReloadKey(value => value + 1); }} />
-          <section className="student-suggested-actions" aria-label="Suggested actions">
-          <h2>Suggested actions</h2>
-          <nav className="student-action-grid" aria-label="Student record actions">
-            <Link className="secondary" to={`${base}/students/${id}/schedule`}>View schedule</Link>
-            <Link className="secondary" to={`${base}/students/${id}/history`}>View academic history</Link>
-            <Link className="secondary" to={`${base}/students/${id}/transcript`}>View transcript</Link>
+          <StudentDetailHeader student={{ ...student, studentType: student.studentType || 'Advising Student' }}>
+            <RefreshButton onClick={() => { reloadStudent(); setExtraHoursReloadKey(value => value + 1); }} />
             {user.role === 'Advisor' && (
               <span className="extra-hours-action" tabIndex={extraHoursBlockedReason ? 0 : undefined}
                 aria-label={extraHoursBlockedReason ? 'Request extra hours unavailable' : undefined}
@@ -132,21 +127,19 @@ export default function AdvisingStudentDetailPage() {
                 {extraHoursBlockedReason && <span className="extra-hours-probation-tooltip" id="extra-hours-blocked-message" role="tooltip">{extraHoursBlockedReason}</span>}
               </span>
             )}
-          </nav>
-          </section>
-          </div>
+          </StudentDetailHeader>
 
           {overviewError && <PortalState tone="error" title="Advising summary could not be loaded" description={overviewError} actionLabel="Try again" onAction={() => setOverviewRevision(value => value + 1)} />}
-          {overview && <StudentAdvisingOverviewBanner data={overview} />}
 
-          <div className="academic-record-sections">
+          <DetailTabs label="Advising student record" tabs={[
+            { id: 'overview', label: 'Overview', content: <>{overview && <StudentAdvisingOverviewBanner data={overview} />}          <div className="academic-record-sections">
             <section aria-labelledby="academic-record-title"><h2 id="academic-record-title">Academic record</h2><dl className="portal-summary-list">{Object.entries({
               Major: student.major, Faculty: student.faculty, Semester: student.currentSemester,
               GPA: student.gpa, 'Completed results': student.completedCoursesCount, 'Failed courses': student.failedCoursesCount,
             }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 'Not recorded'}</dd></div>)}</dl></section>
             <section aria-labelledby="advising-record-title"><h2 id="advising-record-title">Advising record</h2><dl className="portal-summary-list">{Object.entries({
               Advisor: student.assignedAdvisor?.fullName, 'Study group': student.studyGroup,
-              'Recorded credit allowance': student.creditHourAllowance,
+              ...(!overview ? { 'Credit allowance': student.creditHourAllowance } : {}),
               ...(!overview ? { 'Academic standing': student.academicStanding, Workflow: student.workflowStatus,
                 'Blocking step': student.blockingStep, 'Bachelor project eligible': student.bachelorProjectEligibility ? 'Yes' : 'No',
                 'Advising reasons': student.advisingReasons?.join(', ') || 'None recorded' } : {}),
@@ -154,11 +147,14 @@ export default function AdvisingStudentDetailPage() {
           </div>
 
 
-          <div className="advising-panels-wrapper">
+</> },
+            { id: 'builder', label: 'Schedule builder', content: <>          <div className="advising-panels-wrapper">
             <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={reloadStudent} />
           </div>
 
-          {user.role === 'Advisor' && (
+</> },
+            { id: 'schedule', label: 'Schedule', content: <StudentSchedulePage /> },
+            { id: 'credits', label: 'Extra-hours requests', content: <>          {user.role === 'Advisor' && (
             <section className="data-card advisor-extra-hours-requests" aria-labelledby="advisor-extra-hours-title">
               <div className="advisor-extra-hours-heading">
                 <div>
@@ -196,6 +192,13 @@ export default function AdvisingStudentDetailPage() {
             </section>
           )}
 
+
+</> },
+            { id: 'history', label: 'Academic history', content: <AcademicHistoryPage studentId={id} /> },
+            { id: 'transcript', label: 'Transcript', content: <TranscriptPage studentId={id} /> },
+            { id: 'activity', label: 'Activity', content: <div className="table-scroll"><table><thead><tr><th>Request</th><th>Submitted</th><th>Decision</th><th>History</th></tr></thead><tbody>{extraHoursRequests.map(request => <tr key={request._id}><td>{request.totalRequestedHours} extra hours</td><td>{formatDate(request.createdAt)}</td><td>{request.coordinatorDecision}</td><td><button type="button" className="text-button" disabled={!!historyBusy} onClick={() => openHistory(request._id)}>View history</button></td></tr>)}{!extraHoursRequests.length && <tr><td colSpan={4}>No extra-hours activity recorded.</td></tr>}</tbody></table></div> },
+            ...(user.role === 'Advisor' ? [{ id: 'graduation' , label: 'Graduation plan', content: <StudentPlansTab studentId={id} /> }] : []),
+          ]} />
 
           {showExtraHoursModal && !extraHoursBlockedReason && (
             <RequestExtraHoursModal

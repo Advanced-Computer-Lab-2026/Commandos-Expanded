@@ -1,3 +1,5 @@
+import DetailTabs from '../../components/layout/DetailTabs';
+import PagedItems from '../../components/layout/PagedItems';
 import RefreshButton from '../../components/layout/RefreshButton';
 import GraduationStudentSelect from '../../components/advisor/GraduationStudentSelect';
 import { flushSync } from 'react-dom';
@@ -79,7 +81,8 @@ export default function GraduationPlanBuilderPage() {
       <p>Create a plan for the next Winter, Spring and Summer terms. Drafts are private to your advisor account.</p></div>
       </div>
     {notice && <p role="status" className="info-strip">{notice}</p>}
-    <section className="plan-context"><h2>Student & planning context</h2>
+    <DetailTabs label="Graduation planning" tabs={[
+      { id: 'planning', label: 'Plan builder', content: <>    <section className="plan-context"><h2>Student & planning context</h2>
       <GraduationStudentSelect value={resource.data?.student.id || studentId} student={resource.data?.student || (chosenStudent?._id === studentId ? chosenStudent : null)} disabled={busy || !!draftId}
         onChange={student => guard.request(() => { setChosenStudent(student); selectStudent(student?._id || ''); })} />
       <p className="muted">{draftId ? 'Editing this student’s saved private draft.' : 'Search by name, student ID or email, then select a student.'}</p>
@@ -90,21 +93,25 @@ export default function GraduationPlanBuilderPage() {
         {editing?.coordinatorNote && <p>Coordinator feedback: {editing.coordinatorNote}</p>}
         <PlanTermAssignmentGrid key={draftId || studentId} context={resource.data} termsPlan={terms} onChange={setTerms} disabled={busy} /></>}
     </section>
-    <section className="private-plans-section"><h2>My private drafts</h2>
+</> },
+      { id: 'drafts', label: 'Private drafts', content: <>    <section className="private-plans-section"><h2>My private drafts</h2>
       <RefreshButton label="Refresh drafts" onClick={drafts.reload} disabled={drafts.loading} />
       {drafts.loading && <p role="status">Loading drafts...</p>}
       {drafts.error && <p role="alert" className="form-error">{drafts.error}</p>}
       {drafts.data?.plans.length === 0 && <PortalState title="No private drafts" description="Select a student above to begin a private graduation plan." />}
-      {drafts.data?.plans.map(plan => <article key={plan._id} className="private-plan-row">
+      <PagedItems items={drafts.data?.plans || []} label="Private draft" renderItem={plan => <article key={plan._id} className="private-plan-row">
         <strong>{plan.student?.fullName || 'Student unavailable'} - Private Draft</strong>
         <p>{plan.termsPlan.reduce((sum, term) => sum + term.courses.length, 0)} course assignments</p>
         {plan.coordinatorNote && <p>Coordinator feedback: {plan.coordinatorNote}</p>}
         <div className="actions"><button type="button" className="secondary" disabled={busy || draftId === plan._id} onClick={() => guard.request(() => editPlan(plan))}>Edit</button>
           <button type="button" className="danger" disabled={busy || draftId === plan._id} onClick={() => setDeleting(plan)}>Delete</button>
           {draftId !== plan._id && <SubmitPlanButton plan={plan} onSuccess={() => changed('Plan submitted. It is read-only while awaiting the coordinator decision.')} />}</div>
-      </article>)}
+      </article>} />
     </section>
-    <SubmittedGraduationPlans resource={submitted} />
+</> },
+      { id: 'submitted', label: 'Submitted plans', content: <>    <SubmittedGraduationPlans resource={submitted} />
+</> },
+    ]} />
     <UnsavedChangesDialog guard={guard} busy={busy} onReview={resource.data ? () => save(false) : undefined} />
     {deleting && <DeleteGradPlanDialog plan={deleting} onClose={() => setDeleting(null)} onSuccess={() => changed('Private draft deleted.')} />}
   </div>;

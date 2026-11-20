@@ -1,8 +1,11 @@
+import DetailTabs from '../layout/DetailTabs';
+import MultiFilterSelect from '../common/MultiFilterSelect';
+import ClickableRow from '../layout/ClickableRow';
 import { formatDateTime } from '../../utils/presentation';
 import RefreshButton from '../layout/RefreshButton';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
-import FilterToolbar from '../layout/FilterToolbar';
+import SearchAndFilterBar from '../layout/SearchAndFilterBar';
 import ToolbarSearch from '../layout/ToolbarSearch';
 import PageHeader, { ReturnLink } from '../layout/PageHeader';
 import './draftScheduleWorkspace.css';
@@ -150,7 +153,9 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
   }
   const registeredHours = (data.schedule?.selectedCourses || []).reduce((sum, row) => sum + (row.isBachelorProject ? 0 : Number(row.creditHours || 0)), 0);
   return <section className="academic-course-planning" aria-label="Draft schedule setup">
-    <section className="schedule-selection-card">
+    {data.courseSelection && <CreditHoursSummary budget={data.courseSelection.budget} consumed={data.courseSelection.budget.consumedHours} />}
+    <DetailTabs label="Course planning" tabs={[
+      { id: 'selection', label: 'Course selection', content: <>    <section className="schedule-selection-card">
     <header className="schedule-selection-heading"><div><h2>Schedule Course Selection</h2>{data.schedule && <StatusBadge>{data.schedule.status}</StatusBadge>}</div>
       {data.schedule ? <Link className="primary academic-open-schedule" to={schedulePath} state={{ returnTo: location.pathname }}>{openLabel}</Link> : <button type="button" className="primary" disabled={resource.busy || !data.availability.allowed || !canManage} onClick={createDraft}>Create a New Draft Schedule</button>}
     </header>
@@ -191,8 +196,8 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
     {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
     </section>
-    {data.courseSelection && <CreditHoursSummary budget={data.courseSelection.budget} consumed={data.courseSelection.budget.consumedHours} />}
-    {data.schedule && <section className="schedule-registered-card"><header className="schedule-selection-heading"><h2>Registered Courses</h2><span className="schedule-hours-badge">{registeredHours} credit hours</span></header><div className="table-scroll"><table>
+</> },
+      { id: 'registered', label: 'Registered courses', content: <>    {data.schedule && <section className="schedule-registered-card"><header className="schedule-selection-heading"><h2>Registered Courses</h2><span className="schedule-hours-badge">{registeredHours} credit hours</span></header><div className="table-scroll"><table>
       <thead><tr>
         <th>Registered course</th>
         <th>Name</th>
@@ -230,11 +235,14 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     {data.schedule?.status === 'Processed' && <footer className="schedule-workflow-note">Open the processed schedule and choose Reopen schedule, with a reason, to resume editing while advising is open.</footer>}
     {data.schedule?.status === 'Ready for Student Review' && <footer className="schedule-workflow-note">Open the review-ready schedule to process it after student review and resolution of any pending requests.</footer>}
     </section>}
-    {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} onDeselect={deselectCourse} />}
-    <div className="mandatory-sections">
+</> },
+      { id: 'mandatory', label: 'Mandatory courses', content: <>    <div className="mandatory-sections">
     {user.role === 'Advisor' && canManage && data.courseSelection && <details className="academic-project-options"><summary>Request a mandatory-course removal</summary><MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} /></details>}
       <MandatoryCoursesPanel studentId={studentId} termId={data.term?.id} />
     </div>
+</> },
+    ]} />
+    {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} onDeselect={deselectCourse} />}
   </section>;
 
 }
@@ -883,11 +891,11 @@ function CreditHoursSummary({ budget, consumed, compact = false }) {
   const extra = budget.approvedExtraHours ?? 0;
   const remaining = Math.max(0, Math.round((allowed - consumed) * 1e6) / 1e6);
   return <section className={`academic-credit-summary${compact ? ' academic-credit-summary--compact' : ''}`} aria-label="Credit hours summary"><dl>{[
-    ['Allowed (base)', base, 'Allowed credit hours'], ['Approved extra', extra, 'Approved extra credit hours'],
-    ['Total allowed', allowed, 'Total allowed credit hours'], ['Selected (registered)', consumed, 'Selected credit hours'],
+    ['Credit allowance', allowed, `Credit allowance: ${base} standard plus ${extra} approved extra hours`],
+    ...(extra > 0 ? [['Approved extra', extra, 'Approved extra credit hours']] : []), ['Selected (registered)', consumed, 'Selected credit hours'],
     ['Remaining', remaining, 'Remaining credit hours'],
-  ].map(([label, value, aria]) => <div key={label}><dt>{label}</dt><dd aria-label={aria}>{value}</dd></div>)}</dl>
-    <div className="schedule-credit-progress"><p>{consumed} / {allowed} credit hours used ({remaining} remaining)</p><progress value={Math.min(Math.max(consumed, 0), allowed)} max={allowed > 0 ? allowed : 1} aria-label={`${consumed} of ${allowed} credit hours used, ${remaining} remaining`} /></div>
+  ].map(([label, value, aria]) => <div key={label}><dt title={aria}>{label}</dt><dd aria-label={aria}>{value}</dd></div>)}</dl>
+    <div className="schedule-credit-progress"><progress value={Math.min(Math.max(consumed, 0), allowed)} max={allowed > 0 ? allowed : 1} aria-label={`${consumed} of ${allowed} credit hours used, ${remaining} remaining`} /></div>
     {consumed > allowed && <p className="form-error" role="alert">This draft exceeds its current credit-hour allowance.</p>}
   </section>;
 
@@ -1037,12 +1045,12 @@ export function MandatoryRemovalRequestsPage() {
   const [notice, setNotice] = useState('');
   const [advisors, setAdvisors] = useState([]);
   const [search, setSearch] = useState('');
-  const [advisorId, setAdvisorId] = useState('');
-  const [status, setStatus] = useState('');
+  const [advisorId, setAdvisorId] = useState([]);
+  const [status, setStatus] = useState([]);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [searchText, setSearchText] = useState('');
-  const [draft, setDraft] = useState({ advisorId: '', status: '', dateFrom: '', dateTo: '' });
+  const [draft, setDraft] = useState({ advisorId: [], status: [], dateFrom: '', dateTo: '' });
   const setDraftField = (key, value) => setDraft(current => ({ ...current, [key]: value }));
   useEffect(() => {
     const controller = new AbortController();
@@ -1057,11 +1065,11 @@ export function MandatoryRemovalRequestsPage() {
     const created = new Date(r.createdAt);
     const submitted = [created.getFullYear(), String(created.getMonth() + 1).padStart(2, '0'), String(created.getDate()).padStart(2, '0')].join('-');
     return (!query || [r.universityId, r.courseCode, r.advisorName, r.advisorEmail].some(value => String(value || '').toLowerCase().includes(query)))
-      && (!advisorId || r.advisorId === advisorId) && (!status || r.status === status)
+      && (!advisorId.length || advisorId.includes(r.advisorId)) && (!status.length || status.includes(r.status))
       && (!dateFrom || submitted >= dateFrom) && (!dateTo || submitted <= dateTo);
   });
   function applyFilters(event) { event.preventDefault(); if (invalidDates) return; setAdvisorId(draft.advisorId); setStatus(draft.status); setDateFrom(draft.dateFrom); setDateTo(draft.dateTo); }
-  function clearFilters() { setSearch(''); setSearchText(''); setAdvisorId(''); setStatus(''); setDateFrom(''); setDateTo(''); setDraft({ advisorId: '', status: '', dateFrom: '', dateTo: '' }); }
+  function clearFilters() { setSearch(''); setSearchText(''); setAdvisorId([]); setStatus([]); setDateFrom(''); setDateTo(''); setDraft({ advisorId: [], status: [], dateFrom: '', dateTo: '' }); }
   async function decide(decision) {
     if (!selected || busy || !note.trim()) return;
     setBusy(true); setError(''); setNotice('');
@@ -1076,13 +1084,16 @@ export function MandatoryRemovalRequestsPage() {
     {notice && <p className="success-message" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="removal-filters">
-      <FilterToolbar filterCount={[advisorId, status, dateFrom, dateTo].filter(Boolean).length}
+      <SearchAndFilterBar filters={[
+        { key: 'advisorId', label: 'Advisor', value: advisorId, options: advisors.map(item => ({ value: item.id, label: item.fullName })) },
+        { key: 'status', label: 'Status', value: status, options: ['Pending', 'Approved', 'Rejected'].map(value => ({ value, label: value })) },
+      ]} onFilterChange={(key, value) => { if (key === 'advisorId') setAdvisorId(value); else setStatus(value); setDraft(previous => ({ ...previous, [key]: value })); }} filterCount={[advisorId, status, dateFrom, dateTo].filter(value => value.length > 0).length}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={setSearch} active={Boolean(search)}
           label="Search removal requests" placeholder="Student ID, course code, advisor or email" />}>
         <div className="toolbar-filter-panel">
           <form className="toolbar-filter-form" onSubmit={applyFilters}>
-            <label>Advisor<PortalSelect aria-label="Filter by advisor" value={draft.advisorId} onChange={e => setDraftField('advisorId', e.target.value)}><option value="">All advisors</option>{advisors.map(a => <option key={a.id} value={a.id}>{a.fullName}</option>)}</PortalSelect></label>
-            <label>Request status<PortalSelect aria-label="Request status" value={draft.status} onChange={e => setDraftField('status', e.target.value)}><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></PortalSelect></label>
+            <MultiFilterSelect label="Advisor" value={draft.advisorId} options={advisors.map(item => ({ value: item.id, label: item.fullName }))} onChange={value => setDraftField('advisorId', value)} />
+            <MultiFilterSelect label="Request status" value={draft.status} options={['Pending', 'Approved', 'Rejected'].map(value => ({ value, label: value }))} onChange={value => setDraftField('status', value)} />
             <label>Submitted from<input type="date" aria-label="Submitted from" value={draft.dateFrom} max={draft.dateTo || undefined} onChange={e => setDraftField('dateFrom', e.target.value)} /></label>
             <label>Submitted to<input type="date" aria-label="Submitted to" value={draft.dateTo} min={draft.dateFrom || undefined} onChange={e => setDraftField('dateTo', e.target.value)} /></label>
             <div className="toolbar-filter-actions">
@@ -1093,12 +1104,12 @@ export function MandatoryRemovalRequestsPage() {
           </form>
           {invalidDates && <p className="form-error" role="alert">The submission start date must be on or before the end date.</p>}
         </div>
-      </FilterToolbar>
+      </SearchAndFilterBar>
     </div>
     {!requests ? <ResourceState loading={!error} error={error} retry={() => setRevision(r => r + 1)} /> : <section id="mandatory-removal-requests" className="data-card">
-      {filteredRequests.length ? <div className="table-scroll"><table><thead><tr><th>Student</th><th>Course</th><th>Advisor</th><th>Academic term</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{filteredRequests.map(r => <tr key={r.id}>
-        <td>{r.studentName}<p className="muted">{r.universityId || 'No student ID'}</p></td><td>{r.courseCode}<p>{r.courseName}</p></td><td>{r.advisorName}<p className="muted">{r.advisorEmail}</p></td><td>{r.termName}</td><td>{formatDateTime(r.createdAt)}</td><td><StatusBadge>{r.status}</StatusBadge></td><td><button type="button" className={`row-action-button${r.status === 'Pending' ? ' is-review' : ''}`} disabled={busy} onClick={() => { setSelectedId(r.id); setNote(''); setError(''); }}>{r.status === 'Pending' ? 'Review' : 'Details'}</button></td>
-      </tr>)}</tbody></table></div> : <PortalState tone={requests.length ? 'filtered' : 'empty'} title={requests.length ? 'No matching removal requests' : 'No removal requests'} description={requests.length ? 'Try another search or clear the filters.' : 'Requests will appear here when advisors submit them.'} actionLabel={requests.length ? 'Clear filters' : undefined} onAction={requests.length ? clearFilters : undefined} />}
+      {filteredRequests.length ? <div className="table-scroll"><table><thead><tr><th>Student</th><th>Course</th><th>Advisor</th><th>Academic term</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{filteredRequests.map(r => <ClickableRow key={r.id} disabled={busy} onOpen={() => { setSelectedId(r.id); setNote(''); setError(''); }} label={`Open removal request for ${r.studentName}`}>
+        <td>{r.studentName}<p className="muted">{r.universityId || 'No student ID'}</p></td><td>{r.courseCode}<p>{r.courseName}</p></td><td>{r.advisorName}<p className="muted">{r.advisorEmail}</p></td><td>{r.termName}</td><td>{formatDateTime(r.createdAt)}</td><td><StatusBadge>{r.status}</StatusBadge></td><td><span className="row-chevron" aria-hidden="true">&rsaquo;</span></td>
+      </ClickableRow>)}</tbody></table></div> : <PortalState tone={requests.length ? 'filtered' : 'empty'} title={requests.length ? 'No matching removal requests' : 'No removal requests'} description={requests.length ? 'Try another search or clear the filters.' : 'Requests will appear here when advisors submit them.'} actionLabel={requests.length ? 'Clear filters' : undefined} onAction={requests.length ? clearFilters : undefined} />}
     </section>}
     {selected && <RemovalRequestDialog selected={selected} busy={busy} error={error} note={note} onNote={setNote} onClose={() => setSelectedId(null)} onDecision={decide} />}
   </div>;

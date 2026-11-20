@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { RotateCcw, Search } from 'lucide-react';
 
-// The search half of a FilterToolbar: the search box with explicit Search and Clear search buttons.
+// The search half of a SearchAndFilterBar: the search box with explicit Search and Clear search buttons.
 // `value` is the text being typed; nothing is searched until Search is pressed (or Enter), via `onSearch(trimmedText)`.
 // `active` says a search is currently applied, so Clear search stays available after the box has been emptied.
 export default function ToolbarSearch({ value, onChange, onSearch, onClear, placeholder, label = 'Search', loading = false, active = false, maxLength = 200 }) {

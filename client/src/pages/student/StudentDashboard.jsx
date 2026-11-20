@@ -1,3 +1,4 @@
+import PagedItems from '../../components/layout/PagedItems';
 import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -157,14 +158,14 @@ export function StudentDashboard() {
             <PortalState title="No approved extra-hours requests" description="When a coordinator approves your request, its charges and settlement options will appear here." />
           )}
           <div className="student-extra-hours-list">
-            {extraHoursRequests.map(request => (
+            <PagedItems items={extraHoursRequests} label="Approved request" renderItem={request => (
               <ApprovedExtraHoursCostCard
                 key={request._id}
                 request={request}
                 busy={settlingRequestId === request._id}
                 onSettle={option => handleExtraHoursSettlement(request._id, option)}
               />
-            ))}
+            )} />
           </div>
         </section>
       )}

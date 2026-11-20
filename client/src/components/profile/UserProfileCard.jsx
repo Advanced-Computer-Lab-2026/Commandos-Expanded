@@ -1,3 +1,4 @@
+import DetailTabs from '../layout/DetailTabs';
 import { Clock, GraduationCap, Mail, UserCheck, UserRound } from 'lucide-react';
 import StatusBadge from '../layout/StatusBadge';
 
@@ -32,12 +33,11 @@ export default function UserProfileCard({ profile }) {
       </div>
     </header>
 
-    <div className="profile-grid">
-      <Card icon={UserRound} title="Account" wide={!isStudent}>
+    <DetailTabs label="Profile details" tabs={[
+      { id: 'account', label: 'Account', content: <><Card icon={UserRound} title="Account" wide={!isStudent}>
         <Facts items={[['Full name', profile.fullName], ['GUC email', profile.email], ['System role', profile.role]]} />
-      </Card>
-
-      {isStudent && <Card icon={GraduationCap} title="Academic details">
+      </Card></> },
+      ...(isStudent ? [{ id: 'academic', label: 'Academic details', content: <><Card icon={GraduationCap} title="Academic details">
         <Facts items={[
           ['Student ID', profile.studentId],
           ['Student type', profile.studentType],
@@ -46,21 +46,18 @@ export default function UserProfileCard({ profile }) {
           ['Academic standing', <StatusBadge key="standing">{profile.academicStanding}</StatusBadge>],
           ['Schedule status', <StatusBadge key="schedule">{profile.scheduleStatus}</StatusBadge>],
         ]} />
-      </Card>}
-
-      {profile.role === 'Advising Student' && <Card icon={Clock} title="Advising hours" wide>
+      </Card></> }, { id: 'advisor', label: 'Academic advisor', content: <><Card icon={UserCheck} title="Assigned academic advisor" wide>
+        {advisor
+          ? <div className="profile-advisor"><span className="profile-advisor-avatar" aria-hidden="true">{initialsOf(advisor.fullName)}</span><div><strong>{advisor.fullName}</strong><a href={`mailto:${advisor.email}`}>{advisor.email}</a></div></div>
+          : <p className="profile-empty">No advisor assigned</p>}
+      </Card></> }] : []),
+      ...(profile.role === 'Advising Student' ? [{ id: 'hours', label: 'Credit allowance', content: <><Card icon={Clock} title="Advising hours" wide>
         <dl className="profile-stats">
           <Stat label="Standard allowance" value={profile.standardAllowance} empty="Not recorded" />
           <Stat label="Assumed ordinary-course hours" value={profile.plannedOrdinaryHours} empty="Not set" />
           <Stat label="Assumed total hours" value={profile.plannedSemesterLoad} empty="Not set" total />
         </dl>
-      </Card>}
-
-      {isStudent && <Card icon={UserCheck} title="Assigned academic advisor" wide>
-        {advisor
-          ? <div className="profile-advisor"><span className="profile-advisor-avatar" aria-hidden="true">{initialsOf(advisor.fullName)}</span><div><strong>{advisor.fullName}</strong><a href={`mailto:${advisor.email}`}>{advisor.email}</a></div></div>
-          : <p className="profile-empty">No advisor assigned</p>}
-      </Card>}
-    </div>
+      </Card></> }] : []),
+    ]} />
   </section>;
 }

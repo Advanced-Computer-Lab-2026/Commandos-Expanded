@@ -1,3 +1,4 @@
+import ClickableRow from '../../components/layout/ClickableRow';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronDown } from 'lucide-react';
@@ -62,13 +63,13 @@ export default function StaffStudentSchedulesPage() {
           <div className="staff-schedules-count">Showing <strong>{items.length}</strong> of <strong>{total}</strong> schedules</div>
           <div className="table-scroll"><table className="portal-roster-table staff-schedules-table"><caption className="sr-only">Current-term student schedules</caption>
             <thead><tr><th>Student</th><th>Student type</th><th>Group / tutorial</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>{items.map((item, index) => <tr key={item.id} style={{ '--row-index': index % PAGE_SIZE }}>
+            <tbody>{items.map((item, index) => <ClickableRow key={item.id} to={`${base}/students/${item.student?.id}/schedule`} label={`Open schedule for ${item.student?.fullName || "student"}`} style={{ '--row-index': index % PAGE_SIZE }}>
               <td><Link className="student-link" to={`${base}/students/${item.student?.id}/schedule`}><span className="student-link-avatar" aria-hidden="true">{initials(item.student?.fullName)}</span>{item.student?.fullName || 'Student'}<ArrowRight className="student-link-arrow" size={14} aria-hidden="true" /></Link><small>{item.student?.studentId || '—'}</small></td>
               <td><span className={`schedule-type-pill${/advising/i.test(item.student?.studentType || '') ? ' is-advising' : ''}`}>{item.student?.studentType || 'Student'}</span></td>
               <td>{item.studyGroup ? <span className="schedule-group-chip">Group {item.studyGroup}</span> : <span className="muted">See timetable</span>}{item.tutorialNumber && <small>Tutorial / lab {item.tutorialNumber}</small>}</td>
               <td><StatusBadge>{item.status}</StatusBadge></td>
-              <td><Link className="table-action-button" to={`${base}/students/${item.student?.id}/schedule`} aria-label={`View ${item.student?.fullName || 'student'} schedule`}>View schedule <ArrowRight size={15} aria-hidden="true" /></Link></td>
-            </tr>)}</tbody></table></div>
+              <td><span className="row-chevron" aria-hidden="true">&rsaquo;</span></td>
+            </ClickableRow>)}</tbody></table></div>
         </section>
         {items.length < total && <div className="staff-schedules-more-wrap">
           <button type="button" className="staff-schedules-more" disabled={loadingMore} onClick={() => load(page + 1, true)}>

@@ -1,10 +1,12 @@
 import client from './axiosClient';
+import { multiQuery } from '../utils/multiQuery';
 
 const basePath = '/slot-change-adjudication';
 
 /* Req 43-45: list, search and filter the slot-change requests the signed-in staff member may review. */
 export const listSlotChangeRequests = (params, signal) =>
-  client.get(`${basePath}/requests`, { params, signal }).then(response => response.data);
+  multiQuery(query => client.get(`${basePath}/requests`, { params: query, signal }).then(response => response.data), params,
+    { status: item => item.status, advisorId: item => item.advisor?.id || 'unassigned', courseId: item => item.course.id });
 
 export const getSlotChangeFilterOptions = signal =>
   client.get(`${basePath}/requests/filter-options`, { signal }).then(response => response.data);

@@ -1,3 +1,4 @@
+import DetailTabs from '../../components/layout/DetailTabs';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
@@ -46,8 +47,14 @@ const StudentSchedulePage = () => {
       {!id && ['Normal Student', 'Advising Student'].includes(user?.role) &&
         <PrintScheduleButton canExport={schedule.status === 'Processed'} />}
       <p className="ed-schedule-group">Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
-      <div id="schedule-timetable" style={{ marginTop: '24px' }}>
-        {user?.role === 'Advising Student' && schedule.scheduleType === 'Advising' && (
+      <DetailTabs label="Schedule views" tabs={[
+        { id: 'week', label: 'Weekly schedule', content: <>        <TimetableGrid
+          slots={schedule.assignedSlots}
+          showCourseName
+          showDaysOff={['Processed', 'Ready for Student Review'].includes(schedule.status)}
+        />
+</> },
+        ...(user?.role === 'Advising Student' && schedule.scheduleType === 'Advising' ? [{ id: 'courses', label: 'Registered courses', content: <>        <>
           <section className="data-card student-schedule-courses-card" style={{ marginBottom: 20 }} aria-labelledby="registered-schedule-courses">
             <h2 id="registered-schedule-courses">Courses in this advising schedule</h2>
             {!schedule.selectedCourses?.length ? <p>No courses are listed in this schedule yet.</p> : <div className="table-scroll"><table>
@@ -59,13 +66,9 @@ const StudentSchedulePage = () => {
               </tr>)}</tbody>
             </table></div>}
           </section>
-        )}
-        <TimetableGrid
-          slots={schedule.assignedSlots}
-          showCourseName
-          showDaysOff={['Processed', 'Ready for Student Review'].includes(schedule.status)}
-        />
-      </div>
+</>
+</> }] : []),
+      ]} />
     </div>
   );
 };

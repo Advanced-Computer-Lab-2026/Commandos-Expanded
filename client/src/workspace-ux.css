@@ -1,0 +1,252 @@
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* shadcn Tasks/Data Table & Tabs reference, adapted to existing role workflows.
+   No preflight reset: existing feature forms keep their native semantics. */
+:root {
+  --canvas:#fff; --paper:#fff; --sidebar:#fafafa; --ink:#18181b; --text:#27272a;
+  --sub:#64646e; --line:#e4e4e7; --line-strong:#d4d4d8; --forest:#27272a;
+  --forest-dark:#18181b; --forest-wash:#f4f4f5; --focus:#52525b;
+  --ed-bg:var(--canvas); --ed-paper:var(--paper); --ed-sidebar:var(--sidebar);
+  --ed-ink:var(--ink); --ed-muted:var(--sub); --ed-line:var(--line); --ed-brand:var(--forest); --ed-focus:var(--focus);
+  --elev-1:none; --elev-2:0 4px 16px #18181b14; --elev-surface:none;
+  accent-color:var(--ink); scrollbar-color:#d4d4d8 transparent; scrollbar-width:thin;
+}
+::selection { background:#e4e4e7; color:#18181b; }
+html:has(.ed-shell),body:has(.ed-shell),#root:has(.ed-shell) { height:100%; overflow:hidden; }
+.ed-shell.admin-shell { --text:#27272a; --text-h:#18181b; --bg:#fff; --border:#e4e4e7; --accent:#27272a; --accent-bg:#f4f4f5; --accent-border:#d4d4d8; height:100dvh; min-height:0; overflow:hidden; font:15px/1.4 var(--sans); background:#fff; grid-template-columns:240px minmax(0,1fr); }
+.ed-shell>.ed-sidebar { width:auto; height:100dvh; min-height:0; overflow:hidden; background:var(--sidebar); }
+.ed-shell .ed-navigation { flex:1; min-height:0; overflow:hidden; padding:0 10px; }
+.ed-shell .ed-brand { padding:14px 12px; }
+.ed-shell .ed-mark { width:32px; height:32px; border-radius:6px; background:var(--ink); font:600 20px/1 var(--sans); }
+.ed-shell .ed-campus { display:none; }
+.ed-shell .ed-nav-group { border:0; margin:0 0 6px; padding:0; }
+.ed-shell .ed-group-label { display:flex; align-items:center; justify-content:space-between; margin:0; padding:8px; cursor:pointer; list-style:none; text-transform:none; letter-spacing:0; }
+.ed-shell .ed-group-label::-webkit-details-marker { display:none; }
+.ed-shell .ed-nav-group[open]>summary svg { transform:rotate(90deg); }
+.ed-shell .ed-nav-link { padding:7px 10px; line-height:1.3; color:#52525b; }
+.ed-shell .ed-nav-link.is-active { background:#ededf0; color:var(--ink); }
+.ed-shell .ed-nav-link.is-active::before { content:none; }
+.ed-shell .ed-user { padding:10px 0; margin:0 12px; }
+.ed-shell .ed-user .ed-signout { margin-top:4px; }
+.ed-shell .ed-avatar { background:#ededf0; color:var(--ink); }
+.ed-shell .ed-content { height:100%; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.ed-shell .ed-topbar { height:52px; min-height:52px; padding:0 24px; }
+.workspace-back { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border:1px solid var(--line); border-radius:5px; white-space:nowrap; }
+.ed-shell .ed-main { display:flex; flex-direction:column; gap:12px; flex:1; min-height:0; max-width:none; padding:18px 24px; overflow:hidden; }
+.ed-shell .workspace-surface-content>:not(dialog):not(.sr-only) { min-height:0; max-height:100%; }
+.ed-shell .workspace-surface-content>:is(div,section,article):only-child { height:100%; display:flex; flex-direction:column; gap:12px; flex:1; }
+.ed-shell .workspace-surface-content>:is(.page-heading,.terms-toolbar,.catalogue-toolbar,.accounts-toolbar,.page-note,.financial-tabs) { height:auto; flex:none; }
+.ed-shell .workspace-surface-content>.financial-tabs+div { display:flex; flex-direction:column; flex:1; gap:12px; }
+.ed-shell [hidden] { display:none!important; }
+.ed-shell .ed-main :is(.page-heading,.eh-page-heading) { flex:none; margin:0; padding:0; gap:12px; }
+.ed-shell h1,.ed-shell .page-heading h1,.admin-login h1 { font:650 28px/1.2 var(--sans); letter-spacing:-.025em; margin:0 0 4px; }
+.ed-shell h2 { font:600 18px/1.4 var(--sans); letter-spacing:-.02em; margin:0 0 8px; }
+.ed-shell :is(.eyebrow,.eh-eyebrow) { display:none; }
+/* Minimum readable body/table type, including legacy inline declarations. */
+#root .ed-shell :is(p,small,label,td,th,dt,dd,li,button,input,select,textarea,a,.badge,.portal-status,.cell-subtitle,.eh-secondary-cell,.portal-update),
+.admin-modal :is(p,small,label,td,th,dt,dd,li,button,input,select,textarea),.searchable-filter-popup { font-size:14px!important; line-height:1.4; }
+.ed-shell .ed-main :is(.data-card,.activity-card,.academic-history-section,.eh-results-card,.student-summary) { border-radius:6px; box-shadow:none; background-image:none; }
+.ed-shell .ed-main .student-summary { flex:none; padding:14px 16px!important; }
+.ed-shell .student-summary .student-suggested-actions { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+.ed-shell .student-summary .student-action-grid { display:flex; gap:8px; flex-wrap:wrap; }
+.ed-shell .student-summary .student-suggested-actions:has(>.student-action-grid:empty) { display:none; }
+.ed-shell .student-record-actions { flex:none; margin:0; }
+.ed-shell .account-access { flex:none; padding:10px 16px; }
+.ed-shell :is(.staff-directory-layout,.advisor-roster-layout,.sc-results,.student-info-container,.removal-filters,.graduation-plans-page,.schedule-audit-page,.advising-content) { min-height:0; min-width:0; }
+.ed-shell :is(.staff-directory-layout,.advisor-roster-layout) { display:flex; flex-direction:column; flex:1; margin:0; gap:12px; }
+.ed-shell :is(.staff-directory-layout,.advisor-roster-layout)>div,.ed-shell .sc-results { display:flex; flex-direction:column; flex:1; min-height:0; gap:12px; }
+.ed-shell .student-info-container { display:flex; flex-direction:column; flex:1; gap:12px; }
+.ed-shell .ed-main :is(.data-card,.eh-results-card,.audit-card):has(.table-scroll) { display:flex; flex-direction:column; min-height:0; flex:1; overflow:hidden; }
+.ed-shell .ed-main .table-scroll { min-height:0; max-height:100%; overflow:auto; overscroll-behavior:contain; flex:1 1 auto; }
+.ed-shell .ed-main table { width:100%; font-variant-numeric:tabular-nums; }
+.ed-shell .ed-main .table-scroll th { position:sticky; top:0; z-index:2; background:#fafafa; padding:10px 12px; text-transform:none; letter-spacing:0; font-weight:500; }
+.ed-shell .ed-main .table-scroll td { padding:10px 12px; }
+.ed-shell .academic-history-section,.ed-shell .academic-history-section>div:not([hidden]),.ed-shell .transcript-season { display:flex; flex-direction:column; flex:1; min-height:0; }
+.ed-shell .academic-history-section .academic-history-heading { flex:none; }
+.ed-shell #academic-transcript { display:flex; flex-direction:column; flex:1; min-height:0; gap:10px; }
+.ed-shell .academic-course-planning,.ed-shell .advising-panels-wrapper,.ed-shell .schedule-registered-card,.ed-shell .advisor-extra-hours-requests,.ed-shell .plan-context { display:flex; flex-direction:column; flex:1; min-height:0; }
+.ed-shell .schedule-registered-card,.ed-shell .schedule-selection-card { padding:12px; margin:0; box-shadow:none; border:0; border-radius:0; }
+.ed-shell .academic-credit-summary { flex:none; padding:8px 0!important; border:0!important; border-bottom:1px solid var(--line)!important; border-radius:0!important; box-shadow:none; }
+.ed-shell .academic-credit-summary dl { display:flex; flex-wrap:wrap; gap:12px 24px; margin:0; }
+.ed-shell .academic-credit-summary dl>div { flex:1; }
+.ed-shell .academic-credit-summary .schedule-credit-progress { margin:6px 0 0; }
+.ed-shell .ed-student-facts { flex:none; margin:0; }
+.ed-shell .ed-student-facts>div { padding:10px 12px; }
+.ed-shell .ed-standing { padding:10px 0; margin:0; flex:none; }
+.ed-shell .student-extra-hours-section { display:flex; flex-direction:column; flex:1; min-height:0; padding:12px!important; }
+.ed-shell .student-extra-hours-list { display:flex; flex-direction:column; min-height:0; flex:1; }
+.ed-shell .paged-items,.ed-shell .paged-item { display:flex; flex-direction:column; min-height:0; flex:1; gap:10px; }
+.paged-items-navigation { display:flex; flex:none; justify-content:flex-end; align-items:center; gap:12px; }
+.ed-shell :is(#draft-schedule-panel,#draft-courses-panel):not([hidden]) { display:flex; flex-direction:column; min-height:0; flex:1; }
+.ed-shell .swap-preview,.ed-shell .detail-tab-panel>section:has(>.timetable-scroll) { display:flex; flex-direction:column; min-height:0; flex:1; }
+.ed-shell .swap-preview>div:has(>.timetable-scroll),.ed-shell .detail-tab-panel>div:has(>.paged-items) { display:flex!important; flex-direction:column; min-height:0; flex:1; }
+.ed-shell .paged-item>article:has(.timetable-scroll) { display:flex; flex-direction:column; min-height:0; flex:1; }
+.ed-shell .ed-main :is(.portal-pagination,.pagination,.page-numbers,.pagination-bar) { flex:none; margin:0; padding:10px 12px; }
+.ed-shell .ed-main :is(.audit-card-heading,.eh-results-heading,.fr-list-heading,.graduation-card-heading) { padding:10px 14px; flex:none; }
+.ed-shell .clickable-row { cursor:pointer; }
+.ed-shell .clickable-row:hover { background:#f4f4f5; }
+.ed-shell .clickable-row:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
+.row-primary-action:focus-visible { position:static!important; display:inline-block; width:auto!important; height:auto!important; clip:auto!important; clip-path:none!important; white-space:normal!important; margin:4px 0!important; padding:4px!important; }
+.ed-shell .clickable-row>td:last-child::after { content:'›'; color:var(--sub); margin-left:10px; font-size:20px; }
+.ed-shell .clickable-row:has(.row-chevron)>td:last-child::after { content:none; }
+.row-chevron { color:var(--sub); font-size:20px; }
+#root .ed-shell :is(td,th) :is(span,small,div),#root .ed-shell :is(.profile-pill,.schedule-type-pill,.term-state-pill,.account-state-pill,.schedule-group-chip) { font-size:14px!important; }
+.ed-shell :is(button.primary,a.primary,button[type=submit]) { background:#18181b; border-color:#18181b; color:#fff; border-radius:6px; }
+.ed-shell :is(button.secondary,a.secondary) { color:var(--ink); border-color:var(--line); border-radius:6px; }
+
+/* Search owns roughly 55%; compact OR filters share the remaining width. */
+.ed-shell .search-and-filter-bar { display:flex; align-items:end; gap:12px; flex:none; width:100%; min-width:0; margin:0; padding:0; }
+.search-and-filter-search { flex:1 1 55%; min-width:200px; }
+.search-and-filter-quick { flex:1 1 45%; display:flex; gap:8px; align-items:end; min-width:0; }
+.search-and-filter-quick>.student-roster-filter-fields { display:contents; }
+.search-and-filter-quick :is(.filter-group,.eh-filter-item) { min-width:0; flex:1 1 0; }
+.search-and-filter-quick .more-filters-button { flex:none; min-height:36px; padding:7px 10px; }
+.ed-shell .search-and-filter-search :is(.toolbar-search-group,.student-search-bar,.grad-plan-search) { display:flex; width:100%; min-width:0; gap:6px; padding:0; margin:0; border:0; background:transparent; box-shadow:none; }
+.ed-shell .search-and-filter-search .filter-toolbar-search { display:flex; flex:1; flex-direction:row; min-width:0; align-items:center; gap:8px; padding:0 10px; min-height:36px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+.ed-shell .search-and-filter-search .filter-toolbar-search input { min-width:0; width:100%; min-height:34px; padding:6px 0; border:0; outline:0; }
+.ed-shell .search-and-filter-search .filter-toolbar-search:focus-within { outline:2px solid var(--focus); outline-offset:2px; }
+.ed-shell .search-and-filter-search .toolbar-search-actions { display:flex; flex:none; gap:6px; width:auto; }
+.ed-shell .search-and-filter-search .toolbar-search-actions button { padding:6px 10px; min-height:36px; }
+.search-filter-modal-body { padding:16px; }
+.search-filter-modal-body :is(.toolbar-filter-panel,.toolbar-filter-form) { padding:0; }
+.search-filter-modal-body :is(.student-roster-filter-fields,.eh-filter-panel,.toolbar-filter-form) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.search-filter-modal-body .toolbar-filter-form>:is(.student-roster-filter-fields,.eh-filter-panel) { grid-column:1/-1; }
+.search-filter-modal-body .toolbar-filter-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:8px; }
+.multi-filter-select { position:relative; min-width:0; }
+.multi-filter-select>summary { display:flex; justify-content:space-between; align-items:center; gap:6px; min-height:36px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; list-style:none; }
+.multi-filter-select>summary::-webkit-details-marker { display:none; }
+.multi-filter-select>summary span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.multi-filter-select>summary svg { flex:none; }
+.eh-multi-filter-label { display:block; margin-bottom:4px; color:#52525b; font-size:14px; font-weight:500; }
+.searchable-filter-popup.multi-filter-options { position:fixed; z-index:150; display:flex; flex-direction:column; gap:6px; padding:10px; overflow:auto; background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:6px; box-shadow:var(--elev-2); }
+.searchable-filter-popup>label { display:flex; flex-direction:row; align-items:center; flex:none; gap:10px; padding:6px; cursor:pointer; }
+.searchable-filter-popup>label input[type=checkbox] { flex:none; width:16px; height:16px; accent-color:var(--ink); }
+.searchable-filter-popup .filter-option-search { position:sticky; top:-10px; z-index:1; background:#fff; margin:-2px; padding:4px 2px 8px; }
+.searchable-filter-popup input[type=search] { width:100%; min-width:0; padding:7px; font:inherit; border:1px solid var(--line); border-radius:5px; }
+.searchable-filter-popup>button { flex:none; padding:6px; font:inherit; }
+
+.detail-tabs { flex:1 1 auto; display:flex; flex-direction:column; gap:12px; min-width:0; min-height:0; }
+.detail-tab-list { flex:none; display:flex; flex-wrap:wrap; gap:4px; border-bottom:1px solid var(--line); }
+.detail-tab-list>button { border:0; border-bottom:2px solid transparent; border-radius:0; padding:8px 12px; color:var(--sub); background:transparent; font:inherit; cursor:pointer; }
+.detail-tab-list>button[aria-selected=true] { border-bottom-color:var(--ink); color:var(--ink); font-weight:600; }
+.detail-tab-panel:not([hidden]) { flex:1; display:flex; flex-direction:column; gap:12px; min-height:0; min-width:0; }
+.detail-tab-panel[hidden] { display:none!important; }
+.detail-tab-panel>:is(div,section):not(.table-scroll):not(.detail-tabs) { min-height:0; }
+.detail-tab-panel>:is(.academic-history-page,.advising-content,.page-container) { display:flex; flex-direction:column; gap:12px; flex:1; padding:0; }
+.detail-tab-panel .academic-history-page>div:first-child:has(.portal-return),.detail-tab-panel .action-bar:has(.portal-return),.detail-tab-panel .page-heading,.detail-tab-panel .portal-return { display:none; }
+.ed-shell .advising-summary { margin:0; }
+.ed-shell .advising-summary-statusbar { padding:8px 0; }
+.ed-shell .advising-summary-cards { display:grid; grid-template-columns:1.2fr 1fr .8fr; gap:0; border-block:1px solid var(--line); }
+.ed-shell .advising-summary-card { padding:14px 16px; border:0; border-right:1px solid var(--line); border-radius:0; background:transparent; }
+.ed-shell .advising-summary-card:last-child { border-right:0; }
+.ed-shell .advising-summary-card h2 { margin-bottom:12px; }
+.ed-shell .advising-summary-profile { gap:12px; }
+.ed-shell .advising-summary-pill { border-radius:5px; }
+.ed-shell .academic-workflow-facts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 16px; padding:12px 0!important; margin:0; border:0!important; border-block:1px solid var(--line)!important; border-radius:0!important; box-shadow:none; }
+.ed-shell .academic-record-sections { display:flex; gap:24px; border-bottom:1px solid var(--line); }
+.ed-shell .academic-record-sections>section { flex:1; padding:12px 0; border:0; background:none; }
+.ed-shell .portal-summary-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 16px; }
+.ed-shell .portal-summary-list>div { padding:0; }
+.record-reason-tags { display:flex; gap:6px; flex-wrap:wrap; margin-block:8px; }
+.ed-shell .activity-table-panel { min-height:0; display:flex; flex-direction:column; }
+.ed-shell .activity-list { overflow:auto; margin:0; padding:0; list-style:none; }
+.ed-shell .activity-list li { display:flex; justify-content:space-between; gap:16px; padding:10px; border-bottom:1px solid var(--line); }
+.ed-shell .portal-status--blocking { background:#fff7ed; color:#9a3412; border-color:#fed7aa; }
+.ed-shell .portal-status--eligible { background:#eff6ff; color:#1e40af; border-color:#bfdbfe; }
+.ed-shell .portal-status--probation { background:#faf5ff; color:#7e22ce; border-color:#e9d5ff; }
+.ed-shell .ed-group-label { font-size:14px; }
+.ed-shell .profile-view { display:flex; flex-direction:column; flex:1; min-height:0; }
+.ed-shell .profile-hero { flex:none; padding:14px 16px; }
+.ed-shell .profile-card { border:0; border-radius:0; box-shadow:none; padding:14px 0; }
+.ed-shell .profile-facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 20px; }
+.ed-shell .profile-facts>div { padding:8px 0; }
+.ed-shell .plan-workspace { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; padding:0; margin:10px 0 0; border:0; gap:10px; }
+.plan-workspace-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.ed-shell .plan-context .year-select { flex:none; }
+.ed-shell .private-plans-section { display:flex; flex-direction:column; min-height:0; flex:1; }
+.workspace-grouping { display:flex; gap:6px; align-items:center; margin-top:8px; }
+.workspace-grouping [aria-pressed=true] { background:var(--forest-wash); border-color:var(--line-strong); }
+.ed-shell .graduation-summary { display:flex; flex:none; gap:24px; padding:10px 0; border-block:1px solid var(--line); }
+.ed-shell .graduation-summary>.graduation-stat { display:flex; gap:10px; align-items:center; padding:0; border:0; border-radius:0; box-shadow:none; background:none; }
+.ed-shell .graduation-summary .graduation-stat strong { font:600 18px/1.4 var(--sans); }
+.ed-shell .ed-main .pending-work-table .workspace-group-heading th { background:#f4f4f5; border-color:var(--line); color:var(--ink); }
+@media(hover:hover) and (pointer:fine) {
+  :is(a[href],button,summary,select,textarea,input:not([type=hidden]),[role=button],[role=menuitem],[role=option],[role=combobox],[tabindex]:not([tabindex="-1"])):not(:disabled):not([aria-disabled=true]):not([aria-hidden=true]):not(.ed-scrim):not(.workspace-expand):not(.notification-item):not(.ed-nav-link):not(.ed-breadcrumb a):not(:has(>button:disabled)):hover { background-image:none!important; }
+  :is(.ed-shell,.admin-login) :is(button.primary,a.primary,button[type=submit],.eh-button-primary,.academic-open-schedule):not(:disabled):not([aria-disabled=true]):not([aria-hidden=true]):not(.ed-scrim):not(.workspace-expand):not(.notification-item):hover { background-color:#3f3f46!important; border-color:#3f3f46!important; color:#fff!important; }
+  .ed-shell .ed-nav-link:not([aria-disabled=true]):hover { background:#ededf0; }
+}
+.ed-shell :is(.portal-status--success,.badge.accepted,.badge.success) { background:#f0fdf4; color:#166534; }
+.ed-shell :is(.portal-status--warning,.badge.warning) { background:#fffbeb; color:#92400e; }
+.ed-shell :is(.portal-status--danger,.badge.rejected) { background:#fef2f2; color:#991b1b; }
+
+.timetable-scroll { min-height:0; max-height:100%; overflow:auto; flex:1; }
+.weekly-timeline { min-width:1050px; width:100%; border:1px solid var(--line); border-radius:6px; }
+.weekly-timeline-heading,.weekly-timeline-row { display:grid; grid-template-columns:104px minmax(0,1fr); }
+.weekly-timeline-heading { position:sticky; top:0; z-index:3; background:#fafafa; }
+.weekly-timeline-heading>span,.weekly-timeline-row>strong { padding:12px 10px; border-right:1px solid var(--line); font-size:14px; }
+.weekly-timeline-hours { display:grid; grid-template-columns:repeat(var(--timeline-hours),minmax(0,1fr)); }
+.weekly-timeline-hours>span { padding:12px 6px; border-left:1px solid var(--line); font-size:14px; }
+.weekly-timeline-row { border-top:1px solid var(--line); }
+.weekly-timeline-track { position:relative; min-height:52px; background-size:calc(100% / var(--timeline-hours)) 100%; background-image:linear-gradient(to right,transparent calc(100% - 1px),var(--line) calc(100% - 1px)); }
+.weekly-day-off { display:block; padding:22px 12px; color:var(--sub); font-size:14px; }
+.ed-shell .weekly-meeting,.weekly-meeting { position:absolute; height:62px; min-width:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:4px; text-align:left; cursor:pointer; overflow:hidden; color:var(--ink); font:14px/1.4 var(--sans); }
+.weekly-meeting>* { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.weekly-meeting--lecture { background:var(--lecture-bg); border-color:var(--lecture-border); }
+.weekly-meeting--tutorial { background:var(--tutorial-bg); border-color:var(--tutorial-border); }
+.weekly-meeting--lab { background:var(--lab-bg); border-color:var(--lab-border); }
+.weekly-meeting:hover { filter:brightness(.97); z-index:2; }
+.student-day-agenda { display:none!important; }
+.admin-modal { max-height:calc(100dvh - 32px); overflow:auto; }
+.admin-modal .modal-heading { position:sticky; top:0; z-index:5; background:#fff; }
+.admin-modal .modal-actions { position:sticky; bottom:0; z-index:4; background:#fff; }
+@media(min-width:761px) { .ed-shell.admin-shell.is-workspace-expanded { grid-template-columns:0px minmax(0,1fr); } }
+@media(max-width:1100px) {
+  .ed-shell .search-and-filter-bar { flex-wrap:wrap; gap:8px; }
+  .search-and-filter-search,.search-and-filter-quick { flex-basis:100%; }
+  .ed-shell .ed-main { padding:14px 16px; }
+}
+@media(max-width:760px) {
+  .ed-shell.admin-shell { display:block; }
+  .ed-shell .ed-sidebar { width:min(290px,85vw); height:100dvh; }
+  .ed-shell .ed-topbar { padding:0 12px 0 58px; }
+  .ed-shell .ed-mobile-trigger { top:6px; }
+  .ed-shell .ed-topbar-start { gap:6px; }
+  .ed-shell .ed-breadcrumb { max-height:40px; overflow:hidden; }
+  .ed-shell .ed-main { padding:12px; }
+  .ed-shell h1,.ed-shell .page-heading h1 { font-size:24px; }
+  .ed-shell .academic-workflow-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ed-shell .academic-record-sections { flex-direction:column; gap:0; }
+  .search-filter-modal-body :is(.student-roster-filter-fields,.eh-filter-panel,.toolbar-filter-form) { grid-template-columns:1fr; }
+  .ed-shell .student-summary { padding:10px!important; }
+  .detail-tab-list { gap:0; }
+  .detail-tab-list>button { padding:8px; }
+}
+@media(max-height:650px) {
+  .ed-shell .ed-main { padding-block:10px; }
+  .ed-shell .workspace-surface-content>:is(div,section,article),.ed-shell .student-info-container { gap:8px; }
+  .ed-shell .ed-main .page-heading p { display:none; }
+  .ed-shell .ed-nav-link { padding-block:5px; }
+}
+@media print {
+  html:has(.ed-shell),body:has(.ed-shell),#root:has(.ed-shell),.ed-shell.admin-shell,.ed-shell .ed-main,.ed-shell .ed-content { height:auto; overflow:visible; }
+  .ed-shell .ed-main .table-scroll,.timetable-scroll { overflow:visible; max-height:none; }
+  .weekly-timeline { min-width:0; }
+  .detail-tab-list,.search-and-filter-bar { display:none; }
+}
+
+/* Inline native surface becomes a modal only when measured content cannot fit.
+   React never reparents/remounts the route, so uploads and drafts survive. */
+.ed-shell .workspace-surface { position:static; display:flex; flex-direction:column; flex:1; min-height:0; width:100%; max-width:none; height:100%; max-height:none; padding:0; margin:0; border:0; background:var(--paper); color:var(--ink); font:inherit; overflow:hidden; }
+.ed-shell .workspace-surface:not([open]) { display:none; }
+.ed-shell .workspace-surface-content { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; width:100%; gap:12px; overflow:hidden; }
+.ed-shell .workspace-surface.is-expanded { position:fixed; inset:16px; margin:auto; width:calc(100vw - 32px); height:calc(100dvh - 32px); max-height:calc(100dvh - 32px); padding:16px; border:1px solid var(--line); border-radius:8px; }
+.workspace-surface::backdrop { background:#18181b66; }
+.workspace-surface-heading { display:flex; justify-content:space-between; align-items:center; flex:none; gap:16px; padding-bottom:12px; border-bottom:1px solid var(--line); margin-bottom:12px; }
+.ed-shell .workspace-surface.is-expanded .workspace-surface-content { overflow:auto; overscroll-behavior:contain; }
+.ed-shell .workspace-surface.is-expanded .workspace-surface-content>:only-child { height:auto; max-height:none; min-height:min-content; flex:none; }
+.workspace-expand-content { align-self:flex-end; flex:none; margin-bottom:8px; }
+@media print {
+  .ed-shell .workspace-surface,.ed-shell .workspace-surface-content,.ed-shell .workspace-surface.is-expanded { display:block; position:static; width:auto; height:auto; max-height:none; overflow:visible; border:0; padding:0; }
+  .workspace-surface-heading,.workspace-expand-content { display:none; }
+}

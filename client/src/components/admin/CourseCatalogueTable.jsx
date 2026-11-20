@@ -1,4 +1,5 @@
-import { ChevronDown, Eye, Pencil, Trash2 } from 'lucide-react';
+import ClickableRow from '../layout/ClickableRow';
+import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import ActionMenu from '../layout/ActionMenu';
 import { courseTypeLabel } from './courseTypes';
 
@@ -11,7 +12,7 @@ export default function CourseCatalogueTable({ courses, onAction }) {
       const prerequisiteCount = Math.max(codes.length, course.prerequisites?.length || 0);
       const components = [['lectureHours', 'Lecture'], ['tutorialHours', 'Tutorial'], ['labHours', 'Lab']]
         .filter(([key]) => Number(course[key]) > 0).map(([key, label]) => `${label} ${course[key]}h`);
-      return <tr key={course._id}>
+      return <ClickableRow key={course._id} onOpen={() => onAction('details', course._id)} label={`Open ${course.code} details`}>
         <td>
           <button type="button" className="text-button course-code-link" aria-label={`View details for ${course.code}`} onClick={() => onAction('details', course._id)}>{course.code}</button>
           <span className="cell-subtitle">{course.name}</span>
@@ -28,10 +29,9 @@ export default function CourseCatalogueTable({ courses, onAction }) {
         </> : <span className="course-no-prerequisites">None</span>}</td>
         <td><ActionMenu className="row-menu" popupClassName="row-menu-popup" icon={<ChevronDown size={15} aria-hidden="true" />} accessibleLabel={`Actions for ${course.code}`}>
           <button type="button" onClick={() => onAction('edit', course._id)}><Pencil size={15} aria-hidden="true" />Edit course</button>
-          <button type="button" onClick={() => onAction('details', course._id)}><Eye size={15} aria-hidden="true" />View details</button>
           <button type="button" className="danger-text course-menu-delete" onClick={() => onAction('delete', course._id)}><Trash2 size={15} aria-hidden="true" />Delete course</button>
         </ActionMenu></td>
-      </tr>;
+      </ClickableRow>;
     })}</tbody>
   </table></div>;
 }

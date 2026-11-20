@@ -1,3 +1,4 @@
+import SearchAndFilterBar from '../layout/SearchAndFilterBar';
 import ToolbarSearch from '../layout/ToolbarSearch';
 import PageHeader from '../layout/PageHeader';
 import RefreshButton from '../layout/RefreshButton';
@@ -20,12 +21,7 @@ export default function AdvisorAssignments() {
   return <section>
     <PageHeader eyebrow="COORDINATION" title="Student advisor assignments" description="Assign or reassign an advisor while preserving the student’s records and history."
       actions={<RefreshButton disabled={resource.loading} onClick={resource.reload} />} />
-    <div className="filter-toolbar advisor-toolbar">
-      <div className="filter-toolbar-row">
-        <ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => setQuery(previous => ({ ...previous, search: text, page: 1 }))} active={Boolean(query.search)}
-          label="Search students" placeholder="Search by student name, ID or email" />
-      </div>
-    </div>
+    <SearchAndFilterBar search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => setQuery(previous => ({ ...previous, search: text, page: 1 }))} active={Boolean(query.search)} label="Search students" placeholder="Name, student ID or email" />} />
     <div className="data-card advisor-assignments-card">
       <ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No advising students found." retry={resource.reload} />
       {!resource.loading && !resource.error && resource.data?.items.length > 0 && <div className="table-scroll"><table className="advisor-assignments-table">

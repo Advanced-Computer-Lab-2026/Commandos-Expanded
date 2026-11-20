@@ -1,0 +1,17 @@
+{
+  "files": {
+    "src/App.jsx": "602fb2ab6bcc36d16637314f1131b7e3dc30ab2c81a8ec7ac9b22ead96a77fc1",
+    "src/api/axiosClient.js": "792ba32e2e77803a5dfd4f7bacb0c94f1faad1a291ea8cbc150dbad3dd513647",
+    "src/api/authApi.js": "b74d1f1762b93196392615470a52c75f8e6c6ff1cd0209719fb52217416761be",
+    "src/context/AuthContext.jsx": "84fd65ae3713f1b9a27a57c9f50f06235c25f9fbf3d762596bf055b188013ec7",
+    "src/context/authSession.js": "cfa7d3fdf9734e8d4b81df5c80e307031015b860de4d935fa9fbb97e433aebab",
+    "src/components/auth/ProtectedRoute.jsx": "8be3130443f9f41e98e0f437fc95e1b252289c7fbf92deafd69fa8429de5cbb9",
+    "src/api/extraHoursWorkflowApi.js": "18f4728e25abcabf36c089135fde6ff5912e2ced049d75dff633c408063ed38e",
+    "src/api/advisingApi.js": "ff164775bd95606938c16e3dfaf0e67153b5180df78c153f7d5e84dff4b70c64",
+    "src/api/studentPortalApi.js": "8ccf0104c8b04f8b7e393e5e5ff70f7c471e5ea2d80d2d7aaa5fc72d63681109",
+    "src/api/studentScheduleViewApi.js": "dab482a1fd95de75b4586f39fd11a86313b464652f990cbfacaae7736d7bbf40",
+    "src/components/coordinator/ExportAuditCsvButton.jsx": "50cac93a340854b44557b0232328ca4d00bed45d124849be78639122802771a4",
+    "src/components/student/PrintScheduleButton.jsx": "f4ac72636c7e7b2c9511cf7e3f3aeba54e3e350f1e7cdb9248d5ef796e531681"
+  },
+  "courseUpload": "170e84d000fe79c5973d9639424240e9aafb6873c8fc9e0ef8e588f8682aa62a"
+}

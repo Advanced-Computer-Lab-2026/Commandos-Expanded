@@ -1,6 +1,7 @@
+import ClickableRow from '../../components/layout/ClickableRow';
 import StatusBadge from '../../components/layout/StatusBadge';
 import Modal from '../../components/admin/Modal';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import RefreshButton from '../../components/layout/RefreshButton';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PageNumbers from '../../components/common/PageNumbers';
@@ -16,13 +17,13 @@ import { useAuth } from '../../context/authSession';
 import './scheduleAuditHistory.css';
 
 const PAGE_SIZE = 20;
-const EMPTY_FILTERS = { action: '', startDate: '', endDate: '' };
+const EMPTY_FILTERS = { action: [], startDate: '', endDate: '' };
 
 
-export default function ScheduleAuditHistoryPage() {
+export default function ScheduleAuditHistoryPage({ studentId: selectedStudentId } = {}) {
   const { user } = useAuth();
   const [params] = useSearchParams();
-  const studentId = params.get('studentId') || '';
+  const studentId = selectedStudentId || params.get('studentId') || '';
   const [selectedRecord,setSelectedRecord] = useState(null);
   const [historyType,setHistoryType] = useState('processing');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -107,13 +108,13 @@ export default function ScheduleAuditHistoryPage() {
         <RefreshButton disabled={loading} onClick={retry} />
       </div>
 
-      <FilterToolbar filterCount={Object.values(appliedFilters).filter(Boolean).length}
+      <SearchAndFilterBar filters={[{ key: 'action', label: 'Action', value: appliedFilters.action, options: (data?.actions || []).map(value => ({ value, label: value })) }]} onFilterChange={(key, value) => { const next = { ...appliedFilters, [key]: value }; setFilters(next); setAppliedFilters(next); setPage(1); setLoading(true); }} filterCount={Object.values(appliedFilters).filter(value => value.length > 0).length}
         search={<ToolbarSearch value={search} onChange={setSearch} onSearch={applySearch} active={Boolean(appliedSearch)}
           label="Search audit history" placeholder="Student ID, staff name, or GUC email" />}>
         <div className="toolbar-filter-panel">
           <AuditHistoryFilters filters={filters} actions={data?.actions || []} onChange={updateFilter} onApply={applyFilters} onClear={clearFilters} />
         </div>
-      </FilterToolbar>
+      </SearchAndFilterBar>
 
       <section className="data-card audit-card">
         <div className="audit-card-heading">
@@ -160,13 +161,13 @@ export default function ScheduleAuditHistoryPage() {
             <div className="table-scroll audit-table-scroll">
               <table className="audit-history-table"><caption className="sr-only">Schedule activity with full details available per record</caption>
                 <thead><tr><th>Action</th><th>Student / entity</th><th>Performed by</th><th>Date & time · Cairo</th><th>Action</th></tr></thead>
-                <tbody>{data.items.map(item=><tr key={item.id}>
+                <tbody>{data.items.map(item=><ClickableRow key={item.id} onOpen={() => setSelectedRecord(item)} label={`Open ${item.action} activity`}>
                   <td><StatusBadge>{item.action}</StatusBadge></td>
                   <td><strong>{item.relatedEntity?.name || item.relatedEntity?.type || '—'}</strong><small>{item.relatedEntity?.identifier}</small></td>
                   <td><strong>{item.user?.name || 'Unknown user'}</strong><small>{item.user?.role || '—'}</small></td>
                   <td>{formatDateTime(item.actionDate)}</td>
-                  <td><button type="button" className="row-action-button" aria-label={`Details for ${item.action} on ${formatDateTime(item.actionDate)}`} onClick={()=>setSelectedRecord(item)}>Details</button></td>
-                </tr>)}</tbody>
+                  <td><span className="row-chevron" aria-hidden="true">&rsaquo;</span></td>
+                </ClickableRow>)}</tbody>
               </table>
             </div>
             <PageNumbers page={page} total={data.total} limit={PAGE_SIZE} noun="records" onPage={changePage} />

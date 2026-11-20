@@ -7,6 +7,8 @@ export function formatDateTime(value) { const date = validDate(value); return da
 export const formatMoney = value => value == null || value === '' || !Number.isFinite(Number(value)) ? '—' : new Intl.NumberFormat('en-GB', { style:'currency', currency:'EGP' }).format(Number(value));
 export function statusTone(status = '') {
   if (/rejected|failed|inactive|cancelled|unattended/i.test(status)) return 'danger';
+  if (/probation/i.test(status)) return 'probation';
+  if (/bachelor.*eligible|^eligible$/i.test(status)) return 'eligible';
   if (/pending|awaiting|submitted|reopened|probation|ready|deferred/i.test(status)) return 'warning';
   if (/\b(approved|accepted|processed|completed|paid|published|active|refunded)\b|\bgood (academic )?standing\b/i.test(status)) return 'success';
   return 'neutral';

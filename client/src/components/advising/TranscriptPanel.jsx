@@ -1,3 +1,4 @@
+import DetailTabs from '../layout/DetailTabs';
 import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
@@ -23,13 +24,13 @@ function AnnualTranscript({ studentId, academicYear }) {
       <div className="advising-actions"><p>{resource.data.student.fullName} · {resource.data.student.studentId || 'Student ID not recorded'} · {resource.data.academicYear}</p>
         <button type="button" className="primary" disabled={busy} onClick={download}>{busy ? 'Preparing PDF…' : 'Download PDF'}</button></div>
       {error && <p role="alert" className="form-error">{error}</p>}
-      {resource.data.groups.map(group => <section key={group.season} aria-label={group.season} style={{ marginTop: 24 }}>
+      <DetailTabs label="Transcript seasons" tabs={resource.data.groups.map(group => ({ id: group.season, label: group.season, content: <section className="transcript-season" aria-label={group.season}>
         <h3>{group.season}</h3>
         {group.courses.length === 0 ? <p>No results recorded for this season.</p> : <div className="table-scroll"><table><caption className="sr-only">{group.season} results for {academicYear}</caption>
           <thead><tr><th>Course</th><th>Name</th><th>Grade</th><th>Credit hours</th><th>Result</th></tr></thead>
           <tbody>{group.courses.map((course, index) => <tr key={index}><td>{course.courseCode ?? 'Not recorded'}</td><td>{course.courseName ?? 'Not recorded'}</td><td>{course.grade ?? 'Not recorded'}</td><td>{course.creditHours ?? 'Not recorded'}</td><td>{course.outcome ?? 'Not recorded'}</td></tr>)}</tbody>
         </table></div>}
-      </section>)}
+      </section> }))} />
     </>}
   </>;
 }

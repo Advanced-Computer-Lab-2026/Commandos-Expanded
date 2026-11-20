@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import DetailTabs from '../../components/layout/DetailTabs';
 import { Link, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import { getStudentAcademicHistory } from '../../api/academicHistoryApi';
@@ -13,13 +12,12 @@ import './academicHistory.css';
 
 const loadHistory = ({ studentId }, signal) => getStudentAcademicHistory(studentId, signal).then(response => response.data);
 // Each section can be minimized; the heading button carries the open/closed state for assistive technology.
-function Courses({ title, courses, kind, open, onToggle }) {
+function Courses({ title, courses, kind, open }) {
   const bodyId = `${kind}-courses`;
   return <section className="academic-history-section" id={kind} aria-label={title}>
-    <h2 className="academic-history-heading"><button type="button" className="academic-history-toggle" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+    <h2 className="academic-history-heading"><span className="academic-history-toggle">
       <span>{title}<span className="academic-history-count"> ({courses.length})</span></span>
-      <ChevronDown className="academic-history-chevron" size={18} aria-hidden="true" />
-    </button></h2>
+    </span></h2>
     <div id={bodyId} hidden={!open}>
     {courses.length === 0 ? <PortalState title={`No ${title.toLowerCase()}`} description="Course results will appear here when recorded." /> : <div className="table-scroll"><table>
       <thead><tr><th>Course code</th><th>Course name</th><th>Credit hours</th>{kind === 'completed' && <><th>Grade</th><th>Season</th></>}{kind === 'remaining' && <><th>Prerequisites</th><th>Offering season</th></>}</tr></thead>
@@ -28,15 +26,12 @@ function Courses({ title, courses, kind, open, onToggle }) {
     </div>
   </section>;
 }
-export default function AcademicHistoryPage() {
-  const { studentId = 'me' } = useParams();
+export default function AcademicHistoryPage({ studentId: selectedStudentId } = {}) {
+  const route = useParams();
+  const studentId = selectedStudentId || route.studentId || route.id || 'me';
   const { user } = useAuth();
   const { state } = useLocation();
   const resource = useResource(loadHistory, { studentId });
-  // Completed courses start minimized; the other sections start open.
-  const [open, setOpen] = useState({ completed: false, current: true, remaining: true });
-  const toggle = kind => setOpen(previous => ({ ...previous, [kind]: !previous[kind] }));
-  const reveal = kind => setOpen(previous => ({ ...previous, [kind]: true }));
   if (resource.loading || resource.error) return <ResourceState loading={resource.loading} error={resource.error} retry={resource.reload} />;
   const history = resource.data;
   const student = history.student;
@@ -56,11 +51,10 @@ export default function AcademicHistoryPage() {
     {['Advisor', 'Coordinator'].includes(user.role) &&
       <Link className="secondary" to={`${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${student.id}/transcript`}>View transcript</Link>}
     <dl className="academic-workflow-facts" aria-label="Academic summary">{fields.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    <nav className="academic-record-navigation" aria-label="History sections"><a href="#completed" onClick={() => reveal('completed')}>Completed</a><a href="#current" onClick={() => reveal('current')}>Current courses</a><a href="#remaining" onClick={() => reveal('remaining')}>Remaining courses</a></nav>
-    <Courses title="Completed courses" courses={history.completed} kind="completed" open={open.completed} onToggle={() => toggle('completed')} />
-
-    <Courses title="Current courses" courses={history.current} kind="current" open={open.current} onToggle={() => toggle('current')} />
-    <p>{history.currentTerm ? `Current term: ${history.currentTerm}` : 'No current academic term is configured.'}</p>
-    <Courses title="Remaining courses" courses={history.remaining} kind="remaining" open={open.remaining} onToggle={() => toggle('remaining')} />
+    <DetailTabs label="Course history" tabs={[
+      { id: 'completed', label: `Completed (${history.completed.length})`, content: <Courses title="Completed courses" courses={history.completed} kind="completed" open /> },
+      { id: 'current', label: `Current (${history.current.length})`, content: <Courses title="Current courses" courses={history.current} kind="current" open /> },
+      { id: 'remaining', label: `Remaining (${history.remaining.length})`, content: <Courses title="Remaining courses" courses={history.remaining} kind="remaining" open /> },
+    ]} />
   </div>;
 }

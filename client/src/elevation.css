@@ -14,7 +14,7 @@
 /* Resting surfaces */
 .ed-shell .ed-main :is(
   .data-card, .activity-card, .student-summary, .student-extra-hours-section, .approved-extra-hours-card,
-  .student-schedule-courses-card, .eh-results-card, .eh-toolbar, .eh-request-card, .eh-history-card, .eh-payment-panel, .eh-checkout,
+  .student-schedule-courses-card, .eh-results-card, .eh-toolbar, .eh-request-card, .eh-history-card, .eh-payment-panel,
   .portal-filters, .portal-secondary-panel, .advising-all-filters-panel, .eh-filter-panel, .sc-filters, .student-directory-filters,
   .audit-filter-panel, .financial-filters, .resource-state, .portal-state, .portal-summary-strip, .academic-credit-summary,
   .academic-workflow-facts, .timetable, .info-strip, .academic-history-section

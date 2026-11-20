@@ -272,9 +272,7 @@ try {
   users.wallet.academicResults.push({ course: repeat._id, courseCode: repeat.code, courseName: repeat.name, grade: 'F', outcome: 'Failed',
     academicYear: `${nextYear - 2}/${nextYear - 1}`, season: 'Winter', creditHours: repeat.creditHours });
   extra('wallet-approved', 'wallet', 'DE 303', 'Approved', 'Awaiting Payment Choice');
-  const gatewayRequest = extra('gateway-approved', 'gateway', 'DE 404', 'Approved', 'Failed', 'Payment Gateway');
-  add('PaymentAttempt', 'gateway-failed', { student: users.gateway._id, request: gatewayRequest._id, attemptNumber: 1,
-    provider: 'Sandbox Gateway', status: 'Failed', failureReason: 'S2 QA seeded declined attempt. Retry using a sandbox test card.', attemptedAt: now });
+  extra('gateway-approved', 'gateway', 'DE 404', 'Approved', 'Awaiting Payment Choice');
   extra('defer-approved', 'defer', 'ELCT 201', 'Approved', 'Awaiting Payment Choice');
   extra('pending', 'draftslots', 'CSEN 503', 'Pending');
   extra('rejected', 'draftslots', 'CSEN 605', 'Rejected', 'Cancelled');
@@ -415,7 +413,7 @@ try {
       '- Req 75–78: open draftslots. Choose CSEN 501 components in group 9001; group 9002 has one seat and group 9003 is full. Change/remove slots and verify capacities.',
       '- Req 79–82: these ACTIONS are not implemented. Seeded review/processed/reopened states allow viewing, access-control and request tests, but cannot supply missing validation/process/reopen buttons.',
       '- Req 83–88, 95–96: Coordinator → extra-hours requests has Pending, Approved and Rejected examples across two advisors. Advisor One owns a Pending request for draftslots and can withdraw it. Use other eligible non-scheduled courses for new requests.',
-      '- Req 90–94: wallet has an approved repeated DE 303 request and EGP 20,000 balance. gateway has EGP 0 and a failed sandbox attempt to retry. defer has an approved ELCT 201 request for installment choice. Use sandbox test cards shown by the UI; no real payment is taken.',
+      '- Req 90–94: wallet has an approved repeated DE 303 request and EGP 20,000 balance. gateway has EGP 0 and an approved request ready for Stripe test Checkout. defer has an approved ELCT 201 request for installment choice. Stripe test card outcomes require the Stripe CLI webhook listener; no real payment is taken.',
       '- Req 97–102, 127: finance has a paid wallet receipt and deferred charge, both reversible once. View/search/filter/export as admin/coordinator, then refund/cancel. All S2QA financial references are synthetic.',
       '- Req 103–107, 110–114: plandraft is editable, plansubmitted awaits coordinator decision, planaccepted is visible to its student. Each has exactly CSEN 1001 and HUMA 1001 remaining with published Spring offerings. Reject with a note, correct and resubmit as the owning advisor.',
       '- Req 108–109, 115: exitnew has no request; exitpending awaits a decision; exitapproved and exitrejected show outcomes. Each has only failed CSEN 1003 remaining and no published repeat in the next three terms.',

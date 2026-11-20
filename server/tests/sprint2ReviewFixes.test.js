@@ -16,13 +16,12 @@ import Notification from '../models/Notification.js';
 import GraduationPlan from '../models/GraduationPlan.js';
 import { createOpenDraft, addDraftCourses, addBachelorProjectToDraft, saveBachelorProjectSeason } from '../services/bachelorProjectService.js';
 import { createRequest, decideRequest, getRequestDetails, withdrawRequest } from '../services/extraHoursWorkflowService.js';
-import { chooseSettlement, payMyRequest, retryMyPayment, startPaymobCheckout } from '../services/extraHoursSettlementService.js';
+import { chooseSettlement, payMyRequest } from '../services/extraHoursSettlementService.js';
 import { getDraftValidation } from '../services/scheduleValidationService.js';
 import { processSchedule } from '../services/scheduleLifecycleService.js';
 import { createGraduationDraft, submitGraduationPlan } from '../services/graduationPlanService.js';
 import { decideGraduationPlan } from '../services/gradPlanGovernanceService.js';
 import { replicateTerm, previewTermReplication } from '../services/termReplicationService.js';
-import { paymobProvider } from '../services/paymobProvider.js';
 import { CORE_CURRICULUM, UNIVERSAL_OFFERING_CODES } from '../utils/offeringValidation.js';
 
 let db, server, base, advisor, coordinator, student, term;
@@ -46,7 +45,7 @@ beforeEach(async () => {
 afterEach(() => mock.restoreAll());
 after(async () => {
   await new Promise(resolve => server.close(resolve)); await mongoose.disconnect(); await db.stop();
-  for (const key of ['JWT_SECRET','PAYMOB_SECRET_KEY','PAYMOB_PUBLIC_KEY','PAYMOB_HMAC_SECRET','PAYMOB_INTEGRATION_ID','APP_URL','CLIENT_URL']) {
+  for (const key of ['JWT_SECRET','CLIENT_URL']) {
     if (savedEnv[key] === undefined) delete process.env[key]; else process.env[key] = savedEnv[key];
   }
 });
@@ -106,15 +105,13 @@ async function staleHourApproval() {
   await addDraftCourses(advisor, id(student), { phase: 'other', courseIds: [id(baseCourse)], expectedVersion: schedule.version });
   return request;
 }
-for (const method of ['Defer','Wallet','Paymob']) test(`83 ${method} rechecks the 27-hour limit after draft edits without charging or activating`, async () => {
+for (const method of ['Defer','Wallet']) test(`83 ${method} rechecks the 27-hour limit after draft edits without charging or activating`, async () => {
   const request = await staleHourApproval();
   if (method !== 'Defer') await chooseSettlement(student, id(request), { choice: 'Pay Now' });
-  Object.assign(process.env, { PAYMOB_SECRET_KEY: 'egy_sk_test_fixture', PAYMOB_PUBLIC_KEY: 'egy_pk_test_fixture', PAYMOB_HMAC_SECRET: 'test-hmac', PAYMOB_INTEGRATION_ID: '123', APP_URL: 'https://api.example.test', CLIENT_URL: 'http://localhost:5173' });
-  const provider = mock.method(paymobProvider, 'createCheckout', async () => { throw new Error('Must not contact provider'); });
   const action = method === 'Defer' ? chooseSettlement(student, id(request), { choice: 'Defer' })
-    : method === 'Wallet' ? payMyRequest(student, id(request), { method: 'Wallet' }) : startPaymobCheckout(student, id(request), { method: 'Paymob', phoneNumber: '01012345678' });
+    : payMyRequest(student, id(request), { method: 'Wallet' });
   await assert.rejects(action, error => error.status === 409 && /27-hour/.test(error.message));
-  assert.equal(provider.mock.callCount(), 0); assert.equal(await FinancialRecord.countDocuments(), 0);
+  assert.equal(await FinancialRecord.countDocuments(), 0);
   assert.equal((await User.findById(student._id)).walletBalance, 50000); assert.equal((await ExtraHoursRequest.findById(request._id)).isHoursActivated, false);
 });
 test('79/81 final validation blocks legacy activated hours above the non-graduating ceiling', async () => {
@@ -195,16 +192,14 @@ test('24 preview and execution reject later/equal source periods without copying
   for (const run of [previewTermReplication, replicateTerm]) await assert.rejects(run(input), error => error.status === 400 && /earlier/.test(error.message));
   assert.equal(await CourseOffering.countDocuments({ term: earlier._id }), 0);
 });
-test('95 staff history retains failure and successful retry and rejects foreign Advisor/Student access', async () => {
+test('95 staff history remains scoped to the request owner and rejects foreign Advisor/Student access', async () => {
   const baseCourse = await course('RBASE901', 24);
   const schedule = await Schedule.findOne({ student: student._id });
   await addDraftCourses(advisor, id(student), { phase: 'other', courseIds: [id(baseCourse)], expectedVersion: schedule.version });
   const request = await approved([await course('RHIST901')]); await chooseSettlement(student, id(request), { choice: 'Pay Now' });
-  await payMyRequest(student, id(request), { method: 'Sandbox Gateway', scenario: 'declined' });
-  await retryMyPayment(student, id(request), { method: 'Sandbox Gateway', scenario: 'approved' });
   for (const actor of [advisor, coordinator]) {
     const result = await http(actor, `/extra-hours/requests/${request._id}`); assert.equal(result.status, 200);
-    assert.deepEqual(result.body.history.filter(event => event.type.startsWith('Payment attempt')).map(event => event.status), ['Failed','Completed']);
+    assert.deepEqual(result.body.history.filter(event => event.type.startsWith('Payment attempt')), []);
     assert.ok(result.body.history.some(event => event.type === 'Coordinator decision' && event.status === 'Approved'));
     assert.doesNotMatch(JSON.stringify(result.body.history), /gatewayOrderId|gatewayIntegrationId|providerTransactionId|cardNumber|securityCode/);
   }

@@ -7,7 +7,6 @@ import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import FinancialRecord from '../models/FinancialRecord.js';
 import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import PaymentAttempt from '../models/PaymentAttempt.js';
-import Notification from '../models/Notification.js';
 import Schedule from '../models/Schedule.js';
 import Course from '../models/Course.js';
 import CourseOffering from '../models/CourseOffering.js';
@@ -16,8 +15,7 @@ import { requireActor, referenceId, validateId } from '../utils/advisingRules.js
 import { creditAllowance, isProbation, validateCompanionCourses } from './bachelorProjectService.js';
 import { currentHourPolicy, lockHourPolicy } from './extraHoursLimitService.js';
 import { slotAllowsMajor, effectiveSlotMajor } from '../utils/slotMajor.js';
-import { releaseReservedExtraHoursSeats, simulatedPaymentMethod } from './extraHoursReversalService.js';
-import { paymobConfiguration, paymobConfigured, paymobProvider } from './paymobProvider.js';
+import { stripeConfiguration, stripeConfigured, stripeProvider, verifyStripeWebhook } from './stripeProvider.js';
 
 const money = value => Math.round(Number(value) * 100);
 const reference = prefix => `${prefix}-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
@@ -46,9 +44,9 @@ async function ownedRequest(studentId, requestId, session) {
 }
 
 async function noPendingGateway(request, session) {
-  if (await PaymentAttempt.exists({ request: request._id, provider: 'Paymob', status: 'Pending' }).session(session ?? null)) {
-    throw new ApiError(409, 'A Paymob payment is awaiting provider confirmation. Refresh its status before starting another settlement.');
-  }
+  const pending = await PaymentAttempt.findOne({ request: request._id, provider: 'Stripe', status: 'Pending' })
+    .select('provider').session(session ?? null).lean();
+  if (pending) throw new ApiError(409, `A ${pending.provider} payment is awaiting provider confirmation. Refresh its status before starting another settlement.`);
 }
 
 async function nextInstallment(currentTerm, session) {
@@ -153,93 +151,191 @@ async function lockSettlementContext(context, session) {
   await lockHourPolicy(context.policy, session);
 }
 
-export async function startPaymobCheckout(actor, requestId, body, retry = false) {
+export async function startStripeCheckout(actor, requestId, retry = false) {
   requireActor(actor, ['Advising Student']);
-  if (!body || Object.keys(body).some(key => !['method', 'phoneNumber'].includes(key)) || !/^\+?\d{10,15}$/.test(body.phoneNumber || '')) throw new ApiError(400, 'Enter a billing phone number of 10 to 15 digits. Card details belong only on Paymob.');
-  const config = paymobConfiguration();
+  const config = stripeConfiguration();
   const attempt = await ExtraHoursRequest.db.transaction(async session => {
     const request = await ownedRequest(referenceId(actor), requestId, session);
     await noPendingGateway(request, session);
-    if (request.paymentChoice !== 'Pay Now' || request.isHoursActivated || !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus) || retry && request.settlementStatus !== 'Failed') throw new ApiError(409, 'This request is not available for payment.');
+    if (request.paymentChoice !== 'Pay Now' || request.isHoursActivated || !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus)
+      || retry && request.settlementStatus !== 'Failed') throw new ApiError(409, 'This request is not available for payment.');
     await lockSettlementContext(await settlementContext(request, session), session);
-    // Always write to serialize concurrent attempts, even when retrying with
-    // the same settlement option already stored.
-    await ExtraHoursRequest.updateOne({ _id: request._id }, {
-      $set: { settlementOption: 'Payment Gateway' }, $inc: { __v: 1 },
-    }, { session, runValidators: true });
-    const [created] = await PaymentAttempt.create([{ student: actor._id, request: request._id, provider: 'Paymob', status: 'Pending',
+    await ExtraHoursRequest.updateOne({ _id: request._id }, { $set: { settlementOption: 'Payment Gateway' }, $inc: { __v: 1 } }, { session, runValidators: true });
+    const [created] = await PaymentAttempt.create([{ student: actor._id, request: request._id, provider: 'Stripe', status: 'Pending',
       attemptNumber: await PaymentAttempt.countDocuments({ request: request._id }).session(session) + 1,
-      gatewayReference: reference('PAY'), gatewayAmountCents: money(request.totalCost), gatewayIntegrationId: config.integrationId, attemptedAt: new Date() }], { session });
+      gatewayReference: reference('STR'), gatewayAmountCents: money(request.totalCost), attemptedAt: new Date() }], { session });
     return created;
   });
   try {
-    const student = await User.findById(actor._id).select('fullName email').lean();
-    const checkout = await paymobProvider.createCheckout(config, { amount: attempt.gatewayAmountCents, currency: 'EGP', payment_methods: [config.integrationId],
-      items: [{ name: 'Approved extra hours', amount: attempt.gatewayAmountCents, quantity: 1, description: 'University extra-hours settlement' }],
-      billing_data: { first_name: student.fullName.split(' ')[0], last_name: student.fullName.split(' ').slice(1).join(' ') || 'Student', email: student.email,
-        phone_number: body.phoneNumber, apartment: 'NA', floor: 'NA', street: 'NA', building: 'NA', shipping_method: 'NA', postal_code: 'NA', city: 'Cairo', country: 'EG', state: 'Cairo' },
-      special_reference: attempt.gatewayReference, notification_url: `${config.apiBase}/api/financial/paymob/callback`, redirection_url: `${config.clientOrigin}/student/extra-hours-payment` });
-    await PaymentAttempt.updateOne({ _id: attempt._id, status: 'Pending' }, { $set: { gatewayOrderId: checkout.orderId } });
-    return { checkoutUrl: checkout.checkoutUrl };
+    const student = await User.findById(actor._id).select('email').lean();
+    if (!student?.email) throw new ApiError(409, 'The student account has no email address for Stripe Checkout.');
+    const checkout = await stripeProvider.createCheckout(config, {
+      attemptId: referenceId(attempt), requestId: referenceId(attempt.request), studentId: referenceId(actor),
+      email: student.email, amountCents: attempt.gatewayAmountCents, productName: 'Approved university extra hours',
+    });
+    const updated = await PaymentAttempt.updateOne({ _id: attempt._id, provider: 'Stripe', status: 'Pending' }, { $set: { gatewayOrderId: checkout.id } });
+    if (updated.modifiedCount !== 1) throw new ApiError(409, 'The Stripe payment attempt changed. Refresh before continuing.');
+    return { checkoutUrl: checkout.checkoutUrl, attemptId: referenceId(attempt) };
   } catch (error) {
-    // An ambiguous provider timeout may have created an intention. No checkout URL
-    // reached the student, so this attempt cannot be used to submit a payment.
     await ExtraHoursRequest.db.transaction(async session => {
-      await PaymentAttempt.updateOne({ _id: attempt._id, status: 'Pending' }, { $set: { status: 'Failed', failureReason: 'Provider checkout could not be created.' } }, { session });
+      await PaymentAttempt.updateOne({ _id: attempt._id, status: 'Pending' }, { $set: { status: 'Failed', failureReason: 'Stripe test checkout could not be created.' } }, { session });
       await ExtraHoursRequest.updateOne({ _id: requestId, isHoursActivated: false }, { $set: { settlementStatus: 'Failed' }, $inc: { __v: 1 } }, { session });
     });
     throw error;
   }
 }
 
-const paymobHmacFields = ['amount_cents', 'created_at', 'currency', 'error_occured', 'has_parent_transaction', 'id', 'integration_id', 'is_3d_secure', 'is_auth', 'is_capture', 'is_refunded', 'is_standalone_payment', 'is_voided', 'order.id', 'owner', 'pending', 'source_data.pan', 'source_data.sub_type', 'source_data.type', 'success'];
-export async function processPaymobCallback(body, signature) {
-  const config = paymobConfiguration();
-  const obj = body?.obj;
-  if (!obj || typeof signature !== 'string' || !/^[a-f0-9]{128}$/i.test(signature)) throw new ApiError(400, 'Invalid provider callback.');
-  const values = paymobHmacFields.map(path => path.split('.').reduce((value, key) => value?.[key], obj));
-  if (values.some(value => value === undefined || value === null || typeof value === 'object')) throw new ApiError(400, 'Incomplete provider callback.');
-  const expected = crypto.createHmac('sha512', config.hmacSecret).update(values.join('')).digest();
-  if (!crypto.timingSafeEqual(expected, Buffer.from(signature, 'hex'))) throw new ApiError(401, 'Invalid provider signature.');
+async function completeStripeCheckout(sessionObject) {
+  if (!sessionObject || sessionObject.object !== 'checkout.session' || sessionObject.livemode !== false
+    || sessionObject.mode !== 'payment' || sessionObject.payment_status !== 'paid') return { status: 'Pending' };
   return ExtraHoursRequest.db.transaction(async session => {
-    const attempt = await PaymentAttempt.findOne({ provider: 'Paymob', gatewayOrderId: String(obj.order.id) }).session(session);
-    if (!attempt) throw new ApiError(404, 'Payment attempt not found.');
-    const request = await ownedRequest(referenceId(attempt.student), referenceId(attempt.request), session);
-    if (Number(obj.amount_cents) !== attempt.gatewayAmountCents || money(request.totalCost) !== attempt.gatewayAmountCents || Number(obj.integration_id) !== attempt.gatewayIntegrationId || obj.currency !== 'EGP') throw new ApiError(409, 'Provider payment does not match this request.');
+    const attempt = await PaymentAttempt.findOne({ provider: 'Stripe', gatewayOrderId: sessionObject.id }).session(session);
+    if (!attempt) return { status: 'Ignored' };
+    const metadata = sessionObject.metadata || {};
+    if (metadata.attemptId !== referenceId(attempt) || metadata.requestId !== referenceId(attempt.request)
+      || metadata.studentId !== referenceId(attempt.student) || Number(sessionObject.amount_total) !== attempt.gatewayAmountCents
+      || sessionObject.currency !== 'egp') {
+      if (attempt.status === 'Pending') {
+        attempt.status = 'Failed'; attempt.failureReason = 'Stripe session details did not match the approved request.';
+        await attempt.save({ session });
+      }
+      return { status: 'Failed' };
+    }
     if (attempt.status !== 'Pending') return { status: attempt.status };
-    if (obj.pending === true) return { status: 'Pending' };
-    if (typeof obj.success !== 'boolean' || typeof obj.pending !== 'boolean' || !/^\d+$/.test(String(obj.id))) throw new ApiError(400, 'Invalid provider payment state.');
-    // Authorization alone, refunds and voids cannot activate a schedule.
-    const paid = obj.success && !obj.error_occured && !obj.is_auth && !obj.is_refunded && !obj.is_voided;
-    attempt.providerTransactionId = String(obj.id);
-    attempt.status = paid ? 'Completed' : 'Failed';
-    attempt.transactionReference = `PAYMOB-${obj.id}`;
-    if (paid) {
-      await activateApprovedCourses(request, session);
-      request.settlementStatus = 'Paid';
-      const [record] = await FinancialRecord.create([{ student: request.student, request: request._id, amount: request.totalCost,
-        recordType: 'Payment Receipt', settlementOption: 'Payment Gateway', status: 'Completed', paymentMethod: 'Paymob hosted checkout', transactionReference: attempt.transactionReference, confirmationDate: new Date() }], { session });
-      await notifyStudent({ studentId: request.student, event: 'payment', sourceId: record._id, session,
-        message: `Your extra-hours payment of EGP ${request.totalCost.toFixed(2)} was confirmed. Reference: ${attempt.transactionReference}.` });
-    } else { request.settlementStatus = 'Failed'; attempt.failureReason = 'Provider payment was not completed.'; }
-    request.increment(); await request.save({ session }); await attempt.save({ session });
-    return { status: attempt.status };
+    const request = await ownedRequest(referenceId(attempt.student), referenceId(attempt.request), session);
+    if (request.isHoursActivated || ['Paid', 'Deferred to Next Installment', 'Refunded', 'Cancelled'].includes(request.settlementStatus)) {
+      attempt.status = 'Failed'; attempt.failureReason = 'The approved request was no longer available when Stripe confirmed payment.';
+      await attempt.save({ session });
+      return { status: 'Failed' };
+    }
+    await activateApprovedCourses(request, session);
+    const paymentIntentId = typeof sessionObject.payment_intent === 'string' ? sessionObject.payment_intent : sessionObject.payment_intent?.id;
+    const transactionReference = `STRIPE-${paymentIntentId || sessionObject.id}`;
+    request.settlementStatus = 'Paid'; request.settlementOption = 'Payment Gateway'; request.paymentChoice = 'Pay Now';
+    await request.save({ session });
+    const [record] = await FinancialRecord.create([{ student: attempt.student, request: request._id, amount: request.totalCost,
+      recordType: 'Payment Receipt', settlementOption: 'Payment Gateway', status: 'Completed',
+      paymentMethod: 'Stripe Checkout (test mode)', transactionReference, confirmationDate: new Date() }], { session });
+    attempt.status = 'Completed'; attempt.providerTransactionId = paymentIntentId;
+    attempt.transactionReference = transactionReference; attempt.failureReason = undefined;
+    await attempt.save({ session });
+    await notifyStudent({ studentId: attempt.student, event: 'payment', sourceId: record._id, session,
+      message: `Your extra-hours payment of EGP ${request.totalCost.toFixed(2)} was confirmed by Stripe test mode. Reference: ${transactionReference}. No real payment was taken.` });
+    return { status: 'Completed', transactionReference };
+  });
+}
+
+async function closeStripeCheckout(sessionId, { failureReason = 'Stripe Checkout was cancelled or expired.', failed = false } = {}) {
+  return ExtraHoursRequest.db.transaction(async session => {
+    const attempt = await PaymentAttempt.findOne({ provider: 'Stripe', gatewayOrderId: sessionId }).session(session);
+    if (!attempt) return { status: 'Ignored' };
+    if (attempt.status !== 'Pending') return { status: attempt.status };
+    const request = await ExtraHoursRequest.findById(attempt.request).session(session);
+    if (!request) {
+      attempt.status = 'Failed'; attempt.failureReason = 'The approved request no longer exists.';
+      await attempt.save({ session });
+      return { status: attempt.status };
+    }
+    attempt.status = (attempt.failureReason || failed) ? 'Failed' : 'Cancelled';
+    attempt.failureReason ||= failureReason;
+    await attempt.save({ session });
+    if (!request.isHoursActivated && request.settlementStatus !== 'Paid') {
+      request.settlementStatus = 'Failed'; request.settlementOption = 'Payment Gateway';
+      await request.save({ session });
+    }
+    return { status: attempt.status, failureReason: attempt.failureReason };
+  });
+}
+
+async function reconcilePendingStripeAttempt(attempt) {
+  if (!attempt || attempt.status !== 'Pending' || !attempt.gatewayOrderId) return { status: attempt?.status || 'Pending' };
+  const checkout = await stripeProvider.retrieveCheckout(stripeConfiguration(), attempt.gatewayOrderId);
+  if (checkout.payment_status === 'paid') return completeStripeCheckout(checkout);
+  if (checkout.status === 'expired') return closeStripeCheckout(checkout.id);
+  return { status: 'Pending' };
+}
+
+export async function processStripeWebhook(rawBody, signature) {
+  const config = stripeConfiguration();
+  const event = verifyStripeWebhook(rawBody, signature, config.webhookSecret);
+  const object = event?.data?.object;
+  if (event?.type === 'checkout.session.completed') return completeStripeCheckout(object);
+  if (event?.type === 'checkout.session.expired' && object?.id) return closeStripeCheckout(object.id);
+  if (event?.type === 'payment_intent.payment_failed' && object?.metadata?.attemptId) {
+    const attempt = await PaymentAttempt.findOne({ _id: object.metadata.attemptId, provider: 'Stripe' });
+    if (attempt?.status === 'Pending') {
+      attempt.failureReason = object.last_payment_error?.message?.slice(0, 300) || 'Stripe declined this test payment.';
+      await attempt.save();
+    }
+  }
+  return { received: true };
+}
+
+export async function getMyStripeAttemptStatus(actor, attemptId) {
+  requireActor(actor, ['Advising Student']);
+  validateId(attemptId);
+  const query = { _id: attemptId, student: referenceId(actor), provider: 'Stripe' };
+  let attempt = await PaymentAttempt.findOne(query).select('status failureReason transactionReference gatewayOrderId').lean();
+  if (!attempt) throw new ApiError(404, 'Stripe payment attempt not found.');
+  if (attempt.status === 'Pending') {
+    await reconcilePendingStripeAttempt(attempt);
+    attempt = await PaymentAttempt.findOne(query).select('status failureReason transactionReference').lean();
+  }
+  return { status: attempt.status, failureReason: attempt.failureReason, transactionReference: attempt.transactionReference };
+}
+
+export async function cancelMyStripeAttempt(actor, attemptId) {
+  requireActor(actor, ['Advising Student']);
+  validateId(attemptId);
+  const config = stripeConfiguration();
+  const attempt = await PaymentAttempt.findOne({ _id: attemptId, student: referenceId(actor), provider: 'Stripe' }).lean();
+  if (!attempt) throw new ApiError(404, 'Stripe payment attempt not found.');
+  if (attempt.status !== 'Pending') return { status: attempt.status, failureReason: attempt.failureReason };
+  if (!attempt.gatewayOrderId) throw new ApiError(409, 'Stripe has not returned a checkout session for this attempt yet.');
+  let checkout = await stripeProvider.retrieveCheckout(config, attempt.gatewayOrderId);
+  if (checkout.payment_status === 'paid') return completeStripeCheckout(checkout);
+  if (checkout.status === 'open') {
+    try { checkout = await stripeProvider.expireCheckout(config, attempt.gatewayOrderId); }
+    catch { checkout = await stripeProvider.retrieveCheckout(config, attempt.gatewayOrderId); }
+    if (checkout.status === 'expired') checkout = await stripeProvider.retrieveCheckout(config, attempt.gatewayOrderId);
+  }
+  if (checkout.payment_status === 'paid') return completeStripeCheckout(checkout);
+  const paymentIntent = typeof checkout.payment_intent === 'object' ? checkout.payment_intent : null;
+  const decline = paymentIntent?.last_payment_error?.message || attempt.failureReason;
+  return closeStripeCheckout(attempt.gatewayOrderId, {
+    failureReason: decline || 'Stripe Checkout was cancelled by the student.', failed: Boolean(decline),
   });
 }
 
 export async function listMyExtraHoursSettlements(actor, options = {}) {
   requireActor(actor, ['Advising Student']);
   const studentId = referenceId(actor);
-  const requests = await ExtraHoursRequest.find({ student: studentId, ...(options.includeDecisions === 'true' ? {} : { coordinatorDecision: 'Approved' }) })
+  const requestFilter = { student: studentId, ...(options.includeDecisions === 'true' ? {} : { coordinatorDecision: 'Approved' }) };
+  let requests = await ExtraHoursRequest.find(requestFilter)
     .select(publicRequestFields).populate('term', 'name academicYear season').sort({ updatedAt: -1, _id: -1 }).lean();
   const requestIds = requests.map(item => item._id);
-  const [records, attempts, reversals] = await Promise.all([
+  let [records, attempts, reversals] = await Promise.all([
     FinancialRecord.find({ student: studentId, request: { $in: requestIds } }).select('request amount recordType settlementOption status transactionReference deferredChargeReference linkedInstallmentTerm paymentMethod confirmationDate createdAt').sort({ createdAt: -1 }).lean(),
     PaymentAttempt.find({ student: studentId, request: { $in: requestIds } }).select('request attemptNumber provider status transactionReference failureReason attemptedAt').sort({ attemptedAt: -1 }).lean(),
     FinancialReversalRequest.find({ student: studentId, request: { $in: requestIds }, status: 'Pending' })
       .select('financialRecord status').lean(),
   ]);
-  return { paymobConfigured: paymobConfigured(), requests: requests.map(request => ({ ...safeRequest(request), term: request.term,
+  if (stripeConfigured()) {
+    const pendingStripeAttempts = await PaymentAttempt.find({ student: studentId, request: { $in: requestIds }, provider: 'Stripe', status: 'Pending' })
+      .select('status gatewayOrderId').lean();
+    if (pendingStripeAttempts.length) {
+      await Promise.all(pendingStripeAttempts.map(async attempt => {
+        try { await reconcilePendingStripeAttempt(attempt); }
+        catch (error) { console.warn('Stripe payment status reconciliation deferred:', error.message); }
+      }));
+      [requests, records, attempts] = await Promise.all([
+        ExtraHoursRequest.find(requestFilter).select(publicRequestFields).populate('term', 'name academicYear season').sort({ updatedAt: -1, _id: -1 }).lean(),
+        FinancialRecord.find({ student: studentId, request: { $in: requestIds } }).select('request amount recordType settlementOption status transactionReference deferredChargeReference linkedInstallmentTerm paymentMethod confirmationDate createdAt').sort({ createdAt: -1 }).lean(),
+        PaymentAttempt.find({ student: studentId, request: { $in: requestIds } }).select('request attemptNumber provider status transactionReference failureReason attemptedAt').sort({ attemptedAt: -1 }).lean(),
+      ]);
+    }
+  }
+  return { stripeConfigured: stripeConfigured(), requests: requests.map(request => ({ ...safeRequest(request), term: request.term,
     records: records.filter(record => String(record.request) === String(request._id)).map(record => {
       const pending = reversals.find(row => referenceId(row.financialRecord) === referenceId(record));
       return { ...record, id: referenceId(record), pendingReversal: pending ? { id: referenceId(pending), status: pending.status } : null };
@@ -315,153 +411,17 @@ async function settleWallet(studentId, requestId) {
   return result;
 }
 
-const TEST_GATEWAY_SCENARIOS = {
-  approved: { status: 'Completed' },
-  insufficient_funds: { status: 'Failed', reason: 'Payment declined: insufficient funds on the test card.' },
-  declined: { status: 'Failed', reason: 'Payment declined by the test card issuer.' },
-  cancelled: { status: 'Cancelled', reason: 'Checkout cancelled by student.' },
-};
-
-async function settleTestGateway(studentId, requestId, body = {}) {
-  if (process.env.NODE_ENV === 'production') throw new ApiError(404, 'Not found.');
-  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400, 'Invalid sandbox payment data.');
-  if (['cardNumber', 'cardholder', 'expiry', 'securityCode', 'cvc'].some(field => Object.hasOwn(body, field))) {
-    throw new ApiError(400, 'Card details must not be sent to the sandbox API. Submit only a test scenario.');
-  }
-  if (Object.keys(body).some(field => !['method', 'scenario'].includes(field))) throw new ApiError(400, 'Sandbox checkout accepts only a test scenario.');
-  const scenario = body.scenario;
-  if (typeof scenario !== 'string' || !Object.hasOwn(TEST_GATEWAY_SCENARIOS, scenario)) throw new ApiError(400, 'Choose a supported test-card outcome.');
-  const outcome = TEST_GATEWAY_SCENARIOS[scenario];
-  return ExtraHoursRequest.db.transaction(async session => {
-    const request = await ownedRequest(studentId, requestId, session);
-    await noPendingGateway(request, session);
-    const priorSandboxReceipt = await FinancialRecord.findOne({ student: studentId, request: request._id,
-      recordType: 'Payment Receipt', paymentMethod: simulatedPaymentMethod }).session(session).lean();
-    const replayingPaidSandbox = request.settlementStatus === 'Paid' && request.isHoursActivated
-      && request.settlementOption === 'Payment Gateway' && Boolean(priorSandboxReceipt);
-    if (request.paymentChoice !== 'Pay Now' || (!replayingPaidSandbox && (request.isHoursActivated
-      || !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus)))) {
-      throw new ApiError(409, 'Choose Pay Now before using the test-card checkout.');
-    }
-    const attemptNumber = await PaymentAttempt.countDocuments({ request: request._id }).session(session) + 1;
-    const attemptedAt = new Date();
-    const transactionReference = reference('TST');
-    const attempt = await PaymentAttempt.create([{
-      student: studentId, request: request._id, attemptNumber, provider: 'Sandbox Gateway',
-      status: outcome.status, transactionReference, failureReason: outcome.reason, attemptedAt,
-    }], { session });
-    request.settlementOption = 'Payment Gateway';
-    if (outcome.status === 'Completed') {
-      if (!replayingPaidSandbox) await activateApprovedCourses(request, session);
-      request.settlementStatus = 'Paid';
-      const [record] = await FinancialRecord.create([{
-        student: studentId, request: request._id, amount: request.totalCost,
-        recordType: 'Payment Receipt', settlementOption: 'Payment Gateway', status: 'Completed',
-        paymentMethod: simulatedPaymentMethod, transactionReference, confirmationDate: new Date(),
-      }], { session });
-      await notifyStudent({ studentId, event: 'payment', sourceId: record._id,
-        message: `Your simulated extra-hours payment of EGP ${request.totalCost.toFixed(2)} was approved in test mode. Reference: ${transactionReference}. No real payment was taken.`, session });
-    } else if (!replayingPaidSandbox) {
-      request.settlementStatus = 'Failed';
-    }
-    await request.save({ session });
-    return { request: safeRequest(request), attempt: { status: attempt[0].status, transactionReference, failureReason: outcome.reason } };
-  });
-}
-
 export async function payMyRequest(actor, requestId, body) {
   requireActor(actor, ['Advising Student']);
   if (body?.method === 'Wallet') return settleWallet(referenceId(actor), requestId);
-  if (body?.method === 'Sandbox Gateway') return settleTestGateway(referenceId(actor), requestId, body);
-  if (body?.method === 'Paymob') return startPaymobCheckout(actor, requestId, body);
-  throw new ApiError(400, 'Choose Wallet or Sandbox Gateway.');
+  if (body?.method === 'Stripe') return startStripeCheckout(actor, requestId, false);
+  throw new ApiError(400, 'Choose Wallet or Stripe.');
 }
 
 export async function retryMyPayment(actor, requestId, body) {
   requireActor(actor, ['Advising Student']);
-  if (body?.method === 'Sandbox Gateway') return settleTestGateway(referenceId(actor), requestId, body);
-  if (body?.method === 'Paymob') return startPaymobCheckout(actor, requestId, body, true);
-  throw new ApiError(400, 'Choose Sandbox Gateway to retry the payment.');
-}
-
-export async function resetMySandboxPayment(actor, requestId) {
-  requireActor(actor, ['Advising Student']);
-  if (process.env.NODE_ENV === 'production') throw new ApiError(404, 'Not found.');
-  const studentId = referenceId(actor);
-  return ExtraHoursRequest.db.transaction(async session => {
-    const request = await ownedRequest(studentId, requestId, session);
-    await noPendingGateway(request, session);
-    const sandboxAttempts = await PaymentAttempt.find({ student: studentId, request: request._id, provider: 'Sandbox Gateway' }).session(session).lean();
-    if (!sandboxAttempts.length) throw new ApiError(409, 'This request has no sandbox gateway payment to reset.');
-    if (request.settlementStatus === 'Awaiting Payment Choice' && request.settlementOption === 'None'
-      && ['Pay Now', null, undefined].includes(request.paymentChoice) && !request.isHoursActivated) return safeRequest(request);
-
-    const sandboxReceipts = await FinancialRecord.find({ student: studentId, request: request._id,
-      recordType: 'Payment Receipt', paymentMethod: simulatedPaymentMethod, status: 'Completed' }).session(session);
-    const otherCompletedReceipt = await FinancialRecord.exists({ student: studentId, request: request._id,
-      recordType: 'Payment Receipt', status: 'Completed', paymentMethod: { $ne: simulatedPaymentMethod } }).session(session);
-    if (otherCompletedReceipt) throw new ApiError(409, 'This request also has a non-sandbox payment and cannot be reset.');
-    if (!['Paid', 'Failed'].includes(request.settlementStatus)
-      || (request.settlementStatus === 'Paid' && (!request.isHoursActivated || request.settlementOption !== 'Payment Gateway' || !sandboxReceipts.length))
-      || (request.settlementStatus === 'Failed' && request.isHoursActivated)) {
-      throw new ApiError(409, 'This sandbox payment cannot be reset in its current state.');
-    }
-
-    if (request.isHoursActivated) {
-      const schedule = await Schedule.findOne({ student: studentId, term: request.term, scheduleType: 'Advising' }).session(session);
-      if (!schedule || schedule.status !== 'Draft' || schedule.processedAt || schedule.processedBy || schedule.reopeningReason) throw new ApiError(409, 'Reset is available only while the advising schedule is an unprocessed draft.');
-      const appliedCourses = schedule.selectedCourses.filter(item => String(item.extraHoursRequest) === String(request._id));
-      if (appliedCourses.length !== request.requestedCourses.length
-        || appliedCourses.reduce((sum, item) => sum + Number(item.creditHours || 0), 0) !== request.requestedCourses.reduce((sum, item) => sum + Number(item.creditHours || 0), 0)) {
-        throw new ApiError(409, 'The courses activated by this request have changed; the sandbox payment was not reset.');
-      }
-      if (appliedCourses.some(course => course.isMandatory || course.isBachelorProject)) throw new ApiError(409, 'Protected courses cannot be removed by a sandbox reset.');
-      const courseIds = new Set(appliedCourses.map(item => String(item.course)));
-      if (schedule.selectedCourses.some(item => courseIds.has(String(item.course)) && String(item.extraHoursRequest) !== String(request._id))) {
-        throw new ApiError(409, 'Another schedule entry still uses a sandbox course. Remove that conflict before resetting.');
-      }
-      await releaseReservedExtraHoursSeats(schedule, courseIds, session);
-      schedule.selectedCourses = schedule.selectedCourses.filter(item => String(item.extraHoursRequest) !== String(request._id));
-      schedule.assignedSlots = schedule.assignedSlots.filter(item => !courseIds.has(String(item.course)));
-      const student = await User.findById(studentId).session(session);
-      if (!student) throw new ApiError(409, 'The student account is unavailable.');
-      const standard = creditAllowance(student);
-      const others = await ExtraHoursRequest.find({ _id: { $ne: request._id }, student: studentId, term: request.term,
-        coordinatorDecision: 'Approved', isHoursActivated: true, settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } }).session(session).lean();
-      const covered = Math.min(Math.max(0, 34 - standard), others.reduce((sum, item) => sum + item.totalRequestedHours, 0));
-      schedule.totalRegisteredHours = schedule.selectedCourses.reduce((sum, item) => sum + item.creditHours, 0);
-      schedule.allowedCreditHours = standard;
-      schedule.extraCreditHours = Math.max(0, schedule.totalRegisteredHours - schedule.allowedCreditHours);
-      schedule.remainingCreditHours = Math.max(0, standard + covered - schedule.totalRegisteredHours);
-      schedule.version += 1;
-      await schedule.save({ session });
-      const currentTerm = await AcademicTerm.exists({ _id: request.term, isCurrent: true }).session(session);
-      const updated = await User.updateOne({ _id: studentId, role: 'Advising Student' },
-        { $inc: { __v: 1 }, ...(currentTerm ? { $set: { creditHourAllowance: standard, workflowStatus: 'Awaiting Payment Choice', blockingStep: 'Awaiting Payment Choice' } } : {}) },
-        { session, runValidators: true });
-      if (updated.modifiedCount !== 1) throw new ApiError(409, 'The advising student account changed; the sandbox payment was not reset.');
-    } else if (await AcademicTerm.exists({ _id: request.term, isCurrent: true }).session(session)) {
-      await User.updateOne({ _id: studentId, role: 'Advising Student' },
-        { $set: { workflowStatus: 'Awaiting Payment Choice', blockingStep: 'Awaiting Payment Choice' } }, { session });
-    }
-
-    if (sandboxReceipts.length) {
-      const receiptIds = sandboxReceipts.map(record => record._id);
-      await FinancialRecord.updateMany({ _id: { $in: receiptIds } }, { $set: {
-        status: 'Cancelled', reversalReason: 'Sandbox payment reset for repeat testing.', reversedBy: studentId, reversedAt: new Date(),
-      } }, { session, runValidators: true });
-      await Notification.deleteMany({ recipientId: studentId,
-        eventKey: { $in: receiptIds.map(id => `student:payment:${id}:1`) } }, { session });
-    }
-
-    request.settlementStatus = 'Awaiting Payment Choice';
-    request.settlementOption = 'None';
-    request.paymentChoice = 'Pay Now';
-    request.isHoursActivated = false;
-    request.nextInstallmentTerm = null;
-    await request.save({ session });
-    return safeRequest(request);
-  });
+  if (body?.method === 'Stripe') return startStripeCheckout(actor, requestId, true);
+  throw new ApiError(400, 'Choose Stripe to retry the payment.');
 }
 
 export async function getMyFinancialDocument(actor, recordId) {

@@ -1,5 +1,7 @@
 # Advising fixes: 42, 59, 83, 84, 86 and 87
 
+Historical implementation notes below predate the current Stripe integration. Paymob and the local card simulator described in the dated follow-up were removed; current payment setup and behavior are documented in [Stripe test checkout](PAYMENT_SANDBOX_SETUP.md).
+
 The subsequent [Sprint 2 review fixes](SPRINT2_REVIEW_FIXES.md) address stale academic limits/acceptance, repeat eligibility, replication chronology and the payment/history display gaps. That follow-up passes 679 isolated tests plus build/lint/browser checks; the earlier counts below describe their original snapshots.
 
 ## Final workflow follow-up (2026-11-10)
@@ -8,11 +10,11 @@ Lifecycle validation/review controls are mounted, and reopened student details r
 
 Student decision history includes owned pending/rejected requests, response notes and payment attempts. A new student-owned financial-reversal request flow supplies the previously missing 120 trigger, staff approval/rejection, dashboard grouping/blocking and student notices. Direct staff reversal closes a matching pending request. This submitter is an implementation choice because the workbook leaves it unspecified. See [notification documentation](NOTIFICATION_WORKFLOWS.md).
 
-Hosted Paymob test checkout supplements the local development simulator, with signed, amount/order/integration-bound idempotent callbacks and transactional activation/receipts/notices. It requires separate test credentials and public callback delivery; see [setup and reconciliation limits](PAYMENT_SANDBOX_SETUP.md). No live provider delivery is claimed. Google consent and SMTP verification also remain credential-dependent, and probation warnings still need authoritative semester-tagged academic data.
+At the time of this follow-up, hosted Paymob test checkout supplemented a local development simulator. Both were later removed in favor of Stripe-hosted test Checkout with signed webhook confirmation; see [current payment setup](PAYMENT_SANDBOX_SETUP.md). Google consent and SMTP verification also remain credential-dependent, and probation warnings still need authoritative semester-tagged academic data.
 
 Cross-course timetable conflict detection now reads semester directly from Mongoose eligibility subdocuments rather than spreading their internal fields. Regression fixtures supply required slot majors, activate advisors when testing active-staff access, and match role-specific workflow defaults. Tests for reservation release assert one reservation during activation and one release, preserving other students' seats.
 
-Browser verification used disposable users and a temporary replica set: rejected-decision visibility, student refund submission, coordinator bell delivery/read state, approval, student refund notice/read state and restored wallet balance. The Paymob entry form opens without collecting card data locally. No shared account records, real calendars, emails or provider transactions were changed. Temporary QA tooling was removed after use.
+The dated browser verification used disposable users and a temporary replica set: rejected-decision visibility, student refund submission, coordinator bell delivery/read state, approval, student refund notice/read state and restored wallet balance. It also checked the then-current Paymob entry form. Current card outcomes are processed through Stripe Checkout and its webhook. No shared account records, real calendars, emails or provider transactions were changed in that historical check.
 
 Final verification: **660 tests passed, zero failed** across every isolated `tests/*.test.js` file with `node --test --test-concurrency=4`. Only `admin.integration.test.js` and `seed.integration.test.js` were excluded because they use a configured database. The client production build and ESLint on all changed frontend components passed. Vite retains its existing bundle-size advisory. Provider callbacks/intention creation and email/calendar adapters use isolated fixtures; these results do not prove external credentials or delivery.
 

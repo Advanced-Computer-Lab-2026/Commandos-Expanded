@@ -5,10 +5,11 @@ export const saveMySchedulingPreferences = body => axiosClient.put('/advising/me
 export const getMyExtraHoursSettlements = signal => axiosClient.get('/financial/me/extra-hours', { signal, params: { includeDecisions: 'true' } }).then(response => response.data);
 export const getMyFinancialHistory = signal => axiosClient.get('/financial/me/history', { signal }).then(response => response.data);
 export const chooseExtraHoursSettlement = (id, choice) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/choice`, { choice }).then(response => response.data);
-const sandboxRequestConfig = { timeout: 60000 };
-export const payExtraHoursRequest = (id, method, details = {}) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/pay`, { method, ...details }, sandboxRequestConfig).then(response => response.data);
-export const retryExtraHoursPayment = (id, details = {}) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/retry`, details, sandboxRequestConfig).then(response => response.data);
-export const resetSandboxExtraHoursPayment = id => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/reset-sandbox`, undefined, sandboxRequestConfig).then(response => response.data);
+const paymentRequestConfig = { timeout: 60000 };
+export const payExtraHoursRequest = (id, method) => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/pay`, { method }, paymentRequestConfig).then(response => response.data);
+export const retryExtraHoursPayment = (id, method = 'Stripe') => axiosClient.post(`/financial/me/extra-hours/${encodeURIComponent(id)}/retry`, { method }, paymentRequestConfig).then(response => response.data);
+export const getStripeAttemptStatus = id => axiosClient.get(`/financial/me/stripe/attempts/${encodeURIComponent(id)}`, { timeout: 15000 }).then(response => response.data);
+export const cancelStripeAttempt = id => axiosClient.post(`/financial/me/stripe/attempts/${encodeURIComponent(id)}/cancel`, undefined, paymentRequestConfig).then(response => response.data);
 
 export async function downloadFinancialDocument(recordId) {
   try {

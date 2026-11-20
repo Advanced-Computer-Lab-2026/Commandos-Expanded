@@ -55,7 +55,9 @@ app.use(
   })
 );
 
-app.use(express.json());
+app.use(express.json({ verify: (req, res, buffer) => {
+  if (req.originalUrl === '/api/financial/stripe/webhook') req.rawBody = Buffer.from(buffer);
+} }));
 
 app.get('/api/health', (req, res) => {
   res.json({

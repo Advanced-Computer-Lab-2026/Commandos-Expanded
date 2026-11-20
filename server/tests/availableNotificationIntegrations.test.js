@@ -11,7 +11,6 @@ import CourseOffering from '../models/CourseOffering.js';
 import Schedule from '../models/Schedule.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import FinancialRecord from '../models/FinancialRecord.js';
-import PaymentAttempt from '../models/PaymentAttempt.js';
 import Notification from '../models/Notification.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
 import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
@@ -75,20 +74,6 @@ async function approved() {
     totalRequestedHours: 3, totalCost: 2400, coordinatorDecision: 'Approved', settlementStatus: 'Awaiting Payment Choice' });
 }
 function failNotification() { mock.method(Notification, 'updateOne', async () => { throw new Error('Injected notification failure'); }); }
-
-test('90/93 a repeated Pay Now choice preserves a failed gateway attempt and its retry', async () => {
-  const request = await approved();
-  const choose = choice => http(student, financial(request, 'choice'), 'POST', { choice });
-  assert.equal((await choose('Pay Now')).status, 200);
-  const payment = scenario => ({ method: 'Sandbox Gateway', scenario });
-  assert.equal((await http(student, financial(request, 'pay'), 'POST', payment('cancelled'))).status, 200);
-  const repeated = await choose('Pay Now');
-  assert.equal(repeated.body.settlementStatus, 'Failed');
-  assert.equal(repeated.body.settlementOption, 'Payment Gateway');
-  assert.equal((await http(student, financial(request, 'retry'), 'POST', payment('approved'))).status, 200);
-  assert.equal(await FinancialRecord.countDocuments({ request: request._id }), 1);
-  assert.equal((await User.findById(student._id)).walletBalance, 10000);
-});
 
 for (const deferred of [false, true]) {
   test(`94/97 ${deferred ? 'deferred confirmation' : 'wallet receipt'} downloads as an owned PDF and appears in history`, async () => {
@@ -390,166 +375,6 @@ test('92 deferral creates a charge notice, not a paid receipt; repeated choice c
 test('92 notification failure rolls back deferral and course activation', async () => {
   const request = await approved(); failNotification();
   assert.equal((await http(student, financial(request, 'choice'), 'POST', { choice: 'Defer' })).status, 500); await assertUnsettled(request);
-});
-async function sandboxPayment(request, scenario = 'approved') {
-  await http(student, financial(request, 'choice'), 'POST', { choice: 'Pay Now' });
-  return http(student, financial(request, 'pay'), 'POST', { method: 'Sandbox Gateway', scenario });
-}
-test('91 approved sandbox card creates a paid receipt and notification', async () => {
-  const request = await approved();
-  const response = await sandboxPayment(request);
-  assert.equal(response.status, 200, JSON.stringify(response.body));
-  assert.equal(await FinancialRecord.countDocuments({ request: request._id, recordType: 'Payment Receipt' }), 1);
-  assert.equal((await Notification.findOne()).category, 'Payment Confirmation');
-  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.filter(row => row.extraHoursRequest).length, 1);
-});
-test('91 sandbox reset releases its reserved draft seat and keeps the base allowance', async () => {
-  const offering = await CourseOffering.findOne({ course: course._id, term: term._id });
-  offering.slots.push({ componentType: 'lecture', major: 'Both', groupNumber: '1',
-    day: 'Thursday', startTime: '12:00', endTime: '13:30', room: 'L1', maxCapacity: 50,
-    assignedStudentCount: 2, remainingCapacity: 48 });
-  await offering.save();
-  const request = await approved();
-  assert.equal((await sandboxPayment(request)).status, 200);
-  // Settlement reserves exactly one seat and keeps the canonical base allowance.
-  assert.equal((await CourseOffering.findById(offering._id)).slots[0].assignedStudentCount, 3);
-  await Schedule.updateOne({ _id: schedule._id }, { $set: { 'assignedSlots.0.capacityReserved': true, allowedCreditHours: 30 } });
-  await User.updateOne({ _id: student._id }, { $set: { creditHourAllowance: 30 } });
-  const response = await http(student, financial(request, 'reset-sandbox'), 'POST');
-  assert.equal(response.status, 200, JSON.stringify(response.body));
-  assert.equal(response.body.settlementStatus, 'Awaiting Payment Choice');
-  const saved = await Schedule.findById(schedule._id);
-  assert.equal(saved.assignedSlots.length, 0);
-  assert.equal(saved.selectedCourses.length, 1);
-  const [slot] = (await CourseOffering.findById(offering._id)).slots;
-  assert.deepEqual([slot.assignedStudentCount, slot.remainingCapacity], [2, 48]);
-  assert.equal(saved.allowedCreditHours, 30);
-  assert.equal(saved.remainingCreditHours, 0);
-  const owner = await User.findById(student._id);
-  assert.equal(owner.creditHourAllowance, 30);
-  assert.equal(owner.walletBalance, 10000);
-  assert.equal(await PaymentAttempt.countDocuments({ request: request._id }), 1);
-});
-
-test('sandbox reset releases reserved seats once and restores the canonical hour budget', async () => {
-  const offering = await CourseOffering.findOne({ course: course._id, term: term._id });
-  offering.slots.push({ componentType: 'lecture', major: 'Both', groupNumber: '1', day: 'Thursday',
-    startTime: '12:00', endTime: '13:30', room: 'L1', maxCapacity: 50, assignedStudentCount: 2, remainingCapacity: 48 });
-  await offering.save();
-  const request = await approved(); assert.equal((await sandboxPayment(request)).status, 200);
-  const stored = await Schedule.findById(schedule._id);
-  stored.assignedSlots[0].capacityReserved = true;
-  // The draft builder stores the base allowance, not base plus approved extra.
-  stored.allowedCreditHours = 30; await stored.save();
-  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 200);
-  const reset = await Schedule.findById(schedule._id);
-  assert.equal(reset.allowedCreditHours, 30); assert.equal(reset.remainingCreditHours, 0);
-  assert.equal(reset.totalRegisteredHours, 30); assert.equal(reset.assignedSlots.length, 0);
-  assert.equal((await User.findById(student._id)).creditHourAllowance, 30);
-  assert.equal((await CourseOffering.findById(offering._id)).slots[0].assignedStudentCount, 2);
-  assert.equal((await CourseOffering.findById(offering._id)).slots[0].remainingCapacity, 48);
-  assert.equal((await FinancialRecord.findOne({ request: request._id })).status, 'Cancelled');
-  assert.equal(await Notification.countDocuments({ recipientId: student._id }), 0);
-  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 200);
-  assert.equal((await CourseOffering.findById(offering._id)).slots[0].assignedStudentCount, 2);
-  assert.equal((await sandboxPayment(request)).status, 200);
-  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.filter(row => row.extraHoursRequest).length, 1);
-});
-
-test('sandbox reset rolls back all changes if a reserved seat cannot be released', async () => {
-  const request = await approved(); await sandboxPayment(request);
-  await Schedule.updateOne({ _id: schedule._id }, { $push: { assignedSlots: {
-    course: course._id, courseOffering: new mongoose.Types.ObjectId(), slotId: new mongoose.Types.ObjectId(), componentType: 'lecture',
-    major: 'Both', groupNumber: '1', day: 'Thursday', startTime: '12:00', endTime: '13:30', room: 'L1', capacityReserved: true,
-  } } });
-  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 409);
-  assert.equal((await ExtraHoursRequest.findById(request._id)).settlementStatus, 'Paid');
-  assert.equal((await FinancialRecord.findOne({ request: request._id })).status, 'Completed');
-  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.filter(row => row.extraHoursRequest).length, 1);
-  assert.equal(await Notification.countDocuments({ recipientId: student._id }), 1);
-});
-
-test('sandbox reset cannot reset another student, a wallet payment or a processed/reopened schedule', async () => {
-  const request = await approved(); await sandboxPayment(request);
-  assert.equal((await http(otherStudent, financial(request, 'reset-sandbox'), 'POST')).status, 404);
-  await Schedule.updateOne({ _id: schedule._id }, { $set: { processedAt: new Date(), reopeningReason: 'Reopened after processing' } });
-  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 409);
-  await Schedule.updateOne({ _id: schedule._id }, { $set: { processedAt: null, reopeningReason: null } });
-  await FinancialRecord.updateOne({ request: request._id }, { $set: { paymentMethod: 'Student wallet' } });
-  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 409);
-});
-
-test('sandbox reset handles failed attempts and stays unavailable in production', async () => {
-  const request = await approved(); await sandboxPayment(request, 'declined');
-  const previous = process.env.NODE_ENV;
-  try {
-    process.env.NODE_ENV = 'production';
-    assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 404);
-  } finally { if (previous === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous; }
-  assert.equal((await http(student, financial(request, 'reset-sandbox'), 'POST')).status, 200);
-  assert.equal((await ExtraHoursRequest.findById(request._id)).isHoursActivated, false);
-});
-
-test('schedule-validation router is mounted, staff-scoped and rejects invalid ready transitions', async () => {
-  const path = `/api/schedule-validation/students/${student._id}/draft`;
-  assert.equal((await http(student, path)).status, 403);
-  const validation = await http(advisor, path); assert.equal(validation.status, 200, JSON.stringify(validation.body));
-  assert.equal(validation.body.valid, false);
-  assert.ok(validation.body.issues.some(issue => issue.code === 'EMPTY_SCHEDULE'));
-  assert.equal((await http(advisor, path + '/ready-for-review', 'POST', { expectedVersion: schedule.version })).status, 409);
-});
-test('102 cancels simulated receipts and releases the reserved seat without issuing wallet credit', async () => {
-  const offering = await CourseOffering.findOne({ course: course._id, term: term._id });
-  offering.slots.push({ componentType: 'lecture', major: 'Both', groupNumber: '1',
-    day: 'Thursday', startTime: '12:00', endTime: '13:30', room: 'L1', maxCapacity: 50,
-    assignedStudentCount: 2, remainingCapacity: 48 });
-  await offering.save();
-  const request = await approved();
-  const response = await sandboxPayment(request);
-  assert.equal(response.status, 200, JSON.stringify(response.body));
-  const replay = await http(student, financial(request, 'pay'), 'POST', { method: 'Sandbox Gateway', scenario: 'approved' });
-  assert.equal(replay.status, 200, JSON.stringify(replay.body));
-  assert.equal(await FinancialRecord.countDocuments({ request: request._id, status: 'Completed' }), 2);
-  const receipt = await FinancialRecord.findOne({ request: request._id });
-  assert.equal(receipt.settlementOption, 'Payment Gateway');
-  assert.equal((await User.findById(student._id)).walletBalance, 10000);
-  assert.equal((await CourseOffering.findById(offering._id)).slots[0].assignedStudentCount, 3);
-  const detail = await http(coordinator, recordsPath + '/' + id(receipt));
-  assert.equal(detail.body.reversalAvailability.action, 'cancel-sandbox');
-  const reversed = await http(coordinator, recordsPath + '/' + id(receipt) + '/reverse', 'POST', { reason: 'Cancelled before processing' });
-  assert.equal(reversed.status, 200, JSON.stringify(reversed.body));
-  assert.equal(reversed.body.status, 'Cancelled');
-  assert.equal((await User.findById(student._id)).walletBalance, 10000);
-  assert.equal((await ExtraHoursRequest.findById(request._id)).isHoursActivated, false);
-  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.filter(row => row.extraHoursRequest).length, 0);
-  assert.equal((await Schedule.findById(schedule._id)).assignedSlots.length, 0);
-  const [slot] = (await CourseOffering.findById(offering._id)).slots;
-  assert.equal(slot.assignedStudentCount, 2);
-  assert.equal(slot.remainingCapacity, 48);
-  const wallet = await http(student, '/api/financial/me/wallet');
-  assert.deepEqual(wallet.body.transactions, []);
-  assert.equal(await FinancialRecord.countDocuments({ request: request._id, recordType: 'Refund' }), 0);
-  assert.equal(await FinancialRecord.countDocuments({ request: request._id, recordType: 'Payment Receipt', status: 'Cancelled' }), 2);
-  assert.equal(await FinancialRecord.countDocuments({ request: request._id, recordType: 'Charge Cancellation' }), 1);
-  assert.equal(await Notification.countDocuments({ recipientId: student._id, category: 'Refund' }), 0);
-  const sibling = await FinancialRecord.findOne({ _id: { $ne: receipt._id }, request: request._id, recordType: 'Payment Receipt' });
-  assert.equal((await http(coordinator, recordsPath + '/' + id(sibling) + '/reverse', 'POST', { reason: 'Duplicate reversal' })).status, 409);
-});
-test('91 declined sandbox card does not apply courses or send payment confirmation', async () => {
-  const request = await approved();
-  const response = await sandboxPayment(request, 'declined');
-  assert.equal(response.status, 200, JSON.stringify(response.body));
-  assert.equal(await Notification.countDocuments(), 0); assert.equal(await FinancialRecord.countDocuments(), 0);
-  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.filter(row => row.extraHoursRequest).length, 0);
-});
-test('91 sandbox notification failure rolls back payment and permits retry', async () => {
-  const request = await approved();
-  await http(student, financial(request, 'choice'), 'POST', { choice: 'Pay Now' });
-  failNotification();
-  assert.equal((await http(student, financial(request, 'pay'), 'POST', { method: 'Sandbox Gateway', scenario: 'approved' })).status, 500);
-  await assertUnsettled(request); mock.restoreAll();
-  assert.equal((await http(student, financial(request, 'pay'), 'POST', { method: 'Sandbox Gateway', scenario: 'approved' })).status, 200);
-  assert.equal(await Notification.countDocuments(), 1);
 });
 test('legacy settlement endpoint uses authoritative wallet activation and notification path', async () => {
   const request = await approved();

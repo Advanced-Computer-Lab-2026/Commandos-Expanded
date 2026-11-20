@@ -163,7 +163,7 @@ function ReversalForm({ record, onSuccess }) {
   const [error, setError] = useState('');
   const refund = record.reversalAvailability.action === 'refund';
   const simulated = record.reversalAvailability.action === 'cancel-sandbox';
-  const action = refund ? 'Cancel request and refund' : simulated ? 'Cancel sandbox payment' : 'Cancel deferred charge';
+  const action = refund ? 'Cancel request and refund' : simulated ? 'Cancel test payment' : 'Cancel deferred charge';
   return <section className="financial-reversal" aria-label="Reverse charge">
     {!confirming ? <button type="button" className="secondary" onClick={() => setConfirming(true)}>{action}</button> :
       <form onSubmit={async event => {
@@ -176,13 +176,13 @@ function ReversalForm({ record, onSuccess }) {
         try {
           await reverseFinancialRecord(record.id, reason);
           onSuccess(refund ? 'The payment was refunded to the student wallet.'
-            : simulated ? 'The sandbox payment was cancelled. The wallet balance was not changed.' : 'The deferred charge was cancelled.');
+            : simulated ? 'The test payment was cancelled. The wallet balance was not changed.' : 'The deferred charge was cancelled.');
         } catch (failure) {
           setError(failure.response?.data?.message || 'The reversal could not be completed. Refresh the record and try again.');
           setSaving(false);
         }
       }}>
-        <h3>Confirm {refund ? 'wallet refund' : simulated ? 'sandbox cancellation' : 'charge cancellation'}</h3>
+        <h3>Confirm {refund ? 'wallet refund' : simulated ? 'test-payment cancellation' : 'charge cancellation'}</h3>
         <p>{refund ? `${amount(record.amount)} will be credited to the student’s wallet.`
           : simulated ? 'No money was taken during the simulation. The wallet balance will stay the same.'
             : `${amount(record.amount)} will be removed from the next installment. No money will be added to the wallet.`}</p>

@@ -7,6 +7,19 @@ All NEW s2qa accounts use password: Sprint2-QA-2026!
 Existing accounts, passwords, grades, history, advisor assignments, and catalogue were preserved.
 Synthetic receipts and audit entries are labelled S2 QA. They do not represent real money or proof that missing lifecycle code executed.
 
+## Current Stripe payment evaluation accounts
+
+The following four accounts were seeded in the `test` database on 2026-11-20. Each has an advising schedule and one approved request. Laila's successful Stripe test payment has been reconciled and is now Paid, with DE 303 in her schedule. The other three remain available for decline, awaiting-card and wallet cases. Card data stays on Stripe Checkout.
+
+| Case | Name | Email | Password | Approved request |
+|---|---|---|---|---|
+| Stripe success | Laila Fawzy | laila.fawzy@student.guc.edu.eg | DevOnly-Commandos-2026! | DE 303 · EGP 3,200 · **Paid** |
+| Stripe decline | Karim Nabil | karim.nabil@student.guc.edu.eg | DevOnly-Commandos-2026! | MATH 501 · EGP 3,200; use `4000 0000 0000 0002` |
+| Awaiting card | Dina Hossam | dina.hossam@student.guc.edu.eg | DevOnly-Commandos-2026! | CSEN 503 · EGP 3,200; leave unpaid |
+| Wallet | Tarek Mahfouz | tarek.mahfouz@student.guc.edu.eg | DevOnly-Commandos-2026! | DE 404 · EGP 3,200; wallet starts at EGP 6,000 |
+
+The existing `mohamed.ahmed@student.guc.edu.eg` account also has an approved AS 102 request for EGP 1,600 ready for a Stripe success attempt.
+
 | Staff role | Email |
 |---|---|
 | Administrator | s2qa.admin@guc.edu.eg |
@@ -211,9 +224,9 @@ Test order matters: viewing/comparison/download tests should run before approval
 | 87 | Partial | coordinator | draftslots; wallet; gateway; defer | Extra Hours Requests: list/details, search student ID, filter and decide Pending requests with a note. Filter/decision validation gaps noted in the audit remain. |
 | 88 | Partial | Student | wallet; gateway; defer | Open the approved extra-hours request and inspect courses, hours, prices and total. The student unit-price display is incomplete. |
 | 90 | Present | Student | wallet; defer | Choose Pay Now for wallet or defer to installment for defer; approval alone must not activate hours. |
-| 91 | Partial | Student | wallet; gateway | wallet has EGP 20,000 for payment; gateway has zero balance to reject wallet payment and can use the local sandbox card flow. Known activation/capacity defects remain. |
+| 91 | Present | Student | laila.fawzy; karim.nabil; dina.hossam; tarek.mahfouz | Stripe-hosted test Checkout handles card success/decline/cancellation; a signed webhook marks successful card payments Paid and activates courses. The wallet account has enough balance for its approved charge. |
 | 92 | Partial | Student | defer | Choose installment deferral; verify a deferred charge and activated courses without a wallet debit. Shared activation defects remain. |
-| 93 | Present | Student | gateway | Retry the seeded failed sandbox attempt. Test declined/cancelled/success outcomes using the test cards shown in the interface. |
+| 93 | Present | Student | karim.nabil; dina.hossam | After a Stripe decline or cancellation, retry through Stripe Checkout. The awaiting-card account remains available for a fresh attempt. |
 | 94 | Present | Student | finance; wallet; defer | View and download paid receipt versus deferred confirmation; finance has both immediately. Download before refund/cancellation. |
 | 95 | Partial | Student; advisor1; advisor2; coordinator | wallet; gateway; defer; finance | Inspect current request/settlement statuses and attempt history; complete decision history/request-details endpoint remains partial. |
 | 96 | Present | advisor1 | draftslots | Withdraw its Pending CSEN 503 extra-hours request before the coordinator approves/rejects it. |

@@ -15,7 +15,7 @@ export function ReversalRequestForm({ record, onSubmitted }) {
     <a className="portal-text-action" href={`#financial-reversal-${pending.id}`}>View request</a>
   </div>;
   const label = record.status === 'Deferred' ? 'Request charge cancellation'
-    : record.paymentMethod === 'Simulated test-card checkout' ? 'Request sandbox cancellation' : 'Request refund';
+    : record.paymentMethod === 'Simulated test-card checkout' ? 'Request test-payment cancellation' : 'Request refund';
   return <div>{!open ? <button type="button" className="secondary" onClick={() => setOpen(true)}>{label}</button>
     : <form onSubmit={async event => {
       event.preventDefault(); setBusy(true); setError('');

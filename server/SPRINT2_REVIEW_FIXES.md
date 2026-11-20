@@ -2,6 +2,8 @@
 
 Branch: `codex/bugfixes-sprint2-review`, based on main `4ad09a4`. This change addresses the eight code-review findings. Google OAuth and SMTP are treated as working per the user's instruction. Live Paymob third-party verification is deferred; the common academic settlement checks still apply before creating its checkout and again before activation.
 
+This is a historical review snapshot. Its Paymob references describe the earlier implementation; the current branch uses Stripe-hosted test Checkout and signed Stripe webhooks as documented in [payment setup](PAYMENT_SANDBOX_SETUP.md).
+
 | Review finding | Requirements | Fixed behavior |
 | --- | --- | --- |
 | F1: bachelor companions | 60, 91–92 | Submission/approval and settlement validate the resulting project/companion selection. An approval issued before project registration cannot activate three core companions or exceed the other project limits. Rejected settlement creates no charge/receipt and leaves wallet/schedule unchanged. |

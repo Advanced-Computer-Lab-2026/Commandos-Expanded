@@ -9,7 +9,7 @@ import MarkReadyForReviewButton from './MarkReadyForReviewButton';
 export function ScheduleLifecycleControls({ onChanged, ...props }) {
   const [reopening, setReopening] = useState(false);
   if (!props.schedule) return null;
-  if (props.schedule.status !== 'Processed') return <div style={{ display: 'grid', gap: 12 }}>
+  if (props.schedule.status !== 'Processed') return <div className="schedule-lifecycle-controls">
     {['Draft', 'Reopened'].includes(props.schedule.status) && <MarkReadyForReviewButton
       key={`${props.studentId}:${props.schedule.version}:${props.schedule.status}`}
       {...props} disabled={props.disabled || props.availability?.allowed === false} onReady={onChanged} />}
@@ -57,9 +57,9 @@ function ProcessAction({ studentId, schedule, busy = false, disabled = false, av
     }
   }
 
-  return <div>
+  return <div className="schedule-process-action">
     <p className="help">Processing finalizes this schedule. The student can view and download it, and pre-processing slot-change requests close.</p>
-    <button type="button" className="primary" onClick={process} disabled={!canProcess} aria-busy={pending}>
+    <button type="button" className={schedule?.status === 'Ready for Student Review' ? 'primary' : 'secondary'} onClick={process} disabled={!canProcess} aria-busy={pending}>
       {pending ? 'Processing schedule...' : 'Process schedule'}
     </button>
     {!available && <p className="form-error" role="alert">{availability?.reason || schedule?.availability?.reason || 'Schedule processing is unavailable.'}</p>}

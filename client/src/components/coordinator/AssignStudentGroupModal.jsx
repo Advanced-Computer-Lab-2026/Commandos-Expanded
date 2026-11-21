@@ -18,7 +18,7 @@ export default function AssignStudentGroupModal({ template, onClose, onAssigned 
   function filter(value) { setQuery(previous => ({ ...previous, search: value, page: 1 })); setSelectedId(''); }
   function reloadStudents() { setSelectedId(''); students.reload(); }
 
-  return <Modal title="Assign student to standard group" subtitle={`${template.major} / Semester ${template.semester} / ${template.studyGroup}`} onClose={onClose} busy={busy}>
+  return <Modal title="Assign student to standard group" subtitle={`${template.major} / Semester ${template.semester} / ${template.studyGroup}`} onClose={onClose} busy={busy} showClose={false}>
     <form onSubmit={event => { event.preventDefault(); if (canSubmit) submit(() => assignStudentGroup(template._id, selected._id, { updatedAt: template.updatedAt, expectedGroup: selected.studyGroup ?? null, expectedVersion: selected.scheduleVersion, tutorialNumber: tutorialNumber.trim() })); }}>
       <div className="modal-body template-student-picker">
         <p><strong>{template.term?.name || 'Selected term'}</strong></p><p className="help">Select an active normal student in this major and semester. Enter a tutorial number. Their schedule includes this group’s lectures and only the matching tutorial/lab meetings from its published template. Reassignment replaces their schedule for this term.</p>
@@ -34,7 +34,7 @@ export default function AssignStudentGroupModal({ template, onClose, onAssigned 
               <span><strong>{student.fullName}</strong><small>{student.studentId || student.email}</small><small>{student.studyGroup ? `Current term group: ${student.studyGroup}, tutorial: ${student.tutorialNumber || 'Not set'}` : 'No group assigned for this term'}{alreadyAssigned(student) ? ' (already assigned)' : ''}</small></span>
             </label>)}
           </div>}
-          {!students.loading && !students.error && students.data && <Pagination data={students.data} page={query.page} onPage={page => { setQuery(previous => ({ ...previous, page })); setSelectedId(''); }} />}
+          {!students.loading && !students.error && students.data && <Pagination noun="students" data={students.data} page={query.page} onPage={page => { setQuery(previous => ({ ...previous, page })); setSelectedId(''); }} />}
         </fieldset>
         {selected && <p className="help">{reassignment ? `Move ${selected.fullName} from ${selected.studyGroup} to ${template.studyGroup}.` : `Assign ${selected.fullName} to ${template.studyGroup}.`}</p>}
       </div>

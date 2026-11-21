@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import NotificationBell from './components/common/NotificationBell';
+import { createBrowserRouter, createRoutesFromElements, RouterProvider, Outlet, Route, Navigate, useLocation } from 'react-router-dom';
 import AdminLayout from './components/admin/AdminLayout';
 import AcademicTermsPage from './pages/admin/AcademicTermsPage';
 import CourseCataloguePage from './pages/admin/CourseCataloguePage';
@@ -37,8 +38,8 @@ import './components/auth/auth.css';
 import AdvisingStudentDetailPage from './pages/advisor/AdvisingStudentDetailPage';
 import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage';
 import TranscriptPage from './pages/academic/TranscriptPage';
-import AdvisorGraduationPlansPage from './pages/advisor/GraduationPlansPage';
 import GraduationPlanBuilderPage from './pages/advisor/GraduationPlanBuilderPage';
+import AdvisorExitExamPage from './pages/advisor/AdvisorExitExamPage';
 import { ExitExamReviewPage } from './pages/coordinator/ExitExamDecisionModal';
 import AcceptedGradPlanPage from './pages/student/AcceptedGradPlanPage';
 import WalletPage from './pages/student/WalletPage';
@@ -61,13 +62,14 @@ function ProfileRedirect() {
   return <Navigate to={profileForRole(user.role)} replace />;
 }
 
+function AdvisorGraduationPlansRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: '/advisor/graduation-plans/drafts', search, hash }} replace />;
+}
 
-export default function App() {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <div className="app-container">
-          <Routes>
+
+const router = createBrowserRouter(createRoutesFromElements(
+  <Route element={<AuthProvider><div className="app-container"><Outlet /></div></AuthProvider>}>
             <Route path="/" element={<HomeRedirect />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -75,6 +77,7 @@ export default function App() {
             {/* Dynamic Profile Redirect */}
             <Route element={<ProtectedRoute />}>
               <Route path="/profile" element={<ProfileRedirect />} />
+              <Route element={<AdminLayout />}><Route path="/notifications" element={<NotificationBell fullPage />} /></Route>
             </Route>
 
             {/* Admin Workspace */}
@@ -140,8 +143,9 @@ export default function App() {
                 <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
                 <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
-                <Route path="graduation-plans" element={<AdvisorGraduationPlansPage />} />
+                <Route path="graduation-plans" element={<AdvisorGraduationPlansRedirect />} />
                 <Route path="graduation-plans/drafts" element={<GraduationPlanBuilderPage />} />
+                <Route path="exit-exams" element={<AdvisorExitExamPage />} />
                 <Route path="students" element={<Navigate to="/advisor/advising-students" replace />} />
                 <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
                 <Route path="students/:id/schedule" element={<StudentSchedulePage />} />
@@ -186,9 +190,7 @@ export default function App() {
 
             <Route path="/account" element={<Navigate to="/profile" replace />} />
             <Route path="*" element={<HomeRedirect />} />
-          </Routes>
-        </div>
-      </AuthProvider>
-    </BrowserRouter>
-  );
-}
+  </Route>
+));
+
+export default function App() { return <RouterProvider router={router} />; }

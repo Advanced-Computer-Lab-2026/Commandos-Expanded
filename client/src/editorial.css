@@ -1,0 +1,143 @@
+/* Commandos Editorial v2: shared visual layer for live application workflows.
+   Layout-specific page CSS still owns timetable geometry and dialog positioning. */
+
+body { margin:0; background:var(--canvas); color:var(--ink); }
+#root { width:100%; max-width:none; margin:0; border:0; text-align:left; min-height:100svh; }
+* { box-sizing:border-box; }
+.ed-shell.admin-shell {
+  display:grid; grid-template-columns:246px minmax(0,1fr); background:var(--canvas);
+  color:var(--ink); font:14px/1.5 Inter,'Segoe UI',system-ui,sans-serif;
+  --text:#30403c; --text-h:#1d2928; --bg:#fff; --border:#e1e5df;
+  --accent:#24584c; --accent-bg:#edf4ef; --accent-border:#cbd3cb;
+}
+.ed-shell .ed-sidebar { background:var(--sidebar); z-index:30; }
+.ed-brand-link { display:flex; align-items:center; gap:12px; }
+.ed-shell .ed-brand { padding:31px 24px 24px; }
+.ed-shell .ed-brand b { font-size:16px; letter-spacing:-.5px; }
+.ed-shell .ed-mark { background:var(--forest-dark); border-radius:9px; }
+.ed-shell .ed-campus { padding:10px 26px 12px; color:var(--sub); font-size:10px; text-transform:uppercase; letter-spacing:.12em; font-weight:700; }
+.ed-shell .ed-group-label { color:var(--sub); margin:12px 12px 10px; }
+.ed-shell .ed-nav-link { position:relative; padding:11px 13px; line-height:1.35; }
+.ed-shell .ed-nav-link.is-active::before { content:''; position:absolute; left:-12px; top:9px; bottom:9px; width:3px; background:var(--forest); border-radius:0 3px 3px 0; }
+.ed-shell .ed-nav-link svg { color:#718079; flex-shrink:0; stroke-width:1.6; }
+.ed-shell .ed-user { margin:0 19px; padding:20px 0; font-size:12px; }
+.ed-identity { display:flex; gap:11px; align-items:center; }
+.ed-identity>span:last-child { min-width:0; }
+.ed-identity strong { overflow-wrap:anywhere; }
+.ed-avatar { display:grid; place-items:center; width:34px; height:34px; flex-shrink:0; border-radius:50%; background:#d9e5da; color:#284638; font-size:11px; font-weight:750; }
+.ed-shell .ed-user small { display:block; font-size:11px; margin-top:3px; }
+.ed-shell .ed-user button { display:flex; align-items:center; gap:8px; font-size:12px; }
+.ed-shell .ed-topbar { padding:0 44px; height:73px; }
+.ed-shell .ed-main { padding:42px clamp(22px,4vw,54px); width:100%; max-width:1600px; }
+.ed-shell .ed-main:focus-visible { outline:3px solid var(--focus); outline-offset:-3px; }
+.ed-shell h1, .admin-login h1 { font-family:Georgia,'Times New Roman',serif; font-size:clamp(30px,3vw,44px); font-weight:400; letter-spacing:-1.2px; line-height:1.15; color:var(--ink); margin:12px 0 16px; }
+.ed-shell h2 { font:400 24px/1.3 Georgia,'Times New Roman',serif; letter-spacing:-.4px; color:var(--ink); }
+.ed-shell h3 { color:var(--ink); font-size:14px; }
+.ed-shell p { color:inherit; }
+.ed-shell .eyebrow, .admin-login .eyebrow { color:var(--forest); font-size:10px; font-weight:750; letter-spacing:.13em; text-transform:uppercase; }
+.ed-shell .page-heading { margin-bottom:30px; align-items:center; gap:20px; }
+.ed-shell .page-heading p:not(.eyebrow) { color:var(--sub); max-width:760px; line-height:1.7; }
+.ed-shell .advising-content { max-width:none; padding:0; }
+.ed-shell :is(.data-card,.activity-card,.student-summary,.student-fact,.student-extra-hours-section) {
+  background:var(--paper); border:1px solid var(--line); border-radius:7px; box-shadow:none;
+}
+.ed-shell .info-strip { background:var(--forest-wash); border:0; border-left:2px solid var(--forest); border-radius:0; color:var(--forest-dark); box-shadow:none; }
+.ed-shell .student-fact div { color:var(--ink); }
+.ed-shell .student-fact small { color:var(--sub); }
+.ed-shell .ed-standing { display:flex; align-items:center; gap:16px; padding:20px; }
+.ed-shell .ed-standing p { color:var(--sub); margin-top:5px; }
+.ed-shell .ed-standing--probation { background:#f9f0df; border-color:#92631b; color:#92631b; }
+.ed-student-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); margin:30px 0; border-block:1px solid var(--line-strong); }
+.ed-student-facts>div { padding:24px 18px 24px 0; }
+.ed-student-facts small { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--sub); margin-bottom:10px; }
+.ed-student-facts strong { font-size:20px; font-weight:600; color:var(--ink); }
+.ed-shell .student-extra-hours-section { padding:26px; }
+.ed-shell .timetable { border-color:var(--line-strong); color:var(--ink); }
+.ed-shell :is(.timetable-header,.timetable-times) { background:#f2f4ef; border-color:var(--line); }
+.ed-shell .timetable-slot-lecture { background:var(--lecture-bg); border-color:var(--lecture-border); }
+.ed-shell .timetable-slot-tutorial { background:var(--tutorial-bg); border-color:var(--tutorial-border); }
+.ed-shell .timetable-slot-lab { background:var(--lab-bg); border-color:var(--lab-border); }
+.ed-shell :is(.student-directory-filters,.audit-filter-panel,.sc-filters,.financial-filters) { background:transparent; border-color:var(--line); border-radius:6px; box-shadow:none; }
+.ed-shell :is(input,select,textarea), .admin-login :is(input,select,textarea) { background:#fff; color:var(--ink); border:1px solid var(--line-strong); border-radius:5px; font:inherit; }
+.ed-shell :is(input,select,textarea):focus, .admin-login input:focus { border-color:var(--forest); }
+.ed-shell select { appearance:none; padding:8px 36px 8px 12px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2359665e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; }
+.ed-shell input:not([type=checkbox]):not([type=radio]),.ed-shell select { min-height:38px; }
+.ed-shell label { color:var(--text); font-size:12px; }
+.ed-shell button { font:inherit; }
+.ed-shell .actions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 12px; }
+.ed-shell form.actions { align-items:flex-end; }
+.ed-shell .actions > :is(button,a) { margin:0; }
+.ed-shell :is(button.primary,button.secondary,button.danger,a.primary,a.secondary,a.danger) { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:8px 14px; line-height:1.4; text-decoration:none; }
+.ed-shell :is(button.primary,button.secondary,button.danger,a.primary,a.secondary,a.danger) { height:auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.ed-shell :is(button.primary,button.secondary,button.danger,a.primary,a.secondary,a.danger)>svg { flex-shrink:0; }
+.ed-shell .plan-context > .actions + button { margin-top:12px; }
+.ed-shell :is(button.primary,a.primary,button[type=submit]), .admin-login button.primary { background:var(--forest-dark); border-color:var(--forest-dark); color:#fff; border-radius:5px; box-shadow:none; }
+.ed-shell :is(button.secondary,a.secondary) { background:var(--paper); color:var(--forest-dark); border:1px solid var(--line-strong); border-radius:5px; box-shadow:none; }
+.ed-shell .danger { color:#a34536; background:#faeeea; border-color:#ecd5ce; }
+.ed-shell button:hover:not(:disabled):not(.ed-scrim):not(.ed-mobile-trigger):not(.icon-button) { filter:brightness(.97); }
+.ed-shell .icon-button { color:var(--sub); }
+.ed-shell :is(button,a,input,select,textarea):focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+.ed-shell :is(.table-scroll,.audit-table-wrap) { overflow-x:auto; }
+.ed-shell table { border-collapse:collapse; width:100%; color:var(--ink); }
+.ed-shell table th { background:#f4f5f0; color:var(--sub); font-size:10px; letter-spacing:.08em; text-transform:uppercase; padding:14px 16px; border-color:var(--line-strong); }
+.ed-shell table td { color:var(--text); padding:16px; border-color:var(--line); font-size:12px; }
+.ed-shell table td strong { color:var(--ink); }
+.ed-shell table tbody tr:hover { background:#f5f7f2; }
+.ed-shell :is(.badge,.status-pill) { border-radius:4px; font-size:10px; font-weight:650; padding:5px 8px; box-shadow:none; }
+.ed-shell :is(.badge.green,.badge.accepted) { background:var(--forest-wash); color:var(--forest-dark); }
+/* Badges without a colour variant (and .success) used the legacy blue; they use the site green instead. .muted and .warning had no rule at all. */
+.ed-shell .badge:not(.green,.yellow,.orange,.red,.purple,.gray,.private-draft,.submitted,.accepted,.rejected,.warning,.muted,.elective,.huma,.timetable-slot-lecture,.timetable-slot-tutorial,.timetable-slot-lab),
+.ed-shell .badge.success { background:var(--forest-wash); color:var(--forest-dark); }
+.ed-shell .badge.muted { background:#eef1ec; color:var(--sub); }
+.ed-shell .badge.warning { background:#f9f0df; color:#92631b; }
+.ed-shell .ed-main .badge strong { color:inherit; }
+.ed-shell :is(.badge.yellow,.badge.orange) { background:#f9f0df; color:#92631b; }
+.ed-shell .resource-state { background:var(--paper); border-color:var(--line); box-shadow:none; }
+.ed-shell .muted, .ed-shell .cell-subtitle { color:var(--sub); }
+.ed-shell :is(.sc-drawer,.coordinator-dialog,.admin-modal) { background:var(--canvas); color:var(--ink); border-color:var(--line); }
+.ed-shell :is(.sc-section,.sc-drawer__header) { border-color:var(--line); }
+.ed-shell .sc-alt { border-color:var(--line-strong); border-radius:5px; }
+.ed-shell .sc-alt--selected { background:var(--forest-wash); border-color:var(--forest); }
+.ed-shell .sc-decision { background:var(--paper); border-color:var(--line); }
+.admin-login { background:var(--canvas); color:var(--ink); min-height:100svh; font:14px/1.6 Inter,'Segoe UI',sans-serif; }
+.admin-login .login-card { background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 22px 72px #1a302710; padding:42px; }
+.admin-login .login-card>svg { color:var(--forest); }
+.admin-login .login-help { color:var(--sub); }
+.admin-login a { color:var(--forest); }
+@media(max-width:1000px) { .ed-shell.admin-shell { grid-template-columns:220px minmax(0,1fr); } .ed-shell .ed-main { padding:30px 24px; } .ed-shell .ed-topbar { padding:0 24px; } }
+@media(max-width:760px) {
+  .ed-shell.admin-shell { display:block; }
+  .ed-shell .ed-sidebar { z-index:91; }
+  .ed-shell .ed-topbar { padding:0 16px 0 64px; height:65px; }
+  .ed-shell .ed-top-actions>span { display:none; }
+  .ed-shell .ed-top-actions { gap:8px; }
+  .ed-shell .ed-main { padding:28px 16px; }
+  .ed-shell .ed-mobile-trigger { z-index:35; }
+  .ed-shell .page-heading { align-items:flex-start; flex-wrap:wrap; }
+  .ed-shell .ed-close { padding:6px; color:var(--ink); }
+  .ed-shell .ed-sidebar:not(.is-open) { visibility:hidden; }
+  .admin-login .login-card { padding:28px; margin:16px; }
+}
+@media print {
+  .ed-shell.admin-shell { display:block; background:white; }
+  .ed-shell :is(.ed-sidebar,.ed-topbar,.ed-mobile-trigger,.ed-scrim,.ed-skip) { display:none; }
+  .ed-shell .ed-main { padding:0; max-width:none; }
+}
+/* Repeated controls share one hierarchy across academic workspaces. */
+.ed-shell .ed-main .portal-row-action { display:inline-flex; align-items:center; justify-content:center; min-height:36px; white-space:nowrap; overflow-wrap:normal; padding:7px 10px; }
+.ed-shell .portal-return { display:inline-flex; align-items:center; gap:7px; width:fit-content; margin-bottom:16px; font-size:12px; color:var(--forest); text-decoration:none; }
+.ed-shell .portal-return:hover { text-decoration:underline; }
+.ed-shell .portal-page-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+.ed-shell .portal-status { display:inline-block; width:fit-content; max-width:100%; padding:4px 7px; border-radius:4px; font-size:11px; line-height:1.4; font-weight:550; background:var(--sidebar); color:var(--sub); }
+.ed-shell .portal-status--success { background:var(--forest-wash); color:var(--forest-dark); }
+.ed-shell .portal-status--warning { background:#fcf3df; color:#79520d; }
+.ed-shell .portal-status--danger { background:#faeeea; color:var(--danger); }
+.ed-shell .ed-main .danger-text { color:var(--danger); }
+.ed-shell .ed-crumb { display:inline-flex; align-items:center; gap:10px; }
+.ed-shell .page-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+.ed-shell .page-heading>div:first-child { flex:1 1 360px; min-width:0; }
+.ed-shell .page-heading h1 { color:var(--ink); font:400 30px/1.2 Georgia,'Times New Roman',serif; letter-spacing:-.6px; margin:0 0 8px; }
+.ed-shell .page-heading p:not(.eyebrow) { font-size:13px; line-height:1.5; color:var(--sub); }
+
+.ed-shell .badge.purple { background:var(--forest-wash); color:var(--forest-dark); }
+.ed-shell :is(.badge.timetable-slot-lecture,.badge.timetable-slot-tutorial,.badge.timetable-slot-lab) { color:var(--ink); }

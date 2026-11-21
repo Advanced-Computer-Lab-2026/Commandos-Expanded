@@ -1,15 +1,25 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import PageHeader, { ReturnLink } from '../../components/layout/PageHeader';
+import RefreshButton from '../../components/layout/RefreshButton';
+import PortalState from '../../components/layout/PortalState';
+import { useAuth, homeForRole } from '../../context/authSession';
 import { getMyProfile } from '../../api/profileApi.js';
 import UserProfileCard from '../../components/profile/UserProfileCard.jsx';
+
+const returnLabels = {
+  Administrator: 'Return to academic terms',
+  Coordinator: 'Return to students',
+  Advisor: 'Return to overview',
+  'Normal Student': 'Return to dashboard',
+  'Advising Student': 'Return to dashboard',
+};
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const navigate = useNavigate();
+  const { user } = useAuth();
 
   const reload = () => {
     setLoading(true);
@@ -51,99 +61,15 @@ export default function ProfilePage() {
     };
   }, [reloadKey]);
 
-  const handleBackNavigation = () => {
-    if (!profile) {
-      navigate(-1);
-      return;
-    }
-    switch (profile.role) {
-      case 'Normal Student':
-      case 'Advising Student':
-        navigate('/student/dashboard');
-        break;
-      case 'Advisor':
-        navigate('/advisor/dashboard');
-        break;
-      case 'Coordinator':
-        navigate('/coordinator/students');
-        break;
-      case 'Administrator':
-        navigate('/admin/academic-terms');
-        break;
-      default:
-        navigate(-1);
-    }
-  };
-
   return (
-    <div style={pageStyles.container}>
-      <div style={pageStyles.topBar}>
-        <button onClick={handleBackNavigation} style={pageStyles.backButton}>
-          ← Back to Dashboard
-        </button>
-      </div>
+    <div className="profile-page">
+      <PageHeader eyebrow="ACCOUNT" title="My profile" description="Your university account and academic contact details."
+        back={<ReturnLink to={homeForRole(user.role)}>{returnLabels[user.role] || 'Return to workspace'}</ReturnLink>}
+        actions={<RefreshButton disabled={loading} onClick={reload} />} />
 
-      {loading && (
-        <div style={pageStyles.centerState}>
-          <div style={pageStyles.spinner}></div>
-          <p style={pageStyles.stateText}>Loading profile details from database…</p>
-        </div>
-      )}
-
-      {dbError && !loading && (
-        <div className="resource-state" role="alert">
-          <p style={{ color: '#000000', fontWeight: 600, fontSize: '15px', marginBottom: '12px' }}>
-            Cannot connect to the database. try again
-          </p>
-          <button type="button" className="secondary" onClick={reload}>
-            <RefreshCw size={15} /> Retry
-          </button>
-        </div>
-      )}
-
+      {loading && <PortalState tone="loading" title="Loading profile details…" />}
+      {dbError && !loading && <PortalState tone="error" title="Your profile could not be loaded" description="Please try again." actionLabel="Retry" onAction={reload} />}
       {!loading && !dbError && profile && <UserProfileCard profile={profile} />}
     </div>
   );
 }
-
-const pageStyles = {
-  container: {
-    padding: '10px 0 30px',
-    backgroundColor: 'transparent',
-    minHeight: 'auto',
-    boxSizing: 'border-box',
-    fontFamily: 'inherit',
-    color: '#000000',
-  },
-  topBar: {
-    maxWidth: '800px',
-    margin: '0 auto 20px auto',
-  },
-  backButton: {
-    background: '#ffffff',
-    border: '1px solid #d1d5db',
-    borderRadius: '7px',
-    padding: '8px 16px',
-    fontSize: '13px',
-    fontWeight: '600',
-    color: '#000000',
-    cursor: 'pointer',
-  },
-  centerState: {
-    textAlign: 'center',
-    padding: '60px 0',
-  },
-  spinner: {
-    width: '36px',
-    height: '36px',
-    border: '3px solid #e5e7eb',
-    borderTop: '3px solid #2663dc',
-    borderRadius: '50%',
-    margin: '0 auto 14px auto',
-    animation: 'spin 1s linear infinite',
-  },
-  stateText: {
-    color: '#000000',
-    fontSize: '14px',
-  },
-};

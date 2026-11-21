@@ -7,10 +7,11 @@ import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import { ApiError } from '../utils/ApiError.js';
 import { objectId, bodyFields } from '../utils/adminValidation.js';
-import { requireActor } from '../utils/advisingRules.js';
+import { requireActor, canManageAdvisingSchedule, requireScheduleManager } from '../utils/advisingRules.js';
 import { academicResults, mandatoryCourseState } from '../utils/academicRecords.js';
 import { normalizeOfferingCode as code } from '../utils/offeringValidation.js';
 import { slotAllowsMajor, effectiveSlotMajor } from '../utils/slotMajor.js';
+import { requiredSlotCount } from '../utils/courseSlotRequirements.js';
 import { creditAllowance, bachelorEligibility, validateCompanionCourses } from './bachelorProjectService.js';
 import { currentHourPolicy } from './extraHoursLimitService.js';
 import { checkDeadline, assertTermEditable, deadlineAvailability } from './academicTermService.js';
@@ -42,9 +43,13 @@ export function draftRevision(body) {
 export async function loadValidationContext(actor, studentId, session = null) {
   requireValidationStaff(actor);
   const student = await User.findOne({ _id: objectId(studentId), role: 'Advising Student' })
-    .select('fullName studentId role isActive major faculty currentSemester gpa academicStanding academicResults completedCourses failedCourses unattendedCourses')
+    .select('fullName studentId role isActive assignedAdvisor major faculty currentSemester gpa academicStanding academicResults completedCourses failedCourses unattendedCourses')
     .session(session).lean();
   if (!student) throw new ApiError(404, 'Advising student not found.');
+  if (session) {
+    requireScheduleManager(actor, student);
+    await User.updateOne({ _id: student._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
+  }
   const terms = await AcademicTerm.find({ isCurrent: true }).limit(2).session(session).lean();
   if (terms.length !== 1) throw new ApiError(409, 'Exactly one current academic term must be configured.');
   const term = terms[0];
@@ -57,7 +62,8 @@ export async function loadValidationContext(actor, studentId, session = null) {
   const approvals = await ExtraHoursRequest.find({ student: student._id, term: term._id, coordinatorDecision: 'Approved',
     isHoursActivated: true, settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } }).session(session).lean();
   const hourPolicy = await currentHourPolicy({ student, term, selectedCourses: schedule.selectedCourses, catalogue: courses, session });
-  return { student, term, schedule, courses, offerings, removals, approvals, hourPolicy };
+  return { student, term, schedule, courses, offerings, removals, approvals, hourPolicy,
+    canManageSchedule: canManageAdvisingSchedule(actor, student) };
 }
 
 export function inspectDraft(ctx) {
@@ -132,8 +138,9 @@ export function inspectDraft(ctx) {
     const courseSlots = slots.filter(s => id(s.course) === courseId);
     for (const component of components) {
       const assigned = courseSlots.filter(s => s.componentType === component);
-      if (course[component + 'Hours'] > 0 && assigned.length === 0) add('MISSING_REQUIRED_SLOT', `${label}: assign the required ${component} slot.`, courseId);
-      if (assigned.length > 1) add('DUPLICATE_COMPONENT', `${label}: more than one ${component} slot is assigned.`, courseId);
+      const required = requiredSlotCount(course, component);
+      if (assigned.length < required) add('MISSING_REQUIRED_SLOT', `${label}: requires ${required} ${component} slot(s); ${assigned.length} assigned.`, courseId);
+      if (assigned.length > required) add('EXCESS_COMPONENT_SLOTS', `${label}: requires ${required} ${component} slot(s); ${assigned.length} assigned.`, courseId);
     }
     if (row.extraHoursRequest && !activeApprovals.some(a => id(a) === id(row.extraHoursRequest)
       && a.requestedCourses.some(c => id(c.course) === courseId && c.creditHours >= row.creditHours))) {
@@ -213,7 +220,8 @@ export function validationResult(ctx, checked) {
   if (!ctx.student.isActive) availability = { allowed: false, reason: 'The student account is inactive.' };
   return { studentId: id(ctx.student), termId: id(ctx.term), scheduleId: id(ctx.schedule),
     status: ctx.schedule.status, version: ctx.schedule.version, valid: checked.issues.length === 0,
-    issues: checked.issues, validationIssues: checked.issues.map(i => i.message), budget: checked.budget, availability };
+    issues: checked.issues, validationIssues: checked.issues.map(i => i.message), budget: checked.budget, availability,
+    permissions: { canManageSchedule: ctx.canManageSchedule } };
 }
 
 export async function getDraftValidation(actor, studentId) {

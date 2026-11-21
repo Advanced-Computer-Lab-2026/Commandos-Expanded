@@ -1,48 +1,67 @@
+import { formatDateTime } from '../../utils/presentation';
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
+import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import ResourceState from '../../components/admin/ResourceState';
 import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
 import { saveMySchedulingPreferences } from '../../api/advisingApi';
 import '../../components/advising/advising.css';
+import './schedulingPreferences.css';
 
 import { useDeadline } from '../../hooks/useDeadline';
 
-const days = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const days = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+const dayKeys = ['preferredDays', 'avoidedDays', 'desiredDaysOff'];
 const labels = { preferredDays: 'Preferred days', avoidedDays: 'Avoided days', preferredTimeRanges: 'Preferred time ranges',
   avoidedTimeRanges: 'Avoided time ranges', preferredGroups: 'Preferred groups', desiredDaysOff: 'Desired days off', optionalNote: 'Optional note' };
 function PreferenceForm({ data }) {
-  const [form, setForm] = useState(() => Object.fromEntries(Object.keys(labels).map(key => [key, data.preference?.[key] ?? (key === 'optionalNote' ? '' : [])])));
+  // A Friday saved before it stopped being an option is dropped, so it cannot stay selected out of sight.
+  const initial = key => { const value = data.preference?.[key] ?? (key === 'optionalNote' ? '' : []); return dayKeys.includes(key) ? value.filter(day => days.includes(day)) : value; };
+  const [form, setForm] = useState(() => Object.fromEntries(Object.keys(labels).map(key => [key, initial(key)])));
   const [order, setOrder] = useState(() => data.priorityOrder || Object.keys(labels));
   const [groupsText, setGroupsText] = useState(() => (data.preference?.preferredGroups || []).join(', '));
   const [submitted, setSubmitted] = useState(Boolean(data.preference));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState('');
+  const [editing, setEditing] = useState(() => !data.preference);
+  const [savedAt, setSavedAt] = useState(() => data.preference?.updatedAt ?? null);
   const closed = useDeadline(data.term.advisingDeadline, data.availability);
   const active = order.filter(key => form[key]?.length);
   // Include newly filled categories after the student's existing ranked categories.
   for (const key of Object.keys(labels)) if (form[key]?.length && !active.includes(key)) active.push(key);
-  function change(key, value) { setForm(previous => ({ ...previous, [key]: value })); setSaved(''); }
+  function change(key, value) { setForm(previous => ({ ...previous, [key]: value })); }
   function toggle(key, day) { change(key, form[key].includes(day) ? form[key].filter(item => item !== day) : [...form[key], day]); }
   function move(key, offset) {
     const updated = [...active], index = updated.indexOf(key), destination = index + offset;
     [updated[index], updated[destination]] = [updated[destination], updated[index]];
-    setOrder(updated); setSaved('');
+    setOrder(updated);
   }
   async function submit(event) {
     event.preventDefault();
     if (closed) { setError('The advising deadline has passed.'); return; }
-    setBusy(true); setError(''); setSaved('');
+    setBusy(true); setError('');
     try {
       const body = { ...form, priorityRank: data.preference?.priorityRank ?? 1, priorityOrder: active };
       for (const key of ['preferredTimeRanges', 'avoidedTimeRanges']) body[key] = form[key].map(({ startTime, endTime }) => ({ startTime, endTime }));
       const result = await saveMySchedulingPreferences(body);
       setSubmitted(true);
-      setSaved(`Preferences saved at ${new Date(result.preference.updatedAt).toLocaleString()}.`);
+      setSavedAt(result.preference.updatedAt);
+      setEditing(false);
     } catch (failure) { setError(failure.response?.data?.message || 'Could not save preferences.'); }
     finally { setBusy(false); }
   }
+  if (!editing) return <section className="data-card preferences-saved">
+    <p className="muted">{data.term.name} · Advising deadline: {formatDateTime(data.term.advisingDeadline)}</p>
+    <div className="preferences-saved__message" role="status">
+      <span className="preferences-saved__icon"><Check size={20} aria-hidden="true" /></span>
+      <div><h2>Your preferences are saved</h2><p className="muted">Last saved {formatDateTime(savedAt)}.</p></div>
+    </div>
+    {closed && <p role="status" className="form-error">Submissions are closed for this term, so your preferences can no longer be edited.</p>}
+    <div className="actions"><button type="button" className="primary" disabled={closed} onClick={() => setEditing(true)}>Edit preferences</button></div>
+    <div className="info-strip" style={{ marginTop: 18 }}><p>{data.notice}</p></div>
+  </section>;
   return <form onSubmit={submit} className="data-card">
-    <p className="muted">{data.term.name} · Advising deadline: {new Date(data.term.advisingDeadline).toLocaleString()}</p>
+    <p className="muted">{data.term.name} · Advising deadline: {formatDateTime(data.term.advisingDeadline)}</p>
     {closed && <p role="status" className="form-error">Submissions are closed for this term.</p>}
     <fieldset disabled={busy || closed}>
       <legend>Your scheduling preferences</legend>
@@ -63,15 +82,16 @@ function PreferenceForm({ data }) {
       </div>
       <h3 style={{ marginTop: 20 }}>Priority order</h3>
       <p className="muted">Rank the filled categories, highest priority first. Values within a category have equal priority.</p>
-      {!active.length ? <p>No preferences to rank yet.</p> : <ol className="ranking">{active.map((key, index) => <li key={key}><div>
-        <span>{labels[key]}</span><span>
-          <button type="button" className="secondary" disabled={index === 0} aria-label={`Raise ${labels[key]} priority`} onClick={() => move(key, -1)}>Up</button>{' '}
-          <button type="button" className="secondary" disabled={index === active.length - 1} aria-label={`Lower ${labels[key]} priority`} onClick={() => move(key, 1)}>Down</button>
-        </span></div></li>)}</ol>}
+      {!active.length ? <p>No preferences to rank yet.</p> : <ol className="ranking">{active.map((key, index) => <li key={key} className="ranking-item">
+        <span className="ranking-arrows" role="group" aria-label={`Change the priority of ${labels[key]}`}>
+          <button type="button" className="ranking-arrow" disabled={index === 0} aria-label={`Raise ${labels[key]} priority`} title="Move up" onClick={() => move(key, -1)}><ChevronUp size={16} aria-hidden="true" /></button>
+          <button type="button" className="ranking-arrow" disabled={index === active.length - 1} aria-label={`Lower ${labels[key]} priority`} title="Move down" onClick={() => move(key, 1)}><ChevronDown size={16} aria-hidden="true" /></button>
+        </span>
+        <span className="ranking-position" aria-hidden="true">{index + 1}.</span><span className="ranking-label">{labels[key]}</span>
+      </li>)}</ol>}
       <div className="actions"><button className="primary" type="submit">{busy ? 'Saving…' : submitted ? 'Update preferences' : 'Submit preferences'}</button></div>
     </fieldset>
     {error && <p className="form-error" role="alert">{error}</p>}
-    {saved && <p role="status">{saved}</p>}
     <div className="info-strip" style={{ marginTop: 18 }}><p>{data.notice}</p></div>
   </form>;
 }
@@ -87,8 +107,7 @@ export default function SchedulingPreferencesPage() {
     return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); clearInterval(timer); };
   }, [reload]);
   return <div className="advising-content">
-    <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Scheduling preferences</h1><p>Tell your advisor which days, times and groups you prefer.</p></div></div>
-    <button type="button" className="secondary" onClick={resource.reload} disabled={resource.loading}>Refresh preferences</button>
+    <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Scheduling preferences</h1><p>Tell your advisor which days, times and groups you prefer.</p></div><RefreshButton label="Refresh preferences" onClick={resource.reload} disabled={resource.loading} /></div>
     <ResourceState {...resource} retry={resource.reload} />
     {resource.data && <PreferenceForm key={`${resource.data.term._id}:${resource.data.preference?.updatedAt || "empty"}`} data={resource.data} />}
   </div>;

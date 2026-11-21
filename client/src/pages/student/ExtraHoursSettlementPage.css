@@ -1,9 +1,7 @@
 .extra-hours-settlement-page {
-  --eh-ink: #28345e;
-  --eh-muted: #59678a;
-  --eh-border: #d9d8f2;
-  --eh-lilac: #f0edff;
-  --eh-blue: #e9f2ff;
+  --eh-ink: var(--ink);
+  --eh-muted: var(--sub);
+  --eh-border: var(--line);
   max-width: 1120px;
   margin: 0 auto;
   gap: 24px;
@@ -12,28 +10,28 @@
 
 .extra-hours-settlement-page .eh-page-heading {
   align-items: center;
-  padding: 25px 28px;
-  border: 1px solid #d9d8f2;
-  border-radius: 16px;
-  background: linear-gradient(120deg, #f1edff 0%, #eef5ff 100%);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .extra-hours-settlement-page .eh-page-heading h1 {
   margin: 5px 0 8px;
-  color: #25345f;
+  color: var(--ink);
   font-size: clamp(25px, 3vw, 32px);
   letter-spacing: -0.6px;
 }
 
 .extra-hours-settlement-page .eh-page-heading p:last-child {
   max-width: 680px;
-  color: #526181;
+  color: var(--sub);
   line-height: 1.55;
 }
 
 .extra-hours-settlement-page .eh-kicker {
   margin: 0 0 7px;
-  color: #6255a5;
+  color: var(--forest);
   font-size: 10px;
   font-weight: 750;
   letter-spacing: 1.15px;
@@ -44,8 +42,8 @@
   padding: 24px;
   border: 1px solid var(--eh-border);
   border-radius: 15px;
-  background: #fff;
-  box-shadow: 0 7px 20px #32376612;
+  background: var(--paper);
+  box-shadow: 0 7px 20px #1d292812;
 }
 
 .extra-hours-settlement-page .eh-request-header {
@@ -54,7 +52,7 @@
   justify-content: space-between;
   gap: 18px;
   padding-bottom: 18px;
-  border-bottom: 1px solid #eeedf8;
+  border-bottom: 1px solid var(--line);
 }
 
 .extra-hours-settlement-page .eh-request-title {
@@ -74,17 +72,17 @@
 
 .extra-hours-settlement-page .eh-summary span {
   margin: 0 5px;
-  color: #978fc1;
+  color: var(--sub);
 }
 
 .extra-hours-settlement-page .eh-status {
   flex: 0 0 auto;
   max-width: 220px;
   padding: 8px 12px;
-  border: 1px solid #d2ccef;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: #eeeaff;
-  color: #4d408f;
+  background: var(--forest-wash);
+  color: var(--forest-dark);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.3;
@@ -93,9 +91,9 @@
 
 .extra-hours-settlement-page .eh-status-paid,
 .extra-hours-settlement-page .eh-status-deferred-to-next-installment {
-  border-color: #c1e4d6;
-  background: #e5f6ee;
-  color: #176346;
+  border-color: var(--line);
+  background: var(--forest-wash);
+  color: var(--forest-dark);
 }
 
 .extra-hours-settlement-page .eh-status-failed,
@@ -119,15 +117,15 @@
   align-items: center;
   gap: 14px;
   padding: 13px 15px;
-  border: 1px solid #dce5f6;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #f4f8ff;
-  color: #4e5f80;
+  background: var(--forest-wash);
+  color: var(--sub);
   font-size: 13px;
 }
 
 .extra-hours-settlement-page .eh-course-list strong {
-  color: #2f416b;
+  color: var(--ink);
   font-size: 14px;
 }
 
@@ -136,16 +134,16 @@
   gap: 4px;
   margin: 0 0 18px;
   padding: 12px 15px;
-  border-left: 3px solid #9e8fe0;
+  border-left: 3px solid var(--forest);
   border-radius: 0 8px 8px 0;
-  background: #f5f2ff;
-  color: #514a75;
+  background: var(--forest-wash);
+  color: var(--sub);
   font-size: 13px;
   line-height: 1.5;
 }
 
 .extra-hours-settlement-page .eh-coordinator-note strong {
-  color: #433a78;
+  color: var(--ink);
   font-size: 11px;
   letter-spacing: 0.3px;
   text-transform: uppercase;
@@ -160,14 +158,18 @@
 
 .extra-hours-settlement-page .eh-button {
   display: inline-flex;
-  min-height: 42px;
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: 100%;
+  justify-self: start;
+  min-height: 34px;
   align-items: center;
   justify-content: center;
-  padding: 10px 16px;
+  padding: 6px 12px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: 6px;
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
   cursor: pointer;
@@ -179,7 +181,7 @@
 }
 
 .extra-hours-settlement-page .eh-button:focus-visible {
-  outline: 3px solid #9488df;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -189,26 +191,26 @@
 }
 
 .extra-hours-settlement-page .eh-button-primary {
-  border-color: #4857a3;
-  background: #4d5dac;
-  color: #fff;
-  box-shadow: 0 3px 8px #35468428;
+  border-color: var(--forest);
+  background: var(--forest);
+  color: var(--paper);
+  box-shadow: 0 3px 8px #1d292828;
 }
 
 .extra-hours-settlement-page .eh-button-primary:hover:not(:disabled) {
-  background: #3e4f9d;
-  box-shadow: 0 5px 12px #35468435;
+  background: var(--forest-dark);
+  box-shadow: 0 5px 12px #1d292835;
 }
 
 .extra-hours-settlement-page .eh-button-secondary {
-  border-color: #c9c7e9;
-  background: #f2f0ff;
-  color: #443d7c;
+  border-color: var(--line-strong);
+  background: var(--canvas);
+  color: var(--forest-dark);
 }
 
 .extra-hours-settlement-page .eh-button-secondary:hover:not(:disabled) {
-  border-color: #aaa2db;
-  background: #e9e5ff;
+  border-color: var(--line-strong);
+  background: var(--forest-wash);
 }
 
 .extra-hours-settlement-page .eh-button-compact {
@@ -223,14 +225,14 @@
   gap: 13px;
   margin-top: 17px;
   padding: 18px;
-  border: 1px solid #d8d2f0;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: linear-gradient(130deg, #f6f3ff 0%, #f0f6ff 100%);
+  background: var(--forest-wash);
 }
 
 .extra-hours-settlement-page .eh-payment-panel p {
   margin: 0;
-  color: #4f5d7d;
+  color: var(--sub);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -238,28 +240,65 @@
 .extra-hours-settlement-page .eh-payment-panel label {
   display: grid;
   gap: 7px;
-  color: #3c496a;
+  color: var(--text);
   font-size: 12px;
   font-weight: 650;
 }
 
-.extra-hours-settlement-page .eh-sandbox-availability {
-  margin: 0;
-  color: #69758e;
+.extra-hours-settlement-page .eh-payment-methods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+.extra-hours-settlement-page .eh-payment-methods > p {
+  flex-basis: 100%;
+  max-width: 65ch;
   font-size: 12px;
+  line-height: 1.5;
+}
+
+.extra-hours-settlement-page .eh-payment-methods > .eh-button {
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.extra-hours-settlement-page .eh-retry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.extra-hours-settlement-page .eh-card-availability {
+  margin: 0;
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .extra-hours-settlement-page .eh-attempt-history {
   margin-top: 17px;
   padding-top: 13px;
-  border-top: 1px solid #eeedf8;
-  color: #56627e;
+  border-top: 1px solid var(--line);
+  color: var(--sub);
   font-size: 12px;
 }
 
 .extra-hours-settlement-page .eh-attempt-history summary {
   width: fit-content;
-  color: #4b5780;
+  color: var(--forest);
   font-weight: 700;
   cursor: pointer;
 }
@@ -278,269 +317,17 @@
   overflow-wrap: anywhere;
 }
 
-.extra-hours-settlement-page .eh-attempt-history li strong { color: #39476f; }
-
-.eh-checkout-backdrop {
-  position: fixed;
-  z-index: 1200;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  overflow-y: auto;
-  padding: 24px;
-  background: #20244780;
-  backdrop-filter: blur(3px);
-}
-
-.eh-checkout {
-  width: min(100%, 520px);
-  padding: 26px;
-  border: 1px solid #d8d4ef;
-  border-radius: 17px;
-  background: #fff;
-  box-shadow: 0 24px 70px #161b3f40;
-  color: #303d63;
-}
-
-.eh-checkout-sandbox {
-  width: min(100%, 680px);
-  padding: 25px;
-}
-
-.eh-sandbox-banner {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0 0 18px;
-  padding: 11px 14px;
-  border: 1px solid #f1dfa0;
-  border-radius: 9px;
-  background: #fff5cc;
-  color: #75501e;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.eh-sandbox-banner span { font-size: 16px; }
-.eh-checkout-sandbox .eh-checkout-heading { align-items: center; }
-.eh-checkout-sandbox .eh-checkout-heading .eh-kicker { margin-bottom: 5px; }
-.eh-merchant-label { color: #78819a !important; font-size: 12px !important; font-weight: 600 !important; }
-
-.eh-sandbox-request,
-.eh-sandbox-card-fields,
-.eh-result-detail {
-  padding: 16px;
-  border: 1px solid #e0e3ed;
-  border-radius: 11px;
-  background: #fff;
-}
-
-.eh-sandbox-request { margin: 17px 0; }
-.eh-sandbox-request-heading,
-.eh-sandbox-summary-row,
-.eh-sandbox-total,
-.eh-result-detail dl > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.eh-sandbox-request-heading { margin-bottom: 12px; }
-.eh-sandbox-request-heading strong,
-.eh-test-cards-heading strong,
-.eh-result-detail > strong {
-  color: #68748b;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: .55px;
-}
-
-.eh-sandbox-request-heading span,
-.eh-sandbox-summary-row span { color: #66728a; font-size: 13px; }
-.eh-sandbox-summary-row { margin: 8px 0; }
-.eh-sandbox-summary-row strong { max-width: 70%; color: #303d63; font-size: 13px; text-align: right; overflow-wrap: anywhere; }
-.eh-sandbox-total { margin-top: 13px; padding-top: 13px; border-top: 1px solid #e8eaf1; color: #28345e; font-size: 14px; font-weight: 750; }
-.eh-sandbox-total strong { font-size: 17px; }
-
-.eh-sandbox-form { gap: 14px; }
-.eh-sandbox-card-fields { display: grid; gap: 13px; padding: 16px; background: #fcfcff; }
-.eh-sandbox-card-fields label { gap: 6px; }
-.eh-sandbox-card-fields input { min-height: 45px; }
-
-.eh-test-cards {
-  gap: 0;
-  padding: 13px 15px;
-  border: 1px solid #d4d8f5;
-  border-radius: 10px;
-  background: #f3f4ff;
-}
-
-.eh-test-cards-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
-.eh-test-cards-heading span,
-.eh-test-cards > p { color: #68748b; font-size: 11px; }
-.eh-test-cards > button { grid-template-columns: minmax(120px, 1fr) auto; align-items: center; padding: 8px 3px; border: 0; border-radius: 5px; background: transparent; }
-.eh-test-cards > button:hover,
-.eh-test-cards > button:focus-visible { border: 0; background: #e8eaff; }
-.eh-test-cards > button span { color: #68748b; font-size: 12px; }
-.eh-test-cards > button code { color: #303d63; font-size: 12px; }
-.eh-test-cards > p { margin: 8px 0 0; }
-
-.eh-sandbox-actions,
-.eh-result-actions { display: grid; gap: 9px; margin-top: 2px; }
-.eh-sandbox-actions .eh-button,
-.eh-result-actions .eh-button { width: 100%; min-height: 46px; }
-
-.eh-sandbox-result { display: grid; justify-items: center; padding-top: 22px; text-align: center; }
-.eh-result-icon { display: grid; width: 60px; height: 60px; place-items: center; margin-bottom: 10px; border-radius: 50%; background: #e2f8eb; color: #24754d; font-size: 35px; font-weight: 800; }
-.eh-sandbox-result.is-failure .eh-result-icon { background: #ffebeb; color: #ad3c43; }
-.eh-sandbox-result.is-cancelled .eh-result-icon { background: #efedff; color: #514995; }
-.eh-sandbox-result h3 { margin: 0; color: #28345e; font-size: 22px; }
-.eh-result-summary { margin: 7px 0 17px; color: #68748b; font-size: 13px; line-height: 1.5; }
-.eh-result-detail { width: 100%; margin-bottom: 11px; text-align: left; }
-.eh-result-detail.is-success { border-color: #cce8d7; background: #f1fbf5; }
-.eh-result-detail.is-failure { border-color: #f0d1d1; background: #fff5f4; }
-.eh-result-detail dl { display: grid; gap: 9px; margin: 12px 0 0; }
-.eh-result-detail dt { color: #586681; font-size: 12px; }
-.eh-result-detail dd { max-width: 70%; margin: 0; color: #28345e; font-size: 12px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
-.eh-result-detail > p { margin: 11px 0 0; color: #68748b; font-size: 12px; line-height: 1.45; }
-.eh-receipt-detail { background: #fff; }
-.eh-result-actions { width: 100%; margin-top: 7px; }
-
-.eh-checkout-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 17px;
-  border-bottom: 1px solid #eeedf8;
-}
-
-.eh-checkout-heading h2 {
-  margin: 0;
-  color: #28345e;
-  font-size: 22px;
-}
-
-.eh-checkout-heading > span {
-  color: #3e4e93;
-  font-size: 20px;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
-.eh-test-cards {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 9px;
-  margin-bottom: 17px;
-}
-
-.eh-test-cards > button {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  padding: 11px;
-  border: 1px solid #dad7f1;
-  border-radius: 9px;
-  background: #f5f3ff;
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-}
-
-.eh-test-cards > button:hover,
-.eh-test-cards > button:focus-visible {
-  border-color: #aaa2db;
-  background: #efedff;
-}
-
-.eh-test-cards > button:focus-visible {
-  outline: 3px solid #b9b0ef;
-  outline-offset: 2px;
-}
-
-.eh-test-cards > button strong {
-  color: #4a447c;
-  font-size: 11px;
-}
-
-.eh-test-cards > button code {
-  color: #293765;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.eh-checkout-form {
-  display: grid;
-  gap: 13px;
-}
-
-.eh-checkout-form label {
-  display: grid;
-  gap: 6px;
-  color: #3e4a6c;
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.eh-checkout-form input {
-  width: 100%;
-  min-height: 42px;
-  padding: 10px 12px;
-  border: 1px solid #c9cbe4;
-  border-radius: 8px;
-  background: #fff;
-  color: #28345e;
-  font: inherit;
-  font-weight: 500;
-}
-
-.eh-checkout-form input:focus-visible {
-  outline: 3px solid #b9b0ef;
-  border-color: #7569bd;
-  outline-offset: 1px;
-}
-
-.eh-checkout-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.eh-checkout-error {
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid #efc4c4;
-  border-radius: 8px;
-  background: #fff1f0;
-  color: #8b303a;
-  font-size: 12px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.extra-hours-settlement-page .eh-button-cancel {
-  border-color: #cbd0e2;
-  background: #f5f6fa;
-  color: #485473;
-}
-
-.extra-hours-settlement-page .eh-button-cancel:hover:not(:disabled) {
-  border-color: #aeb6cc;
-  background: #eceef5;
-}
+.extra-hours-settlement-page .eh-attempt-history li strong { color: var(--text); }
 
 .extra-hours-settlement-page .eh-documents {
   margin-top: 18px;
   padding-top: 16px;
-  border-top: 1px solid #eeedf8;
+  border-top: 1px solid var(--line);
 }
 
 .extra-hours-settlement-page .eh-documents h3 {
   margin: 0 0 10px;
-  color: #34436c;
+  color: var(--ink);
   font-size: 14px;
 }
 
@@ -557,7 +344,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  color: #536181;
+  color: var(--sub);
   font-size: 13px;
 }
 
@@ -568,22 +355,22 @@
 
 .extra-hours-settlement-page .eh-history-card .table-scroll {
   overflow-x: auto;
-  border: 1px solid #e2e3f2;
+  border: 1px solid var(--line);
   border-radius: 10px;
 }
 
 .extra-hours-settlement-page .eh-history-card table {
   width: 100%;
   border-collapse: collapse;
-  color: #39496e;
+  color: var(--ink);
   font-size: 12px;
   text-align: left;
 }
 
 .extra-hours-settlement-page .eh-history-card th {
   padding: 12px 14px;
-  background: #efedff;
-  color: #443f78;
+  background: var(--forest-wash);
+  color: var(--sub);
   font-size: 10px;
   font-weight: 750;
   letter-spacing: 0.5px;
@@ -592,17 +379,17 @@
 
 .extra-hours-settlement-page .eh-history-card td {
   padding: 13px 14px;
-  border-top: 1px solid #ececf5;
-  color: #465575;
+  border-top: 1px solid var(--line);
+  color: var(--sub);
   white-space: nowrap;
 }
 
 .extra-hours-settlement-page .eh-history-card tbody tr:nth-child(even) {
-  background: #fafaff;
+  background: var(--canvas);
 }
 
 .extra-hours-settlement-page .eh-history-card tbody tr:hover {
-  background: #f2f5ff;
+  background: var(--forest-wash);
 }
 
 @media (max-width: 700px) {
@@ -612,6 +399,11 @@
   .extra-hours-settlement-page .eh-request-header { flex-direction: column; }
   .extra-hours-settlement-page .eh-course-list li { grid-template-columns: 1fr auto; gap: 8px; }
   .extra-hours-settlement-page .eh-course-list li strong { grid-column: 1 / -1; }
-  .eh-checkout-backdrop { align-items: start; padding: 12px; }
-  .eh-checkout { margin: auto 0; padding: 19px; }
 }
+
+@media (pointer: coarse) {
+  .extra-hours-settlement-page .eh-button,
+  .extra-hours-settlement-page .eh-payment-methods > .eh-button { min-height: 44px; }
+}
+.financial-reversal-pending { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; padding-top: 8px; color: var(--sub); }
+[id^="financial-reversal-"] { scroll-margin-top: 80px; }

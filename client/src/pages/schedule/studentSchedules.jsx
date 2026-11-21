@@ -3,6 +3,10 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import { viewStudentSchedule } from '../../api/viewStudentScheduleApi';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
+import PageHeader, { ReturnLink } from '../../components/layout/PageHeader';
+import RefreshButton from '../../components/layout/RefreshButton';
+import PortalState from '../../components/layout/PortalState';
+import PrintScheduleButton from '../../components/student/PrintScheduleButton';
 import './studentSchedules.css';
 
 const StudentSchedulePage = () => {
@@ -11,39 +15,38 @@ const StudentSchedulePage = () => {
   const studentId = id || user?._id;
   const [schedule, setSchedule] = useState(null);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!studentId) return;
 
     let cancelled = false;
     viewStudentSchedule(studentId)
-      .then(data => { if (!cancelled) setSchedule(data); })
+      .then(data => { if (!cancelled) { setSchedule(data); setError(null); } })
       .catch(err => { if (!cancelled) setError(err.response?.data?.message || "Failed to load"); });
     return () => { cancelled = true; };
-  }, [studentId]);
+  }, [studentId, reloadKey]);
 
   const base = user?.role === 'Administrator' ? '/admin' : user?.role === 'Advisor' ? '/advisor' : '/coordinator';
-  if (error) return <div className="resource-state">{error}</div>;
-  if (!schedule) return <div className="resource-state">Loading your schedule…</div>;
+  const header = (
+    <PageHeader eyebrow="ACADEMIC SCHEDULE" title={id ? 'Student academic schedule' : 'My academic schedule'}
+        description="Registered courses and time slots for the current term."
+        back={id && <ReturnLink to={`${base}/${user?.role === 'Advisor' ? 'advising-students' : 'students'}/${id}`}>Return to student record</ReturnLink>}
+        actions={<>
+          {user?.role === 'Normal Student' && <Link className="secondary" to="/student/swap">View eligible groups for swap</Link>}
+          <RefreshButton onClick={() => setReloadKey(key => key + 1)} />
+        </>} />
+  );
+  if (error) return <div className="page-container ed-schedule-page">{header}<PortalState tone="error" title="Schedule could not be loaded" description={error} /></div>;
+  if (!schedule) return <PortalState tone="loading" title="Loading schedule" />;
 
   return (
-    <div className="page-container" style={{ padding: '24px' }}>
-      <div className="page-heading">
-        {id && <Link to={`${base}/students/${id}`} className="secondary">Back to student details</Link>}
-        <h1>{id ? 'Student Academic Schedule' : 'My Academic Schedule'}</h1>
-        <p>Registered courses and time slots for the current term.</p>
-        <p>Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
-        {user?.role === 'Normal Student' && (
-          <button
-            className="btn-primary"
-            onClick={() => window.location.href = '/student/swap'}
-            style={{ marginTop: '12px' }}
-          >
-            View Eligible Groups for Swap
-          </button>
-        )}
-      </div>
-      <div style={{ marginTop: '24px' }}>
+    <div className="page-container ed-schedule-page">
+      {header}
+      {!id && ['Normal Student', 'Advising Student'].includes(user?.role) &&
+        <PrintScheduleButton canExport={schedule.status === 'Processed'} />}
+      <p className="ed-schedule-group">Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
+      <div id="schedule-timetable" style={{ marginTop: '24px' }}>
         {user?.role === 'Advising Student' && schedule.scheduleType === 'Advising' && (
           <section className="data-card student-schedule-courses-card" style={{ marginBottom: 20 }} aria-labelledby="registered-schedule-courses">
             <h2 id="registered-schedule-courses">Courses in this advising schedule</h2>
@@ -59,8 +62,8 @@ const StudentSchedulePage = () => {
         )}
         <TimetableGrid
           slots={schedule.assignedSlots}
-          showCourseName={Boolean(id)}
-          showDaysOff={Boolean(id && ['Processed', 'Ready for Student Review'].includes(schedule.status))}
+          showCourseName
+          showDaysOff={['Processed', 'Ready for Student Review'].includes(schedule.status)}
         />
       </div>
     </div>

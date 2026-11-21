@@ -116,6 +116,18 @@ const cohortQuery = (term = f.term) => '?term=' + term._id + '&major=CS&semester
 const capacity = async (index, fields) => CourseOffering.updateOne({ _id: f.offering._id }, { $set: Object.fromEntries(Object.entries(fields).map(([key, value]) => ['slots.' + index + '.' + key, value])) });
 
 describe('Req 28 — standard schedule template setup', () => {
+  it('publishing requires the curriculum meeting count for every component and tutorial track', async () => {
+    await Course.updateOne({ _id: f.course._id }, { $set: { lectureHours: 4 } });
+    const missing = await request('', 'POST', templateInput());
+    assert.equal(missing.status, 400);
+    assert.match(missing.body.message, /requires 2 lecture/);
+    const added = { ...f.offering.slots[0].toObject(), _id: new mongoose.Types.ObjectId(), day: 'Friday', startTime: '15:45', endTime: '17:15' };
+    f.offering.slots.push(added); await f.offering.save();
+    const fullRefs = [...refs(), { courseOffering: String(f.offering._id), slotId: String(added._id) }];
+    const complete = await request('', 'POST', templateInput({ slots: fullRefs }));
+    assert.equal(complete.status, 201, JSON.stringify(complete.body));
+    assert.equal(complete.body.slots.filter(s => s.componentType === 'lecture').length, 2);
+  });
   it('restricts reads and mutations to active coordinators', async () => {
     for (const actor of [null, f.admin, f.advisor, f.alice]) {
       const status = actor ? 403 : 401;
@@ -244,6 +256,8 @@ describe('Req 29 — standard schedule template editing', () => {
     assert.deepEqual(await Schedule.findById(beforeSchedule._id).lean(), beforeSchedule);
     assert.deepEqual((await CourseOffering.findById(f.offering._id).lean()).slots, beforeOffering.slots);
     assert.equal((await assign(template, f.bob)).status, 200);
+    // The added meeting is required by an increased curriculum contact-hour count.
+    f.course.tutorialHours = 4; f.course.creditHours = 8; f.course.totalHours = 8; await f.course.save();
     const edited = await request('/' + template._id, 'PATCH', { slots: [...refs(), refs(f.offering, 2)[1]], updatedAt: template.updatedAt });
     assert.equal(edited.status, 200, JSON.stringify(edited.body));
     for (const student of [f.alice, f.bob]) {
@@ -505,6 +519,7 @@ it('moves an unassigned template to another term with current eligible slots and
 });
 
 it('creates and edits multiple lectures and tutorials, and allocates each selected meeting once', async () => {
+  f.course.lectureHours = 4; f.course.tutorialHours = 4; f.course.creditHours = 10; f.course.totalHours = 10; await f.course.save();
   const offering = await CourseOffering.findById(f.offering._id);
   offering.slots.push({ ...offering.slots[0].toObject(), _id: new mongoose.Types.ObjectId(), day: 'Saturday', room: 'Extra lecture room' });
   await offering.save();
@@ -525,9 +540,9 @@ it('creates and edits multiple lectures and tutorials, and allocates each select
     assert.match(rejectedCreate.body.message,/same slot/);
   }
   const edited = await request('/' + template._id, 'PATCH', {slots: meetings.filter(reference => reference.slotId !== refs()[1].slotId),updatedAt:template.updatedAt});
-  assert.equal(edited.status,200,JSON.stringify(edited.body));
-  assert.equal(edited.body.slots.length,4);
-  const restored = await request('/' + template._id, 'PATCH', {slots:meetings,updatedAt:edited.body.updatedAt});
+  assert.equal(edited.status,400,JSON.stringify(edited.body));
+  assert.match(edited.body.message, /requires 2 tutorial/);
+  const restored = await request('/' + template._id, 'PATCH', {slots:meetings,updatedAt:template.updatedAt});
   assert.equal(restored.status,200);
   assert.equal((await assign(restored.body)).status,200);
   const schedule = await Schedule.findOne({student:f.alice._id}).lean();
@@ -557,22 +572,20 @@ it('rejects overlapping distinct lectures and tutorials and missing required com
 });
 
 for (const missingComponents of [['lecture'], ['tutorial'], ['lab'], ['tutorial','lab'], ['lecture','tutorial','lab']]) {
-  it('saves, edits and assigns templates without unavailable ' + missingComponents.join('/') + ' slots', async () => {
+  it('allows drafts but blocks publication and assignment without required ' + missingComponents.join('/') + ' slots', async () => {
     const keep = f.offering.slots.filter(slot => !missingComponents.includes(slot.componentType));
     await CourseOffering.updateOne({_id:f.offering._id},{$set:{slots:keep.map(slot=>slot.toObject())}});
     const selected = refs().filter(reference => keep.some(slot => String(slot._id) === reference.slotId));
     const created = await request('', 'POST', templateInput({slots:selected}));
-    assert.equal(created.status,201,JSON.stringify(created.body));
-    assert.equal(created.body.isPublished,true);
-    assert.ok(created.body.slots.every(slot => !missingComponents.includes(slot.componentType)));
-    const edited = await request('/' + created.body._id,'PATCH',{slots:selected,updatedAt:created.body.updatedAt});
-    assert.equal(edited.status,200,JSON.stringify(edited.body));
-    assert.equal((await assign(edited.body)).status,200);
-    const schedule = await Schedule.findOne({student:f.alice._id}).lean();
-    assert.equal(schedule.assignedSlots.length,selected.length);
-    assert.equal(schedule.selectedCourses.length,1);
+    assert.equal(created.status,400,JSON.stringify(created.body));
+    const draft = await request('', 'POST', templateInput({slots:selected,isPublished:false}));
+    assert.equal(draft.status,201,JSON.stringify(draft.body));
+    const published = await request('/' + draft.body._id,'PATCH',{isPublished:true,updatedAt:draft.body.updatedAt});
+    assert.equal(published.status,400,JSON.stringify(published.body));
+    assert.equal((await assign(draft.body)).status,409);
+    assert.equal(await Schedule.countDocuments({student:f.alice._id}),0);
     const offering = await CourseOffering.findById(f.offering._id);
-    for (const reference of selected) assert.equal(offering.slots.id(reference.slotId).assignedStudentCount,1);
+    for (const reference of selected) assert.equal(offering.slots.id(reference.slotId).assignedStudentCount,0);
   });
 }
 it('filters per-slot majors and rejects slots belonging to another major', async () => {

@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import MultiFilterSelect from '../common/MultiFilterSelect';
 
 const normalStatuses = ['Schedule Assigned', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired'];
 const advisingStatuses = ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'];
@@ -26,35 +26,23 @@ const filterOptions = [
   { key: 'accountStatus', label: 'ACCOUNT STATUS', allLabel: 'All account statuses', options: ['Active', 'Inactive'] },
 ];
 
-export default function StudentFilterPanel({ filters = {}, setFilters, advisors = [], onClear }) {
+export default function StudentFilterPanel({ filters = {}, setFilters, advisors = [], mode = 'all' }) {
+  const quickKeys = ['studentType', 'major', 'semester'];
+  const visibleFilters = filterOptions.filter(option => mode === 'quick' ? quickKeys.includes(option.key) : mode === 'remaining' ? !quickKeys.includes(option.key) : true);
   return (
     <div
-      className="toolbar student-directory-filters"
+      className="student-roster-filter-fields"
     >
-      {filterOptions.map(({ key, label, allLabel, options }) => (
-        <label key={key}>
-          <span className="eyebrow">{label}</span>
-          <select value={filters[key] || ''} onChange={event => setFilters(key, event.target.value)}>
-            <option value="">{allLabel}</option>
-            {(key === 'status' ? filters.studentType === 'Normal Student' ? normalStatuses : filters.studentType === 'Advising Student' ? advisingStatuses : workflowStatuses : options).map(option => {
-              const value = typeof option === 'string' ? option : option.value;
-              const text = typeof option === 'string' ? option : option.label;
-              return <option key={value} value={value}>{text}</option>;
-            })}
-          </select>
-        </label>
+      {visibleFilters.map(({ key, label, options }) => (
+        <div className="filter-group" key={key}>
+          <MultiFilterSelect label={label} value={filters[key] || []} onChange={value => setFilters(key,value)}
+            options={options.map(option => typeof option === 'string' ? {value:option,label:option} : option)} />
+        </div>
       ))}
-      <label>
-        <span className="eyebrow">ASSIGNED ADVISOR</span>
-        <select value={filters.advisor || ''} onChange={event => setFilters('advisor', event.target.value)}>
-          <option value="">All assigned advisors</option>
-          <option value="unassigned">Unassigned</option>
-          {advisors.map(advisor => <option key={advisor.id || advisor._id} value={advisor.id || advisor._id}>{advisor.fullName || advisor.name}</option>)}
-        </select>
-      </label>
-      <button type="button" className="secondary student-filter-clear" onClick={onClear}>
-        <RotateCcw size={15} aria-hidden="true" /> Clear filters
-      </button>
+      {mode !== 'quick' && <div className="filter-group">
+        <MultiFilterSelect label="ASSIGNED ADVISOR" value={filters.advisor || []} onChange={value => setFilters('advisor',value)}
+          options={[{value:'unassigned',label:'Unassigned'}, ...advisors.map(advisor => ({value:advisor.id || advisor._id,label:advisor.fullName || advisor.name}))]} />
+      </div>}
     </div>
   );
 }

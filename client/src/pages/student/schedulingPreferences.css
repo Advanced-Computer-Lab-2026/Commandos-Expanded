@@ -1,0 +1,17 @@
+/* Scheduling preferences: the saved confirmation and the priority-order controls. */
+.advising-content .preferences-saved { display: grid; gap: 14px; padding: 22px 24px; }
+.advising-content .preferences-saved__message { display: flex; align-items: center; gap: 14px; }
+.advising-content .preferences-saved__message h2 { margin: 0 0 2px; }
+.advising-content .preferences-saved__icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--forest-wash); color: var(--forest); border: 1px solid var(--line-strong); }
+.advising-content .preferences-saved .actions { margin-top: 2px; }
+
+.advising-content .ranking { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 560px; }
+.advising-content .ranking-item { display: flex; align-items: center; gap: 14px; padding: 8px 14px 8px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+/* Two separate rounded buttons with a small gap: no shared frame around them. */
+.advising-content .ranking-arrows { display: inline-flex; flex: none; gap: 6px; border: 0; background: transparent; }
+.advising-content .ranking-arrows .ranking-arrow { display: grid; place-items: center; width: 34px; height: 32px; padding: 0; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--forest); cursor: pointer; box-shadow: none; transition: background-color .15s, color .15s, border-color .15s; }
+.advising-content .ranking-arrows .ranking-arrow:hover:not(:disabled) { background: var(--forest-wash); border-color: var(--forest); color: var(--forest-dark); }
+.advising-content .ranking-arrows .ranking-arrow:active:not(:disabled) { background: #dce9e1; }
+.advising-content .ranking-arrows .ranking-arrow:disabled { color: #aab5ad; border-color: var(--line); background: transparent; cursor: not-allowed; }
+.advising-content .ranking-position { min-width: 1.4em; font-weight: 700; color: var(--forest); }
+.advising-content .ranking-label { font-weight: 500; color: var(--ink); }

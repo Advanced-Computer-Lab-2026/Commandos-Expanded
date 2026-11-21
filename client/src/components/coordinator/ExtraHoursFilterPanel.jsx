@@ -1,56 +1,22 @@
+import MultiFilterSelect from '../common/MultiFilterSelect';
 
 const ExtraHoursFilterPanel = ({ filters, options, onFilterChange }) => {
-  const updateFilter = (key, value) => {
-    onFilterChange({ ...filters, [key]: value });
-  };
-
-  return (
-    <div className="eh-filter-panel">
-      <div className="eh-filter-item">
-        <label htmlFor="eh-advisor-filter">Requesting Advisor</label>
-        <select id="eh-advisor-filter" value={filters.advisorId} onChange={event => updateFilter('advisorId', event.target.value)}>
-          <option value="">All advisors</option>
-          {(options?.advisors || []).map(advisor => <option key={advisor._id} value={advisor._id}>{advisor.fullName} ({advisor.email})</option>)}
-        </select>
-      </div>
-      <div className="eh-filter-item">
-        <label htmlFor="eh-decision-filter">Decision</label>
-        <select
-          id="eh-decision-filter"
-          value={filters.decision}
-          onChange={(e) => updateFilter('decision', e.target.value)}
-        >
-          <option value="">All</option>
-          {(options?.decisions || ['Pending', 'Approved', 'Rejected']).map(value => <option key={value} value={value}>{value}</option>)}
-        </select>
-      </div>
-      <div className="eh-filter-item">
-        <label htmlFor="eh-option-filter">Settlement option</label>
-        <select id="eh-option-filter" value={filters.settlementOption} onChange={event => updateFilter('settlementOption', event.target.value)}>
-          <option value="">All settlement options</option>
-          {(options?.settlementOptions || ['None', 'Wallet', 'Payment Gateway', 'Deferred Installment']).map(value => <option key={value} value={value}>{value}</option>)}
-        </select>
-      </div>
-      <div className="eh-filter-item">
-        <label htmlFor="eh-settlement-filter">Settlement</label>
-        <select
-          id="eh-settlement-filter"
-          value={filters.settlementStatus}
-          onChange={(e) => updateFilter('settlementStatus', e.target.value)}
-        >
-          <option value="">All</option>
-          {(options?.settlementStatuses || ['Awaiting Coordinator Approval', 'Awaiting Payment Choice', 'Paid', 'Deferred to Next Installment', 'Failed', 'Cancelled', 'Refunded']).map(value => <option key={value} value={value}>{value}</option>)}
-        </select>
-      </div>
-      <button
-        type="button"
-        className="eh-button eh-button-quiet"
-        onClick={() => onFilterChange({ studentId: '', advisorId: '', decision: '', settlementOption: '', settlementStatus: '' })}
-      >
-        Reset filters
-      </button>
-    </div>
-  );
+  const updateFilter = (key, value) => onFilterChange({ ...filters, [key]: value });
+  const choices = values => values.map(value => ({ value, label: value }));
+  return <div className="eh-filter-panel">
+    <MultiFilterSelect label="Requesting advisor" value={filters.advisorId}
+      options={(options?.advisors || []).map(advisor => ({ value: advisor._id, label: `${advisor.fullName} (${advisor.email})` }))}
+      onChange={value => updateFilter('advisorId', value)} />
+    <MultiFilterSelect label="Decision" value={filters.decision}
+      options={choices(options?.decisions || ['Pending', 'Approved', 'Rejected'])}
+      onChange={value => updateFilter('decision', value)} />
+    <MultiFilterSelect label="Settlement option" value={filters.settlementOption}
+      options={choices(options?.settlementOptions || ['None', 'Wallet', 'Payment Gateway', 'Deferred Installment'])}
+      onChange={value => updateFilter('settlementOption', value)} />
+    <MultiFilterSelect label="Settlement" value={filters.settlementStatus}
+      options={choices(options?.settlementStatuses || ['Awaiting Coordinator Approval', 'Awaiting Payment Choice', 'Paid', 'Deferred to Next Installment', 'Failed', 'Cancelled', 'Refunded'])}
+      onChange={value => updateFilter('settlementStatus', value)} />
+  </div>;
 };
 
 export default ExtraHoursFilterPanel;

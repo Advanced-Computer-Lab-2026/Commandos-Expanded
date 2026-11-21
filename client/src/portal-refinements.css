@@ -1,0 +1,154 @@
+/* Staff spend their day finding, comparing and deciding records, not browsing a landing page.
+   Compact rhythm + progressive disclosure. Do not conceal overflow or truncate record values. */
+.ed-shell { --control-height:36px; --reading-size:13px; }
+.ed-shell .ed-main { padding:28px 32px; max-width:1800px; }
+.ed-shell .ed-topbar { height:60px; padding-inline:32px; }
+.ed-shell h1 { font-size:30px; line-height:1.2; margin:0 0 8px; letter-spacing:-.6px; }
+.ed-shell h2 { font:600 17px/1.4 Inter,'Segoe UI',sans-serif; letter-spacing:-.2px; }
+.ed-shell h3 { font-size:13px; }
+.ed-shell .eyebrow,.ed-shell .eh-eyebrow { font-size:9px; letter-spacing:.09em; margin-bottom:6px; color:var(--sub); }
+.ed-shell :is(.page-heading,.eh-page-heading,.audit-page-heading) { margin-bottom:20px; gap:16px; }
+.ed-shell :is(.page-heading,.eh-page-heading)>div>p:last-child { font-size:13px; color:var(--sub); line-height:1.5; }
+.ed-shell .ed-main button { appearance:none; min-height:32px; padding:6px 11px; border:1px solid var(--line-strong); border-radius:4px; background:white; color:var(--forest-dark); font-size:12px; font-weight:550; box-shadow:none; cursor:pointer; }
+.ed-shell .ed-main :is(button.primary,button[type=submit],.eh-button-primary) { background:var(--forest-dark); color:white; border-color:var(--forest-dark); }
+.ed-shell .ed-main :is(.danger,.eh-option-reject) { color:#963d31; background:#faeeea; border-color:#ebd5cd; }
+.ed-shell .ed-main :is(.text-button,.portal-text-action,.eh-action-btn,.eh-button-quiet) { background:transparent; border:0; color:var(--forest); box-shadow:none; }
+.ed-shell .ed-main :is(.text-button,.portal-text-action,.eh-action-btn):hover { background:var(--forest-wash); }
+.ed-shell .ed-main :is(.icon-button,.eh-icon-button) { min-width:32px; padding:6px; background:transparent; border:0; }
+.ed-shell .ed-main :is(input,select,textarea) { font-size:13px; border-radius:4px; min-width:0; max-width:100%; }
+.ed-shell .ed-main :is(input:not([type=radio]):not([type=checkbox]),select) { min-height:var(--control-height); }
+.ed-shell .ed-main :is(input,select,textarea):focus-visible { outline:2px solid var(--forest); outline-offset:2px; box-shadow:none; }
+.ed-shell :is(.data-card,.eh-results-card,.eh-toolbar,.student-summary) { box-shadow:none; border-radius:5px; }
+.ed-shell .ed-main table :is(th,td) { padding:10px 12px; vertical-align:top; }
+.ed-shell .ed-main table th { font-size:10px; font-weight:600; letter-spacing:.04em; white-space:normal; }
+.ed-shell .ed-main table td { font-size:12px; line-height:1.5; }
+.ed-shell .ed-main .cell-subtitle,.ed-shell .audit-cell-subtitle { display:block; font-size:11px; color:var(--sub); margin-top:3px; white-space:normal; }
+.ed-shell .ed-main .portal-record-link { font-weight:600; color:var(--ink); text-decoration:none; }
+.ed-shell .ed-main .portal-record-link:hover { color:var(--forest); text-decoration:underline; }
+.ed-shell .staff-directory-layout { display:block; }
+.ed-shell .staff-directory-layout>div { gap:12px !important; min-width:0; }
+.ed-shell .student-directory-table.portal-roster { width:100%; min-width:0; table-layout:fixed; }
+.ed-shell .portal-roster th:nth-child(1) { width:25%; }
+.ed-shell .portal-roster th:nth-child(2) { width:21%; }
+.ed-shell .portal-roster th:nth-child(3) { width:17%; }
+.ed-shell .portal-roster th:nth-child(4) { width:26%; }
+.ed-shell .portal-roster th:last-child { width:11%; }
+.ed-shell .portal-roster td { white-space:normal; overflow-wrap:anywhere; }
+.ed-shell .portal-roster .badge { white-space:normal; max-width:100%; }
+.ed-shell .portal-roster-expanded>td { background:#f5f7f2; padding:16px 20px; }
+.portal-record-facts { display:grid; grid-template-columns:2fr 1fr 1fr; gap:16px; margin:0; }
+.portal-record-facts dt { font-size:10px; color:var(--sub); }
+.portal-record-facts dd { font-size:12px; margin:4px 0 0; overflow-wrap:anywhere; }
+.portal-record-actions { display:flex; flex-wrap:wrap; gap:20px; margin-top:12px; font-size:12px; color:var(--forest); }
+.portal-filters { width:100%; min-width:0; border:1px solid var(--line); border-radius:5px; background:var(--paper); }
+.portal-filters>summary { display:flex; align-items:center; gap:8px; list-style:none; cursor:pointer; padding:9px 12px; font-size:12px; color:var(--forest-dark); user-select:none; }
+.portal-filters>summary::-webkit-details-marker { display:none; }
+.portal-filters>summary:focus-visible { outline:2px solid var(--forest); outline-offset:2px; }
+.portal-disclosure-arrow { margin-left:auto; transition:transform .15s; }
+.portal-filters[open] .portal-disclosure-arrow { transform:rotate(180deg); }
+.portal-filter-count { background:var(--forest-wash); border-radius:3px; padding:1px 5px; font-size:10px; }
+.portal-filter-fields { padding:14px; border-top:1px solid var(--line); }
+.ed-shell .portal-filter-fields .student-directory-filters { padding:0; border:0; gap:12px; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); }
+.ed-shell .extra-hours-page { padding:0; --eh-ink:var(--ink); --eh-copy:var(--sub); --eh-muted:var(--sub); --eh-line:var(--line); --eh-blue:var(--forest); --eh-blue-dark:var(--forest-dark); }
+.ed-shell .eh-toolbar { display:grid; grid-template-columns:minmax(240px,1fr) minmax(170px,.45fr); gap:12px; align-items:start; padding:0; border:0; background:transparent; margin-bottom:16px; }
+.ed-shell .eh-search-bar { min-width:0; width:100%; height:38px; min-height:38px; padding:0 10px; border:1px solid var(--line-strong); border-radius:5px; gap:8px; box-shadow:none; }
+.ed-shell .eh-search-bar input { width:100%; min-width:0; height:34px; min-height:0; border:0; background:transparent; padding:0; outline:0; box-shadow:none; }
+.ed-shell .eh-search-bar input:focus-visible { outline:0; box-shadow:none; }
+.ed-shell .eh-search-bar:focus-within { outline:2px solid var(--forest); outline-offset:2px; border-color:var(--forest); box-shadow:none; }
+.ed-shell .eh-filter-panel { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.ed-shell .eh-filter-item { display:flex; flex-direction:column; align-items:stretch; gap:5px; min-width:0; }
+.ed-shell .eh-filter-item label { white-space:normal; font-size:11px; color:var(--sub); }
+.ed-shell .eh-filter-item select { min-width:0; width:100%; max-width:100%; padding-right:24px; }
+.ed-shell .eh-search-bar .eh-search-clear { min-height:26px; width:26px; padding:3px; border:0; }
+.ed-shell .eh-requests-table { width:100%; min-width:0; table-layout:fixed; }
+.ed-shell .eh-requests-table :is(th,td) { white-space:normal; overflow-wrap:anywhere; }
+.ed-shell .eh-requests-table th:first-child { width:26%; }
+.ed-shell .eh-requests-table th:nth-child(2) { width:21%; }
+.ed-shell .eh-requests-table th:nth-child(3) { width:19%; }
+.ed-shell .eh-requests-table th:nth-child(4) { width:23%; }
+.ed-shell .eh-requests-table th:last-child { width:11%; }
+.ed-shell .eh-results-heading { min-height:0; padding:14px 16px; }
+.ed-shell .eh-results-heading h2 { font-size:16px; }
+.ed-shell .eh-secondary-cell { margin-top:4px; color:var(--sub); white-space:normal; font-size:11px; }
+.ed-shell .eh-pending-count { padding:3px 7px; border:0; border-radius:3px; }
+.portal-pagination { display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:10px 14px; border-top:1px solid var(--line); font-size:12px; }
+.portal-pagination>span { margin-right:auto; color:var(--sub); }
+.ed-shell .portal-financial-table { width:100%; min-width:0; table-layout:fixed; }
+.ed-shell .portal-financial-table td { overflow-wrap:anywhere; white-space:normal; }
+.ed-shell .portal-financial-table th:first-child { width:29%; }
+.ed-shell .portal-financial-table th:nth-child(2) { width:13%; }
+.ed-shell .portal-financial-table th:nth-child(3) { width:17%; }
+.ed-shell .portal-financial-table th:nth-child(4) { width:28%; }
+.ed-shell .portal-financial-table th:last-child { width:13%; }
+.ed-shell .audit-filter-panel { padding:14px; gap:12px; }
+.ed-shell .audit-result-count { margin:12px 0; }
+.ed-shell .audit-page { padding:0; }
+.ed-shell :is(.coordinator-subnav,.extra-hours-tabs) { margin-bottom:20px; }
+.ed-shell .ed-main .notification-icon { min-height:0; }
+.ed-shell .financial-tabs { margin-bottom:16px; gap:4px; border-color:var(--line); }
+.ed-shell .financial-tabs a { padding:8px 12px; font-size:12px; }
+.ed-shell .financial-tabs a.active { color:var(--forest-dark); border-color:var(--forest); }
+.ed-shell .financial-filters { display:grid; grid-template-columns:minmax(200px,1fr) 180px auto; align-items:end; }
+.ed-shell .financial-filters .financial-search { grid-column:auto; }
+.ed-shell .financial-filters .audit-filter-actions { grid-column:auto; }
+.ed-shell .financial-filters .portal-filters[open] { grid-column:1 / -1; }
+.ed-shell .financial-filters .portal-filter-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.ed-shell .financial-filters:has(.portal-filters[open]) .financial-search { grid-column:1 / -1; }
+.portal-update { display:block; margin-top:3px; color:var(--sub); font-size:10px; }
+.ed-shell .student-details .student-facts { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:0; border-block:1px solid var(--line); background:white; }
+.ed-shell .student-details .student-fact { border:0; border-radius:0; padding:12px 16px; background:transparent; box-shadow:none; }
+.ed-shell .student-details .student-fact small { font-size:10px; }
+.ed-shell .student-details .student-fact div { font-size:13px; font-weight:500; }
+.portal-detail-section { margin-block:16px; border-block:1px solid #e1e5df; padding:12px 0; }
+.portal-detail-section>summary { cursor:pointer; font-size:12px; font-weight:600; color:#24584c; }
+.portal-detail-section>summary:focus-visible { outline:2px solid #24584c; outline-offset:4px; }
+.ed-shell .student-details .activity-card { padding:12px 16px; box-shadow:none; }
+.eh-decision-modal { border-radius:7px; }
+.eh-modal-backdrop { backdrop-filter:none; background:#14231db3; }
+.eh-modal-header { padding:18px 22px; }
+.eh-modal-header h2 { font:600 20px/1.3 Inter,'Segoe UI',sans-serif; color:#1d2928; }
+.eh-modal-content { padding:18px 22px; }
+.eh-modal-footer { padding:12px 22px; background:#f5f7f2; }
+.eh-decision-modal :is(.eh-request-person,.eh-request-summary,.eh-recorded-outcome) { box-shadow:none; border-radius:4px; }
+.eh-decision-modal .eh-button-primary { background:#164438; box-shadow:none; }
+.eh-decision-modal .eh-request-summary strong { font-size:19px; }
+.portal-blocking-checks { border-left:2px solid #a34536; background:#faeeea; padding:10px 12px 10px 28px; font-size:12px; color:#843c31; }
+.portal-blocking-checks li+li { margin-top:6px; }
+.portal-state { display:flex; align-items:flex-start; gap:12px; padding:22px; background:#fafbf8; color:#30403c; }
+.portal-state-icon { display:grid; place-items:center; width:34px; height:34px; flex-shrink:0; border-radius:6px; color:#718079; background:#edf1eb; }
+.portal-state-copy { min-width:0; max-width:66ch; }
+.portal-state .portal-state-copy h3 { margin:0 0 5px; color:#263b30; font:600 13px/1.4 Inter,'Segoe UI',sans-serif; }
+.portal-state .portal-state-copy p { margin:0; color:#66736c; font-size:12px; line-height:1.6; }
+.portal-state .portal-state-copy button { margin-top:10px; padding-left:0; }
+.portal-state--error { background:#fcf5f2; }
+.portal-state--error .portal-state-icon { background:#faeeea; color:#a34536; }
+.portal-state--loading .portal-state-icon svg { animation:spin 1.2s linear infinite; }
+.portal-secondary-panel { margin-top:20px; border:1px solid var(--line,#e1e5df); border-radius:5px; background:white; }
+.portal-secondary-panel>header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:14px 18px; border-bottom:1px solid #e1e5df; }
+.ed-shell .portal-secondary-panel h2 { font-size:14px; margin:0 0 3px; }
+.portal-secondary-panel>header p { color:#66736c; font-size:11px; margin:0; }
+.ed-shell .ed-main .portal-quiet-icon { display:grid; place-items:center; width:30px; min-height:30px; padding:6px; border:0; color:#66736c; background:transparent; }
+.ed-shell .ed-main .portal-quiet-icon:hover { background:#edf1eb; }
+.portal-secondary-panel>.portal-state { padding:16px 18px; background:white; }
+.portal-secondary-panel article { margin:0 18px; }
+.portal-secondary-panel article p { margin-top:6px; font-size:12px; }
+@media(max-width:760px) { .ed-shell .ed-topbar { padding:0 14px 0 64px; } }
+@media(max-width:1050px) { .ed-shell .ed-main { padding:24px; } .ed-shell .eh-toolbar { grid-template-columns:1fr; } }
+@media(max-width:680px) {
+  .ed-shell .ed-topbar { padding:0 14px 0 64px; }
+  .ed-shell .ed-main { padding:20px 14px; }
+  .ed-shell h1 { font-size:26px; }
+  .ed-shell :is(.portal-roster,.eh-requests-table,.portal-financial-table) thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .ed-shell :is(.portal-roster,.eh-requests-table,.portal-financial-table) :is(tbody,tr) { display:block; width:100%; }
+  .ed-shell :is(.portal-roster,.eh-requests-table,.portal-financial-table) tbody>tr { border-bottom:1px solid var(--line-strong); padding:10px 12px; }
+  .ed-shell :is(.portal-roster,.eh-requests-table,.portal-financial-table) td { display:grid; grid-template-columns:105px minmax(0,1fr); gap:4px 10px; padding:6px 0; border:0; width:100%; text-align:left; }
+  .ed-shell :is(.portal-roster,.eh-requests-table,.portal-financial-table) td:before { content:attr(data-label); color:var(--sub); font-size:11px; grid-column:1; grid-row:1; }
+  .ed-shell :is(.portal-roster,.eh-requests-table,.portal-financial-table) td>* { grid-column:2; min-width:0; }
+  .ed-shell .portal-roster-expanded td { display:block; }
+  .ed-shell .portal-roster-expanded td:before { display:none; }
+  .portal-record-facts { grid-template-columns:1fr; gap:8px; }
+  .ed-shell .eh-filter-panel { grid-template-columns:1fr; }
+  .ed-shell .financial-filters { grid-template-columns:1fr; }
+  .ed-shell .financial-filters .audit-filter-actions { flex-wrap:wrap; }
+}
+@media(prefers-reduced-motion:reduce) { .portal-disclosure-arrow { transition:none; } .portal-state--loading .portal-state-icon svg { animation:none; } }

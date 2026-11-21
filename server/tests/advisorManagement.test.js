@@ -125,6 +125,21 @@ describe('Req 13 — roster change emails', () => {
     assert.equal(res.body.emailSent, false);
     assert.equal((await User.findById(f.alice._id)).isAdvisingActive, true);
   });
+
+  it('answers promptly and reports emailPending when the mail server is slow', async () => {
+    mock.restoreAll();
+    mock.method(getTransporter(), 'sendMail', () => new Promise(() => {})); // never settles
+    process.env.ADVISOR_EMAIL_WAIT_MS = '50';
+    try {
+      const res = await addAdvisor('alice@guc.edu.eg');
+      assert.equal(res.status, 201);
+      assert.equal(res.body.emailSent, false);
+      assert.equal(res.body.emailPending, true);
+      assert.equal((await User.findById(f.alice._id)).isAdvisingActive, true);
+    } finally {
+      delete process.env.ADVISOR_EMAIL_WAIT_MS;
+    }
+  });
 });
 
 describe('Req 14 — assign / reassign advisor', () => {

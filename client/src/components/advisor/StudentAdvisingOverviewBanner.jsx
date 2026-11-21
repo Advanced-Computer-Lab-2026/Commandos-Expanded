@@ -1,59 +1,23 @@
-
-const StudentAdvisingOverviewBanner = ({ data }) => {
+import StatusBadge from '../layout/StatusBadge';
+export default function StudentAdvisingOverviewBanner({ data }) {
   if (!data) return null;
-
-  const {
-    fullName,
-    currentSemester,
-    academicStanding,
-    advisingReasons,
-    calculatedAllowance,
-    bachelorProjectEligible
-  } = data;
-
-  const isProbation = academicStanding === 'Probation';
-
-  return (
-    <div className={`advising-banner ${isProbation ? 'probation-style' : 'standard-style'}`}>
-      <div className="banner-content">
-        <div className="banner-header">
-          <h2>Advising Overview: {fullName}</h2>
-          <span className={`status-badge ${isProbation ? 'badge-probation' : 'badge-good'}`}>
-            {academicStanding}
-          </span>
-        </div>
-
-        <div className="banner-grid">
-          <div className="banner-item">
-            <span className="label">Semester:</span>
-            <span className="value">{currentSemester}</span>
-          </div>
-          <div className="banner-item">
-            <span className="label">Credit Allowance:</span>
-            <span className="value">{calculatedAllowance} Hours</span>
-          </div>
-          <div className="banner-item">
-            <span className="label">BP Eligible:</span>
-            <span className="value">{bachelorProjectEligible ? '✅ Yes' : '❌ No'}</span>
-          </div>
-          <div className="banner-item"><span className="label">Workflow status:</span><span className="value">{data.workflowStatus}</span></div>
-          <div className="banner-item"><span className="label">Blocking step:</span><span className="value">{data.blockingStep}</span></div>
-        </div>
-
-        {advisingReasons && advisingReasons.length > 0 && (
-          <div className="banner-reasons">
-            <strong>Advising Reasons:</strong>
-            <ul>
-              {advisingReasons.map((reason, idx) => (
-                <li key={idx}>{reason}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-      {data.bachelorProjectAssessment?.reason && <p>{data.bachelorProjectAssessment.reason}</p>}
-    </div>
-  );
-};
-
-export default StudentAdvisingOverviewBanner;
+  return <section className="academic-workflow-summary" aria-label="Current advising status">
+    <div className="portal-section-heading"><h2>Advising status</h2><StatusBadge>{data.academicStanding || 'Standing not recorded'}</StatusBadge></div>
+    <dl className="academic-workflow-facts">{Object.entries({
+      Workflow: data.workflowStatus, 'Blocking step': data.blockingStep,
+      'Calculated allowance': data.calculatedAllowance == null ? 'Not recorded' : `${data.calculatedAllowance} hours`,
+      'Standard allowance': data.standardAllowance == null ? 'Not recorded' : `${data.standardAllowance} hours`,
+      'Assumed ordinary-course hours': data.plannedOrdinaryHours == null ? 'Not set' : `${data.plannedOrdinaryHours} hours`,
+      'Assumed total hours': data.plannedSemesterLoad == null ? 'Not set' : `${data.plannedSemesterLoad} hours`,
+      'Bachelor project eligible': data.bachelorProjectEligible ? 'Yes' : 'No',
+    }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Not recorded'}</dd></div>)}</dl>
+    {!!data.advisingReasons?.length && <p><strong>Advising reasons:</strong> {data.advisingReasons.join(', ')}</p>}
+    <details className="academic-eligibility-details"><summary>Bachelor-project eligibility details</summary>
+      <ul>
+        <li>The student must have a declared CS or DMET major.</li>
+        <li>All English courses, including RPW, must be completed.</li>
+        <li>All courses from semesters 1–6 must be completed. An exception allows one or two outstanding failed courses; missing or unattended courses do not qualify for this exception.</li>
+      </ul>
+    </details>
+  </section>;
+}

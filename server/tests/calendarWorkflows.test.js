@@ -151,15 +151,50 @@ test('117 swap open and completion notifications are atomic, owner-scoped and sh
   await offering.save();const slot=offering.slots[1].toObject();
   const assigned={course:course._id,courseOffering:offering._id,slotId:slot._id,componentType:'lecture',major:'CS',groupNumber:'2',day:slot.day,startTime:slot.startTime,endTime:slot.endTime,room:slot.room};
   await ScheduleTemplate.create({term:term._id,major:'CS',semester:5,studyGroup:'2',courseIds:[course._id],courseCodes:[course.code],slots:[assigned],isPublished:true});
-  await Schedule.create({student:partner._id,term:term._id,scheduleType:'Standard',status:'Processed',allowedCreditHours:34,studyGroup:'2',selectedCourses:schedule.selectedCourses,assignedSlots:[assigned]});
+  const partnerSchedule=await Schedule.create({student:partner._id,term:term._id,scheduleType:'Standard',status:'Processed',allowedCreditHours:34,studyGroup:'2',selectedCourses:schedule.selectedCourses,assignedSlots:[assigned]});
+  const path='/api/eligible-swaps/requests';
+  assert.equal((await http(advising,path,'POST',{desiredGroups:['2']})).status,403);
+  assert.equal((await http(student,path,'POST',{desiredGroups:['1']})).status,400);
+  const first=await http(student,path,'POST',{desiredGroups:['2']});
+  assert.equal(first.status,201,JSON.stringify(first.body));
+  assert.equal((await http(student,path,'POST',{desiredGroups:['2']})).status,409);
+  const incoming=await http(partner,path+'/eligible');
+  assert.equal(incoming.status,200);
+  assert.deepEqual(incoming.body.items.map(item=>item.requesterGroup),['1']);
+  assert.equal(incoming.body.items[0].schedule.assignedSlots.length,1);
+  assert.ok(!JSON.stringify(incoming.body).includes(id(student)));
+  assert.equal((await http(partner,path+'/'+first.body.id+'/withdraw','POST')).status,409);
+  assert.equal((await http(student,path+'/'+first.body.id+'/withdraw','POST')).status,200);
+  assert.equal((await http(student,path+'/mine')).body.items[0].status,'Withdrawn');
+  assert.equal((await http(partner,path+'/eligible')).body.items.length,0);
+  await Notification.deleteMany({});
   mock.method(Notification,'updateOne',async()=>{throw new Error('Injected write failure');});
-  await assert.rejects(createSwapRequest(student._id,{desiredGroups:['2']}),/Injected write failure/);assert.equal(await SwapRequest.countDocuments(),0);
+  await assert.rejects(createSwapRequest(student._id,{desiredGroups:['2']}),/Injected write failure/);assert.equal(await SwapRequest.countDocuments(),1);
   mock.restoreAll();const request=await createSwapRequest(student._id,{desiredGroups:['2']});assert.equal(await Notification.countDocuments({recipientId:student._id}),1);
+  const priorPartnerRequest=await SwapRequest.create({requesterStudent:partner._id,term:term._id,requesterGroup:'2',
+    requesterSchedule:partnerSchedule._id,requesterCourseCodes:[course.code],desiredGroups:['1']});
   mock.method(Notification,'updateOne',async()=>{throw new Error('Injected write failure');});
   await assert.rejects(completeSwapRequest(partner._id,request.id),/Injected write failure/);
   assert.equal((await Schedule.findById(schedule._id)).studyGroup,'1');assert.equal((await SwapRequest.findById(request.id)).status,'Open');
+  assert.equal((await SwapRequest.findById(priorPartnerRequest._id)).status,'Open');
   mock.restoreAll();await completeSwapRequest(partner._id,request.id);assert.equal(await Notification.countDocuments({category:'Schedule Swap'}),3);
+  assert.equal((await SwapRequest.findById(priorPartnerRequest._id)).status,'Withdrawn');
+  assert.equal((await http(partner,path+'/'+request.id+'/complete','POST')).status,409);
+  for (const [actor,from,to] of [[student,'1','2'],[partner,'2','1']]) {
+    const history=(await http(actor,path+'/mine')).body.items.find(item=>item.id===request.id);
+    assert.deepEqual([history.status,history.myGroup,history.otherGroup],['Completed',from,to]);
+    const saved=await Schedule.findOne({student:actor._id,term:term._id});
+    assert.equal(saved.studyGroup,to);
+    assert.equal(String(saved.assignedSlots[0].slotId),String(offering.slots[Number(to)-1]._id));
+    assert.equal(saved.selectedCourses[0].courseCode,course.code);
+  }
   const dashboard=await http(coordinator,'/api/workflow-dashboard?requestType=Group%20Swap');assert.equal(dashboard.body.total,2);assert.ok(dashboard.body.items.every(s=>s.workflowStatus==='Swap Completed'));
+  const expiring=await http(partner,path,'POST',{desiredGroups:['2']});
+  assert.equal(expiring.status,201,JSON.stringify(expiring.body));
+  await AcademicTerm.updateOne({_id:term._id},{$set:{normalStudentSwapDeadline:new Date(Date.now()-1000)}});
+  assert.equal((await http(student,path+'/eligible')).body.items.length,0);
+  assert.equal((await http(partner,path+'/mine')).body.items.find(item=>item.id===expiring.body.id).status,'Expired');
+  assert.equal((await http(partner,path+'/'+expiring.body.id+'/withdraw','POST')).status,409);
 });
 test('117 recipient event contracts enforce student type, active account and deduplication',async()=>{
   for(const event of ['reviewReady','slotDecision','extraHours','payment','deferred','refund','graduationPlan','exitExam']) {
@@ -213,6 +248,42 @@ async function advisingDraft() {
 }
 const readyPath = () => `/api/schedule-validation/students/${id(advising)}/draft/ready-for-review`;
 const lifecyclePath = () => `/api/schedule-lifecycle/students/${id(advising)}/draft`;
+
+test('74 and 79: save an incomplete draft, reload it, and block review and processing until valid', async () => {
+  const draft = await advisingDraft();
+  await Schedule.updateOne({ _id: draft._id }, { $set: { assignedSlots: [] } });
+  const saved = await http(advisor, lifecyclePath(), 'PUT', { expectedVersion: 1 });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  const reloaded = await http(advisor, lifecyclePath());
+  assert.equal(reloaded.status, 200);
+  assert.equal(reloaded.body.schedule.version, 2);
+  assert.equal(reloaded.body.schedule.selectedCourses.length, 1);
+  assert.deepEqual(reloaded.body.schedule.assignedSlots, []);
+  const validation = await http(advisor, readyPath().replace('/ready-for-review', '/validate'), 'POST', { expectedVersion: 2 });
+  assert.equal(validation.status, 200);
+  assert.ok(validation.body.issues.some(issue => issue.code === 'MISSING_REQUIRED_SLOT'));
+  assert.equal((await http(advisor, readyPath(), 'POST', { expectedVersion: 2 })).status, 409);
+  assert.equal((await http(coordinator, lifecyclePath(), 'PUT', { action: 'process', expectedVersion: 2 })).status, 409);
+  assert.equal((await Schedule.findById(draft._id)).status, 'Draft');
+});
+
+test('81 blocks processing until the slot change, approval, and settlement are resolved', async () => {
+  const draft = await advisingDraft();
+  assert.equal((await http(advisor, readyPath(), 'POST', { expectedVersion: 1 })).status, 200);
+  const slot = await SlotChangeRequest.create({ student: advising._id, term: term._id, schedule: draft._id,
+    course: course._id, componentType: 'lecture' });
+  const extra = await ExtraHoursRequest.create({ student: advising._id, advisor: advisor._id, term: term._id,
+    totalRequestedHours: 1, totalCost: 800, coordinatorDecision: 'Pending' });
+  const process = () => http(coordinator, lifecyclePath(), 'PUT', { action: 'process', expectedVersion: 2 });
+  assert.equal((await process()).status, 409);
+  await SlotChangeRequest.updateOne({ _id: slot._id }, { $set: { status: 'Withdrawn' } });
+  assert.equal((await process()).status, 409);
+  await ExtraHoursRequest.updateOne({ _id: extra._id }, { $set: { coordinatorDecision: 'Approved', settlementStatus: 'Awaiting Payment Choice' } });
+  assert.equal((await process()).status, 409);
+  assert.equal((await Schedule.findById(draft._id)).status, 'Ready for Student Review');
+  await ExtraHoursRequest.updateOne({ _id: extra._id }, { $set: { settlementStatus: 'Cancelled' } });
+  assert.equal((await process()).status, 200);
+});
 
 test('80–82 drive 116/117/121/122/123 through actual endpoints, including reprocessing', async () => {
   const draft = await advisingDraft();

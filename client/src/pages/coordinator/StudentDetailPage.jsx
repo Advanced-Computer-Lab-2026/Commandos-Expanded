@@ -1,22 +1,27 @@
+import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import RefreshButton from '../../components/layout/RefreshButton';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
+import StudentAdvisingSummary from '../../components/coordinator/StudentAdvisingSummary';
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
 import { useAuth } from '../../context/authSession';
 import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
 import { StudentAdvisingInformation } from '../advisor/AdvisingStudentDetailPage';
 
-const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');
+const fmt = (d) => (d ? formatDateTime(d) : '—');
 
 export default function StudentDetailPage({ basePath = '/coordinator/students' }) {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const handleBack = () => navigate(basePath);
+  const {state} = useLocation();
+  const returnTo = typeof state?.returnTo === 'string' && (state.returnTo.startsWith(basePath+'?') || (basePath.startsWith('/coordinator/') && state.returnTo.startsWith('/coordinator/pending-work?'))) ? state.returnTo : basePath;
+  const handleBack = () => navigate(returnTo);
 
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -57,70 +62,55 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   if (!data) return <div className="resource-state" role="status">Loading student…</div>;
 
   const { student, permissions } = data;
-  const fields = [
-    ['Major', student.major || 'Undeclared'],
-    ['Faculty', student.faculty],
-    ['Current semester', student.currentSemester ?? '—'],
-    ['Study group', student.studyGroup || '—'],
-    ['GPA', student.gpa ?? '—'],
-    ['Blocking step', student.blockingStep],
-    ['Credit hour allowance', student.creditHourAllowance],
-    ['Bachelor project eligible', student.bachelorProjectEligibility ? 'Yes' : 'No'],
-    ['Completed courses', student.completedCoursesCount],
-    ['Failed courses', student.failedCoursesCount],
-    ['Advising reasons', student.advisingReasons?.length ? student.advisingReasons.join(', ') : '—'],
-    ['Last update', fmt(student.lastUpdate)],
-  ];
+
 
   return (
-    <div className="student-details">
-      <button type="button" className="secondary" onClick={handleBack} style={{ marginBottom: 16 }}>
+    <div className="student-details student-record-page">
+      <div className="student-record-actions">
+        <button type="button" className="secondary student-record-back" onClick={handleBack}>
           <ArrowLeft size={16} aria-hidden="true" />
           Back to results
         </button>
-
-
-      <Link to={`${basePath}/${id}/schedule`} className="secondary">View student schedule</Link>
-      {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) &&
-        <Link to={`${basePath}/${id}/history`} className="secondary">View academic history</Link>}
-      {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) &&
-        <Link to={`${basePath}/${id}/transcript`} className="secondary">View transcript</Link>}
+        <div className="student-record-links">
+          <RefreshButton onClick={() => setReloadKey(key => key + 1)} />
+        </div>
+      </div>
       <StudentDetailHeader
         student={student}
         canAssignAdvisor={permissions.canAssignAdvisor}
         onAssignAdvisor={() => setAssigning(true)}
-      />
-      {(student.studentType || student.role) === 'Advising Student' && ['Coordinator','Administrator'].includes(user.role) &&
-        <Link className="secondary" to={`/coordinator/schedule-audit?studentId=${id}`}>Schedule processing history</Link>}
+      >
+        <Link to={`${basePath}/${id}/schedule`} className="secondary">View schedule</Link>
+        {(student.studentType || student.role) === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) && <>
+          <Link to={`${basePath}/${id}/history`} state={{returnTo}} className="secondary">View academic history</Link>
+          <Link to={`${basePath}/${id}/transcript`} className="secondary">View transcript</Link>
+        </>}
+        {(student.studentType || student.role) === 'Advising Student' && ['Coordinator','Administrator'].includes(user.role) &&
+          <Link className="secondary" to={`/${user.role === 'Administrator' ? 'admin' : 'coordinator'}/schedule-audit?studentId=${id}`}>Schedule processing history</Link>}
+      </StudentDetailHeader>
       {notice && <p className="success-message" role="status">{notice}</p>}
       {user.role === 'Administrator' && <section className="data-card account-access" aria-label="Account access">
         <div><h2>Account access</h2><p>Current status: {student.accountStatus}. Records and advisor assignments are preserved.</p></div>
         <button type="button" className={student.accountStatus === 'Active' ? 'danger' : 'primary'} onClick={() => setChangingStatus(true)}>{student.accountStatus === 'Active' ? 'Deactivate account' : 'Activate account'}</button>
       </section>}
 
-      <section className="student-facts" aria-label="Academic information">
-        {fields.map(([label, value]) => (
-          <div key={label} className="student-fact">
-            <small>{label}</small>
-            <div>{value}</div>
-          </div>
-        ))}
-      </section>
+      <StudentAdvisingSummary student={student} />
 
-      <section className="data-card activity-card"><h2>Recent activity</h2>
+      <details className="portal-detail-section activity-card"><summary>Recent activity ({student.recentActivity.length})</summary>
       {student.recentActivity.length === 0 ? (
         <p>No activity recorded yet.</p>
       ) : (
-        <ul style={{ paddingLeft: 18 }}>
+        <ul className="activity-list">
           {student.recentActivity.map((a) => (
             <li key={a._id}>
-              <strong style={{ color: 'var(--text-h)' }}>{a.action}</strong> by {a.staffFullName} ({a.staffRole}) — {fmt(a.actionDate)}
+              <strong>{a.action}</strong>
+              <span>by {a.staffFullName} ({a.staffRole}) — {fmt(a.actionDate)}</span>
             </li>
           ))}
         </ul>
       )}
 
-      </section>
+      </details>
       {student.studentType === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) && <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={() => setReloadKey(key => key + 1)} />}
       {student.studentType === 'Advising Student' && user.role === 'Coordinator' && <section aria-label="Student advising information"><h2>Student advising details</h2><StudentAdvisingInformation studentId={id} /></section>}
       {assigning && (

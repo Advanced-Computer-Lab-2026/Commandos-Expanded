@@ -4,11 +4,11 @@
 .advising-content .table-scroll { margin-top:16px; }
 .advising-content .section-title { margin-bottom:12px; }
 .advising-content .muted { color:#68768a; font-size:12px; margin:10px 0; }
-.advising-content .wallet-balance { display:block; font-size:32px; color:#182844; margin-top:8px; }
+.advising-content .wallet-balance { display:block; font-size:32px; color:var(--ink); margin-top:8px; }
 .advising-content textarea { border:1px solid #dce3ec; border-radius:6px; padding:10px; color:#25344c; font:inherit; width:100%; resize:vertical; }
 .advising-content fieldset { border:1px solid #e4e9f1; border-radius:8px; padding:16px; min-width:0; }
 .advising-content form > fieldset { margin-top:16px; }
-.advising-content legend { color:#24334c; font-weight:600; padding:0 6px; }
+.advising-content legend { color:var(--ink); font-weight:600; padding:0 6px; }
 .advising-content .form-grid { padding:16px 0; }
 .advising-content .day-options { display:flex; flex-wrap:wrap; gap:10px; }
 .advising-content .day-options label { flex-direction:row; align-items:center; }
@@ -115,7 +115,6 @@
   margin: 0;
   padding: 12px 2px 2px;
 }
-.student-profile-header h1 { margin: 5px 0 8px !important; font-size: clamp(28px, 2.4vw, 38px) !important; letter-spacing: -1.1px !important; }
 .student-profile-header > div > p:last-child {
   display: flex;
   align-items: center;
@@ -125,51 +124,6 @@
   font-size: 13px;
 }
 .student-profile-divider { color: #b8c2d1; }
-.student-details-page .advising-banner {
-  margin: 0;
-  border: 1px solid #d8e4f7;
-  border-left: 5px solid #477ee4;
-  border-radius: 14px;
-  padding: 22px 24px;
-  color: #334660;
-  background: linear-gradient(115deg, #f1f6ff 0%, #fff 78%);
-  box-shadow: 0 5px 18px #1b37600a;
-}
-.student-details-page .advising-banner.probation-style { border-color: #f0d7dc; border-left-color: #d74d5b; background: linear-gradient(115deg, #fff5f5 0%, #fff 78%); }
-.student-details-page .banner-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-.student-details-page .banner-header h2 { margin: 0; font-size: 17px; letter-spacing: -.2px; }
-.student-details-page .status-badge { border-radius: 999px; padding: 6px 11px; font-size: 11px; font-weight: 700; }
-.student-details-page .banner-grid { display: grid; grid-template-columns: repeat(5, minmax(110px, 1fr)); gap: 10px; margin: 0; }
-.student-details-page .banner-item { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; border: 1px solid #e7edf6; border-radius: 9px; padding: 11px 12px; background: #ffffffc9; }
-.student-details-page .banner-item .label { color: #78869b; font-size: 10px; font-weight: 650; letter-spacing: .045em; text-transform: uppercase; }
-.student-details-page .banner-item .value { overflow-wrap: anywhere; color: #263650; font-size: 14px; font-weight: 700; }
-.student-details-page .banner-reasons { margin-top: 14px; border: 1px solid #e8edf4; border-radius: 9px; padding: 12px 14px; color: #4d5d74; background: #f8fafd; font-size: 12px; }
-.student-details-page .banner-reasons strong { color: #31435d; }
-.student-details-page .banner-reasons ul { margin: 7px 0 0 18px; padding: 0; }
-.student-details-page .advising-banner > p { margin-top: 12px; color: #687991; font-size: 12px; line-height: 1.6; }
-.student-details-page .info-card-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-}
-.student-details-page .info-card {
-  display: flex;
-  min-width: 0;
-  min-height: 86px;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 9px;
-  border: 1px solid #e3e9f1;
-  border-radius: 11px;
-  padding: 14px 16px;
-  background: #fff;
-  box-shadow: 0 3px 10px #1d35500a;
-}
-.student-details-page .info-card:hover { border-color: #cbd8ec; box-shadow: 0 5px 15px #1d355012; }
-.student-details-page .info-card .card-label { color: #7a879a; font-size: 10px; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
-.student-details-page .info-card .card-value { overflow-wrap: anywhere; color: #263650; font-size: 15px; font-weight: 650; line-height: 1.4; }
-.student-details-page .info-card-wide { grid-column: span 2; }
 .student-details-page .advisor-extra-hours-requests,
 .student-details-page .schedule-setup-card {
   margin: 0;
@@ -233,29 +187,10 @@
 .student-details-page .mandatory-sections .mandatory-table { margin-top: 15px; }
 .student-details-page .mandatory-sections .mandatory-table th { border-bottom-width: 1px; opacity: 1; }
 .student-details-page .mandatory-sections .mandatory-table td { color: #3d4e66; }
-@media (min-width: 1700px) {
-  .student-details-page .info-card-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .student-details-page .info-card-wide { grid-column: span 2; }
-}
-@media (max-width: 1100px) {
-  .student-details-page .banner-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .student-details-page .info-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 @media (max-width: 760px) {
   .admin-main:has(.student-details-page) { padding: 20px 14px; }
   .student-details-page .student-detail-actions { justify-content: flex-start; }
   .student-details-page .student-detail-actions > a:first-child { flex-basis: 100%; margin: 0 0 3px; }
   .student-details-page .student-detail-actions > a,
   .student-details-page .student-detail-actions > button { flex: 1 1 auto; }
-  .student-details-page .banner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .student-details-page .info-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .student-details-page .info-card-wide { grid-column: 1 / -1; }
-  .student-details-page .advising-banner,
-  .student-details-page .advisor-extra-hours-requests,
-  .student-details-page .schedule-setup-card { padding: 17px; }
-}
-@media (max-width: 440px) {
-  .student-details-page .info-card-grid,
-  .student-details-page .banner-grid { grid-template-columns: 1fr; }
-  .student-details-page .banner-header { align-items: flex-start; flex-direction: column; }
 }

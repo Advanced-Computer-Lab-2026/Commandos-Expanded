@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { processPaymobCallback } from '../services/extraHoursSettlementService.js';
 import { auth } from '../middleware/auth.js';
 import { role } from '../middleware/roles.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -8,7 +7,7 @@ import { listStaffFinancialRecords, getStaffFinancialRecord, exportStaffFinancia
 import { staffFinancialRoles, reverseStaffFinancialRecord } from '../services/extraHoursReversalService.js';
 import { requestFinancialReversal, listFinancialReversalRequests, decideFinancialReversalRequest } from '../services/financialReversalRequestService.js';
 const router = Router();
-router.post('/paymob/callback', asyncHandler(async (req, res) => res.json(await processPaymobCallback(req.body, req.query.hmac))));
+router.post('/stripe/webhook', asyncHandler(controller.stripeWebhook));
 router.use(auth);
 router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.get('/reversal-requests', asyncHandler(async (req, res) => res.json(await listFinancialReversalRequests(req.user))));
@@ -36,7 +35,8 @@ router.get('/me/history', asyncHandler(controller.myFinancialHistory));
 router.post('/me/extra-hours/:id/choice', asyncHandler(controller.chooseSettlement));
 router.post('/me/extra-hours/:id/pay', asyncHandler(controller.payExtraHoursRequest));
 router.post('/me/extra-hours/:id/retry', asyncHandler(controller.retryExtraHoursPayment));
-router.post('/me/extra-hours/:id/reset-sandbox', asyncHandler(controller.resetSandboxPayment));
+router.get('/me/stripe/attempts/:id', asyncHandler(controller.stripeAttemptStatus));
+router.post('/me/stripe/attempts/:id/cancel', asyncHandler(controller.cancelStripeAttempt));
 router.get('/me/documents/:recordId.pdf', asyncHandler(controller.downloadFinancialDocument));
 router.get('/me/documents/:recordId', asyncHandler(controller.financialDocument));
 export default router;

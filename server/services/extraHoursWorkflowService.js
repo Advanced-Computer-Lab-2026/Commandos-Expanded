@@ -4,7 +4,7 @@ import User from '../models/User.js';
 import { notifyCoordinators } from './coordinatorNotificationService.js';
 import { notifyStudent } from './studentNotificationService.js';
 import { chooseSettlement, payMyRequest } from './extraHoursSettlementService.js';
-import { assessExtraHours, assertExtraHoursEligible, lockExtraHoursStudent } from './extraHoursEligibilityService.js';
+import { assessExtraHours, assertExtraHoursEligible, extraHoursErrorMessage, lockExtraHoursStudent } from './extraHoursEligibilityService.js';
 import { ApiError } from '../utils/ApiError.js';
 import { cents, requireActor, referenceId as id, validateId } from '../utils/advisingRules.js';
 import { extraHoursHistory } from './extraHoursHistoryService.js';
@@ -28,7 +28,7 @@ async function assessRequest(request, session = null) {
   const quoteMatches = result.items.length === request.requestedCourses.length
     && result.assessment.requestedHours === request.totalRequestedHours && cents(result.assessment.totalCost) === cents(request.totalCost)
     && request.requestedCourses.every(row => result.items.some(item => id(item.course) === id(row.course)
-      && item.creditHours === row.creditHours && item.pricePerHour === row.pricePerHour && cents(item.subtotal) === cents(row.subtotal)));
+      && item.creditHours === row.creditHours && item.extraCreditHours === (row.extraCreditHours ?? row.creditHours) && item.pricePerHour === row.pricePerHour && cents(item.subtotal) === cents(row.subtotal)));
   result.assessment.checks.push({ key: 'quotedCost', label: 'Quoted hours and itemized cost', passed: quoteMatches,
     message: quoteMatches ? 'Quoted hours and charges match current catalogue and repeat-course pricing.'
       : 'Requested hours or pricing changed. Reject this request and submit a new request with current itemized costs.' });
@@ -36,7 +36,16 @@ async function assessRequest(request, session = null) {
   return result;
 }
 
-export async function createRequest(actor, { studentId, termId, courses }) {
+function requestInput(body = {}) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400, 'Invalid extra-hours request.');
+  if (body.plannedSemesterLoad !== undefined || body.plannedOrdinaryHours !== undefined) {
+    throw new ApiError(400, 'The standard allowance is assumed. A custom planned load is not supported.');
+  }
+  return body;
+}
+
+export async function createRequest(actor, body) {
+  const { studentId, termId, courses } = requestInput(body);
   requireActor(actor, ['Advisor']); validateId(studentId); validateId(termId); validateCourses(courses);
   return mongoose.connection.transaction(async session => {
     const { student, items, assessment } = await assessExtraHours({ studentId, termId, courses, session });
@@ -46,12 +55,22 @@ export async function createRequest(actor, { studentId, termId, courses }) {
     const [request] = await ExtraHoursRequest.create([{
       student: studentId, advisor: actor._id, term: termId, requestedCourses: items,
       totalRequestedHours: assessment.requestedHours, totalCost: assessment.totalCost,
+      plannedOrdinaryHours: assessment.standardAllowance, plannedSemesterLoad: assessment.projectedTotalHours,
       coordinatorDecision: 'Pending', settlementStatus: 'Awaiting Coordinator Approval', eligibilitySnapshot: assessment,
     }], { session });
     await notifyCoordinators({ type: 'extraHours', requestId: request._id, studentId,
       actionLink: '/coordinator/extra-hours-requests', session });
     return request;
   });
+}
+
+export async function previewRequest(actor, body) {
+  const { studentId, termId, courses } = requestInput(body);
+  requireActor(actor, ['Advisor']); validateId(studentId); validateId(termId); validateCourses(courses);
+  const { student, items, assessment } = await assessExtraHours({ studentId, termId, courses });
+  if (student.assignedAdvisor && id(student.assignedAdvisor) !== id(actor)) throw new ApiError(403, 'You can only request extra hours for a student assigned to you.');
+  return { eligible: assessment.eligible, message: extraHoursErrorMessage(assessment), quote: { plannedOrdinaryHours: assessment.plannedOrdinaryHours, plannedSemesterLoad: assessment.plannedSemesterLoad,
+      standardAllowance: assessment.standardAllowance, extraHours: assessment.requestedHours, totalCost: assessment.totalCost, courses: items } };
 }
 
 export async function requestFilterOptions(actor) {
@@ -81,19 +100,27 @@ export async function listRequests(actor, filters = {}) {
       if (mongoose.isValidObjectId(studentSearch)) studentIds.push(studentSearch);
       query.student = { $in: studentIds };
     }
-    if (filters.advisorId) {
-      validateId(filters.advisorId);
-      if (actor.role === 'Advisor' && filters.advisorId !== id(actor)) throw new ApiError(403, 'You can only view your own extra-hours requests.');
-      query.advisor = filters.advisorId;
+    const advisorIds = filterValues(filters.advisorId, 'advisorId');
+    if (advisorIds.length) {
+      advisorIds.forEach(advisorId => validateId(advisorId));
+      if (actor.role === 'Advisor' && advisorIds.some(advisorId => advisorId !== id(actor))) throw new ApiError(403, 'You can only view your own extra-hours requests.');
+      query.advisor = { $in: advisorIds };
     }
     for (const [parameter, field] of [['decision', 'coordinatorDecision'], ['settlementOption', 'settlementOption'], ['settlementStatus', 'settlementStatus']]) {
-      const value = filters[parameter];
-      if (value === undefined || value === '') continue;
-      if (typeof value !== 'string' || !ExtraHoursRequest.schema.path(field).enumValues.includes(value)) throw new ApiError(400, `Invalid ${parameter} filter.`);
-      query[field] = value;
+      const values = filterValues(filters[parameter], parameter);
+      if (!values.length) continue;
+      if (values.some(value => !ExtraHoursRequest.schema.path(field).enumValues.includes(value))) throw new ApiError(400, `Invalid ${parameter} filter.`);
+      query[field] = { $in: values };
     }
   }
   return populateRequest(ExtraHoursRequest.find(query)).sort({ createdAt: -1, _id: -1 });
+}
+
+function filterValues(value, parameter) {
+  if (value === undefined || value === '') return [];
+  const values = Array.isArray(value) ? value : [value];
+  if (values.length > 100 || values.some(item => typeof item !== 'string' || !item)) throw new ApiError(400, `Invalid ${parameter} filter.`);
+  return [...new Set(values)];
 }
 
 export async function getRequestDetails(actor, requestId) {
@@ -107,7 +134,7 @@ export async function getRequestDetails(actor, requestId) {
 }
 
 export async function decideRequest(actor, requestId, { decision, note }) {
-  requireActor(actor, ['Coordinator', 'Administrator']); validateId(requestId);
+  requireActor(actor, ['Coordinator']); validateId(requestId);
   if (!['Approved', 'Rejected'].includes(decision)) throw new ApiError(400, 'Choose Approved or Rejected.');
   if (typeof note !== 'string' || !note.trim() || note.trim().length > 1000) throw new ApiError(400, 'Enter a response note of 1 to 1000 characters.');
   return mongoose.connection.transaction(async session => {

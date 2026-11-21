@@ -1,10 +1,11 @@
+import PortalState from '../layout/PortalState';
+import PageNumbers from '../common/PageNumbers';
 export default function ResourceState({ loading, error, empty, emptyText, retry }) {
-  if (loading) return <div className="resource-state" role="status">Loading records…</div>;
-  if (error) return <div className="resource-state" role="alert"><p>{error}</p><button type="button" className="secondary" onClick={retry}>Retry</button></div>;
-  if (empty) return <div className="resource-state"><h3>{emptyText}</h3><p>Create a record or adjust your filters to get started.</p></div>;
+  if (loading) return <PortalState tone="loading" title="Loading records" />;
+  if (error) return <PortalState tone="error" title="Records could not be loaded" description={error} actionLabel="Try again" onAction={retry} />;
+  if (empty) return <PortalState title={emptyText || 'No records to display'} description="Records will appear here when available. If you applied filters, try adjusting them." />;
   return null;
 }
-export function Pagination({ data, page, onPage }) {
-  const pages = Math.max(1, Math.ceil(data.total / data.limit));
-  return <footer className="pagination"><span>{data.total} records · Page {page} of {pages}</span><div><button type="button" className="secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button><button type="button" className="secondary" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</button></div></footer>;
+export function Pagination({ data, page, onPage, noun = 'records' }) {
+  return <PageNumbers page={page} total={data.total || 0} limit={data.limit || 10} noun={noun} onPage={onPage} />;
 }

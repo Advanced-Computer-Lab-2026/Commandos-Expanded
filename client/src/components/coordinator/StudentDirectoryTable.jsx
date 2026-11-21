@@ -1,38 +1,9 @@
-import { LoaderCircle, UsersRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
-
-const workflowTones = {
-  'Schedule Assigned': 'green',
-  'Not Started': 'gray',
-  'Swap Request Open': 'blue',
-  'Swap Completed': 'green',
-  'Swap Withdrawn': 'gray',
-  'Swap Expired': 'red',
-  Draft: 'yellow',
-  'Ready for Student Review': 'blue',
-  'Change Request Pending': 'yellow',
-  'Pending Approval': 'yellow',
-  'Awaiting Payment Choice': 'orange',
-  'Deferred to Next Installment': 'purple',
-  'Ready to Process': 'blue',
-  Processed: 'green', Reopened: 'red',
-  Normal: 'green',
-  Advising: 'yellow',
-};
-
-function formatDate(value) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
-}
-
-function StatusBadge({ value, tone = 'gray' }) {
-  return (
-    <span className={`badge ${tone}`}>
-      {value || '—'}
-    </span>
-  );
-}
+import { formatDate } from '../../utils/presentation';
+import StatusBadge from '../layout/StatusBadge';
+import { Fragment, useState } from 'react';
+import PortalState from '../layout/PortalState';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 
 function AdvisorCell({ advisor }) {
   if (!advisor) return 'Unassigned';
@@ -53,130 +24,42 @@ export default function StudentDirectoryTable({
   basePath = '/coordinator/students',
   showAcademicHistory = false,
 }) {
-  if (loading) {
-    return (
-      <div className="resource-state" role="status">
-        <LoaderCircle size={24} aria-hidden="true" />
-        <span className="sr-only">Loading students</span>
-      </div>
-    );
-  }
+  if (loading) return <PortalState tone="loading" title="Loading students" description="Retrieving the student directory." />;
+  if (error) return <PortalState tone="error" title="Student directory couldn’t be loaded" description={typeof error === "string" ? error : error.message || "Please try again."} actionLabel="Try again" onAction={onRetry} />;
+  if (!students.length) return <PortalState tone="filtered" title="No matching students" description="Try another name, email or student ID, or adjust the student filters." />;
 
-  if (error) {
-    const message = typeof error === 'string'
-      ? error
-      : error.message || 'Failed to load students.';
+  return <div className="table-scroll portal-roster-scroll"><table className="student-directory-table portal-roster">
+    <caption className="sr-only">Student directory roster</caption>
+    <thead><tr><th>Student</th><th>Academic profile</th><th>Advisor</th><th>Workflow</th><th><span className="sr-only">Actions</span></th></tr></thead>
+    <tbody>{students.map(student => <StudentRow key={student._id} student={student} basePath={basePath} showAcademicHistory={showAcademicHistory} />)}</tbody>
+  </table></div>;
+}
 
-    return (
-      <div
-        className="resource-state"
-        role="alert"
-        style={{
-          margin: '20px',
-          padding: '16px',
-          textAlign: 'left',
-          color: '#a93042',
-          background: '#fff0f1',
-          border: '1px solid #f5d3da',
-          borderRadius: '6px',
-        }}
-      >
-        {message} {onRetry && <button type="button" className="text-button" onClick={onRetry}>Retry</button>}
-      </div>
-    );
-  }
-
-  if (students.length === 0) {
-    return (
-      <div className="resource-state">
-        <UsersRound size={28} aria-hidden="true" />
-        <h3>No students match your filters.</h3>
-      </div>
-    );
-  }
-
-  return (
-    <div className="table-scroll">
-      <table className="student-directory-table">
-        <caption className="sr-only">Student directory roster</caption>
-        <colgroup>
-          <col style={{ width: '115px' }} /><col style={{ width: '170px' }} />
-          <col style={{ width: '220px' }} /><col style={{ width: '125px' }} />
-          <col style={{ width: '100px' }} /><col style={{ width: '125px' }} />
-          <col style={{ width: '175px' }} /><col style={{ width: '170px' }} />
-          <col style={{ width: '180px' }} /><col style={{ width: '165px' }} />
-          <col style={{ width: '125px' }} /><col style={{ width: '90px' }} />
-          <col style={{ width: '180px' }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th>Student ID</th>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Type</th>
-            <th>Major</th>
-            <th>Current Semester</th>
-            <th>Standing</th>
-            <th>Assigned Advisor</th>
-            <th>Workflow Status</th>
-            <th>Blocking Status</th>
-            <th>Last Update</th>
-            <th>Account</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {students.map((student, index) => {
-            const standingTone = !student.academicStanding
-              ? 'gray'
-              : student.academicStanding.toLowerCase().includes('probation') ? 'gray' : 'green';
-            const accountTone = student.isActive ? 'green' : 'red';
-
-            return (
-              <tr
-                key={student._id}
-                style={{ backgroundColor: index % 2 ? '#fbfcff' : 'white' }}
-                onMouseEnter={event => { event.currentTarget.style.backgroundColor = '#f6f8fc'; }}
-                onMouseLeave={event => { event.currentTarget.style.backgroundColor = index % 2 ? '#fbfcff' : 'white'; }}
-              >
-                <td><strong>{student.studentId || '—'}</strong></td>
-                <td>{student.fullName || '—'}</td>
-                <td>{student.email || '—'}</td>
-                <td>{student.studentType ? student.studentType.replace(' Student', '') : '—'}</td>
-                <td>{student.major || 'Not set'}</td>
-                <td>{student.currentSemester ?? '—'}</td>
-                <td>
-                  <StatusBadge
-                    value={!student.academicStanding ? '—' : student.academicStanding.toLowerCase().includes('probation') ? 'Probation' : 'Good'}
-                    tone={standingTone}
-                  />
-                </td>
-                <td><AdvisorCell advisor={student.assignedAdvisor} /></td>
-                <td>
-                  <StatusBadge
-                    value={student.workflowStatus}
-                    tone={workflowTones[student.workflowStatus] || 'gray'}
-                  />
-                </td>
-                <td>{student.blockingStep === 'None' || !student.blockingStep ? 'None' : student.blockingStep}</td>
-                <td>{formatDate(student.lastUpdate || student.updatedAt)}</td>
-                <td>
-                  <StatusBadge
-                    value={student.isActive ? 'Active' : 'Inactive'}
-                    tone={accountTone}
-                  />
-                </td>
-                <td>
-                  <div className="student-directory-actions">
-                    <Link className="text-button" to={`${basePath}/${student._id}`}>View profile</Link>
-                    {showAcademicHistory && <Link className="text-button" to={`${basePath}/${student._id}/history`}>Academic History</Link>}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
+function StudentRow({ student, basePath, showAcademicHistory }) {
+  const location = useLocation();
+  const returnState = { returnTo: location.pathname + location.search };
+  const [expanded, setExpanded] = useState(false);
+  const detailsId = `student-row-${student._id}`;
+  return <Fragment>
+    <tr>
+      <td data-label="Student">
+        <strong>{student.fullName || "—"}</strong>
+        <span className="cell-subtitle">{student.studentId || "—"} · {student.studentType?.replace(" Student", "") || "—"}</span>
+        <Link className="student-profile-action" state={returnState} to={`${basePath}/${student._id}`} aria-label={`View profile and actions for ${student.fullName || 'student'}`}>View profile &amp; actions</Link>
+        {!student.isActive && <StatusBadge>Inactive</StatusBadge>}
+      </td>
+      <td data-label="Academic profile">
+        <strong>{student.major || "Not set"} · Semester {student.currentSemester ?? "—"}</strong>
+        <span className="cell-subtitle"><StatusBadge>{student.academicStanding || "Standing unavailable"}</StatusBadge></span>
+      </td>
+      <td data-label="Advisor"><AdvisorCell advisor={student.assignedAdvisor}/></td>
+      <td data-label="Workflow"><StatusBadge>{student.workflowStatus || "—"}</StatusBadge><span className="cell-subtitle">{student.blockingStep && student.blockingStep !== "None" ? student.blockingStep : "No blocking step"}</span><small className="portal-update">Updated {formatDate(student.lastUpdate || student.updatedAt)}</small></td>
+      <td data-label="Actions"><button type="button" className="roster-details-button" aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Hide" : "Show"} details for ${student.fullName}`} onClick={() => setExpanded(!expanded)}>{expanded ? "Less" : "Details"}</button></td>
+    </tr>
+    {expanded && <tr className="portal-roster-expanded"><td colSpan={5} id={detailsId}><dl className="portal-record-facts">
+      <div><dt>Email</dt><dd>{student.email || "—"}</dd></div>
+      <div><dt>Last update</dt><dd>{formatDate(student.lastUpdate || student.updatedAt)}</dd></div>
+      <div><dt>Account status</dt><dd>{student.isActive ? "Active" : "Inactive"}</dd></div>
+    </dl>{showAcademicHistory && <div className="portal-record-actions"><Link className="roster-record-link" to={`${basePath}/${student._id}/history`}>Academic history<ArrowRight size={14} aria-hidden="true" /></Link></div>}</td></tr>}
+  </Fragment>;
 }

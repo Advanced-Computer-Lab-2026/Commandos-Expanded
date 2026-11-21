@@ -1,18 +1,24 @@
+import { formatMoney, formatDateTime } from '../../utils/presentation';
+import StatusBadge from '../../components/layout/StatusBadge';
+import MultiFilterSelect from '../../components/common/MultiFilterSelect';
+import FilterToolbar from '../../components/layout/FilterToolbar';
+import ToolbarSearch from '../../components/layout/ToolbarSearch';
+import PageNumbers from '../../components/common/PageNumbers';
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { Download, ReceiptText } from 'lucide-react';
-import { listFinancialRecords, getFinancialRecord, exportFinancialRecords, reverseFinancialRecord } from '../../api/staffFinancialRecordsApi';
+import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
+import { ArrowRight, Download, Wallet } from 'lucide-react';
+import { listFinancialRecords, exportFinancialRecords } from '../../api/staffFinancialRecordsApi';
 import { useAuth } from '../../context/authSession';
 import '../coordinator/scheduleAuditHistory.css';
 import './financialRecords.css';
 import FinancialReversalRequests from '../../components/advising/FinancialReversalRequests';
+import PortalState from '../../components/layout/PortalState';
+import RefreshButton from '../../components/layout/RefreshButton';
 
 const options = ['Wallet', 'Payment Gateway', 'Deferred Installment'];
 const statuses = ['Completed', 'Deferred', 'Refunded', 'Cancelled'];
-const date = value => value ? new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo',
-}).format(new Date(value)) : '—';
-const amount = value => value == null ? '—' : `EGP ${Number(value).toFixed(2)}`;
+const date = formatDateTime;
+const amount = value => value == null ? '—' : formatMoney(value);
 const reference = record => record.transactionReference || record.deferredChargeReference || '—';
 
 export function CoordinatorExtraHoursTabs() {
@@ -25,42 +31,40 @@ export function CoordinatorExtraHoursTabs() {
   </>;
 }
 
+// Search + Filters toolbar: the search and the filter choices are applied only with Search / Apply filters.
 function Filters({ params, onApply }) {
-  return (
-    <form className="audit-filter-panel financial-filters" onSubmit={event => {
-      event.preventDefault();
-      const filters = [...new FormData(event.currentTarget)].filter(([, value]) => value.trim());
-      onApply(new URLSearchParams(filters));
-    }}>
-      <label className="financial-search">Search
-        <input name="search" type="search" maxLength={120} defaultValue={params.get('search') || ''}
-          placeholder="Student ID, request ID or payment reference" />
-      </label>
-      <label>From date (Cairo)<input name="startDate" type="date" defaultValue={params.get('startDate') || ''} /></label>
-      <label>To date (Cairo)<input name="endDate" type="date" defaultValue={params.get('endDate') || ''} /></label>
-      <div>
-        <label htmlFor="financial-option">Settlement option</label>
-        <select id="financial-option" name="settlementOption" defaultValue={params.get('settlementOption') || ''}>
-          <option value="">All options</option>{options.map(item => <option key={item}>{item}</option>)}
-        </select>
-      </div>
-      <div>
-        <label htmlFor="financial-status">Status</label>
-        <select id="financial-status" name="status" defaultValue={params.get('status') || ''}>
-          <option value="">All statuses</option>{statuses.map(item => <option key={item}>{item}</option>)}
-        </select>
-      </div>
-      <div className="audit-filter-actions">
-        <button type="submit">Apply filters</button>
-        <button type="button" className="secondary" onClick={event => {
-          for (const field of event.currentTarget.form.elements) {
-            if (field.name) field.value = '';
-          }
-          onApply(new URLSearchParams());
-        }}>Clear</button>
-      </div>
-    </form>
-  );
+  const appliedDate = params.get('date') || params.get('startDate') || params.get('endDate') || '';
+  const appliedSearch = params.get('search') || '';
+  const appliedFilters = { date: appliedDate, settlementOption: params.getAll('settlementOption'), status: params.getAll('status') };
+  const [searchText, setSearchText] = useState(appliedSearch);
+  const [draft, setDraft] = useState(appliedFilters);
+  const withValues = (search, values) => {
+    const next = new URLSearchParams();
+    if (search) next.set('search', search);
+    if (values.date) next.set('date', values.date);
+    values.settlementOption.forEach(item => next.append('settlementOption', item));
+    values.status.forEach(item => next.append('status', item));
+    return next;
+  };
+  const clearAll = () => { setSearchText(''); setDraft({ date: '', settlementOption: [], status: [] }); onApply(new URLSearchParams()); };
+  const filterCount = [appliedDate, appliedFilters.settlementOption.length, appliedFilters.status.length].filter(Boolean).length;
+  return <FilterToolbar filterCount={filterCount}
+    search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => onApply(withValues(text, appliedFilters))} active={Boolean(appliedSearch)}
+      label="Search financial records" placeholder="Student ID, request ID or reference" maxLength={120} />}>
+    <div className="toolbar-filter-panel">
+      <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); onApply(withValues(appliedSearch, draft)); }}>
+        <label>Date (Cairo)
+          <input name="date" aria-label="Specific date (Cairo)" type="date" value={draft.date} onChange={event => setDraft(current => ({ ...current, date: event.target.value }))} />
+        </label>
+        <MultiFilterSelect label="Settlement option" value={draft.settlementOption} options={options.map(value => ({ value, label: value }))} onChange={value => setDraft(current => ({ ...current, settlementOption: value }))} />
+        <MultiFilterSelect label="Status" value={draft.status} options={statuses.map(value => ({ value, label: value }))} onChange={value => setDraft(current => ({ ...current, status: value }))} />
+        <div className="toolbar-filter-actions">
+          <button type="submit" className="primary">Apply filters</button>
+          <button type="button" className="secondary" onClick={clearAll}>Clear filters</button>
+        </div>
+      </form>
+    </div>
+  </FilterToolbar>;
 }
 
 export default function FinancialRecordsPage() {
@@ -76,18 +80,19 @@ export default function FinancialRecordsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const timeout = setTimeout(() => {
     listFinancialRecords(new URLSearchParams(query), controller.signal).then(data => {
       if (!controller.signal.aborted) setResult({ key: requestKey, data });
     }).catch(error => {
       if (!controller.signal.aborted) setResult({ key: requestKey, error: error.response?.data?.message || 'Financial records could not be loaded.' });
     });
-    return () => controller.abort();
+    }, 300);
+    return () => { clearTimeout(timeout); controller.abort(); };
   }, [query, requestKey]);
 
   const current = result?.key === requestKey ? result : null;
   const data = current?.data;
   const page = data?.page || 1;
-  const totalPages = Math.max(1, Math.ceil((data?.total || 0) / (data?.limit || 20)));
   function changePage(next) {
     const nextParams = new URLSearchParams(params);
     nextParams.set('page', next);
@@ -122,139 +127,44 @@ export default function FinancialRecordsPage() {
           <p>Review payments, deferred charges, and reversals.</p>
         </div>
         <div className="audit-export">
-          <button type="button" className="secondary audit-export-button" onClick={download} disabled={!data || exporting}>
+          <button type="button" className="secondary audit-export-button" title="Export all financial records matching the applied search and filters" onClick={download} disabled={!data || exporting}>
             <Download size={16} aria-hidden="true" /> {exporting ? 'Preparing CSV…' : 'Export CSV'}
           </button>
           {exportError && <span className="audit-export-status error" role="alert">{exportError}</span>}
         </div>
+        <RefreshButton onClick={() => setReload(value => value + 1)} />
       </div>
-      <section className="data-card audit-card" aria-label="Financial record results">
-        <div className="audit-card-heading">
-          <div className="audit-heading-icon"><ReceiptText size={20} aria-hidden="true" /></div>
-          <div><h2>Financial records</h2><p>Export includes all records matching the applied filters.</p></div>
-        </div>
-        <FinancialReversalRequests staff onDecided={() => setReload(value => value + 1)} />
-        <Filters key={query} params={params} onApply={next => { setExportError(''); setParams(next); setReload(value => value + 1); }} />
-        {!current ? <div className="resource-state" role="status">Loading financial records…</div>
-          : current.error ? <div className="resource-state audit-error" role="alert">
-            <p>{current.error}</p><button type="button" className="secondary" onClick={() => setReload(value => value + 1)}>Retry</button>
-          </div> : <>
-            <div className="audit-result-count" role="status">{data.total} {data.total === 1 ? 'record' : 'records'} found</div>
+      <Filters params={params} onApply={next => { setExportError(''); setParams(next, { replace: true }); }} />
+      <section id="financial-record-results" className="data-card audit-card" aria-label="Financial record results">
+        {!current ? <PortalState tone="loading" title="Loading financial records" description="Retrieving payments and deferred charges." />
+          : current.error ? <PortalState tone="error" title="Financial records couldn’t be loaded" description={current.error} actionLabel="Try again" onAction={() => setReload(value => value + 1)} /> : <>
+            <div className="fr-list-heading">
+              <span className="fr-list-icon"><Wallet size={20} aria-hidden="true" /></span>
+              <div><h2>Financial records</h2><p role="status">{data.total} {data.total === 1 ? 'record' : 'records'} found</p></div>
+              <span className="fr-list-count">{data.total}</span>
+            </div>
             {data.items.length ? <div className="table-scroll audit-table-scroll">
-              <table className="audit-history-table">
-                <thead><tr>{['Student', 'Request ID', 'Amount', 'Settlement option', 'Reference', 'Date (Cairo)', 'Status', 'Details'].map(label =>
+              <table className="audit-history-table portal-financial-table">
+                <thead><tr>{['Student / request', 'Amount', 'Settlement', 'Reference / date (Cairo)', 'Details'].map(label =>
                   <th scope="col" key={label}>{label}</th>)}</tr></thead>
                 <tbody>{data.items.map(record => <tr key={record.id}>
-                  <td><strong>{record.student?.name || 'Unavailable'}</strong><span className="audit-cell-subtitle">{record.student?.studentId || '—'}</span></td>
-                  <td>{record.requestId || '—'}</td><td>{amount(record.amount)}</td><td>{record.settlementOption}</td>
-                  <td>{reference(record)}</td><td>{date(record.date)}</td>
-                  <td><span className="audit-action-badge">{record.status}</span></td>
-                  <td><Link to={{ pathname: `${pathname.replace(/\/$/, '')}/${record.id}`, search }} aria-label={`View details for ${reference(record)}`}>View details</Link></td>
+                  <td data-label="Student / request"><strong>{record.student?.name || 'Unavailable'}</strong><span className="audit-cell-subtitle">{record.student?.studentId || '—'}</span><span className="audit-cell-subtitle">Request: {record.requestId || '—'}</span></td>
+                  <td data-label="Amount">{amount(record.amount)}</td>
+                  <td data-label="Settlement">
+                    <span>{record.settlementOption}</span>
+                    <span className="audit-cell-subtitle"><StatusBadge>{record.status}</StatusBadge></span>
+                  </td>
+                  <td data-label="Reference / date"><span>{reference(record)}</span><span className="audit-cell-subtitle">{date(record.date)}</span></td>
+                  <td data-label="Details"><Link to={{ pathname: `${pathname.replace(/\/$/, '')}/${record.id}`, search }} className="table-action-button" aria-label={`View details for ${reference(record)}`}>View details <ArrowRight size={15} aria-hidden="true" /></Link></td>
                 </tr>)}</tbody>
               </table>
-            </div> : <div className="resource-state audit-empty"><p>No financial records match this view.</p></div>}
-            {(totalPages > 1 || page > 1) && <div className="financial-pagination" aria-label="Results pages">
-              <button type="button" className="secondary" disabled={page <= 1} onClick={() => changePage(page - 1)}>Previous</button>
-              <span>Page {page} of {totalPages}</span>
-              <button type="button" className="secondary" disabled={page >= totalPages} onClick={() => changePage(page + 1)}>Next</button>
-            </div>}
+            </div> : <PortalState tone={params.size ? 'filtered' : 'empty'} title={params.size ? 'No matching financial records' : 'No financial records yet'} description={params.size ? 'Try a different student ID or reference, or clear the filters to see all records.' : 'Payments and confirmed installment deferrals will appear here after a student settles an approved request.'} actionLabel={params.size ? 'Clear search and filters' : undefined} onAction={params.size ? () => setParams(new URLSearchParams()) : undefined} />}
+            {(data.total > (data.limit || 20) || page > 1) && <PageNumbers page={page} total={data.total} limit={data.limit || 20} noun="records" onPage={changePage} />}
           </>}
       </section>
+      <FinancialReversalRequests staff onDecided={() => setReload(value => value + 1)} />
     </div>
   );
 }
 
-export function FinancialRecordDetailsPage() {
-  const { id } = useParams();
-  const { pathname, search } = useLocation();
-  const [result, setResult] = useState(null);
-  const [revision, setRevision] = useState(0);
-  const [success, setSuccess] = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    getFinancialRecord(id, controller.signal).then(data => {
-      if (!controller.signal.aborted) setResult({ id, data });
-    }).catch(error => {
-      if (!controller.signal.aborted) setResult({ id, error: error.response?.data?.message || 'Financial record could not be loaded.' });
-    });
-    return () => controller.abort();
-  }, [id, revision]);
-  const current = result?.id === id ? result : null;
-  const record = current?.data;
-  return <div className="financial-records">
-    <div className="page-heading"><div>
-      <p className="eyebrow">EXTRA-HOURS FINANCES</p><h1>Financial record details</h1>
-      <Link to={{ pathname: pathname.replace(/\/[^/]+\/?$/, ''), search }}>Back to financial records</Link>
-    </div></div>
-    <section className="data-card audit-card">
-      {!current ? <div className="resource-state" role="status">Loading record…</div>
-        : current.error ? <div className="resource-state" role="alert">{current.error}</div>
-          : <div className="financial-detail">
-            <h2>{record.recordType}</h2>
-            <dl>
-              {[
-                ['Student', record.student?.name], ['Student ID', record.student?.studentId],
-                ['Request ID', record.requestId], ['Record ID', record.id], ['Amount', amount(record.amount)],
-                ['Status', record.status], ['Settlement option', record.settlementOption],
-                ['Transaction reference', record.transactionReference], ['Deferred-charge reference', record.deferredChargeReference],
-                ['Date (Cairo)', date(record.date)], ['Payment method', record.paymentMethod],
-                ['Installment', record.linkedInstallmentTerm], ['Request status', record.request?.status],
-                ['Requested hours', record.request?.hours], ['Academic term', record.request?.term &&
-                  `${record.request.term.name} (${record.request.term.academicYear})`],
-                ...(record.reversal ? [['Reversed by', record.reversal.by], ['Reversal date', date(record.reversal.date)], ['Reason', record.reversal.reason]] : []),
-              ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}
-            </dl>
-            {record.request?.courses.length > 0 && <><h3>Requested courses</h3>
-              <ul>{record.request.courses.map((course, index) => <li key={`${course.courseCode}-${index}`}>
-                {course.courseCode} · {course.courseName} · {course.creditHours} hours · {amount(course.subtotal)}
-              </li>)}</ul></>}
-            {success?.id === id && <p role="status">{success.message}</p>}
-            {record.reversalAvailability?.action ? (
-              <ReversalForm key={id} record={record} onSuccess={message => {
-                setSuccess({ id, message });
-                setResult(null);
-                setRevision(value => value + 1);
-              }} />
-            ) : !record.reversal && ['Completed', 'Deferred'].includes(record.status) && record.reversalAvailability?.blocked
-              && <p className="financial-reversal">{record.reversalAvailability.blocked}</p>}
-          </div>}
-    </section>
-  </div>;
-}
-
-function ReversalForm({ record, onSuccess }) {
-  const [confirming, setConfirming] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const refund = record.reversalAvailability.action === 'refund';
-  const action = refund ? 'Cancel request and refund' : 'Cancel deferred charge';
-  return <section className="financial-reversal" aria-label="Reverse charge">
-    {!confirming ? <button type="button" className="secondary" onClick={() => setConfirming(true)}>{action}</button> :
-      <form onSubmit={async event => {
-        event.preventDefault();
-        if (saving) return;
-        const reason = String(new FormData(event.currentTarget).get('reason')).trim();
-        if (!reason) { setError('Enter a reason before confirming.'); return; }
-        setSaving(true);
-        setError('');
-        try {
-          await reverseFinancialRecord(record.id, reason);
-          onSuccess(refund ? 'The payment was refunded to the student wallet.' : 'The deferred charge was cancelled.');
-        } catch (failure) {
-          setError(failure.response?.data?.message || 'The reversal could not be completed. Refresh the record and try again.');
-          setSaving(false);
-        }
-      }}>
-        <h3>Confirm {refund ? 'wallet refund' : 'charge cancellation'}</h3>
-        <p>{refund ? `${amount(record.amount)} will be credited to the student’s wallet.`
-          : `${amount(record.amount)} will be removed from the next installment. No money will be added to the wallet.`}</p>
-        <p>The request will be closed and its unapplied schedule additions and extra hours will be revoked.</p>
-        <label>Reason<textarea name="reason" rows={3} maxLength={500} required disabled={saving} /></label>
-        {error && <p className="audit-export-status error" role="alert">{error}</p>}
-        <div className="audit-filter-actions">
-          <button type="submit" disabled={saving}>{saving ? 'Saving…' : action}</button>
-          <button type="button" className="secondary" disabled={saving} onClick={() => { setError(''); setConfirming(false); }}>Keep record unchanged</button>
-        </div>
-      </form>}
-  </section>;
-}
+export { FinancialRecordDetailsPage } from './FinancialRecordDetails';

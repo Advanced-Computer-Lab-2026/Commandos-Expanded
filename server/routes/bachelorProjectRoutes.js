@@ -12,6 +12,7 @@ router.get('/students/:studentId', controller.context);
 router.put('/students/:studentId/season', controller.saveSeason);
 router.post('/students/:studentId/draft', controller.createDraft);
 router.post('/students/:studentId/draft/project', controller.addProject);
+router.delete('/students/:studentId/draft/project', controller.removeProject);
 router.get('/students/:studentId/draft/courses', controller.courseSelection);
 router.post('/students/:studentId/draft/courses', controller.addCourses);
 router.delete('/students/:studentId/draft/courses/:courseId', controller.removeCourse);

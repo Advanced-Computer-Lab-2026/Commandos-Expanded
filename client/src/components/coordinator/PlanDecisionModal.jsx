@@ -10,6 +10,9 @@ function termTitle(term) {
 }
 
 export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
+  const readOnly = plan.status !== 'Submitted';
+  const exitExams = (plan.termsPlan || []).flatMap(term => term.courses || []).filter(course => course.isExitExam);
+  const taughtTerms = (plan.termsPlan || []).map(term => ({ ...term, courses: (term.courses || []).filter(course => !course.isExitExam) })).filter(term => term.courses.length);
   const [decision, setDecision] = useState('Accepted');
   const [note, setNote] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -43,12 +46,12 @@ export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
 
   return (
     <Modal
-      title="Graduation Plan Decision"
-      subtitle="Review the submitted plan and provide a response note for the Advisor."
+      title={readOnly ? "Graduation plan details" : "Graduation plan decision"}
+      subtitle={readOnly ? "Recorded submission and Coordinator response. Private draft changes are not shown." : "Review the submitted plan and provide a response note for the Advisor."}
       onClose={onClose}
       busy={busy}
     >
-      <form className="plan-decision-form" onSubmit={review}>
+      <form className="plan-decision-form" onSubmit={readOnly ? event => event.preventDefault() : review}>
         <section className="plan-decision-student" aria-label="Student and advisor">
           <div>
             <span>Student</span>
@@ -67,16 +70,17 @@ export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
         </section>
 
         <section className="plan-decision-terms" aria-label="Graduation plan terms">
+          {exitExams.length > 0 && <div className="plan-approved-exams"><h3>Approved exit exam</h3><ul>{exitExams.map((course, index) => <li key={index}>{course.courseCode} · {course.creditHours} credits · No semester placement required</li>)}</ul></div>}
           <h3>Planned terms</h3>
-          {!plan.termsPlan?.length ? (
-            <p>No planned terms are listed.</p>
+          {plan.snapshotUnavailable ? <p>The earlier submission details were not recorded. The advisor’s current private draft remains private.</p> : !taughtTerms.length ? (
+            <p>{exitExams.length ? 'No taught courses require a semester placement.' : 'No planned terms are listed.'}</p>
           ) : (
             <ol>
-              {plan.termsPlan.map((term, index) => (
+              {taughtTerms.map((term, index) => (
                 <li key={term._id ?? `${term.academicYear}-${term.termSeason}-${index}`}>
                   <div className="plan-decision-term-heading">
                     <strong>{termTitle(term)}</strong>
-                    <span>{term.totalCreditHours ?? 0} credits</span>
+                    <span>{term.courses.reduce((sum, course) => sum + (course.creditHours || 0), 0)} taught credits</span>
                   </div>
                   {term.courses?.length > 0 ? (
                     <ul>
@@ -94,6 +98,14 @@ export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
           )}
         </section>
 
+        {readOnly ? <>
+          <section className="plan-recorded-decision" aria-label="Recorded decision">
+            <h3>{plan.status}</h3>
+            <p>{plan.coordinatorNote || 'No response note recorded.'}</p>
+            <p>{plan.reviewedBy?.fullName || 'Coordinator'}{plan.reviewedAt ? ` · ${displayDate(plan.reviewedAt)}` : ''}</p>
+          </section>
+          <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button></footer>
+        </> : <>
         <fieldset className="plan-decision-options" disabled={busy || confirming}>
           <legend>Decision</legend>
           <label className={decision === 'Accepted' ? 'selected accept' : ''}>
@@ -175,6 +187,7 @@ export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
             </button>
           )}
         </footer>
+        </>}
       </form>
     </Modal>
   );

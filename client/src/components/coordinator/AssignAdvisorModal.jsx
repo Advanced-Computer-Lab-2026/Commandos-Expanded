@@ -46,53 +46,13 @@ export default function AssignAdvisorModal({ student, onClose, onAssigned }) {
         </p>
         {advisors === null && <p style={s.hintText}>Loading advisors…</p>}
         {advisors?.length === 0 && !error && <p style={s.hintText}>No advisors are in the advising system yet.</p>}
-        <div style={{ maxHeight: 260, overflowY: 'auto', display: 'grid', gap: 6 }}>
+        <div className="assign-options" role="radiogroup" aria-label="Advisors">
           {advisors?.map((a) => (
-            <label
-              key={a.id}
-              style={{
-                display: 'flex',
-                gap: 12,
-                alignItems: 'center',
-                padding: '12px 14px',
-                border: '2px solid',
-                borderRadius: 8,
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                borderColor: selected === a.id ? 'var(--accent)' : 'var(--border)',
-                backgroundColor: selected === a.id ? 'rgba(38, 99, 220, 0.05)' : 'transparent',
-              }}
-            >
-              <input
-                type="radio"
-                name="advisor"
-                value={a.id}
-                checked={selected === a.id}
-                onChange={() => setSelected(a.id)}
-                style={{
-                  width: '18px',
-                  height: '18px',
-                  cursor: 'pointer',
-                  accentColor: 'var(--accent)',
-                }}
-              />
-              <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <span style={{
-                  color: 'var(--text-h)',
-                  fontSize: '16px',
-                  fontWeight: 600,
-                  lineHeight: '1.4'
-                }}>
-                  {a.fullName}
-                  {a.id === currentId && <span style={{ marginLeft: '8px', fontSize: '12px', fontWeight: 400, color: '#64748b' }}>(current)</span>}
-                </span>
-                <span style={{
-                  fontSize: '13px',
-                  color: '#64748b',
-                  marginTop: '2px'
-                }}>
-                  {a.email} · {a.studentCount} student(s)
-                </span>
+            <label key={a.id} className={`assign-option${selected === a.id ? ' is-selected' : ''}`}>
+              <input type="radio" name="advisor" value={a.id} checked={selected === a.id} onChange={() => setSelected(a.id)} />
+              <span className="assign-option-text">
+                <strong>{a.fullName}{a.id === currentId && <em>(current)</em>}</strong>
+                <span>{a.email} · {a.studentCount} student(s)</span>
               </span>
             </label>
           ))}

@@ -1,0 +1,8 @@
+/* Minimizable sections on the academic history page. */
+.academic-history-section .academic-history-heading { margin: 0; }
+.academic-history-section .academic-history-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 22px; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color .15s; }
+.academic-history-section .academic-history-toggle:hover { background: var(--forest-wash); }
+.academic-history-section .academic-history-count { font-weight: 400; color: var(--sub); }
+.academic-history-section .academic-history-chevron { flex: none; color: var(--forest); transition: transform .2s ease; }
+.academic-history-section .academic-history-toggle[aria-expanded="false"] .academic-history-chevron { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .academic-history-section .academic-history-chevron { transition: none; } }

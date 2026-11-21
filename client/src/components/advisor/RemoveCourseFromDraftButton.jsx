@@ -7,7 +7,7 @@ export default function RemoveCourseFromDraftButton({ studentId, course, schedul
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const inFlight = useRef(false);
-  if (course.isMandatory || course.isBachelorProject) return null;
+  if (course.isBachelorProject) return null;
   const courseId = course.courseId || course.course?._id || course.course || course.id || course._id;
   const editable = ['Draft', 'Reopened'].includes(schedule?.status);
 
@@ -32,8 +32,8 @@ export default function RemoveCourseFromDraftButton({ studentId, course, schedul
     <button type="button" className="secondary danger-text" onClick={event => { event.stopPropagation(); remove(); }}
       onKeyDown={event => event.stopPropagation()}
       disabled={disabled || busy || pending || !editable || !courseId} aria-busy={pending}
-      aria-label={'Remove ' + (course.courseCode || course.courseName || 'course') + ' from draft'}>
-      {pending ? 'Removing...' : 'Remove'}
+      aria-label={'Deselect ' + (course.courseCode || course.courseName || 'course') + ' from draft'}>
+      {pending ? 'Deselecting...' : 'Deselect'}
     </button>
     {error && <span className="form-error" role="alert">{error}</span>}
   </span>;

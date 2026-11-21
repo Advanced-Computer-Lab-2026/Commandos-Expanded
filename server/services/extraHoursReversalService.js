@@ -13,6 +13,7 @@ import { checkDeadline } from './academicTermService.js';
 import { notifyStudent } from './studentNotificationService.js';
 
 export const staffFinancialRoles = ['Coordinator', 'Administrator'];
+export const simulatedPaymentMethod = 'Simulated test-card checkout';
 const cents = value => Math.round(value * 100);
 const roundHours = value => Math.round(value * 1e6) / 1e6;
 
@@ -21,6 +22,7 @@ async function reversalContext(record, session = null) {
     && ['Wallet', 'Payment Gateway'].includes(record.settlementOption);
   const deferred = record.recordType === 'Deferred-Payment Confirmation'
     && record.status === 'Deferred' && record.settlementOption === 'Deferred Installment';
+  const simulated = paid && record.paymentMethod === simulatedPaymentMethod;
   if (record.reversedAt || (!paid && !deferred)) return { blocked: 'This record is not an unreversed payment or unpaid deferred charge.' };
 
   const request = await ExtraHoursRequest.findOne({ _id: referenceId(record.request) || null, student: referenceId(record.student) || null }).session(session);
@@ -54,12 +56,12 @@ async function reversalContext(record, session = null) {
       throw error;
     }
   }
-  return { paid, request, schedule, term };
+  return { action: simulated ? 'cancel-sandbox' : paid ? 'refund' : 'cancel', request, schedule, term };
 }
 
 export async function financialReversalAvailability(record, session = null) {
-  const { paid, blocked } = await reversalContext(record, session);
-  return { action: blocked ? null : (paid ? 'refund' : 'cancel'), blocked: blocked ?? null };
+  const { action, blocked } = await reversalContext(record, session);
+  return { action: action ?? null, blocked: blocked ?? null };
 }
 
 export async function releaseReservedExtraHoursSeats(schedule, removedCourses, session) {
@@ -131,14 +133,16 @@ export async function reverseStaffFinancialRecord(actor, id, body, { session: ex
   const execute = async session => {
     const record = await FinancialRecord.findById(id).session(session);
     if (!record) throw new ApiError(404, 'Financial record not found.');
-    const { paid, request, schedule, term, blocked } = await reversalContext(record, session);
+    const { action, request, schedule, term, blocked } = await reversalContext(record, session);
     if (blocked) throw new ApiError(409, blocked);
+    const refund = action === 'refund';
+    const simulated = action === 'cancel-sandbox';
     const student = await User.findOne({ _id: request.student, role: 'Advising Student' })
       .select('walletBalance creditHourAllowance workflowStatus blockingStep currentSemester gpa academicStanding').session(session);
     if (!student) throw new ApiError(409, 'The advising student account is unavailable.');
 
     await revokeScheduleAdditions(request, schedule, student, term, session);
-    if (paid) {
+    if (refund) {
       const balance = cents(student.walletBalance);
       const refunded = balance + cents(record.amount);
       if (!Number.isFinite(student.walletBalance) || balance < 0 || !Number.isSafeInteger(refunded)) {
@@ -148,27 +152,42 @@ export async function reverseStaffFinancialRecord(actor, id, body, { session: ex
     }
     await student.save({ session });
     request.isHoursActivated = false;
-    request.settlementStatus = paid ? 'Refunded' : 'Cancelled';
+    request.settlementStatus = refund ? 'Refunded' : 'Cancelled';
     request.nextInstallmentTerm = null;
     await request.save({ session });
 
     const now = new Date(Math.max(Date.now(), Number(record.createdAt) + 1 || 0));
     const history = { reversalReason: reason, reversedBy: actor._id, reversedAt: now };
-    record.set({ status: paid ? 'Refunded' : 'Cancelled', ...history });
+    record.set({ status: refund ? 'Refunded' : 'Cancelled', ...history });
     await record.save({ session });
+    const closedRecords = [record._id];
+    if (simulated) {
+      // Replays create additional test receipts for the same single activation.
+      const otherReceipts = await FinancialRecord.find({ _id: { $ne: record._id },
+        student: record.student, request: record.request, recordType: 'Payment Receipt',
+        settlementOption: 'Payment Gateway', paymentMethod: simulatedPaymentMethod, status: 'Completed',
+      }).select('_id').session(session).lean();
+      const otherIds = otherReceipts.map(item => item._id);
+      if (otherIds.length) {
+        await FinancialRecord.updateMany({ _id: { $in: otherIds } }, { $set: { status: 'Cancelled', ...history } }, { session });
+        closedRecords.push(...otherIds);
+      }
+    }
     const [reversal] = await FinancialRecord.create([{
       student: record.student, request: record.request, amount: record.amount,
-      recordType: paid ? 'Refund' : 'Charge Cancellation',
+      recordType: refund ? 'Refund' : 'Charge Cancellation',
       settlementOption: record.settlementOption, status: record.status,
       transactionReference: record.transactionReference, deferredChargeReference: record.deferredChargeReference,
-      linkedInstallmentTerm: record.linkedInstallmentTerm, paymentMethod: paid ? 'Student wallet' : null,
+      linkedInstallmentTerm: record.linkedInstallmentTerm,
+      paymentMethod: refund ? 'Student wallet' : simulated ? simulatedPaymentMethod : null,
       confirmationDate: now, createdAt: now, ...history,
     }], { session });
-    if (paid) await notifyStudent({ studentId: student._id, event: 'refund', sourceId: reversal._id, session,
+    if (refund) await notifyStudent({ studentId: student._id, event: 'refund', sourceId: reversal._id, session,
       message: `EGP ${record.amount.toFixed(2)} for your cancelled extra-hours request was refunded to your wallet.` });
     else await notifyStudent({ studentId: student._id, event: 'financialReversal', sourceId: reversal._id, session,
-      message: `Your unpaid deferred charge of EGP ${record.amount.toFixed(2)} was cancelled. No wallet credit was issued. ${reason}` });
-    await FinancialReversalRequest.updateMany({ financialRecord: record._id, status: 'Pending' }, { $set: {
+      message: simulated ? `Your simulated extra-hours payment was cancelled. No wallet credit was issued. ${reason}`
+        : `Your unpaid deferred charge of EGP ${record.amount.toFixed(2)} was cancelled. No wallet credit was issued. ${reason}` });
+    await FinancialReversalRequest.updateMany({ financialRecord: { $in: closedRecords }, status: 'Pending' }, { $set: {
       status: 'Approved', responseNote: reason, reviewedBy: actor._id, reviewedAt: now,
     } }, { session });
     return { id: referenceId(record), reversalId: referenceId(reversal), status: record.status };

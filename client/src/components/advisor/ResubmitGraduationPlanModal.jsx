@@ -1,3 +1,4 @@
+import PortalSelect from '../common/PortalSelect';
 import { useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import Modal from '../admin/Modal';
@@ -166,11 +167,11 @@ export default function ResubmitGraduationPlanModal({ plan, onClose, onSuccess }
                   <div className="advisor-resubmission-term-fields">
                     <label>
                       Season
-                      <select value={term.termSeason} onChange={event => updateTerm(termIndex, 'termSeason', event.target.value)}>
+                      <PortalSelect label="Season" value={term.termSeason} onChange={event => updateTerm(termIndex, 'termSeason', event.target.value)}>
                         <option value="Winter">Winter</option>
                         <option value="Spring">Spring</option>
                         <option value="Summer">Summer</option>
-                      </select>
+                      </PortalSelect>
                     </label>
                     <label>
                       Academic year
@@ -194,7 +195,7 @@ export default function ResubmitGraduationPlanModal({ plan, onClose, onSuccess }
                     <div className="advisor-resubmission-course" key={courseIndex}>
                       <label>
                         Course
-                        <select
+                        <PortalSelect label="Course"
                           value={course.course}
                           onChange={event => updateCourse(termIndex, courseIndex, event.target.value)}
                           required
@@ -205,7 +206,7 @@ export default function ResubmitGraduationPlanModal({ plan, onClose, onSuccess }
                               {option.code} — {option.name} ({option.creditHours} credits)
                             </option>
                           ))}
-                        </select>
+                        </PortalSelect>
                       </label>
                       <span>{course.creditHours || 0} credits</span>
                       <button

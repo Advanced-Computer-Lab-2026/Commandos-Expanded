@@ -7,11 +7,14 @@ export async function getNotificationsForUser(userId, query = {}) {
   if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
     throw new ApiError(400, 'Invalid notification pagination.');
   }
-  const filter = { recipientId: userId };
+  if (query.unread !== undefined && !['true', 'false'].includes(String(query.unread))) {
+    throw new ApiError(400, 'Invalid unread filter.');
+  }
+  const filter = { recipientId: userId, ...(String(query.unread) === 'true' ? { isRead: false } : {}) };
   const [items, total, unreadCount] = await Promise.all([
     Notification.find(filter).select('title message category actionLink isRead createdAt').sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit).limit(limit).lean(),
-    Notification.countDocuments(filter), Notification.countDocuments({ ...filter, isRead: false }),
+    Notification.countDocuments(filter), Notification.countDocuments({ recipientId: userId, isRead: false }),
   ]);
   return { items, total, unreadCount, page, limit };
 }

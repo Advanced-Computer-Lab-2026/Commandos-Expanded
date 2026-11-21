@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from '../../utils/presentation';
 import { useState, useEffect, useCallback } from 'react';
 
 /**
@@ -65,22 +66,12 @@ export function useSubmission(onSuccess) {
  */
 export function displayDate(date) {
   if (!date) return '—';
-  return new Date(date).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  return formatDate(date);
 }
 
 export function displayDeadline(date) {
   if (!date) return '—';
-  return new Date(date).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTime(date);
 }
 
 export function errorMessage(error) {

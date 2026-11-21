@@ -14,6 +14,9 @@ export const createDraft = asyncHandler(async (req, res) => {
 export const addProject = asyncHandler(async (req, res) => {
   res.json(await service.addBachelorProjectToDraft(req.user, req.params.studentId, req.body));
 });
+export const removeProject = asyncHandler(async (req, res) => {
+  res.json(await service.removeBachelorProjectFromDraft(req.user, req.params.studentId, req.body));
+});
 
 export const courseSelection = asyncHandler(async (req, res) => {
   res.json(await service.getDraftCourseSelection(req.user, req.params.studentId));

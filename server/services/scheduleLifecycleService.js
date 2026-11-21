@@ -11,7 +11,7 @@ import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import { lockHourPolicy } from './extraHoursLimitService.js';
 import { ApiError } from '../utils/ApiError.js';
 import { bodyFields, objectId } from '../utils/adminValidation.js';
-import { requireActor } from '../utils/advisingRules.js';
+import { requireActor, requireScheduleManager } from '../utils/advisingRules.js';
 import { assertTermEditable, checkDeadline } from './academicTermService.js';
 import { getDraftCourseSelection, removeDraftCourse } from './bachelorProjectService.js';
 import { recordScheduleLifecycle } from './scheduleLifecycleEvents.js';
@@ -50,6 +50,7 @@ export async function saveDraftSchedule(actor, studentId, body) {
   await Schedule.db.transaction(async session => {
     const student = await User.findOne({ _id: target, role: 'Advising Student' }).session(session);
     if (!student) throw new ApiError(404, 'Advising student not found.');
+    requireScheduleManager(actor, student);
     if (!student.isActive) throw new ApiError(409, 'This student account is inactive.');
     const terms = await AcademicTerm.find({ isCurrent: true }).limit(2).session(session);
     if (terms.length !== 1) {
@@ -214,6 +215,7 @@ export async function reopenSchedule(actor, studentId, body) {
   return Schedule.db.transaction(async session => {
     const student = await User.findOne({ _id: target, role: 'Advising Student' }).session(session);
     if (!student) throw new ApiError(404, 'Advising student not found.');
+    requireScheduleManager(actor, student);
     if (!student.isActive) throw new ApiError(409, 'This student account is inactive.');
     const terms = await AcademicTerm.find({ isCurrent: true }).limit(2).session(session);
     if (terms.length !== 1) throw new ApiError(409, 'Exactly one current academic term must be configured.');

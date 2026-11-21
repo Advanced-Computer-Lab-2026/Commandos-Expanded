@@ -1,6 +1,7 @@
+import RefreshButton from '../../components/layout/RefreshButton';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { UserCheck, RefreshCw, User, Clock } from 'lucide-react';
+import PortalState from '../../components/layout/PortalState';
 import { getMyProfile } from '../../api/profileApi';
 
 export function AdvisorDashboard() {
@@ -40,90 +41,20 @@ export function AdvisorDashboard() {
     };
   }, [reloadKey]);
 
-  if (loading) {
-    return (
-      <div className="resource-state">
-        <p>Loading advisor records from database…</p>
-      </div>
-    );
-  }
-
-  if (dbError || !profile) {
-    return (
-      <div className="resource-state" role="alert">
-        <p style={{ color: '#b91c1c', fontWeight: 600, fontSize: '15px' }}>
-          Cannot connect to the database. try again
-        </p>
-        <button type="button" className="secondary" onClick={reload}>
-          <RefreshCw size={15} /> Retry
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">ACADEMIC ADVISING</p>
-          <h1>Welcome, {profile.fullName}</h1>
-          <p>Advising workspace and faculty roster management.</p>
-        </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <Link to="/advisor/profile" className="secondary" style={{ textDecoration: 'none' }}>
-            <User size={16} /> My Profile
-          </Link>
-          <button type="button" className="secondary" onClick={reload} title="Refresh records">
-            <RefreshCw size={16} />
-          </button>
-        </div>
-      </div>
-
-      <div className="info-strip">
-        <UserCheck size={22} />
-        <div>
-          <strong>Advising Account Active</strong>
-          <p>
-            Connected to GUC account <strong>{profile.email}</strong>. Department: {profile.department || profile.faculty || 'Engineering'}.
-          </p>
-        </div>
-      </div>
-
-      {/* Database Profile Details */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-        <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>ROLE</small>
-          <div style={{ fontSize: '20px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>{profile.role}</div>
-        </div>
-        <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>DEPARTMENT / FACULTY</small>
-          <div style={{ fontSize: '20px', fontWeight: 700, color: '#182844', marginTop: '6px' }}>
-            {profile.department || profile.faculty || 'Computer Science & Engineering'}
-          </div>
-        </div>
-        <div className="data-card" style={{ padding: '20px' }}>
-          <small style={{ color: '#8390a4', fontWeight: 650, fontSize: '11px' }}>ADVISING STATUS</small>
-          <div style={{ fontSize: '20px', fontWeight: 700, color: '#047857', marginTop: '6px' }}>Active Roster</div>
-        </div>
-      </div>
-
-      {/* Action Card */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-        <div className="data-card" style={{ padding: '24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-            <div className="brand-icon"><Clock size={20} /></div>
-            <h3 style={{ margin: 0 }}>Advisor Profile</h3>
-          </div>
-          <p style={{ color: '#64748b', fontSize: '13px', marginBottom: '16px' }}>
-            View and manage your academic contact information, office hours, and profile settings.
-          </p>
-          <Link to="/advisor/profile" className="secondary" style={{ textDecoration: 'none', display: 'inline-flex' }}>
-            Manage Profile
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
+  if (loading) return <PortalState tone="loading" title="Loading advising workspace" />;
+  if (dbError || !profile) return <PortalState tone="error" title="Workspace could not be loaded" description="Your profile is temporarily unavailable." actionLabel="Try again" onAction={reload} />;
+  return <div className="advisor-overview">
+    <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Advising workspace</h1><p>{profile.fullName}{(profile.department || profile.faculty) ? ` · ${profile.department || profile.faculty}` : ''}</p></div><RefreshButton label="Refresh" onClick={reload} /></div>
+    <section aria-labelledby="advisor-start-title"><h2 id="advisor-start-title">Start with a student</h2>
+      <p className="academic-workspace-description">Find an advising record to select courses, review academic progress or prepare a schedule.</p>
+      <Link className="academic-workspace-link" to="/advisor/advising-students"><strong>Advising students</strong><span>Search the roster and open a student record</span><span aria-hidden="true">→</span></Link>
+      <Link className="academic-workspace-link" to="/advisor/student-schedules"><strong>Student schedules</strong><span>Compare available drafts and published timetables</span><span aria-hidden="true">→</span></Link>
+    </section>
+    <section aria-labelledby="advisor-decisions-title"><h2 id="advisor-decisions-title">Review and planning</h2>
+      <Link className="academic-workspace-link" to="/advisor/slot-changes"><strong>Slot-change requests</strong><span>Review requests and their current decisions</span><span aria-hidden="true">→</span></Link>
+      <Link className="academic-workspace-link" to="/advisor/graduation-plans/drafts"><strong>Graduation plans</strong><span>Build and maintain students’ academic plans</span><span aria-hidden="true">→</span></Link>
+    </section>
+    <p className="academic-workspace-description">Contact details and office hours are in <Link to="/advisor/profile">your profile</Link>.</p>
+  </div>;
 }
-
 export default AdvisorDashboard;

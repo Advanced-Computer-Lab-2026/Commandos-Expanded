@@ -52,15 +52,29 @@ async function logAdvisorChanges({ students, action, actor, metadataFor, session
   );
 }
 
-/* Email is best-effort: a mail failure must not undo the roster change (Req 13). */
+// How long a roster change waits for the notification email before answering. A slow mail server must not make the
+// browser time out on a change that has already been saved; the email keeps sending in the background.
+const emailWaitMs = () => Number(process.env.ADVISOR_EMAIL_WAIT_MS) || 4000;
+
+/* Email is best-effort: a mail failure must not undo the roster change (Req 13).
+   Resolves true (sent), false (failed) or 'pending' (still sending when the wait ran out). */
 async function dispatchEmail(send, advisor) {
+  const sending = (async () => {
+    try {
+      if (!process.env.SMTP_USER) throw new Error('SMTP is not configured; no notification email was sent');
+      await send({ email: advisor.email, fullName: advisor.fullName });
+      return true;
+    } catch (err) {
+      console.error(`Advisor email to ${advisor.email} failed:`, err.message);
+      return false;
+    }
+  })();
+  let timer;
+  const waited = new Promise((resolve) => { timer = setTimeout(() => resolve('pending'), emailWaitMs()); });
   try {
-    if (!process.env.SMTP_USER) throw new Error('SMTP is not configured; no notification email was sent');
-    await send({ email: advisor.email, fullName: advisor.fullName });
-    return true;
-  } catch (err) {
-    console.error(`Advisor email to ${advisor.email} failed:`, err.message);
-    return false;
+    return await Promise.race([sending, waited]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -92,8 +106,8 @@ export async function addAdvisor(email) {
   );
   if (modifiedCount === 0) throw new ApiError(409, 'This advisor is already in the advising system');
 
-  const emailSent = await dispatchEmail(sendAdvisorAddedEmail, advisor);
-  return { advisor: summary(advisor), emailSent };
+  const mail = await dispatchEmail(sendAdvisorAddedEmail, advisor);
+  return { advisor: summary(advisor), emailSent: mail === true, emailPending: mail === 'pending' };
 }
 
 /* Req 12 + 13 — remove an advisor by GUC email. Students are unassigned; history is never deleted. */
@@ -115,8 +129,8 @@ export async function removeAdvisor(email, actor) {
     metadataFor: () => ({ removedAdvisor: summary(advisor) }),
   });
 
-  const emailSent = await dispatchEmail(sendAdvisorRemovedEmail, advisor);
-  return { advisor: summary(advisor), unassignedStudents: students.length, emailSent };
+  const mail = await dispatchEmail(sendAdvisorRemovedEmail, advisor);
+  return { advisor: summary(advisor), unassignedStudents: students.length, emailSent: mail === true, emailPending: mail === 'pending' };
 }
 
 /* Req 14 — assign or reassign an advisor. Only the advisor link changes; schedule, requests and plans are untouched. */

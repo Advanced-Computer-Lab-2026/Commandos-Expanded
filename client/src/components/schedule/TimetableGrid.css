@@ -9,9 +9,9 @@
 .timetable-hour { height: 60px; border-bottom: 1px solid #edf2f7; box-sizing: border-box; }
 .timetable-slot { position: absolute; left: 3px; right: 3px; padding: 4px; box-sizing: border-box; border-left: 3px solid #94a3b8; border-radius: 4px; background: #f1f5f9; font-size: 11px; overflow: hidden; }
 .timetable-slot > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.timetable-slot-lecture { background: #dbeafe; border-color: #60a5fa; }
-.timetable-slot-tutorial { background: #dcfce7; border-color: #4ade80; }
-.timetable-slot-lab { background: #f3e8ff; border-color: #c084fc; }
+.timetable-slot-lecture { background: var(--lecture-bg); border-color: var(--lecture-border); }
+.timetable-slot-tutorial { background: var(--tutorial-bg); border-color: var(--tutorial-border); }
+.timetable-slot-lab { background: var(--lab-bg); border-color: var(--lab-border); }
 .timetable-slot-interactive { cursor: pointer; transition: box-shadow 120ms ease, filter 120ms ease; }
 .timetable-slot-interactive:hover { filter: brightness(.97); box-shadow: 0 2px 8px #233c6825; z-index: 2; }
 .timetable-slot-interactive:focus-visible { outline: 2px solid #315f9f; outline-offset: 1px; z-index: 3; }
@@ -27,4 +27,23 @@
 .timetable-detail dt { color: #728099; font-size: 13px; }
 .timetable-detail dd { margin: 0; color: #334155; font-size: 13px; font-weight: 600; }
 @media (max-width: 480px) { .timetable-detail { padding: 22px 18px; } }
-.timetable-day-off { position: absolute; top: 12px; left: 0; right: 0; color: #8794a7; text-align: center; font-size: 12px; font-weight: 600; }
+
+/* Slot detail dialog: same editorial language as the rest of the portal (serif title, forest accents, hairline rows). */
+.ed-shell .admin-modal:has(.slot-detail) { width: min(460px, calc(100vw - 32px)); border-radius: 12px; background: var(--paper); }
+.ed-shell .admin-modal:has(.slot-detail) .modal-heading { padding: 24px 26px 18px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.ed-shell .admin-modal:has(.slot-detail) .modal-heading h2 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 400; letter-spacing: -.4px; color: var(--ink); }
+.ed-shell .admin-modal:has(.slot-detail) .modal-heading p { margin-top: 4px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--sub); }
+.slot-detail { padding: 20px 26px 26px; background: var(--paper); }
+.slot-detail-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--forest-wash); border: 1px solid #d3e2d8; color: var(--forest-dark); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.slot-detail-list { display: grid; margin: 14px 0 0; }
+.slot-detail-list > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.slot-detail-list > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.slot-detail-list dt { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; color: var(--sub); }
+.slot-detail-list dt svg { flex: none; color: var(--forest); }
+.slot-detail-list dd { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+/* The tag takes the same colours as that slot type on the timetable (see editorial.css). */
+.ed-shell .slot-detail-badge--lecture { background: #e1ece5; border-color: #4e7b66; color: #24584c; }
+.ed-shell .slot-detail-badge--tutorial { background: #f5edda; border-color: #b39357; color: #6b5522; }
+.ed-shell .slot-detail-badge--lab { background: #e8e7ee; border-color: #9087a4; color: #4f4770; }
+@media (max-width: 480px) { .slot-detail { padding: 18px 18px 22px; } .slot-detail-list > div { grid-template-columns: 1fr; gap: 4px; } }
+.timetable-day-off { position: absolute; top: 12px; left: 0; right: 0; color: var(--sub); text-align: center; font-size: 12px; font-weight: 600; }

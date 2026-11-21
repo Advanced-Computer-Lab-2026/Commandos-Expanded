@@ -37,3 +37,17 @@ test('notification pages select public fields and report total unread count', as
   const result = await getNotificationsForUser(user, {page:2});
   assert.equal(result.total,25); assert.equal(result.unreadCount,3); assert.equal(result.page,2);
 });
+test('unread filter applies before pagination and remains recipient scoped', async () => {
+  mock.method(Notification, 'find', filter => {
+    assert.deepEqual(filter, { recipientId: user, isRead: false });
+    return { select() { return this; }, sort() { return this; }, skip(n) { assert.equal(n, 0); return this; }, limit() { return this; }, async lean() { return [{ isRead: false }]; } };
+  });
+  mock.method(Notification, 'countDocuments', async filter => {
+    assert.deepEqual(filter, { recipientId: user, isRead: false }); return 1;
+  });
+  const result = await getNotificationsForUser(user, { unread: 'true' });
+  assert.equal(result.total, 1); assert.equal(result.items.length, 1);
+});
+test('notification filter rejects malformed values', async () => {
+  for (const unread of ['yes', '1', {}]) await assert.rejects(getNotificationsForUser(user, { unread }), { status: 400 });
+});

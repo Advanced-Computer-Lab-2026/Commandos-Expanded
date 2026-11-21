@@ -1,13 +1,19 @@
+import ConfirmDialog from '../layout/ConfirmDialog';
 import { useEffect, useRef, useState } from 'react';
 import Modal from '../admin/Modal';
 import PlanTermAssignmentGrid from './PlanTermAssignmentGrid';
 import SavePrivateDraftButton from './SavePrivateDraftButton';
 import { getGraduationDraft, updateGraduationDraft } from '../../api/graduationPlanApi';
 
-export default function EditGradPlanModal({ plan, onClose, onSuccess }) {
+export default function EditGradPlanModal({ plan, onClose, onSuccess, onDirtyChange }) {
   const [resource, setResource] = useState({ data: null, error: '' });
   const [terms, setTerms] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [closeRequested,setCloseRequested] = useState(false);
+  const normalize = values => values.map(term=>({academicYear:term.academicYear,termSeason:term.termSeason,courses:term.courses.map(item=>({course:String(item.course?._id??item.course),isExitExam:item.isExitExam===true}))}));
+  const dirty = !!resource.data && JSON.stringify(normalize(terms))!==JSON.stringify(normalize(resource.data.plan.termsPlan));
+  useEffect(()=>{onDirtyChange?.(dirty);},[dirty,onDirtyChange]);
+  const handleClose = () => { if(dirty)setCloseRequested(true); else onClose(); };
   const inFlight = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -27,12 +33,12 @@ export default function EditGradPlanModal({ plan, onClose, onSuccess }) {
     } catch (error) { setResource(previous => ({ ...previous, error: error.response?.data?.message || 'Could not save the draft.' })); }
     finally { inFlight.current = false; setBusy(false); }
   }
-  return <Modal title="Edit private graduation plan" onClose={onClose} busy={busy}>
+  return <><Modal title="Edit private graduation plan" onClose={handleClose} busy={busy}>
     {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
     {!resource.data && !resource.error && <p role="status">Loading draft...</p>}
     {resource.data && <><p>{resource.data.context.student.fullName}</p>
       <PlanTermAssignmentGrid context={resource.data.context} termsPlan={terms} onChange={setTerms} disabled={busy} />
       <SavePrivateDraftButton busy={busy} onSave={save} /></>}
-    <button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancel</button>
-  </Modal>;
+    <button type="button" className="secondary" disabled={busy} onClick={handleClose}>Cancel</button>
+  </Modal>{closeRequested && <ConfirmDialog title="Discard private-plan changes?" description="These edits have not been saved to the private draft." confirmLabel="Discard changes" onClose={()=>setCloseRequested(false)} onConfirm={onClose} />}</>;
 }

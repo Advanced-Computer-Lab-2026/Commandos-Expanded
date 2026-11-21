@@ -1,183 +1,48 @@
+import { BookOpen, Clock, DoorOpen, UserRound } from 'lucide-react';
 import { offeringMajorLabel } from '../../utils/offeringValidation';
-
-const INFO_CARD_STYLE = {
-  background: 'white',
-  borderRadius: '8px',
-  padding: '16px 20px',
-  marginBottom: '12px',
-  boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-  border: '1px solid #e1e7ef',
-};
-
-const INFO_LABEL_STYLE = {
-  fontSize: '12px',
-  color: '#53627a',
-  textTransform: 'uppercase',
-  letterSpacing: '0.5px',
-  marginBottom: '8px',
-  display: 'block',
-};
-
-const INFO_VALUE_STYLE = {
-  fontSize: '14px',
-  fontWeight: '500',
-  color: '#1e293b',
-};
-
-const TABLE_HEADER_STYLE = {
-  fontSize: '11px',
-  textTransform: 'uppercase',
-  letterSpacing: '0.5px',
-  color: '#64748b',
-  marginBottom: '8px',
-  background: '#f8fafd',
-  padding: '10px 12px',
-  borderRadius: '6px 6px 0 0',
-};
-
-const TABLE_CELL_STYLE = {
-  fontSize: '13px',
-  padding: '8px 12px',
-  borderBottom: '1px solid #e2e8f0',
-  verticalAlign: 'middle',
-};
-
-const STATUS_STYLE = {
-  display: 'inline-block',
-  padding: '3px 8px',
-  borderRadius: '12px',
-  fontSize: '11px',
-  fontWeight: '500',
-  textTransform: 'uppercase',
-  letterSpacing: '0.5px',
-};
-
-const STATUS_PUBLISHED = { background: '#10b98120', color: '#10b981' };
-const STATUS_UNPUBLISHED = { background: '#ef444420', color: '#ef4444' };
 import Modal from './Modal';
-import { useState, useEffect } from 'react';
+import { roleNote, staffOf } from './offeringStaff';
 
-export default function OfferingSlotListDrawer({ offering, onClose, onRefresh, busy }) {
-  const [isSmallScreen, setIsSmallScreen] = useState(window.innerWidth < 768);
+const TYPE_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
 
-  useEffect(() => {
-    const handleResize = () => setIsSmallScreen(window.innerWidth < 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const { academicYear, term, isPublished, eligibleMajorGroups } = offering || {};
-  const statusClass = isPublished ? STATUS_PUBLISHED : STATUS_UNPUBLISHED;
-  const statusText = isPublished ? 'Published' : 'Unpublished';
-  const instructors = (offering.assignedInstructors || []).map(inst => inst.fullName || inst.name || inst).filter(Boolean);
-  const eligibleGroups = eligibleMajorGroups?.length ? eligibleMajorGroups.map(g => offeringMajorLabel(g.major) + ' sem ' + g.semester).filter(Boolean) : [];
-  // Guard: ensure offering.slots is always an array to prevent TypeError in .map() calls
-  const slots = offering?.slots || [];
-  return (
-    <Modal
-      title={offering.course?.code + ' · ' + offering.course?.name}
-      subtitle='Offering details and slots'
-      onClose={onClose}
-    >
-      {onRefresh && (
-        <button
-          type='button'
-          className='secondary'
-          onClick={onRefresh}
-          disabled={busy}
-        >
-          {busy ? 'Refreshing…' : 'Refresh assigned counts'}
-        </button>
-      )}
-
-      <div style={{ padding: '24px 24px 0' }}>
-        <div style={{ maxWidth: '600px', margin: '0 auto' }}>
-          <div style={INFO_CARD_STYLE}>
-            <div style={INFO_LABEL_STYLE}>Academic Year</div>
-            <div style={INFO_VALUE_STYLE}>{academicYear}</div>
-          </div>
-
-          <div style={INFO_CARD_STYLE}>
-            <div style={INFO_LABEL_STYLE}>Term</div>
-            <div style={INFO_VALUE_STYLE}>
-  {offering.term?.name || `${offering.season} ${offering.academicYear}`}
-</div>
-          </div>
-
-          <div style={INFO_CARD_STYLE}>
-            <div style={INFO_LABEL_STYLE}>Status</div>
-            <div style={INFO_VALUE_STYLE} style={{ ...STATUS_STYLE, ...statusClass }}>
-              {statusText}
-            </div>
-          </div>
-
-          <div style={INFO_CARD_STYLE}>
-            <div style={INFO_LABEL_STYLE}>Instructors</div>
-            <div style={INFO_VALUE_STYLE}>
-              {instructors.length > 0
-                ? instructors.join(', ')
-                : 'None assigned'}
-            </div>
-          </div>
-
-          <div style={INFO_CARD_STYLE}>
-            <div style={INFO_LABEL_STYLE}>Eligible Groups</div>
-            <div style={INFO_VALUE_STYLE}>
-              {eligibleGroups.length > 0
-                ? eligibleGroups.join(', ')
-                : 'None configured'}
-            </div>
-          </div>
-        </div>
+export default function OfferingSlotListDrawer({ offering, onClose }) {
+  const slots = offering.slots || [];
+  const staff = staffOf(offering.assignedInstructors);
+  const groups = (offering.eligibleMajorGroups || []).map(g => `${offeringMajorLabel(g.major)} · Semester ${g.semester}`).join(', ');
+  return <Modal title={`${offering.course?.code} · ${offering.course?.name}`} subtitle="Offering details and slots" onClose={onClose} showClose={false}>
+    <div className="popup-form">
+      <div className="popup-hero">
+        <span className="popup-hero-badge" aria-hidden="true"><BookOpen size={22} /></span>
+        <div><strong>{offering.course?.code}</strong><span>{offering.course?.name}</span></div>
+        <span className="popup-hero-pill">{offering.isPublished ? 'Published' : 'Unpublished'}</span>
       </div>
-
-      <div className="slots-table-section">
-        <h4 style={{ textAlign: 'center', marginBottom: '16px', color: '#334155' }}>
-          Slot Groups
-        </h4>
-        {slots?.length > 0 ? (
-          <div className="table-scroll">
-            <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0' }}>
-              <thead>
-                <tr style={TABLE_HEADER_STYLE}>
-                  <th style={{ padding: '10px 12px', textAlign: 'left' }}>Type</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'left' }}>Major</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'center' }}>Group</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'center' }}>Tutorial</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'left' }}>Day</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Start</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>End</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'left' }}>Room</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'left' }}>Instructor</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Maximum</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'center' }}>Assigned</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Remaining</th>
-                </tr>
-              </thead>
-              <tbody>
-                {slots.map((slot, index) => (
-                  <tr key={slot._id || index} style={{ fontSize: isSmallScreen ? '12px' : '13px' }}>
-                    <td>{slot.componentType}</td>
-                    <td>{offeringMajorLabel(slot.major || 'Both')}</td>
-                    <td style={{ textAlign: 'center' }}>{slot.groupNumber || '—'}</td>
-                    <td style={{ textAlign: 'center' }}>{slot.componentType === 'lecture' ? '—' : slot.tutorialNumber || '—'}</td>
-                    <td>{slot.day}</td>
-                    <td style={{ textAlign: 'right' }}>{slot.startTime}</td>
-                    <td style={{ textAlign: 'right' }}>{slot.endTime}</td>
-                    <td>{slot.room}</td>
-                    <td>{slot.instructor || 'None'}</td>
-                    <td style={{ textAlign: 'right' }}>{slot.maxCapacity}</td>
-                    <td style={{ textAlign: 'center' }}>{slot.assignedStudentCount || 0}</td>
-                    <td style={{ textAlign: 'right' }}>{slot.remainingCapacity ?? slot.maxCapacity - (slot.assignedStudentCount || 0)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p>No slots configured.</p>
-        )}
+      <div className="popup-fields">
+        <section className="popup-card"><h3>Offering details</h3>
+          <dl className="popup-facts">
+            <div><dt>Term</dt><dd>{offering.term?.name || offering.season}</dd></div>
+            <div><dt>Academic year</dt><dd>{offering.academicYear}</dd></div>
+            <div className="is-wide"><dt>Eligible groups</dt><dd>{groups || 'None configured'}</dd></div>
+          </dl>
+        </section>
+        <section className="popup-card"><h3>Instructors</h3>
+          {staff.length ? <ul className="popup-chips">{staff.map((person, index) => <li key={person.name + index}><strong>{person.name}</strong>{roleNote(person) && <span>{roleNote(person)}</span>}</li>)}</ul> : <p className="popup-empty">None assigned.</p>}
+        </section>
+        <section className="popup-card"><h3>Schedule slots ({slots.length})</h3>
+          {slots.length ? <ul className="popup-slots">{slots.map((slot, index) => {
+            const available = slot.remainingCapacity ?? slot.maxCapacity - (slot.assignedStudentCount || 0);
+            return <li key={slot._id || index} className={`popup-slot popup-slot--${slot.componentType}`}>
+              <div className="popup-slot-head"><strong>{TYPE_LABELS[slot.componentType] || slot.componentType} · Group {slot.groupNumber || '—'}</strong><span className="popup-slot-capacity">{available} available</span></div>
+              <div className="popup-slot-lines">
+                <span><Clock size={14} aria-hidden="true" />{slot.day} · {slot.startTime}–{slot.endTime}</span>
+                <span><DoorOpen size={14} aria-hidden="true" />{slot.room || 'Room not set'}</span>
+                <span><UserRound size={14} aria-hidden="true" />{slot.instructor || 'None assigned'}</span>
+              </div>
+              <small>{offeringMajorLabel(slot.major || 'Both')}{slot.componentType !== 'lecture' ? ` · Tutorial ${slot.tutorialNumber || '—'}` : ''} · {slot.assignedStudentCount || 0} assigned / {slot.maxCapacity} maximum</small>
+            </li>;
+          })}</ul> : <p className="popup-empty">No schedule slots yet. Edit this offering to configure its lectures, tutorials and labs.</p>}
+        </section>
       </div>
-    </Modal>
-  );
+      <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button></footer>
+    </div>
+  </Modal>;
 }

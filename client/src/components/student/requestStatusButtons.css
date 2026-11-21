@@ -1,0 +1,7 @@
+.request-status-buttons { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+.request-status-buttons>button { min-width:100px; }
+.ed-shell .my-slot-change-requests>.page-heading>div:first-child { flex:1 1 auto; }
+@media(max-width:480px) {
+  .request-status-buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .request-status-buttons>button { min-width:0; }
+}

@@ -137,6 +137,9 @@ export async function validateGraduationPlan(actor, studentId, input, strict = f
   // Materialize that exemption in the submitted plan so Req 110/114 can show it.
   if (allowApprovedExitExam && context.remainingCourses.length === 1 && context.remainingCourses[0].exitExamApproved) {
     const course = context.remainingCourses[0];
+    input = input.map(term => ({ ...term, courses: Array.isArray(term?.courses)
+      ? term.courses.map(item => item?.course === course.id && (item.isExitExam === undefined || typeof item.isExitExam === 'boolean') ? { ...item, isExitExam: true } : item)
+      : term?.courses }));
     if (!input.some(term => Array.isArray(term?.courses) && term.courses.some(item => item?.course === course.id))) {
       input = input.map(term => ({ ...term, courses: Array.isArray(term?.courses) ? [...term.courses] : term?.courses }));
       const first = input.find(term => termKey(term) === termKey(context.terms[0]));
@@ -213,7 +216,7 @@ export async function getMyGraduationDraft(actor, planId) {
 
 export async function createGraduationDraft(actor, body) {
   advisor(actor); cleanBody(body, true); validateId(body.studentId);
-  const validated = await validateGraduationPlan(actor, body.studentId, body.termsPlan, body.requireComplete === true);
+  const validated = await validateGraduationPlan(actor, body.studentId, body.termsPlan, body.requireComplete === true, true);
   const plan = await GraduationPlan.create({ student: body.studentId, advisor: actor._id,
     status: 'Private Draft', termsPlan: validated.termsPlan });
   return { plan, complete: validated.complete, unassignedCourses: validated.unassignedCourses };
@@ -231,7 +234,7 @@ export async function updateGraduationDraft(actor, planId, body) {
   const plan = await GraduationPlan.findOne({ _id: planId, advisor: actor._id, status: 'Private Draft' }).lean();
   if (!plan) throw new ApiError(404, 'Private draft not found for this advisor.');
   const filter = revisionFilter(plan, body);
-  const validated = await validateGraduationPlan(actor, id(plan.student), body.termsPlan, body.requireComplete === true);
+  const validated = await validateGraduationPlan(actor, id(plan.student), body.termsPlan, body.requireComplete === true, true);
   const updated = await GraduationPlan.findOneAndUpdate(filter, { $set: { termsPlan: validated.termsPlan } },
     { returnDocument: 'after', runValidators: true });
   if (!updated) throw new ApiError(409, 'This plan changed or was submitted. Reload before editing.');

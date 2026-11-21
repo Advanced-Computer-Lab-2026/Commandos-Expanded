@@ -145,6 +145,26 @@ test('107 approved-only unassigned course is represented as an exit exam on subm
   assert.match(notice.eventKey, new RegExp(id(plan)));
 });
 
+test('approved exit exam completes an empty semester allocation and permits Coordinator acceptance', async () => {
+  await approvedRequest();
+  const saved = await createGraduationDraft(advisor, { studentId: id(student), termsPlan: [], requireComplete: true });
+  assert.equal(saved.complete, true); assert.deepEqual(saved.unassignedCourses, []);
+  assert.deepEqual(saved.plan.termsPlan.flatMap(term => term.courses).map(item => [String(item.course), item.isExitExam]), [[id(course), true]]);
+  assert.equal(saved.plan.termsPlan.flatMap(term => term.courses).filter(item => !item.isExitExam).length, 0);
+  const submitted = await submitGraduationPlan(advisor, id(saved.plan), { updatedAt: saved.plan.updatedAt.toISOString(), termsPlan: [] });
+  assert.equal(submitted.plan.status, 'Submitted');
+  const accepted = await decideGraduationPlan({ coordinator, planId: id(saved.plan), decision: 'Accepted', note: 'Approved exit exam covers the only remaining failed course.' });
+  assert.equal(accepted.status, 'Accepted');
+});
+
+test('a previously taught placement becomes an exit exam when its approval is available', async () => {
+  const { plan } = await emptyDraft(); await approvedRequest();
+  const context = await getGraduationPlanContext(advisor, id(student));
+  const result = await updateGraduationDraft(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString(), requireComplete: true,
+    termsPlan: [{ ...context.terms[0], courses: [{ course: id(course), isExitExam: false }] }] });
+  assert.equal(result.complete, true); assert.equal(result.plan.termsPlan[0].courses[0].isExitExam, true);
+});
+
 test('120 notification failure rolls back an exit-exam submission', async () => {
   mock.method(Notification, 'updateOne', async () => { throw new Error('Injected notification failure'); });
   await assert.rejects(createExitExamRequest(advisor, requestBody()), /Injected notification failure/);

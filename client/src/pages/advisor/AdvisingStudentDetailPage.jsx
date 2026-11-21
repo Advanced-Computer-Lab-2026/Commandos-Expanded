@@ -1,5 +1,8 @@
-import { Link, useParams } from 'react-router-dom';
+import { formatMoney } from "../../utils/presentation";
+import { formatDate } from '../../utils/presentation';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
+import PortalState from '../../components/layout/PortalState';
 import ResourceState from '../../components/admin/ResourceState';
 import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
 import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
@@ -11,6 +14,7 @@ import ExtraHoursHistory from '../../components/advising/ExtraHoursHistory';
 import Modal from '../../components/admin/Modal';
 import WithdrawExtraHoursButton from '../../components/advisor/WithdrawExtraHoursButton';
 import { useState, useEffect } from 'react';
+import RefreshButton from '../../components/layout/RefreshButton';
 import '../../components/advising/advising.css';
 
 export function StudentAdvisingInformation() {
@@ -23,12 +27,28 @@ export default function AdvisingStudentDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
+  const { state } = useLocation();
+  const rosterPath = `${base}/advising-students`;
+  const returnTo = typeof state?.returnTo === 'string' && (state.returnTo === rosterPath || state.returnTo.startsWith(`${rosterPath}?`))
+    ? state.returnTo : rosterPath;
 
   const resource = useAdvisingResource(`/advising/students/${id}`, { keepPrevious: true });
   const student = resource.data?.student;
+  const studentOnProbation = student?.gpa >= 3.7 || student?.academicStanding === 'Probation';
+  const assignedAdvisorId = student?.assignedAdvisor?.id ?? student?.assignedAdvisor?._id ?? student?.assignedAdvisor;
+  const studentAssignedToAdvisor = assignedAdvisorId && String(assignedAdvisorId) === String(user._id);
+  const extraHoursBlockedReason = studentOnProbation
+    ? 'Probation students cannot receive extra hours'
+    : user.role === 'Advisor' && !studentAssignedToAdvisor
+      ? 'Extra hours can only be requested for your assigned students.'
+      : '';
 
-  const [overview, setOverview] = useState(null);
+  const [overviewResult, setOverviewResult] = useState(null);
+  const [overviewRevision, setOverviewRevision] = useState(0);
+  const overview = overviewResult?.studentId === id ? overviewResult.data : null;
+  const overviewError = overviewResult?.studentId === id ? overviewResult.error : null;
   const [showExtraHoursModal, setShowExtraHoursModal] = useState(false);
+  const [submittedRequestStudentId, setSubmittedRequestStudentId] = useState(null);
   const [extraHoursRequests, setExtraHoursRequests] = useState([]);
   const [extraHoursLoading, setExtraHoursLoading] = useState(false);
   const [extraHoursError, setExtraHoursError] = useState('');
@@ -43,10 +63,14 @@ export default function AdvisingStudentDetailPage() {
   }
 
   useEffect(() => {
-    if (id) {
-      fetchStudentOverview(id).then(setOverview).catch(console.error);
-    }
-  }, [id]);
+    let active = true;
+    if (id) fetchStudentOverview(id).then(data => {
+      if (active) setOverviewResult({ studentId: id, data });
+    }).catch(failure => {
+      if (active) setOverviewResult({ studentId: id, error: failure.response?.data?.message || 'The calculated advising summary is temporarily unavailable.' });
+    });
+    return () => { active = false; };
+  }, [id, overviewRevision]);
 
   useEffect(() => {
     if (!id || user.role !== 'Advisor') return undefined;
@@ -73,58 +97,65 @@ export default function AdvisingStudentDetailPage() {
   const currentTerm = terms.find(t => t.isCurrent) || terms[0];
   const currentTermId = currentTerm?._id;
 
+  const reloadStudent = () => { resource.reload(); setOverviewRevision(value => value + 1); };
+
   return (
     <div className="advising-content student-details student-details-page">
-      <div className="action-bar student-detail-actions">
-        <Link className="secondary" to={`${base}/advising-students`}>Back to advising students</Link>
-        <Link className="secondary" to={`${base}/students/${id}/schedule`}>View student schedule</Link>
-        <Link className="secondary" to={`${base}/students/${id}/history`}>View academic history</Link>
-        <Link className="secondary" to={`${base}/students/${id}/transcript`}>View transcript</Link>
-        <button
-          className="primary-btn"
-          onClick={() => setShowExtraHoursModal(true)}
-          disabled={!currentTermId}
-        >
-          Request Extra Hours
-        </button>
-      </div>
+      <Link className="text-button academic-back-link" to={returnTo}>← Advising students</Link>
 
       <ResourceState {...resource} retry={resource.reload} />
 
       {student && (
         <div className="student-info-container">
-          <div className="page-heading student-profile-header">
+          <div className="page-heading student-profile-header data-card">
             <div>
               <p className="eyebrow">STUDENT ADVISING DETAILS</p>
               <h1>{student.fullName}</h1>
               <p><span>{student.studentId || 'Student ID not recorded'}</span><span className="student-profile-divider" aria-hidden="true">·</span><span>{student.email}</span></p>
             </div>
+          <RefreshButton onClick={() => { reloadStudent(); setExtraHoursReloadKey(value => value + 1); }} />
+          <section className="student-suggested-actions" aria-label="Suggested actions">
+          <h2>Suggested actions</h2>
+          <nav className="student-action-grid" aria-label="Student record actions">
+            <Link className="secondary" to={`${base}/students/${id}/schedule`}>View schedule</Link>
+            <Link className="secondary" to={`${base}/students/${id}/history`}>View academic history</Link>
+            <Link className="secondary" to={`${base}/students/${id}/transcript`}>View transcript</Link>
+            {user.role === 'Advisor' && (
+              <span className="extra-hours-action" tabIndex={extraHoursBlockedReason ? 0 : undefined}
+                aria-label={extraHoursBlockedReason ? 'Request extra hours unavailable' : undefined}
+                aria-describedby={extraHoursBlockedReason ? 'extra-hours-blocked-message' : undefined}>
+                <button type="button" className="primary" onClick={() => setShowExtraHoursModal(true)}
+                  disabled={!currentTermId || !!extraHoursBlockedReason}
+                  aria-describedby={extraHoursBlockedReason ? 'extra-hours-blocked-message' : undefined}>
+                  Request extra hours
+                </button>
+                {extraHoursBlockedReason && <span className="extra-hours-probation-tooltip" id="extra-hours-blocked-message" role="tooltip">{extraHoursBlockedReason}</span>}
+              </span>
+            )}
+          </nav>
+          </section>
           </div>
 
+          {overviewError && <PortalState tone="error" title="Advising summary could not be loaded" description={overviewError} actionLabel="Try again" onAction={() => setOverviewRevision(value => value + 1)} />}
           {overview && <StudentAdvisingOverviewBanner data={overview} />}
 
-          <div className="info-card-grid">
-            {Object.entries({
-              Major: student.major,
-              Faculty: student.faculty,
-              'Current Semester': student.currentSemester,
-              GPA: student.gpa,
-              'Academic standing': student.academicStanding,
-              'Assigned advisor': student.assignedAdvisor?.fullName,
-              'Study group': student.studyGroup,
-              'Workflow status': student.workflowStatus,
-              'Blocking step': student.blockingStep,
-              'Credit hour allowance': student.creditHourAllowance,
-              'Bachelor project eligible': student.bachelorProjectEligibility ? 'Yes' : 'No',
-              'Advising reasons': student.advisingReasons?.join(', ') || 'None recorded',
-              'Completed results': student.completedCoursesCount,
-              'Failed courses': student.failedCoursesCount
-            }).map(([label, value]) => (
-              <div className={`info-card${label === 'Advising reasons' ? ' info-card-wide' : ''}`} key={label}>
-                <span className="card-label">{label}</span>
-                <span className="card-value">{value ?? 'Not recorded'}</span>
-              </div>
-            ))}
+          <div className="academic-record-sections">
+            <section aria-labelledby="academic-record-title"><h2 id="academic-record-title">Academic record</h2><dl className="portal-summary-list">{Object.entries({
+              Major: student.major, Faculty: student.faculty, Semester: student.currentSemester,
+              GPA: student.gpa, 'Completed results': student.completedCoursesCount, 'Failed courses': student.failedCoursesCount,
+            }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 'Not recorded'}</dd></div>)}</dl></section>
+            <section aria-labelledby="advising-record-title"><h2 id="advising-record-title">Advising record</h2><dl className="portal-summary-list">{Object.entries({
+              Advisor: student.assignedAdvisor?.fullName, 'Study group': student.studyGroup,
+              'Recorded credit allowance': student.creditHourAllowance,
+              ...(!overview ? { 'Academic standing': student.academicStanding, Workflow: student.workflowStatus,
+                'Blocking step': student.blockingStep, 'Bachelor project eligible': student.bachelorProjectEligibility ? 'Yes' : 'No',
+                'Advising reasons': student.advisingReasons?.join(', ') || 'None recorded' } : {}),
+            }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 'Not recorded'}</dd></div>)}</dl></section>
+          </div>
+
+
+          <div className="advising-panels-wrapper">
+            <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={reloadStudent} />
           </div>
 
           {user.role === 'Advisor' && (
@@ -136,29 +167,26 @@ export default function AdvisingStudentDetailPage() {
                 </div>
                 {extraHoursRequests.length > 0 && <span>{extraHoursRequests.length} {extraHoursRequests.length === 1 ? 'request' : 'requests'}</span>}
               </div>
-              {extraHoursLoading && <p className="advisor-extra-hours-message" role="status">Loading requests…</p>}
-              {extraHoursError && <p className="form-error" role="alert">{extraHoursError}</p>}
+              {extraHoursLoading && <PortalState tone="loading" title="Loading extra-hours requests" />}
+              {extraHoursError && <PortalState tone="error" title="Requests could not be loaded" description={extraHoursError} actionLabel="Try again" onAction={() => setExtraHoursReloadKey(value => value + 1)} />}
               {!extraHoursLoading && !extraHoursError && extraHoursRequests.length === 0 && (
-                <p className="advisor-extra-hours-message">No extra-hours requests have been submitted for this student.</p>
+                <PortalState title="No extra-hours requests" description="Requests for this student will appear here. Use Request extra hours when additional credits are needed." />
               )}
               {!extraHoursError && extraHoursRequests.length > 0 && (
                 <div className="table-scroll">
                   <table>
-                    <thead><tr><th>Submitted</th><th>Courses</th><th>Hours</th><th>Cost</th><th>Decision</th><th>Settlement</th><th>Action</th></tr></thead>
+                    <thead><tr><th>Request</th><th>Credits / cost</th><th>Decision / settlement</th><th>Actions</th></tr></thead>
                     <tbody>{extraHoursRequests.map(request => {
                       const wasWithdrawn = request.coordinatorResponseNote?.startsWith('Withdrawn by requesting Advisor');
                       const decision = wasWithdrawn ? 'Withdrawn' : request.coordinatorDecision;
                       const canWithdraw = request.coordinatorDecision === 'Pending' && request.settlementStatus === 'Awaiting Coordinator Approval';
                       return (
                         <tr key={request._id}>
-                          <td>{request.createdAt ? new Date(request.createdAt).toLocaleDateString() : '—'}</td>
-                          <td>{(request.requestedCourses || []).map(course => course.courseCode).filter(Boolean).join(', ') || '—'}</td>
-                          <td>{request.totalRequestedHours}h</td>
-                          <td>{Number(request.totalCost || 0).toLocaleString()} EGP</td>
-                          <td><span className={`advisor-extra-hours-status ${decision.toLowerCase()}`}>{decision}</span></td>
-                          <td>{request.settlementStatus}</td>
-                          <td><button type="button" className="secondary" disabled={!!historyBusy} onClick={() => openHistory(request._id)}>{historyBusy === request._id ? 'Loading history…' : 'View history'}</button>
-                            {canWithdraw ? <WithdrawExtraHoursButton requestId={request._id} onWithdrawSuccess={() => setExtraHoursReloadKey(value => value + 1)} /> : <span className="advisor-extra-hours-locked">Not withdrawable</span>}</td>
+                          <td><strong>{(request.requestedCourses || []).map(course => course.courseCode).filter(Boolean).join(', ') || '—'}</strong><small>{request.createdAt ? formatDate(request.createdAt) : '—'}</small></td>
+                          <td>{request.totalRequestedHours} hours<small>{formatMoney(request.totalCost || 0)}</small></td>
+                          <td><span className={`advisor-extra-hours-status ${decision.toLowerCase()}`}>{decision}</span><small>{request.settlementStatus}</small></td>
+                          <td><button type="button" className="text-button" disabled={!!historyBusy} onClick={() => openHistory(request._id)}>{historyBusy === request._id ? 'Loading history…' : 'View history'}</button>
+                            {canWithdraw ? <WithdrawExtraHoursButton requestId={request._id} onWithdrawSuccess={() => setExtraHoursReloadKey(value => value + 1)} /> : !wasWithdrawn && <span className="advisor-extra-hours-locked">Not withdrawable</span>}</td>
                         </tr>
                       );
                     })}</tbody>
@@ -168,18 +196,18 @@ export default function AdvisingStudentDetailPage() {
             </section>
           )}
 
-          <div className="advising-panels-wrapper">
-            <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={resource.reload} />
-          </div>
 
-          {showExtraHoursModal && (
+          {showExtraHoursModal && !extraHoursBlockedReason && (
             <RequestExtraHoursModal
               studentId={id}
+              universityId={student.studentId}
               termId={currentTermId}
+              standardAllowance={overview?.standardAllowance}
               onClose={() => setShowExtraHoursModal(false)}
               onSuccess={() => {
                 setShowExtraHoursModal(false);
-                resource.reload();
+                setSubmittedRequestStudentId(id);
+                reloadStudent();
                 setExtraHoursReloadKey(value => value + 1);
               }}
             />
@@ -190,6 +218,16 @@ export default function AdvisingStudentDetailPage() {
       )}
       {historyRequest && <Modal title="Extra-hours request history" onClose={() => setHistoryRequest(null)}>
         <div style={{ padding: 20 }}><ExtraHoursHistory history={historyRequest.history} /><button type="button" className="secondary" onClick={() => setHistoryRequest(null)}>Close history</button></div>
+      </Modal>}
+      {submittedRequestStudentId === id && <Modal title="Request submitted successfully" onClose={() => setSubmittedRequestStudentId(null)}>
+        <div className="modal-body extra-hours-submission-success" role="status">
+          <svg className="extra-hours-success-mark" width="80" height="80" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <circle className="extra-hours-success-circle" cx="40" cy="40" r="32" pathLength="1" />
+            <path className="extra-hours-success-check" d="M25 40L35 50L55 29" pathLength="1" />
+          </svg>
+          <p>Your request is awaiting Coordinator review.</p>
+        </div>
+        <div className="modal-actions"><button type="button" className="primary" data-autofocus onClick={() => setSubmittedRequestStudentId(null)}>Done</button></div>
       </Modal>}
     </div>
   );

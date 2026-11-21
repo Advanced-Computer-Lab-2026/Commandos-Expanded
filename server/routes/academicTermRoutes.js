@@ -8,4 +8,5 @@ router.get('/', controller.listTerms);
 router.get('/:id', controller.getTerm);
 router.post('/', controller.createTerm);
 router.patch('/:id', controller.updateTerm);
+router.delete('/:id', controller.deleteTerm);
 export default router;

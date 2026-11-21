@@ -1,4 +1,5 @@
-import { componentLabels, formatDateTime, formatSlot, statusClass } from './slotFormat';
+import StatusBadge from '../layout/StatusBadge';
+import { componentLabels, formatDateTime, formatSlot } from './slotFormat';
 
 /* Req 43: the request list. Selecting a row's Review button opens its details (Req 46). */
 export default function SlotChangeTable({ items, selectedId, onSelect }) {
@@ -16,9 +17,9 @@ export default function SlotChangeTable({ items, selectedId, onSelect }) {
         <span className="cell-subtitle">{formatSlot(request.currentSlot)}</span></td>
       <td>{request.advisor?.fullName ?? <span className="muted">No advisor assigned</span>}</td>
       <td>{formatDateTime(request.submittedAt)}</td>
-      <td><span className={statusClass(request.status)}>{request.status}</span></td>
-      <td><button type="button" className="secondary" onClick={() => onSelect(request.id)}
-        aria-label={`Review ${request.course.code} request from ${request.student?.fullName ?? 'student'}`}>Review</button></td>
+      <td><StatusBadge>{request.status}</StatusBadge></td>
+      <td><button type="button" className="row-action-button" onClick={() => onSelect(request.id)}
+        aria-label={`${request.status === 'Pending' ? 'Review' : 'View details for'} ${request.course.code} request from ${request.student?.fullName ?? 'student'}`}>{request.status === 'Pending' ? 'Review' : 'Details'}</button></td>
     </tr>)}</tbody>
   </table></div>;
 }

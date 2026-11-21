@@ -1,0 +1,64 @@
+/*
+ * Elevation: every boxed surface gets a soft shadow, a faint top highlight and a barely-there gradient, so boxes read as
+ * slightly raised. Loaded last so it can replace the flat `box-shadow: none` set by earlier stylesheets.
+ *
+ * Resting surfaces use --elev-1. Floating panels (menus, drawers, dialogs) sit higher and use --elev-2.
+ * Only top-level surfaces are listed; rows, facts and other items nested inside a box stay flat on purpose.
+ */
+:root {
+  --elev-1: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(22, 47, 38, .08), 0 3px 10px rgba(22, 47, 38, .06);
+  --elev-2: inset 0 1px 0 rgba(255, 255, 255, .9), 0 2px 4px rgba(22, 47, 38, .10), 0 12px 30px rgba(22, 47, 38, .16);
+  --elev-surface: linear-gradient(180deg, #ffffff 0%, #fafbf9 100%);
+}
+
+/* Resting surfaces */
+.ed-shell .ed-main :is(
+  .data-card, .activity-card, .student-summary, .student-extra-hours-section, .approved-extra-hours-card,
+  .student-schedule-courses-card, .eh-results-card, .eh-toolbar, .eh-request-card, .eh-history-card, .eh-payment-panel,
+  .portal-filters, .portal-secondary-panel, .advising-all-filters-panel, .eh-filter-panel, .sc-filters, .student-directory-filters,
+  .audit-filter-panel, .financial-filters, .resource-state, .portal-state, .portal-summary-strip, .academic-credit-summary,
+  .academic-workflow-facts, .timetable, .info-strip, .academic-history-section
+) {
+  background-color: var(--paper);
+  background-image: var(--elev-surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--elev-1);
+}
+
+/* (Compound selectors are kept out of the :is() list above: they would raise its specificity over the overrides below.) */
+.ed-shell .ed-main .notification-inbox .notification-panel { box-shadow: var(--elev-1); border-radius: 8px; }
+
+/* Summary strips and fact grids are boxes now, so their content needs breathing room from the edge. */
+.ed-shell .ed-main .portal-summary-strip { padding: 16px 24px; }
+.ed-shell .ed-main .academic-credit-summary { padding: 16px 24px; }
+.ed-shell .ed-main .academic-workflow-facts { padding: 16px 24px; column-gap: 24px; }
+.ed-shell .ed-main .registered-courses-table caption { padding: 20px 20px 16px; }
+
+/* The info strip is a flat, single-colour tint with an ordinary border (no gradient, no accent edge). */
+.ed-shell .ed-main .info-strip { background-color: var(--forest-wash); background-image: none; border: 1px solid #d3e2d8; }
+
+/* The academic standing notice reads as part of the page, not as a notification box. */
+.ed-shell .ed-main .info-strip.ed-standing { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin-bottom: 4px; color: var(--ink); }
+.ed-shell .ed-main .info-strip.ed-standing > svg { color: var(--forest); flex: none; }
+.ed-shell .ed-main .info-strip.ed-standing strong { color: var(--forest-dark); }
+.ed-shell .ed-main .info-strip.ed-standing--probation { background: #f9f0df; border: 1px solid #e6d3a8; border-radius: 8px; padding: 16px 20px; color: #92631b; }
+.ed-shell .ed-main .info-strip.ed-standing--probation > svg, .ed-shell .ed-main .info-strip.ed-standing--probation strong { color: #92631b; }
+
+/* A box nested in another box does not get a second shadow. */
+.ed-shell .ed-main :is(.data-card, .activity-card, .academic-history-section, .eh-request-card) :is(.resource-state, .portal-state, .info-strip, .data-card) {
+  box-shadow: none;
+  background-image: none;
+}
+
+/* Search boxes are boxes too: shadow only, so the field inside keeps its own styling. */
+.ed-shell .ed-main :is(.sc-search, .eh-search-bar, .student-search-bar, .grad-plan-search-card) { box-shadow: var(--elev-1); }
+
+/* Floating panels */
+.notification-panel, .portal-action-popup, .portal-record-inspector, .admin-modal, .withdraw-confirm-dialog, .multi-filter-options,
+.ed-shell .action-menu > [role=menu], .eh-decision-modal, .sc-drawer {
+  box-shadow: var(--elev-2);
+}
+
+/* Raised controls: toggle button in the sidebar header */
+.ed-shell .workspace-expand { box-shadow: 0 1px 2px rgba(22, 47, 38, .10); }

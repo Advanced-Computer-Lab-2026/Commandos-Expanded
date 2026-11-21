@@ -3,7 +3,8 @@ import * as service from '../services/extraHoursWorkflowService.js';
 import { requireActor } from '../utils/advisingRules.js';
 import User from '../models/User.js';
 import CourseOffering from '../models/CourseOffering.js';
-import Schedule from '../models/Schedule.js';
+import Course from '../models/Course.js';
+import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import mongoose from 'mongoose';
 import { academicResults } from '../utils/academicRecords.js';
 import { normalizeOfferingCode as normalizeCode } from '../utils/offeringValidation.js';
@@ -35,20 +36,26 @@ export const getAvailableCourses = asyncHandler(async (req, res) => {
     isPublished: true,
   }).populate('course');
 
-  // 3. Fetch student's current schedule to avoid duplicates
-  const schedule = await Schedule.findOne({ student: studentId, term: termId });
-  const registeredCourseIds = schedule?.selectedCourses.map(c => c.course?.toString() || c.course) || [];
-  const results = academicResults(student, offerings.map(offering => offering.course).filter(Boolean));
+  // 3. Academic history determines eligibility and repeat pricing.
+  const catalogue = await Course.find({}).lean();
+  const byId = new Map(catalogue.map(course => [String(course._id), course]));
+  const results = academicResults(student, catalogue);
   const passed = new Set(results.filter(row => row.outcome === 'Passed').map(row => normalizeCode(row.courseCode)));
   const prior = new Set(results.map(row => normalizeCode(row.courseCode)));
   const priorIds = new Set([...(student.failedCourses || []), ...(student.unattendedCourses || [])].map(String));
+  const requests = await ExtraHoursRequest.find({ student: studentId, term: termId,
+    coordinatorDecision: { $in: ['Pending', 'Approved'] }, settlementStatus: { $nin: ['Cancelled', 'Refunded'] } }).lean();
+  const reserved = new Set(requests.flatMap(request => request.requestedCourses.map(row => String(row.course))));
 
   // 4. Filter by eligibility and registration
   const available = offerings.filter(offering => {
     if (!offering.course) return false;
     if (offering.course.isDeleted || passed.has(normalizeCode(offering.course.code))) return false;
-    // Exclude if already registered
-    if (registeredCourseIds.includes(offering.course._id.toString())) return false;
+    if (reserved.has(String(offering.course._id))) return false;
+    if (offering.course.faculty !== student.faculty || ![student.major, 'Both', 'None'].includes(offering.course.major)) return false;
+    const prerequisites = [...(offering.course.prerequisiteCodes || []).map(normalizeCode),
+      ...(offering.course.prerequisites || []).map(ref => normalizeCode(byId.get(String(ref))?.code))];
+    if (!prerequisites.every(code => code && passed.has(code))) return false;
 
     // Check eligibleMajorGroups
     return offering.eligibleMajorGroups.some(group =>
@@ -71,6 +78,10 @@ export const createRequest = asyncHandler(async (req, res) => {
   requireActor(req.user, ['Advisor']);
   const request = await service.createRequest(req.user, req.body);
   res.status(201).json(request);
+});
+
+export const previewRequest = asyncHandler(async (req, res) => {
+  res.json(await service.previewRequest(req.user, req.body));
 });
 
 /* GET /requests — Req 84, 85, 86 */

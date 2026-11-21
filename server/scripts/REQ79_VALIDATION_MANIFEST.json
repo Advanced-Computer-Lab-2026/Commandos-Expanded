@@ -1,0 +1,286 @@
+{
+  "tag": "commandos-req79-20261110-v1",
+  "createdAt": "2026-11-10T19:30:54.340Z",
+  "term": {
+    "id": "cb11f557d2a89066bbd5df1a",
+    "name": "Winter 2026"
+  },
+  "advisor": "s2qa.advisor1@guc.edu.eg",
+  "records": [
+    {
+      "model": "Course",
+      "id": "3d0a0a52f6ea54eb4aba60e5",
+      "key": "base"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "eb72bc648061f16b3a808964",
+      "key": "base"
+    },
+    {
+      "model": "Course",
+      "id": "71b8870c5d9a0cddec620990",
+      "key": "mandatory"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "4431613a4ca0d355fbf68baf",
+      "key": "mandatory"
+    },
+    {
+      "model": "Course",
+      "id": "7553bdc5d7ee209a6fbd9280",
+      "key": "prereq"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "87c4db45b6e1ff5435794a48",
+      "key": "prereq"
+    },
+    {
+      "model": "Course",
+      "id": "26898b2cbc5d28471bf73038",
+      "key": "advanced"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "6792aa6615ec93a4b43d63a7",
+      "key": "advanced"
+    },
+    {
+      "model": "Course",
+      "id": "1a31348dca5d74bfff6aafb3",
+      "key": "unpublished"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "df5859bf51e791ba74c2b2dc",
+      "key": "unpublished"
+    },
+    {
+      "model": "Course",
+      "id": "a6f69cdd69979f6f343beb7e",
+      "key": "clasha"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "333061a5363c6123c264ba91",
+      "key": "clasha"
+    },
+    {
+      "model": "Course",
+      "id": "27dc6fcb88977054cd7f7978",
+      "key": "clashb"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "0dc1c12ab081a8cee99c0908",
+      "key": "clashb"
+    },
+    {
+      "model": "Course",
+      "id": "fc5214175300755eb0a4da60",
+      "key": "capacity"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "37c53534c420974e6e1460b4",
+      "key": "capacity"
+    },
+    {
+      "model": "Course",
+      "id": "ccaa3b3eb1fb060490bf672e",
+      "key": "full"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "b330e5601e081d86e75c3aef",
+      "key": "full"
+    },
+    {
+      "model": "Course",
+      "id": "c4912cb6a1df13c51004d6c2",
+      "key": "hours1"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "05f8d3f7a1c5c5169581a5e6",
+      "key": "hours1"
+    },
+    {
+      "model": "Course",
+      "id": "9d57deb8dbafb105e6a37f9a",
+      "key": "hours2"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "f9f06311dc761e52669cc96d",
+      "key": "hours2"
+    },
+    {
+      "model": "Course",
+      "id": "9d7a84585b6e272244e3318c",
+      "key": "hours3"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "3d91cc24e8b34a49ee719cd2",
+      "key": "hours3"
+    },
+    {
+      "model": "Course",
+      "id": "200c6a58de498334b5d221c3",
+      "key": "hours4"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "0db7082b9364831285ce439d",
+      "key": "hours4"
+    },
+    {
+      "model": "Course",
+      "id": "b7cdeb014f52716642f21732",
+      "key": "hours5"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "0e520e2ee3e678958c58b0ec",
+      "key": "hours5"
+    },
+    {
+      "model": "Course",
+      "id": "25b966d09d8c3e57d426c67e",
+      "key": "spare"
+    },
+    {
+      "model": "CourseOffering",
+      "id": "c8b0cf0b5f2d8467885f400c",
+      "key": "spare"
+    },
+    {
+      "model": "User",
+      "id": "c4984f5253765e9849ca2e3b",
+      "key": "01"
+    },
+    {
+      "model": "Schedule",
+      "id": "c34ccd5aa127716461b3496f",
+      "key": "01"
+    },
+    {
+      "model": "User",
+      "id": "4b673a1e81752d690bf82d51",
+      "key": "02"
+    },
+    {
+      "model": "Schedule",
+      "id": "5de27b6fbd36b8c3fc3fa9f3",
+      "key": "02"
+    },
+    {
+      "model": "User",
+      "id": "fd83c5589684baacb09a9a79",
+      "key": "03"
+    },
+    {
+      "model": "Schedule",
+      "id": "d3abdd179eed087488634a1a",
+      "key": "03"
+    },
+    {
+      "model": "User",
+      "id": "831e5d4e0484c1715fb943ef",
+      "key": "04"
+    },
+    {
+      "model": "Schedule",
+      "id": "b6ff9c9f46ae2dfea37a428e",
+      "key": "04"
+    },
+    {
+      "model": "User",
+      "id": "9bbe95755a5f39859b444bd2",
+      "key": "05"
+    },
+    {
+      "model": "Schedule",
+      "id": "07832382b01a1b36b9780af3",
+      "key": "05"
+    },
+    {
+      "model": "User",
+      "id": "707aa56eb6ebb4b01d546a7d",
+      "key": "06"
+    },
+    {
+      "model": "Schedule",
+      "id": "e51504febd006668961b3db8",
+      "key": "06"
+    },
+    {
+      "model": "User",
+      "id": "cfbc1c4d05ca5e6b58e88b4c",
+      "key": "07"
+    },
+    {
+      "model": "Schedule",
+      "id": "97c3e0d6bf1cd036e132293e",
+      "key": "07"
+    },
+    {
+      "model": "User",
+      "id": "7c7e7ca0f6c4658c7130e246",
+      "key": "08"
+    },
+    {
+      "model": "Schedule",
+      "id": "7d4817108e1f38d414762392",
+      "key": "08"
+    },
+    {
+      "model": "User",
+      "id": "f7355234370edc30f2d7baa2",
+      "key": "09"
+    },
+    {
+      "model": "Schedule",
+      "id": "00a222613e806375e8f87949",
+      "key": "09"
+    },
+    {
+      "model": "ExtraHoursRequest",
+      "id": "112e8d3e0ee276ea4faa3b67",
+      "key": "09"
+    },
+    {
+      "model": "User",
+      "id": "5106c0c676594cb95e435660",
+      "key": "10"
+    },
+    {
+      "model": "Schedule",
+      "id": "ed2073fb9fee4064a5957946",
+      "key": "10"
+    },
+    {
+      "model": "ExtraHoursRequest",
+      "id": "afdf62518d4127beab192dd2",
+      "key": "10"
+    },
+    {
+      "model": "User",
+      "id": "d7e12ff5d6d025898ff75282",
+      "key": "11"
+    },
+    {
+      "model": "Schedule",
+      "id": "71d3f8023017ac3cbd6c53fb",
+      "key": "11"
+    },
+    {
+      "model": "ExtraHoursRequest",
+      "id": "1c92695a8459fb14b2b34891",
+      "key": "11"
+    }
+  ]
+}

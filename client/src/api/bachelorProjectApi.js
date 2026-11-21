@@ -6,6 +6,8 @@ export const saveBachelorProjectSeason = (studentId, season, expectedVersion) =>
 export const createOpenDraft = studentId => client.post(path(studentId) + '/draft', {}).then(r => r.data);
 export const addBachelorProjectToDraft = (studentId, expectedVersion) =>
   client.post(path(studentId) + '/draft/project', { expectedVersion }).then(r => r.data);
+export const removeBachelorProjectFromDraft = (studentId, expectedVersion) =>
+  client.delete(path(studentId) + '/draft/project', { data: { expectedVersion } }).then(r => r.data);
 
 export const getDraftCourseSelection = (studentId, signal) => client.get(path(studentId) + '/draft/courses', { signal }).then(r => r.data);
 export const addDraftCourses = (studentId, expectedVersion, phase, courseIds) =>

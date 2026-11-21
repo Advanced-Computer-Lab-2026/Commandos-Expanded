@@ -1,13 +1,12 @@
+import { formatDateTime as dateLabel } from "../../utils/presentation";
+import PageNumbers from '../common/PageNumbers';
 import { useEffect, useState } from 'react';
 import { getMySlotChangeRequests } from '../../api/studentSlotChangeApi';
 import WithdrawSlotChangeButton from './WithdrawSlotChangeButton';
+import RequestStatusButtons from './RequestStatusButtons';
 
 const labels = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
-const dateLabel = value => {
-  const date = new Date(value);
-  return value && Number.isFinite(date.getTime())
-    ? date.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', timeZoneName: 'short' }) : 'Unavailable';
-};
+
 
 function SlotDetails({ slot }) {
   return slot ? <p>Group {slot.groupNumber || 'Unavailable'} | {slot.day || 'Day unavailable'}{' '}
@@ -17,12 +16,13 @@ function SlotDetails({ slot }) {
 
 export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState('Pending');
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState({ data: null, loading: true, error: '' });
 
   useEffect(() => {
     const controller = new AbortController();
-    getMySlotChangeRequests(page, controller.signal)
+    getMySlotChangeRequests(page, controller.signal, status)
       .then(data => {
         if (controller.signal.aborted) return;
         const lastPage = Math.max(1, Math.ceil(data.total / data.limit));
@@ -34,7 +34,7 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
           error: error.response?.data?.message || 'Could not load your slot-change requests.' });
       });
     return () => controller.abort();
-  }, [page, revision, refreshKey]);
+  }, [page, revision, refreshKey, status]);
 
   useEffect(() => {
     const refresh = () => {
@@ -58,19 +58,25 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
     setResult({ data: null, loading: true, error: '' });
     setPage(next);
   }
+  function changeStatus(next) {
+    if (next === status) return;
+    setResult({ data: null, loading: true, error: '' });
+    setPage(1);
+    setStatus(next);
+  }
 
   const data = result.data;
-  return <section aria-labelledby="my-slot-change-requests-heading" style={{ marginTop: 28 }}>
+  return <section className="my-slot-change-requests" aria-labelledby="my-slot-change-requests-heading" style={{ marginTop: 28 }}>
     <div className="page-heading">
       <div><h2 id="my-slot-change-requests-heading">My slot-change requests</h2>
         <p>View requests from all academic terms and the advisor or coordinator response.</p></div>
-      <button type="button" className="secondary" disabled={result.loading} onClick={refresh}>Refresh requests</button>
     </div>
+    <RequestStatusButtons statuses={['Pending', 'Approved', 'Rejected', 'Withdrawn']} selected={status} onSelect={changeStatus} label="My slot-change request status" />
     {result.loading && <p role="status">Loading requests...</p>}
     {result.error && <div role="alert"><p className="form-error">{result.error}</p>
       <button type="button" className="secondary" onClick={refresh}>Retry</button></div>}
     {data && <>
-      {!data.items.length && <p role="status">You have no slot-change requests yet.</p>}
+      {!data.items.length && <p role="status">You have no {status.toLowerCase()} slot-change requests.</p>}
       {data.items.map(request => <article key={request.id} className="data-card" style={{ padding: 20, marginBottom: 16 }}>
         <h3>{request.course.code}{request.course.name ? ` - ${request.course.name}` : ''}</h3>
         <p><strong>Status: {request.status}</strong> | {labels[request.componentType] || request.componentType}</p>
@@ -86,11 +92,7 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
         {request.status === 'Approved' && <><h4>Approved replacement slot</h4><SlotDetails slot={request.approvedReplacementSlot} /></>}
         <WithdrawSlotChangeButton request={request} onWithdrawn={refresh} />
       </article>)}
-      {data.total > data.limit && <nav aria-label="Slot-change request pages" className="actions">
-        <button type="button" className="secondary" disabled={result.loading || page <= 1} onClick={() => changePage(page - 1)}>Previous</button>
-        <span>Page {data.page} of {Math.ceil(data.total / data.limit)}</span>
-        <button type="button" className="secondary" disabled={result.loading || page * data.limit >= data.total} onClick={() => changePage(page + 1)}>Next</button>
-      </nav>}
+      {data.total > data.limit && <PageNumbers page={data.page} total={data.total} limit={data.limit} noun="requests" disabled={result.loading} onPage={changePage} />}
     </>}
   </section>;
 }

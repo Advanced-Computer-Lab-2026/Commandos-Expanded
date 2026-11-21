@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronRight } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronDown } from 'lucide-react';
+import StatusBadge from '../../components/layout/StatusBadge';
+import PortalState from '../../components/layout/PortalState';
+import RefreshButton from '../../components/layout/RefreshButton';
 import client from '../../api/axiosClient';
 import { useAuth } from '../../context/authSession';
 import './staffStudentSchedules.css';
 
 const PAGE_SIZE = 12;
+const initials = name => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join('');
 
 export default function StaffStudentSchedulesPage() {
   const { user } = useAuth();
@@ -35,49 +39,42 @@ export default function StaffStudentSchedulesPage() {
     }
   }, []);
 
-  useEffect(() => { load(1); }, [load]);
+  useEffect(() => { let active = true; queueMicrotask(() => { if (active) load(1); }); return () => { active = false; }; }, [load]);
 
   return (
     <div className="staff-schedules-page">
       <div className="page-heading">
         <div>
           <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : user?.role === 'Advisor' ? 'ADVISING' : 'COORDINATION MANAGEMENT'}</p>
-          <h1>Student Schedules</h1>
+          <h1>Student schedules</h1>
           <p>View current-term schedules and weekly course meeting times.</p>
-        </div>
+        </div><RefreshButton onClick={() => load(1)} disabled={loading || loadingMore} />
       </div>
 
-      {term && <div className="staff-schedules-term"><CalendarDays size={18} />
-        <span>{term.name || `${term.season || ''} ${term.academicYear || ''}`}</span>
+      {term && <div className="staff-schedules-term">
+        <CalendarDays size={15} aria-hidden="true" /><span>{term.name || `${term.season || ''} ${term.academicYear || ''}`}</span>
       </div>}
       {error && <div className="staff-schedules-error" role="alert">{error}<button className="text-button" onClick={() => load(page || 1)}>Retry</button></div>}
-      {loading ? <div className="resource-state">Loading student schedules…</div> : !items.length && !error ? (
-        <section className="data-card resource-state">No schedules are available for the current term.</section>
+      {loading ? <PortalState tone="loading" title="Loading student schedules" /> : !items.length && !error ? (
+        <PortalState title="No schedules available" description="Student schedules will appear here once they are created for the current term." />
       ) : <>
-        <div className="staff-schedules-count">Showing {items.length} of {total} schedules</div>
-        <div className="staff-schedules-list">
-          {items.map(item => <article className="data-card staff-schedule-card" key={item.id}>
-            <div className="staff-schedule-person">
-              <span className="staff-schedule-avatar">{item.student?.fullName?.slice(0, 1) || 'S'}</span>
-              <div>
-                <h2>{item.student?.fullName || 'Student'}</h2>
-                <p>Student ID: <strong>{item.student?.studentId || '—'}</strong></p>
-              </div>
-            </div>
-            <div className="staff-schedule-meta">
-              <span className={`student-type-pill ${item.student?.studentType === 'Advising Student' ? 'advising' : ''}`}>{item.student?.studentType || 'Student'}</span>
-              <span>Group: {item.studyGroup || 'See timetable'}{item.tutorialNumber && ` · Tutorial/Lab: ${item.tutorialNumber}`}</span>
-              <span className={`schedule-status-pill ${item.status === 'Processed' ? 'processed' : item.status === 'Ready for Student Review' ? 'ready' : ''}`}>{item.status}</span>
-            </div>
-            <Link className="staff-schedule-link" to={`${base}/students/${item.student?.id}/schedule`} aria-label={`View ${item.student?.fullName || 'student'} schedule`}>
-              View schedule <ChevronRight size={17} />
-            </Link>
-          </article>)}
-        </div>
+        <section className="data-card staff-schedules-card">
+          <div className="staff-schedules-count">Showing <strong>{items.length}</strong> of <strong>{total}</strong> schedules</div>
+          <div className="table-scroll"><table className="portal-roster-table staff-schedules-table"><caption className="sr-only">Current-term student schedules</caption>
+            <thead><tr><th>Student</th><th>Student type</th><th>Group / tutorial</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>{items.map((item, index) => <tr key={item.id} style={{ '--row-index': index % PAGE_SIZE }}>
+              <td><Link className="student-link" to={`${base}/students/${item.student?.id}/schedule`}><span className="student-link-avatar" aria-hidden="true">{initials(item.student?.fullName)}</span>{item.student?.fullName || 'Student'}<ArrowRight className="student-link-arrow" size={14} aria-hidden="true" /></Link><small>{item.student?.studentId || '—'}</small></td>
+              <td><span className={`schedule-type-pill${/advising/i.test(item.student?.studentType || '') ? ' is-advising' : ''}`}>{item.student?.studentType || 'Student'}</span></td>
+              <td>{item.studyGroup ? <span className="schedule-group-chip">Group {item.studyGroup}</span> : <span className="muted">See timetable</span>}{item.tutorialNumber && <small>Tutorial / lab {item.tutorialNumber}</small>}</td>
+              <td><StatusBadge>{item.status}</StatusBadge></td>
+              <td><Link className="table-action-button" to={`${base}/students/${item.student?.id}/schedule`} aria-label={`View ${item.student?.fullName || 'student'} schedule`}>View schedule <ArrowRight size={15} aria-hidden="true" /></Link></td>
+            </tr>)}</tbody></table></div>
+        </section>
         {items.length < total && <div className="staff-schedules-more-wrap">
-          <button className="btn-primary" disabled={loadingMore} onClick={() => load(page + 1, true)}>
-            {loadingMore ? 'Loading…' : 'Load More Schedules'}
+          <button type="button" className="staff-schedules-more" disabled={loadingMore} onClick={() => load(page + 1, true)}>
+            <ChevronDown size={16} aria-hidden="true" />{loadingMore ? 'Loading…' : 'Load more schedules'}
           </button>
+          <span className="staff-schedules-more-hint">{total - items.length} more {total - items.length === 1 ? 'schedule' : 'schedules'} to show</span>
         </div>}
       </>}
     </div>

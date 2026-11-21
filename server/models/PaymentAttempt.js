@@ -4,7 +4,7 @@ const paymentAttemptSchema = new mongoose.Schema({
   student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   request: { type: mongoose.Schema.Types.ObjectId, ref: 'ExtraHoursRequest', required: true },
   attemptNumber: { type: Number, required: true },
-  provider: { type: String, enum: ['Wallet', 'Sandbox Gateway', 'Paymob'], required: true },
+  provider: { type: String, enum: ['Wallet', 'Stripe'], required: true },
   status: { type: String, enum: ['Pending', 'Completed', 'Failed', 'Cancelled'], required: true },
   transactionReference: { type: String },
   gatewayReference: String,

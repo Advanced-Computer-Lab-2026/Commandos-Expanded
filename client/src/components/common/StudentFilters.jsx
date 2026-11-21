@@ -1,10 +1,11 @@
+import MultiFilterSelect from './MultiFilterSelect';
 import { useEffect, useState } from 'react';
 import { listAdvisors } from '../../api/advisorManagementApi';
 import client from '../../api/axiosClient';
 
 const advisingStatuses = ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'];
 
-export default function StudentFilters({ filters, setFilters, showAdvisorFilter = true, showSemesterFilter = true, showPendingRequestFilter = false, showMyStudents = true }) {
+export default function StudentFilters({ filters, setFilters, showAdvisorFilter = true, showSemesterFilter = true, showPendingRequestFilter = false, showMyStudents = true, showAdditionalFilters = true }) {
   const [requestTypes, setRequestTypes] = useState([]);
   const [requestError, setRequestError] = useState('');
   useEffect(() => {
@@ -31,76 +32,31 @@ export default function StudentFilters({ filters, setFilters, showAdvisorFilter 
     window.addEventListener('advisor-filter-open', reload);
     return () => { active = false; window.removeEventListener('focus', reload); window.removeEventListener('advisor-filter-open', reload); };
   }, [showAdvisorFilter]);
-  const updateFilter = (key, value) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
-  };
-
-  return (
-    <div className="student-roster-filter-fields">
-      {showAdvisorFilter && (
-        <div className="filter-group">
-          <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>ADVISOR</label>
-          <select aria-label="Advisor name" onFocus={() => window.dispatchEvent(new Event('advisor-filter-open'))} value={filters.advisorId} onChange={(e) => updateFilter('advisorId', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
-            <option value="all">All Advisors</option>
-            {showMyStudents && <option value="me">My assigned students</option>}
-            {advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.fullName}</option>)}
-          </select>
-          {advisorError && <p role="alert" className="form-error">{advisorError}</p>}
-        </div>
-      )}
-
-      <div className="filter-group">
-        <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>MAJOR</label>
-        <select aria-label="Major" value={filters.major} onChange={(e) => updateFilter('major', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
-          <option value="">All Majors</option>
-          <option value="CS">Computer Science</option>
-          <option value="DMET">Digital Media Engineering</option>
-        </select>
-      </div>
-
-      {!showPendingRequestFilter && <div className="filter-group">
-        <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>STANDING</label>
-        <select value={filters.academicStanding} onChange={(e) => updateFilter('academicStanding', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
-          <option value="">All Standings</option>
-          <option value="Good Academic Standing">Good Standing</option>
-          <option value="Probation">Probation</option>
-        </select>
-      </div>}
-      {showPendingRequestFilter && <div className="filter-group">
-        <label htmlFor="pending-request-type" style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>PENDING REQUEST TYPE</label>
-        <select id="pending-request-type" value={filters.pendingRequestType || ''} onFocus={() => window.dispatchEvent(new Event('request-filter-open'))} onChange={event => updateFilter('pendingRequestType', event.target.value)}>
-          <option value="">All request types</option>
-          {requestTypes.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
-        </select>
-        {requestError && <p role="alert" className="form-error">{requestError}</p>}
-      </div>}
-
-      {showSemesterFilter && <div className="filter-group">
-        <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>SEMESTER</label>
-        <input
-          type="number"
-          min="1" max="10"
-          value={filters.currentSemester}
-          onChange={(e) => updateFilter('currentSemester', e.target.value)}
-          style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
-        />
-      </div>}
-
-      <div className="filter-group">
-        <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>WORKFLOW STATUS</label>
-        <select aria-label="Workflow status" value={filters.workflowStatus || ''} onChange={(e) => updateFilter('workflowStatus', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
-          <option value="">All Statuses</option>
-          {advisingStatuses.map(status => <option key={status} value={status}>{status}</option>)}
-        </select>
-      </div>
-
-      <div className="filter-group">
-        <label style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', display: 'block', marginBottom: '4px' }}>ADVISING REASON</label>
-        <select aria-label="Advising reason" value={filters.advisingReason || ''} onChange={(e) => updateFilter('advisingReason', e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
-          <option value="">All Reasons</option>
-          {['Probation', 'More than two failed courses in a season', 'Unattended courses', 'Undeclared CS or DMET major', 'Transfer from another major/university'].map(reason => <option key={reason} value={reason}>{reason}</option>)}
-        </select>
-      </div>
-    </div>
-  );
+  const updateFilter = (key, value) => setFilters(previous => ({ ...previous, [key]: value }));
+  const choices = values => values.map(value => ({ value, label: value }));
+  const selected = key => Array.isArray(filters[key]) ? filters[key] : filters[key] && filters[key] !== 'all' ? [filters[key]] : [];
+  return <div className="student-roster-filter-fields">
+    {showAdvisorFilter && <div className="filter-group">
+      <MultiFilterSelect label="Advisor" value={selected('advisorId')} onChange={value => updateFilter('advisorId', value)}
+        onOpen={() => window.dispatchEvent(new Event('advisor-filter-open'))}
+        options={[...(showMyStudents ? [{ value: 'me', label: 'My assigned students' }] : []), ...advisors.map(advisor => ({ value: advisor.id, label: advisor.fullName }))]} />
+      {advisorError && <p role="alert" className="form-error">{advisorError}</p>}
+    </div>}
+    <div className="filter-group"><MultiFilterSelect label="Major" value={selected('major')} onChange={value => updateFilter('major', value)}
+      options={[{ value: 'CS', label: 'Computer Science' }, { value: 'DMET', label: 'Digital Media Engineering' }]} /></div>
+    {!showPendingRequestFilter && <div className="filter-group"><MultiFilterSelect label="Standing" value={selected('academicStanding')}
+      onChange={value => updateFilter('academicStanding', value)} options={choices(['Good Academic Standing', 'Probation'])} /></div>}
+    {showPendingRequestFilter && <div className="filter-group">
+      <MultiFilterSelect label="Pending request type" value={selected('pendingRequestType')} options={requestTypes} onChange={value => updateFilter('pendingRequestType', value)} onOpen={() => window.dispatchEvent(new Event('request-filter-open'))} />
+      {requestError && <p role="alert" className="form-error">{requestError}</p>}
+    </div>}
+    {showSemesterFilter && <div className="filter-group"><MultiFilterSelect label="Semester" value={selected('currentSemester')}
+      onChange={value => updateFilter('currentSemester', value)} options={choices(Array.from({ length: 10 }, (_, index) => String(index + 1)))} /></div>}
+    {showAdditionalFilters && <>
+      <div className="filter-group"><MultiFilterSelect label="Workflow status" value={selected('workflowStatus')} options={choices(advisingStatuses)} onChange={value => updateFilter('workflowStatus', value)} /></div>
+      <div className="filter-group"><MultiFilterSelect label="Advising reason" value={selected('advisingReason')}
+        options={choices(['Probation', 'More than two failed courses in a season', 'Unattended courses', 'Undeclared CS or DMET major', 'Transfer from another major/university'])}
+        onChange={value => updateFilter('advisingReason', value)} /></div>
+    </>}
+  </div>;
 }

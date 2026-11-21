@@ -1,4 +1,3 @@
-import React from 'react';
 
 /**
  * Spinner component used for loading states.
@@ -24,8 +23,8 @@ export const Spinner = ({ size = 'md' }) => {
       style={{
         width: spinnerSize.width,
         height: spinnerSize.height,
-        border: '2px solid #e2e8f0',
-        borderTopColor: '#3b82f6',
+        border: '2px solid var(--line)',
+        borderTopColor: 'var(--forest)',
         borderRadius: '50%',
         animation: 'spin 1s linear infinite',
         margin: 'auto',

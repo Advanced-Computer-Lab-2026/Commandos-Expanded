@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import StatusBadge from '../layout/StatusBadge';
+import { useEffect, useState } from 'react';
+import Modal from '../admin/Modal';
 import { getSlotChangeComparison, getSlotChangeRequest } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
 import SlotClashComparisonView from './SlotClashComparisonView';
 import SlotDecisionActions from './SlotDecisionActions';
-import { componentLabels, formatDateTime, formatSlot, statusClass } from './slotFormat';
+import { componentLabels, formatDateTime, formatSlot } from './slotFormat';
 
-function Section({ title, children }) {
-  return <section className="sc-section"><h3>{title}</h3>{children}</section>;
+function Block({ title, className = '', children }) {
+  return <section className={`removal-dialog-block ${className}`.trim()} aria-label={title}><h3>{title}</h3>{children}</section>;
 }
 
 /* Reqs 46-48: details, slot comparison and decision for the request selected from the list. `onClose` must be a stable callback. */
@@ -16,7 +17,6 @@ export default function SlotChangeDetailDrawer({ requestId, onClose, onChanged }
   const [comparisonResult, setComparisonResult] = useState({ requestId: null, data: null, error: '' });
   const [selectedSlotId, setSelectedSlotId] = useState('');
   const [revision, setRevision] = useState(0);
-  const closeButton = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,14 +40,6 @@ export default function SlotChangeDetailDrawer({ requestId, onClose, onChanged }
     return () => controller.abort();
   }, [requestId, revision, pending]);
 
-  useEffect(() => {
-    const opener = document.activeElement;
-    closeButton.current?.focus();
-    const onKeyDown = event => { if (event.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKeyDown);
-    return () => { document.removeEventListener('keydown', onKeyDown); opener?.focus?.(); };
-  }, [onClose]);
-
   const loading = result.requestId !== requestId;
   const request = result.data?.request;
   const schedule = result.data?.schedule;
@@ -56,63 +48,59 @@ export default function SlotChangeDetailDrawer({ requestId, onClose, onChanged }
   const comparison = comparisonResult.requestId === requestId ? comparisonResult.data : null;
   const afterDecision = () => { setSelectedSlotId(''); setRevision(value => value + 1); onChanged?.(); };
 
-  return <div className="sc-backdrop" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <aside className="sc-drawer" role="dialog" aria-modal="true" aria-labelledby="sc-drawer-title" aria-busy={loading}>
-      <header className="sc-drawer__header">
-        <div>
-          <p className="eyebrow">SLOT-CHANGE REQUEST</p>
-          <h2 id="sc-drawer-title">{request ? `${request.course.code} ${componentLabels[request.componentType] ?? request.componentType}` : 'Request details'}</h2>
-          {request && <span className={statusClass(request.status)}>{request.status}</span>}
-        </div>
-        <button ref={closeButton} type="button" className="icon-button" aria-label="Close request details" onClick={onClose}><X size={20} /></button>
-      </header>
-
+  return <Modal title="Slot-change request" onClose={onClose} showClose={false}>
+    <div className="removal-dialog slot-dialog" aria-busy={loading}>
       {loading && <p role="status">Loading request…</p>}
-      {!loading && result.error && <div role="alert">
+      {!loading && result.error && <div role="alert" className="slot-dialog-error">
         <p className="form-error">{result.error}</p>
         <button type="button" className="secondary" onClick={() => setRevision(value => value + 1)}>Retry</button>
       </div>}
 
-      {request && <div className="sc-drawer__body">
-        <Section title="Student">
-          <p><strong>{request.student?.fullName}</strong> · {request.student?.studentId ?? 'No student ID'}</p>
-          <p className="muted">{request.student?.email} · {request.student?.major ?? 'Undeclared major'}
-            {request.student?.currentSemester ? ` · Semester ${request.student.currentSemester}` : ''}</p>
-          <p>Advisor: {request.advisor ? `${request.advisor.fullName} (${request.advisor.email})` : 'No advisor assigned'}</p>
-        </Section>
-        <Section title="Slot the student wants to change">
-          <p>{request.course.code} – {request.course.name}</p>
-          <p>{componentLabels[request.componentType] ?? request.componentType}: {formatSlot(request.currentSlot)}</p>
-          <p className="muted">{request.term ? `${request.term.name} · ${request.term.academicYear}` : 'Term unavailable'}</p>
-        </Section>
-        <Section title="Student's preference">
-          <p>{request.preferenceNote || 'No preference note was provided.'}</p>
-          <p className="muted">Submitted {formatDateTime(request.submittedAt)}</p>
-        </Section>
-        <Section title="Schedule">
-          <p>{schedule ? `${schedule.status} · version ${schedule.version}` : 'Schedule unavailable'}</p>
-        </Section>
-        {pending && <Section title="Compare with available slots">
+      {request && <>
+        <div className="removal-dialog-summary">
+          <div>
+            <h3>{request.student?.fullName ?? 'Unavailable student'}</h3>
+            <p>{request.student?.studentId ?? 'No student ID'} · {request.student?.major ?? 'Undeclared major'}
+              {request.student?.currentSemester ? ` · Semester ${request.student.currentSemester}` : ''}</p>
+          </div>
+          <StatusBadge>{request.status}</StatusBadge>
+        </div>
+        <dl className="removal-dialog-facts">
+          <div><dt>Course</dt><dd>{request.course.code} · {request.course.name}</dd></div>
+          <div><dt>Slot type</dt><dd>{componentLabels[request.componentType] ?? request.componentType}</dd></div>
+          <div className="removal-dialog-wide"><dt>Slot to change</dt><dd>{formatSlot(request.currentSlot)}</dd></div>
+          <div><dt>Academic term</dt><dd>{request.term ? `${request.term.name} · ${request.term.academicYear}` : 'Term unavailable'}</dd></div>
+          <div><dt>Submitted</dt><dd>{formatDateTime(request.submittedAt)}</dd></div>
+          <div><dt>Schedule</dt><dd>{schedule ? `${schedule.status} · version ${schedule.version}` : 'Schedule unavailable'}</dd></div>
+          <div><dt>Student email</dt><dd>{request.student?.email ?? 'N/A'}</dd></div>
+          <div className="removal-dialog-wide"><dt>Advisor</dt><dd>{request.advisor ? <>{request.advisor.fullName}<span>{request.advisor.email}</span></> : 'No advisor assigned'}</dd></div>
+        </dl>
+        <Block title="Student's preference"><p className="removal-dialog-text">{request.preferenceNote || 'N/A'}</p></Block>
+
+        {pending && <Block title="Compare with available slots" className="slot-dialog-wide">
           {comparisonLoading && <p role="status">Loading comparison…</p>}
-          {!comparisonLoading && comparisonResult.error && <div role="alert">
+          {!comparisonLoading && comparisonResult.error && <div role="alert" className="slot-dialog-error">
             <p className="form-error">{comparisonResult.error}</p>
             <button type="button" className="secondary" onClick={() => setRevision(value => value + 1)}>Retry</button>
           </div>}
           {comparison && <SlotClashComparisonView comparison={comparison} selectedSlotId={selectedSlotId}
             onSelect={decision?.canApprove ? setSelectedSlotId : undefined} />}
-        </Section>}
-        {pending && decision && <Section title="Decision">
+        </Block>}
+        {pending && decision && <Block title="Decision" className="slot-dialog-wide">
           <SlotDecisionActions requestId={requestId} studentName={request.student?.fullName ?? 'the student'} schedule={schedule}
             decision={decision} comparison={comparison} selectedSlotId={selectedSlotId} onDecided={afterDecision} />
-        </Section>}
-        {request.status !== 'Pending' && <Section title="Outcome">
+        </Block>}
+        {request.status !== 'Pending' && <Block title="Outcome" className="removal-dialog-response">
           {request.resolvedBy
-            ? <p>{request.status} by {request.resolvedBy.fullName} ({request.resolvedBy.role}) on {formatDateTime(request.resolvedAt)}</p>
-            : <p>This request was {request.status.toLowerCase()}.</p>}
-          {request.responseNote && <p>Response note: {request.responseNote}</p>}
-          {request.status === 'Approved' && <p>Approved replacement slot: {formatSlot(request.approvedReplacementSlot)}</p>}
-        </Section>}
-      </div>}
-    </aside>
-  </div>;
+            ? <p className="removal-dialog-text">{request.status} by {request.resolvedBy.fullName} ({request.resolvedBy.role}) on {formatDateTime(request.resolvedAt)}</p>
+            : <p className="removal-dialog-text">This request was {request.status.toLowerCase()}.</p>}
+          {request.responseNote && <p className="removal-dialog-text">Response note: {request.responseNote}</p>}
+          {request.status === 'Approved' && <p className="removal-dialog-text">Approved replacement slot: {formatSlot(request.approvedReplacementSlot)}</p>}
+        </Block>}
+      </>}
+    </div>
+    <div className="modal-actions">
+      <button type="button" className="secondary" onClick={onClose}>Close</button>
+    </div>
+  </Modal>;
 }

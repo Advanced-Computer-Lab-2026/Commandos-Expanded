@@ -177,6 +177,39 @@ test('coordinator searches real student IDs and advisor names/emails safely', as
   assert.ok(clearedSearch.body.plans.every((plan) => plan.status !== 'Private Draft'));
 });
 
+test('coordinator combines repeated status and advisor values with a single Cairo submission date', async () => {
+  const params = new URLSearchParams();
+  ['Submitted', 'Accepted'].forEach(value => params.append('status', value));
+  [advisor.id, otherAdvisor.id].forEach(value => params.append('advisorId', value));
+  const multi = await request('/submitted?' + params, coordinator);
+  assert.equal(multi.status, 200); assert.equal(multi.body.count, 3);
+  params.set('submittedDate', '2026-01-02'); params.set('search', '64-12345');
+  const exact = await request('/submitted?' + params, coordinator);
+  assert.equal(exact.status, 200); assert.equal(exact.body.count, 1); assert.equal(exact.body.plans[0].status, 'Accepted');
+  const student = await User.findOne({ studentId: '64-12345' });
+  const late = await GraduationPlan.create({ student: student._id, advisor: advisor._id, status: 'Submitted', submittedAt: new Date('2026-01-04T23:30:00Z') });
+  try {
+    const nextDay = await request('/submitted', coordinator, { submittedDate: '2026-01-05', advisorId: advisor.id });
+    assert.equal(nextDay.status, 200); assert.deepEqual(nextDay.body.plans.map(plan => plan._id), [String(late._id)]);
+    assert.equal((await request('/submitted?status=Submitted&status=unknown', coordinator)).status, 400);
+    assert.equal((await request('/submitted?advisorId=' + advisor.id + '&advisorId=invalid', coordinator)).status, 400);
+    assert.equal((await request('/submitted', coordinator, { submittedDate: '2026-02-30' })).status, 400);
+    assert.equal((await request('/submitted?status=Submitted&status=Accepted', advisor)).status, 403);
+  } finally { await GraduationPlan.deleteOne({ _id: late._id }); }
+});
+
+test('legacy rejected plans remain visible without exposing current private draft contents', async () => {
+  const student = await User.findOne({ studentId: '64-12345' });
+  const legacy = await GraduationPlan.create({ student: student._id, advisor: advisor._id, status: 'Private Draft', coordinatorDecision: 'Rejected', submittedAt: new Date('2026-01-03'),
+    termsPlan: [{ termSeason: 'Winter', academicYear: '2026/2027', totalCreditHours: 3, courses: [{ courseCode: 'PRIVATE-LEGACY-EDIT', creditHours: 3 }] }] });
+  try {
+    const result = await request('/submitted', coordinator, { status: 'Rejected' });
+    const visible = result.body.plans.find(plan => plan._id === legacy.id);
+    assert.equal(visible.status, 'Rejected'); assert.equal(visible.snapshotUnavailable, true);
+    assert.deepEqual(visible.termsPlan, []); assert.ok(!JSON.stringify(visible).includes('PRIVATE-LEGACY-EDIT'));
+  } finally { await GraduationPlan.deleteOne({ _id: legacy._id }); }
+});
+
 test('coordinator filters reject invalid values and never return Private Drafts', async () => {
   for (const filters of [
     { status: 'Private Draft' },
@@ -323,7 +356,18 @@ test('Coordinator decisions persist notes and audit data, return rejections priv
   assert.equal(rejection.body.plan.decisionHistory[0].decision, 'Rejected');
 
   const coordinatorPlans = await request('/submitted', coordinator);
-  assert.ok(coordinatorPlans.body.plans.every(plan => plan._id !== rejectedPlan.id));
+  const rejectedSnapshot = coordinatorPlans.body.plans.find(plan => plan._id === rejectedPlan.id);
+  assert.equal(rejectedSnapshot.status, 'Rejected');
+  assert.equal(rejectedSnapshot.returnedForCorrection, true);
+  assert.equal(rejectedSnapshot.termsPlan[0].termSeason, 'Winter');
+  assert.ok(coordinatorPlans.body.plans.some(plan => plan._id === acceptedPlan.id && plan.status === 'Accepted'));
+  await GraduationPlan.updateOne({ _id: rejectedPlan._id }, { $set: { 'termsPlan.0.courses.0.courseCode': 'PRIVATE-EDIT-ONLY' } });
+  const rejectedOnly = await request('/submitted', coordinator, { status: 'Rejected', advisorId: advisor.id });
+  const stillFrozen = rejectedOnly.body.plans.find(plan => plan._id === rejectedPlan.id);
+  assert.equal(stillFrozen.status, 'Rejected');
+  assert.notEqual(stillFrozen.termsPlan[0].courses[0].courseCode, 'PRIVATE-EDIT-ONLY');
+  assert.ok(!JSON.stringify(stillFrozen).includes('PRIVATE-EDIT-ONLY'));
+  assert.ok((await request('/submitted?status=Accepted&status=Rejected', coordinator)).body.plans.some(plan => plan._id === rejectedPlan.id));
   const advisorPlans = await request('/my-submitted', advisor);
   const visibleDraft = advisorPlans.body.plans.find(plan => plan._id === rejectedPlan.id);
   assert.ok(visibleDraft);

@@ -1,10 +1,16 @@
-import React from 'react';
+import { formatMoney } from "../../utils/presentation";
 import { CheckCircle2, CreditCard } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import StatusBadge from '../layout/StatusBadge';
+import ConfirmInstallmentDialog from './ConfirmInstallmentDialog';
 
 const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
+  const [confirmDefer, setConfirmDefer] = useState(false);
   if (!request || request.coordinatorDecision !== 'Approved') return null;
 
   const canSettle = request.settlementStatus === 'Awaiting Payment Choice';
+  const settled = ['Paid', 'Deferred to Next Installment'].includes(request.settlementStatus);
 
   return (
     <article className="approved-extra-hours-card">
@@ -14,9 +20,7 @@ const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
           <h3>Approved extra-hours request</h3>
           <p>{request.totalRequestedHours} additional credit hours approved by your Coordinator</p>
         </div>
-        <span className={`approved-extra-hours-status ${canSettle ? 'is-awaiting-payment' : 'is-settled'}`}>
-          {request.settlementStatus || 'Approved'}
-        </span>
+        <StatusBadge>{request.settlementStatus || 'Awaiting Payment Choice'}</StatusBadge>
       </header>
 
       <div className="approved-extra-hours-table-wrap">
@@ -32,14 +36,14 @@ const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
                   {course.courseName && <small>{course.courseName}</small>}
                   {course.isRepeated && <span className="approved-extra-hours-repeat">Repeated course</span>}
                 </td>
-                <td>{course.creditHours ?? 0}h</td>
-                <td>{Number(course.pricePerHour ?? 0).toLocaleString()} EGP</td>
-                <td><strong>{Number(course.subtotal ?? 0).toLocaleString()} EGP</strong></td>
+                <td>{course.creditHours ?? 0}h<small>{course.extraCreditHours ?? course.creditHours ?? 0} billable hours</small></td>
+                <td>{formatMoney(course.pricePerHour ?? 0)}</td>
+                <td><strong>{formatMoney(course.subtotal ?? 0)}</strong></td>
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr><td colSpan="3">Total cost</td><td>{Number(request.totalCost || 0).toLocaleString()} EGP</td></tr>
+            <tr><td colSpan="3">Total cost</td><td>{formatMoney(request.totalCost || 0)}</td></tr>
           </tfoot>
         </table>
       </div>
@@ -51,14 +55,19 @@ const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
             <button type="button" className="approved-extra-hours-pay" onClick={() => onSettle('Wallet')} disabled={busy}>
               {busy ? 'Processing…' : 'Pay with wallet'}
             </button>
-            <button type="button" className="approved-extra-hours-defer" onClick={() => onSettle('Deferred Installment')} disabled={busy}>
+            <button type="button" className="approved-extra-hours-defer" onClick={() => setConfirmDefer(true)} disabled={busy}>
               Defer to next installment
             </button>
           </div>
         </footer>
       ) : (
-        <p className="approved-extra-hours-confirmation"><CheckCircle2 size={16} /> {request.settlementStatus || 'This approved request has been settled.'}</p>
+        <p className={`approved-extra-hours-confirmation${settled ? '' : ' is-unsettled'}`}>
+          {settled && <CheckCircle2 size={16} aria-hidden="true" />}
+          <span>{request.settlementStatus || 'Awaiting Payment Choice'}</span>
+          {!settled && <Link to="/student/extra-hours-payment">View payment status</Link>}
+        </p>
       )}
+      {confirmDefer && <ConfirmInstallmentDialog amount={request.totalCost} busy={busy} onCancel={() => setConfirmDefer(false)} onConfirm={() => { setConfirmDefer(false); onSettle('Deferred Installment'); }} />}
     </article>
   );
 };

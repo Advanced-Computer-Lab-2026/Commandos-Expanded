@@ -28,8 +28,9 @@ function Courses({ title, courses, kind, open, onToggle }) {
     </div>
   </section>;
 }
-export default function AcademicHistoryPage() {
-  const { studentId = 'me' } = useParams();
+export default function AcademicHistoryPage({ studentId: embeddedStudentId, embedded = false }) {
+  const { studentId: routeStudentId } = useParams();
+  const studentId = embeddedStudentId || routeStudentId || 'me';
   const { user } = useAuth();
   const { state } = useLocation();
   const resource = useResource(loadHistory, { studentId });
@@ -41,8 +42,8 @@ export default function AcademicHistoryPage() {
   const history = resource.data;
   const student = history.student;
   const fields = [['Advisor', student.advisor?.fullName || 'Unassigned'], ['Major', student.major || 'Undeclared'], ['GPA', student.gpa ?? '—'], ['Completed hours', student.completedHours], ['Current semester', student.currentSemester ?? '—'], ['Current term', history.currentTerm || 'Not configured']];
-  return <div className="academic-history-page">
-    <div style={{ marginBottom: '24px' }}>
+  return <div className={`academic-history-page${embedded ? ' is-embedded' : ''}`}>
+    {!embedded && <><div style={{ marginBottom: '24px' }}>
       <ReturnLink state={state} to={studentId !== 'me' && ['Advisor','Coordinator'].includes(user.role) ? user.role === 'Advisor' ? `/advisor/advising-students/${studentId}` : `/coordinator/students/${studentId}` : homeForRole(user.role)}>Return to {studentId === 'me' ? 'workspace' : 'student record'}</ReturnLink>
     </div>
     <div className="page-heading">
@@ -55,8 +56,9 @@ export default function AcademicHistoryPage() {
     </div>
     {['Advisor', 'Coordinator'].includes(user.role) &&
       <Link className="secondary" to={`${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${student.id}/transcript`}>View transcript</Link>}
+    </>}
     <dl className="academic-workflow-facts" aria-label="Academic summary">{fields.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    <nav className="academic-record-navigation" aria-label="History sections"><a href="#completed" onClick={() => reveal('completed')}>Completed</a><a href="#current" onClick={() => reveal('current')}>Current courses</a><a href="#remaining" onClick={() => reveal('remaining')}>Remaining courses</a></nav>
+    {!embedded && <nav className="academic-record-navigation" aria-label="History sections"><a href="#completed" onClick={() => reveal('completed')}>Completed</a><a href="#current" onClick={() => reveal('current')}>Current courses</a><a href="#remaining" onClick={() => reveal('remaining')}>Remaining courses</a></nav>}
     <Courses title="Completed courses" courses={history.completed} kind="completed" open={open.completed} onToggle={() => toggle('completed')} />
 
     <Courses title="Current courses" courses={history.current} kind="current" open={open.current} onToggle={() => toggle('current')} />

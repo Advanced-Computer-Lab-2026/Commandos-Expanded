@@ -62,8 +62,9 @@
 .ed-shell .ed-user button { font-size: 14px; }
 
 .ed-shell .ed-main table :is(th, td) { padding: 9px 12px; }
-.ed-shell .ed-main table th { font-size: 12px; }
+.ed-shell .ed-main table th { font-size: 13px; }
 .ed-shell .ed-main table td { font-size: 14px; line-height: 1.45; }
+.ed-shell .ed-main small { font-size: 13px; }
 .ed-shell .ed-main tr.table-row-openable { cursor: pointer; }
 .ed-shell .ed-main tr.table-row-openable:hover > :is(td, th),
 .ed-shell .ed-main tr.table-row-openable:focus-within > :is(td, th) { background: var(--forest-wash); }
@@ -149,6 +150,92 @@
 }
 
 .ed-shell .extra-hours-settlement-page { gap: 12px; }
+.ed-shell .extra-hours-settlement-page .eh-attempt-history ul { max-height: none; overflow: visible; }
+
+/* Student records use compact sections inside tabs, with readable labels and no stack of cards. */
+.ed-shell .ed-main .student-record-page { max-width: none; gap: 12px; }
+.ed-shell .ed-main .student-record-page .student-summary {
+  padding: 12px 0 14px !important;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ed-shell .ed-main .student-record-page .student-summary p { margin-bottom: 8px !important; }
+.ed-shell .ed-main .student-record-page .student-suggested-actions,
+.ed-shell .ed-main .student-details-page .student-suggested-actions { margin-top: 12px; padding-top: 12px; }
+.ed-shell .ed-main .student-action-grid { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(170px, max-content)); }
+.ed-shell .ed-main .student-action-grid > :is(a, button),
+.ed-shell .ed-main .student-action-grid > .extra-hours-action > button { font-size: 14px; }
+.ed-shell .ed-main .student-record-page .account-access { padding: 0 0 14px; border-bottom: 1px solid var(--line); }
+.ed-shell .ed-main .student-details-page { max-width: none; }
+.ed-shell .ed-main .student-details-page .student-info-container { gap: 14px; }
+.ed-shell .ed-main .student-details-page .academic-record-sections { gap: 24px; }
+.ed-shell .ed-main .portal-summary-list { margin-bottom: 0; }
+.ed-shell .ed-main .portal-summary-list > div { padding: 8px 0; font-size: 15px; }
+.ed-shell .ed-main .academic-workflow-facts { gap: 12px; margin: 12px 0; }
+.ed-shell .ed-main .academic-workflow-facts dt,
+.ed-shell .ed-main .advising-summary-card dt { font-size: 13px; }
+.ed-shell .ed-main .academic-workflow-facts dd,
+.ed-shell .ed-main .advising-summary-card dd { font-size: 15px; }
+.ed-shell .ed-main .advising-summary { margin: 0; }
+.ed-shell .ed-main .advising-summary-statusbar { padding: 4px 0 14px; }
+.ed-shell .ed-main .advising-summary-pill,
+.ed-shell .ed-main .advising-summary-updated { font-size: 13px; }
+.ed-shell .ed-main .advising-summary-cards { gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ed-shell .ed-main .advising-summary-cards.is-condensed { grid-template-columns: 1fr; }
+.ed-shell .ed-main .advising-summary-card {
+  padding: 6px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ed-shell .ed-main .advising-summary-card h2 { margin-bottom: 10px; }
+.ed-shell .ed-main .student-credit-hours-summary .advising-summary-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.ed-shell .ed-main .student-credit-hours-summary .advising-summary-rows > div { display: block; padding: 0 16px 0 0; border: 0; border-right: 1px solid var(--line); }
+.ed-shell .ed-main .student-credit-hours-summary .advising-summary-rows > div:last-child { border-right: 0; }
+.ed-shell .ed-main .student-credit-hours-summary .advising-summary-rows dd { margin-top: 4px; text-align: left; }
+.ed-shell .ed-main .student-credit-allowance > h2 { margin-bottom: 8px; }
+.ed-shell .ed-main .student-credit-allowance .academic-workflow-facts { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.ed-shell .ed-main .student-details-page .advisor-extra-hours-requests { padding: 16px 0 0 !important; margin-top: 16px; }
+.ed-shell .ed-main .student-details-page .advisor-extra-hours-heading p { font-size: 14px; }
+.ed-shell .ed-main .record-activity-list { margin: 0; padding: 0; list-style: none; }
+.ed-shell .ed-main .record-activity-list li { border-bottom: 1px solid var(--line); padding: 10px 0; }
+.ed-shell .ed-main .academic-history-page.is-embedded > .academic-workflow-facts { margin-top: 0; }
+
+/* The same text scale and compact section rhythm carry through list and dashboard pages. */
+.ed-shell .ed-main .portal-state { padding: 14px 16px; }
+.ed-shell .ed-main .portal-state .portal-state-copy h3 { font-size: 16px; }
+.ed-shell .ed-main .portal-state .portal-state-copy p { font-size: 14px; }
+.ed-shell .ed-main .portal-pagination { font-size: 14px; }
+.ed-shell .ed-main :is(
+  .portal-update, .portal-record-facts dt, .pending-work-table small, .planning-slot-meta,
+  .portal-profile-facts dt, .eh-secondary-cell, .workspace-result-summary,
+  .academic-eligibility-details, .plan-rules, .portal-summary-strip
+) { font-size: 13px; }
+.ed-shell .ed-main .portal-record-facts dd { font-size: 14px; }
+.ed-shell .ed-main .ed-student-facts { margin: 14px 0; }
+.ed-shell .ed-main .ed-student-facts > div { padding: 12px 14px 12px 0; }
+.ed-shell .ed-main .ed-student-facts small { margin-bottom: 3px; font-size: 13px; }
+.ed-shell .ed-main .ed-student-facts strong { font-size: 17px; }
+.ed-shell .ed-main .advisor-overview { max-width: none; }
+.ed-shell .ed-main .advisor-overview > section { margin: 16px 0; }
+.ed-shell .ed-main .academic-workspace-description,
+.ed-shell .ed-main .academic-workspace-link > span { font-size: 14px; }
+.ed-shell .ed-main .academic-workspace-link {
+  margin-top: 0;
+  padding: 14px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+.ed-shell .ed-main .academic-workspace-link:hover { box-shadow: none; transform: none; }
+.ed-shell .ed-main :is(.eh-empty-state, .eh-loading-state) { min-height: 0; padding: 20px; }
 
 /* Summary blocks read as page sections instead of a stack of separate raised cards. */
 .ed-shell .ed-main :is(
@@ -175,6 +262,9 @@
 @media (max-width: 760px) {
   .ed-shell .ed-main { padding: 18px 16px; }
   .ed-shell .ed-main h1 { font-size: 28px; }
+  .ed-shell .ed-main .advising-summary-cards { grid-template-columns: 1fr; }
+  .ed-shell .ed-main .student-credit-hours-summary .advising-summary-rows { grid-template-columns: 1fr; }
+  .ed-shell .ed-main .student-credit-hours-summary .advising-summary-rows > div { border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
   .ed-shell .ed-main .filter-toolbar-row > .toolbar-search-group { flex-wrap: nowrap; padding: 0 12px; }
   .ed-shell .ed-main .filter-toolbar-row .toolbar-search-actions { width: auto; }
   .ed-shell .ed-main .filter-toolbar-row .toolbar-search-actions button { flex: none; }

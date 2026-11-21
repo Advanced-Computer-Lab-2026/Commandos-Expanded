@@ -6,7 +6,10 @@ import PortalState from '../../components/layout/PortalState';
 import ResourceState from '../../components/admin/ResourceState';
 import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
 import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
-import StudentAdvisingOverviewBanner from '../../components/advisor/StudentAdvisingOverviewBanner';
+import StudentAdvisingOverviewBanner, { StudentCreditAllowance } from '../../components/advisor/StudentAdvisingOverviewBanner';
+import RecordTabs from '../../components/layout/RecordTabs';
+import AcademicHistoryPage from '../academic/AcademicHistoryPage';
+import TranscriptPanel from '../../components/advising/TranscriptPanel';
 import RequestExtraHoursModal from '../../pages/advisor/RequestExtraHoursModal';
 import { fetchStudentOverview } from '../../api/advisingOverviewApi';
 import { fetchExtraHoursRequests, fetchRequestDetails } from '../../api/extraHoursWorkflowApi';
@@ -118,8 +121,6 @@ export default function AdvisingStudentDetailPage() {
           <h2>Suggested actions</h2>
           <nav className="student-action-grid" aria-label="Student record actions">
             <Link className="secondary" to={`${base}/students/${id}/schedule`}>View schedule</Link>
-            <Link className="secondary" to={`${base}/students/${id}/history`}>View academic history</Link>
-            <Link className="secondary" to={`${base}/students/${id}/transcript`}>View transcript</Link>
             {user.role === 'Advisor' && (
               <span className="extra-hours-action" tabIndex={extraHoursBlockedReason ? 0 : undefined}
                 aria-label={extraHoursBlockedReason ? 'Request extra hours unavailable' : undefined}
@@ -136,8 +137,10 @@ export default function AdvisingStudentDetailPage() {
           </section>
           </div>
 
+          <RecordTabs key={id} label="Student advising record sections" tabs={[
+            { id: 'overview', label: 'Overview', content: <>
           {overviewError && <PortalState tone="error" title="Advising summary could not be loaded" description={overviewError} actionLabel="Try again" onAction={() => setOverviewRevision(value => value + 1)} />}
-          {overview && <StudentAdvisingOverviewBanner data={overview} />}
+          {overview && <StudentAdvisingOverviewBanner data={overview} showCreditHours={false} />}
 
           <div className="academic-record-sections">
             <section aria-labelledby="academic-record-title"><h2 id="academic-record-title">Academic record</h2><dl className="portal-summary-list">{Object.entries({
@@ -146,17 +149,14 @@ export default function AdvisingStudentDetailPage() {
             }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 'Not recorded'}</dd></div>)}</dl></section>
             <section aria-labelledby="advising-record-title"><h2 id="advising-record-title">Advising record</h2><dl className="portal-summary-list">{Object.entries({
               Advisor: student.assignedAdvisor?.fullName, 'Study group': student.studyGroup,
-              'Recorded credit allowance': student.creditHourAllowance,
               ...(!overview ? { 'Academic standing': student.academicStanding, Workflow: student.workflowStatus,
                 'Blocking step': student.blockingStep, 'Bachelor project eligible': student.bachelorProjectEligibility ? 'Yes' : 'No',
                 'Advising reasons': student.advisingReasons?.join(', ') || 'None recorded' } : {}),
             }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 'Not recorded'}</dd></div>)}</dl></section>
           </div>
-
-
-          <div className="advising-panels-wrapper">
-            <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={reloadStudent} />
-          </div>
+          </> },
+            { id: 'credits', label: 'Credit hours', content: <>
+              <StudentCreditAllowance data={overview} student={student} />
 
           {user.role === 'Advisor' && (
             <section className="data-card advisor-extra-hours-requests" aria-labelledby="advisor-extra-hours-title">
@@ -195,7 +195,13 @@ export default function AdvisingStudentDetailPage() {
               )}
             </section>
           )}
-
+          </> },
+            { id: 'planning', label: 'Schedule planning', content: <div className="advising-panels-wrapper">
+              <BachelorProjectSelectModal studentId={id} onDraftChanged={reloadStudent} />
+            </div> },
+            { id: 'history', label: 'Academic history', content: <AcademicHistoryPage embedded studentId={id} /> },
+            { id: 'transcript', label: 'Transcript', content: <TranscriptPanel studentId={id} /> },
+          ]} />
 
           {showExtraHoursModal && !extraHoursBlockedReason && (
             <RequestExtraHoursModal

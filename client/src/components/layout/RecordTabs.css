@@ -1,0 +1,25 @@
+.ed-shell .ed-main .record-tabs { min-width: 0; }
+.ed-shell .ed-main .record-tabs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.ed-shell .ed-main .record-tabs-list > button {
+  min-height: 44px;
+  padding: 9px 4px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sub);
+  font-size: 15px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+.ed-shell .ed-main .record-tabs-list > button:hover { color: var(--ink); background: var(--forest-wash); }
+.ed-shell .ed-main .record-tabs-list > button[aria-selected="true"] { color: var(--forest-dark); border-bottom-color: var(--forest); }
+.ed-shell .ed-main .record-tabs-panel { min-width: 0; padding: 16px 0 0; }
+.ed-shell .ed-main .record-tabs-panel[hidden] { display: none; }
+.ed-shell .ed-main .record-tabs-panel > :first-child { margin-top: 0; }

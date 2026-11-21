@@ -1,3 +1,4 @@
+import TableDetailRow from '../../components/layout/TableDetailRow';
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Link, useParams, useLocation } from 'react-router-dom';
@@ -8,7 +9,6 @@ import ResourceState from '../../components/admin/ResourceState';
 import { homeForRole } from '../../context/authSession';
 import PortalState from '../../components/layout/PortalState';
 import { ReturnLink } from '../../components/layout/PageHeader';
-import RefreshButton from '../../components/layout/RefreshButton';
 import './academicHistory.css';
 
 const loadHistory = ({ studentId }, signal) => getStudentAcademicHistory(studentId, signal).then(response => response.data);
@@ -23,7 +23,7 @@ function Courses({ title, courses, kind, open, onToggle }) {
     <div id={bodyId} hidden={!open}>
     {courses.length === 0 ? <PortalState title={`No ${title.toLowerCase()}`} description="Course results will appear here when recorded." /> : <div className="table-scroll"><table>
       <thead><tr><th>Course code</th><th>Course name</th><th>Credit hours</th>{kind === 'completed' && <><th>Grade</th><th>Season</th></>}{kind === 'remaining' && <><th>Prerequisites</th><th>Offering season</th></>}</tr></thead>
-      <tbody>{courses.map((course, index) => <tr key={course._id || course.courseCode || index}><td>{course.courseCode || '—'}</td><td>{course.courseName || '—'}</td><td>{course.creditHours ?? '—'}</td>{kind === 'completed' && <><td>{course.grade || '—'}</td><td>{course.season || '—'}</td></>}{kind === 'remaining' && <><td>{course.prerequisites.join(', ') || 'None'}</td><td>{course.offeringSeason}</td></>}</tr>)}</tbody>
+      <tbody>{courses.map((course, index) => <TableDetailRow key={course._id || course.courseCode || index}><td>{course.courseCode || '—'}</td><td>{course.courseName || '—'}</td><td>{course.creditHours ?? '—'}</td>{kind === 'completed' && <><td>{course.grade || '—'}</td><td>{course.season || '—'}</td></>}{kind === 'remaining' && <><td>{course.prerequisites.join(', ') || 'None'}</td><td>{course.offeringSeason}</td></>}</TableDetailRow>)}</tbody>
     </table></div>}
     </div>
   </section>;
@@ -51,7 +51,7 @@ export default function AcademicHistoryPage() {
         <h1>Academic history</h1>
         <p>{student.fullName} · {student.studentId || 'No student ID'}</p>
       </div>
-      <RefreshButton onClick={resource.reload} />
+
     </div>
     {['Advisor', 'Coordinator'].includes(user.role) &&
       <Link className="secondary" to={`${user.role === 'Coordinator' ? '/coordinator' : '/advisor'}/students/${student.id}/transcript`}>View transcript</Link>}

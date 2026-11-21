@@ -2,11 +2,11 @@ import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import RefreshButton from '../../components/layout/RefreshButton';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
 import StudentAdvisingSummary from '../../components/coordinator/StudentAdvisingSummary';
+import StudentRecordSections from '../../components/coordinator/StudentRecordSections';
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
 import { useAuth } from '../../context/authSession';
@@ -71,9 +71,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
           <ArrowLeft size={16} aria-hidden="true" />
           Back to results
         </button>
-        <div className="student-record-links">
-          <RefreshButton onClick={() => setReloadKey(key => key + 1)} />
-        </div>
+
       </div>
       <StudentDetailHeader
         student={student}
@@ -94,9 +92,16 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         <button type="button" className={student.accountStatus === 'Active' ? 'danger' : 'primary'} onClick={() => setChangingStatus(true)}>{student.accountStatus === 'Active' ? 'Deactivate account' : 'Activate account'}</button>
       </section>}
 
-      <StudentAdvisingSummary student={student} />
-
-      <details className="portal-detail-section activity-card"><summary>Recent activity ({student.recentActivity.length})</summary>
+      <StudentRecordSections key={id} sections={[
+        { id: 'overview', label: 'Overview', content: <StudentAdvisingSummary student={student} /> },
+        ...(student.studentType === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) ? [{
+          id: 'advising', label: 'Schedule builder', content: <>
+            <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={() => setReloadKey(key => key + 1)} />
+            {user.role === 'Coordinator' && <StudentAdvisingInformation studentId={id} />}
+          </>,
+        }] : []),
+        { id: 'activity', label: `Activity (${student.recentActivity.length})`, content: <>
+      <h2>Recent activity</h2>
       {student.recentActivity.length === 0 ? (
         <p>No activity recorded yet.</p>
       ) : (
@@ -110,9 +115,8 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         </ul>
       )}
 
-      </details>
-      {student.studentType === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) && <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={() => setReloadKey(key => key + 1)} />}
-      {student.studentType === 'Advising Student' && user.role === 'Coordinator' && <section aria-label="Student advising information"><h2>Student advising details</h2><StudentAdvisingInformation studentId={id} /></section>}
+      </> },
+      ]} />
       {assigning && (
         <AssignAdvisorModal
           student={student}

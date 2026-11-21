@@ -1,0 +1,54 @@
+.filter-workspace { --filter-sidebar-width: 272px; min-width: 0; }
+.filter-workspace:has(.automatic-filter-toolbar.is-open) { padding-right: calc(var(--filter-sidebar-width) + 16px); }
+.filter-workspace:has(.automatic-filter-toolbar.is-open) .automatic-filter-toolbar { width: calc(100% + var(--filter-sidebar-width) + 16px); }
+.automatic-filter-toolbar { position: relative; min-width: 0; margin-bottom: 14px; border: 0; background: transparent; background-image: none; box-shadow: none; }
+.ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-row { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.automatic-filter-toolbar .toolbar-search-group,
+.automatic-filter-toolbar .student-search-bar { flex: 1 1 38%; min-width: 220px; margin: 0; }
+.ed-shell .ed-main .automatic-filter-toolbar .toolbar-search-group { display: flex; flex: 1 1 38%; min-width: 220px; padding: 0; }
+.ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-search { min-height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--paper); }
+.automatic-filter-toolbar .filter-toolbar-quick { display: flex; flex: 1 1 42%; align-items: end; gap: 10px; min-width: 0; }
+.automatic-filter-toolbar .filter-toolbar-quick > * { flex: 1 1 0; min-width: 100px; }
+.ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-toggle { width: auto; min-height: 38px; padding: 8px 10px; margin: 0; font-size: 14px; white-space: nowrap; }
+.automatic-filter-toolbar .filter-toolbar-quick .eh-filter-item { margin: 0; }
+.automatic-filter-toolbar .filter-toolbar-quick label { display: grid; gap: 4px; }
+.ed-shell .ed-main .automatic-filter-toolbar label { font-size: 14px; }
+.automatic-filter-toolbar .student-search-bar > input { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--paper); font-size: 14px; }
+.automatic-filter-toolbar .multi-filter-select > summary > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-side-panel {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 25;
+  width: var(--filter-sidebar-width, 272px); max-height: 65dvh; overflow: auto;
+  padding: 14px; border: 1px solid var(--line-strong); border-radius: 8px;
+  background: var(--paper); color: var(--ink);
+}
+.filter-toolbar-side-panel[hidden] { display: none !important; }
+.filter-side-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.ed-shell .ed-main .filter-side-heading h2 { margin: 0; font: 600 16px/1.4 var(--sans); }
+.filter-toolbar-extra { display: grid; gap: 12px; }
+.filter-toolbar-extra > label { display: grid; gap: 5px; }
+.filter-toolbar-extra .multi-filter-options { position: static; width: 100%; margin-top: 5px; padding: 8px; box-shadow: none; }
+.automatic-filter-toolbar .multi-filter-options { max-height: none; overflow: visible; }
+.multi-filter-option-list { max-height: 210px; overflow-y: auto; }
+.ed-shell .ed-main .multi-filter-option-list > label { display: flex; align-items: start; gap: 8px; margin: 0; padding: 7px 4px; font-size: 14px; line-height: 1.4; cursor: pointer; }
+.multi-filter-option-list input[type='checkbox'] { flex: 0 0 auto; width: 16px; min-height: 16px; height: 16px; margin: 2px 0 0; }
+.ed-shell .ed-main .multi-filter-options > input[type='search'] { width: 100%; margin: 0 0 6px; min-height: 36px; font-size: 14px; }
+.ed-shell .ed-main .automatic-filter-toolbar :is(.eh-multi-filter-label, .multi-filter-select > summary) { font-size: 14px; }
+.automatic-filter-toolbar .filter-toolbar-source { display: contents; }
+.automatic-filter-toolbar .filter-toolbar-source * { display: none !important; }
+/* Keep filter-option errors and their recovery controls visible. */
+.automatic-filter-toolbar .filter-toolbar-source *:has([role='alert']) { display: contents !important; }
+.automatic-filter-toolbar .filter-toolbar-source [role='alert'] { display: block !important; }
+.automatic-filter-toolbar .filter-toolbar-source [role='alert'] * { display: revert !important; }
+.filter-toolbar-source [role='alert'] { grid-column: 1 / -1; }
+.ed-shell .ed-main .automatic-filter-toolbar .filter-clear-all { margin: 0; min-height: 38px; padding: 5px; font-size: 14px; }
+@media (max-width: 900px) {
+  .ed-shell .ed-main .automatic-filter-toolbar .toolbar-search-group,
+  .automatic-filter-toolbar .student-search-bar { flex-basis: 100%; }
+  .automatic-filter-toolbar .filter-toolbar-quick { flex-basis: 60%; }
+}
+@media (max-width: 600px) {
+  .filter-workspace:has(.automatic-filter-toolbar.is-open) { padding-right: 0; }
+  .filter-workspace:has(.automatic-filter-toolbar.is-open) .automatic-filter-toolbar { width: 100%; }
+  .ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-side-panel { position: static; width: 100%; margin-top: 12px; max-height: 45dvh; }
+  .automatic-filter-toolbar .filter-toolbar-quick { flex-wrap: wrap; flex-basis: 100%; }
+}

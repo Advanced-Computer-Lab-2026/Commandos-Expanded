@@ -1,3 +1,4 @@
+import TableDetailRow from '../layout/TableDetailRow';
 import { formatMoney } from "../../utils/presentation";
 import { CheckCircle2, CreditCard } from 'lucide-react';
 import { useState } from 'react';
@@ -30,7 +31,7 @@ const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
           </thead>
           <tbody>
             {(request.requestedCourses || []).map((course, index) => (
-              <tr key={course.course?._id || course.courseCode || index}>
+              <TableDetailRow key={course.course?._id || course.courseCode || index}>
                 <td>
                   <strong>{course.courseCode || 'Course'}</strong>
                   {course.courseName && <small>{course.courseName}</small>}
@@ -39,7 +40,7 @@ const ApprovedExtraHoursCostCard = ({ request, onSettle, busy = false }) => {
                 <td>{course.creditHours ?? 0}h<small>{course.extraCreditHours ?? course.creditHours ?? 0} billable hours</small></td>
                 <td>{formatMoney(course.pricePerHour ?? 0)}</td>
                 <td><strong>{formatMoney(course.subtotal ?? 0)}</strong></td>
-              </tr>
+              </TableDetailRow>
             ))}
           </tbody>
           <tfoot>

@@ -1,7 +1,7 @@
+import TableDetailRow from '../../components/layout/TableDetailRow';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
 import FilterToolbar from '../../components/layout/FilterToolbar';
-import RefreshButton from '../../components/layout/RefreshButton';
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -48,7 +48,7 @@ export default function GradPlanReviewListPage() {
   }
 
   return (
-    <div className="graduation-plans-page">
+    <div className="graduation-plans-page filter-workspace">
       <div className="page-heading">
         <div>
           <p className="eyebrow">COORDINATION</p>
@@ -56,10 +56,10 @@ export default function GradPlanReviewListPage() {
           <p>Review submitted plans and their current statuses.</p>
         </div>
         <div className="portal-page-actions"><Link className="secondary" to="/coordinator/exit-exams">Review exit-exam requests</Link>
-          <RefreshButton label="Refresh" onClick={plansResource.reload} disabled={plansResource.loading} /></div>
+          </div>
       </div>
 
-      <FilterToolbar filterCount={Object.keys(filters).filter(key => key !== 'search').length}
+      <FilterToolbar onClear={() => { setSearchText(''); setFilters({}); }} filterCount={Object.keys(filters).filter(key => key !== 'search').length}
         search={<GradPlanSearchBar
           searchText={searchText}
           onChange={setSearchText}
@@ -132,14 +132,14 @@ export default function GradPlanReviewListPage() {
               </thead>
               <tbody>
                 {plans.map((plan) => (
-                  <tr key={plan._id}>
+                  <TableDetailRow key={plan._id} onOpen={() => { setNotice(''); setDecisionPlan(plan); }}>
                     <td>{plan.student?.fullName ?? 'Unknown student'}<span className="cell-subtitle">{plan.student?.studentId ?? '—'}</span></td>
                     <td>{plan.advisor?.fullName ?? 'Unknown advisor'}<span className="cell-subtitle">{plan.advisor?.email ?? '—'}</span></td>
                     <td><StatusBadge>{plan.status}</StatusBadge>{plan.returnedForCorrection && <span className="cell-subtitle">Returned for correction</span>}</td>
                     <td>{plan.snapshotUnavailable ? 'Earlier plan details not recorded' : termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
                     <td>
-                        <button
+                        {plan.status === 'Submitted' && <button
                           className="text-button portal-row-action"
                           type="button"
                           onClick={() => {
@@ -147,10 +147,10 @@ export default function GradPlanReviewListPage() {
                             setDecisionPlan(plan);
                           }}
                         >
-                          {plan.status === 'Submitted' ? 'Review' : 'Details'}
-                        </button>
+                          Review
+                        </button>}
                     </td>
-                  </tr>
+                  </TableDetailRow>
                 ))}
               </tbody>
             </table>

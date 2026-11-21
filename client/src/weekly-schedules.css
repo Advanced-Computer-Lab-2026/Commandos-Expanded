@@ -1,0 +1,95 @@
+/* Shared across student, advising, draft/review and swap timetable views. */
+.weekly-schedule { min-width: 0; }
+.weekly-schedule .weekly-period-scroll { max-height: 65dvh; overflow: auto; border: 1px solid var(--line-strong); border-radius: 8px; }
+.weekly-period-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.weekly-period-scroll > .weekly-period-table,
+.ed-shell .ed-main .weekly-period-table {
+  display: table;
+  table-layout: fixed;
+  width: 100%;
+  min-width: 760px;
+  margin: 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 0;
+  background: var(--paper);
+  background-image: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 14px;
+}
+.weekly-period-table .weekly-day-column { width: 112px; }
+.ed-shell .ed-main .weekly-period-table :is(th, td),
+.weekly-period-table :is(th, td) {
+  padding: 6px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.weekly-period-table tr > :last-child { border-right: 0; }
+.weekly-period-table tbody:last-child tr:last-child > :is(th, td) { border-bottom: 0; }
+.ed-shell .ed-main .weekly-period-table thead th,
+.weekly-period-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 6px;
+  background: var(--forest-wash);
+  color: var(--ink);
+  text-align: center;
+}
+.weekly-period-table thead th > :is(strong, span) { display: block; }
+.weekly-period-table thead th > span { margin-top: 2px; font-weight: 500; white-space: nowrap; }
+.ed-shell .ed-main .weekly-period-table tbody th,
+.weekly-period-table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  font-weight: 600;
+}
+.weekly-period-table thead th:first-child { left: 0; z-index: 3; }
+.ed-shell .ed-main .weekly-period-table .timetable-slot,
+.weekly-period-table .timetable-slot,
+.weekly-outside-slots .timetable-slot {
+  position: static;
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  height: auto;
+  margin: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  box-shadow: none;
+  color: var(--ink);
+  font: 14px/1.4 var(--sans);
+  text-align: left;
+  white-space: normal;
+}
+.ed-shell .ed-main .weekly-period-table .timetable-slot > *,
+.weekly-period-table .timetable-slot > * { display: block; line-height: 1.4; }
+.weekly-period-table .timetable-slot > strong { font-size: 15px; font-weight: 650; }
+.weekly-period-table .timetable-slot-time { font-variant-numeric: tabular-nums; }
+.weekly-period-table :is(.weekly-empty-cell, .weekly-day-off) { color: var(--sub); text-align: center; }
+.weekly-period-table .weekly-day-off { height: 40px; background: var(--canvas); }
+.weekly-outside-slots { margin-top: 12px; }
+.weekly-outside-slots > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.weekly-outside-slots > div > div { width: min(100%, 280px); }
+/* Keep the same day/period axes for the editable offerings plan on phones. */
+.ed-shell .ed-main .planning-grid-scroll { display: block; }
+.ed-shell .ed-main :is(.planning-day-select, .planning-day-agenda) { display: none; }
+@media print {
+  .weekly-schedule .weekly-period-scroll { max-height: none; overflow: visible; }
+  .weekly-period-scroll > .weekly-period-table { min-width: 0; }
+  .weekly-period-table :is(thead th, tbody th) { position: static; }
+}

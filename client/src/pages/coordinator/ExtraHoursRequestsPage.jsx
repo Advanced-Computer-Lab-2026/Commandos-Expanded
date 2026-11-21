@@ -1,4 +1,3 @@
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import * as api from '../../api/extraHoursWorkflowApi';
@@ -84,24 +83,24 @@ const ExtraHoursRequestsPage = () => {
   };
 
   return (
-    <div className="extra-hours-page eh-requests-page">
+    <div className="extra-hours-page eh-requests-page filter-workspace">
       <header className="eh-page-heading">
         <div>
           <p className="eh-eyebrow">COORDINATOR WORKSPACE</p>
           <h1>Extra-hours requests</h1>
           <p>Review applications, verify course charges, and record your decision.</p>
         </div>
-        <RefreshButton label="Refresh" onClick={fetchRequests} disabled={loading} />
+
       </header>
 
-      <FilterToolbar filterCount={['advisorId', 'decision', 'settlementOption', 'settlementStatus'].filter(key => filters[key].length > 0).length}
+      <FilterToolbar onClear={resetAll} filterCount={['advisorId', 'decision', 'settlementOption', 'settlementStatus'].filter(key => filters[key].length > 0).length}
         search={<ToolbarSearch value={studentSearch} onChange={setStudentSearch} onSearch={updateStudentFilter} active={Boolean(filters.studentId)}
           label="Search by student ID" placeholder="Search by student ID" />}>
         <div className="toolbar-filter-panel">
           <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); setPage(1); setFilters(current => ({ ...draftFilters, studentId: current.studentId })); }}>
             <ExtraHoursFilterPanel filters={draftFilters} options={filterOptions} onFilterChange={setDraftFilters} />
             <div className="toolbar-filter-actions">
-              <button type="submit" className="primary">Apply filters</button>
+
               <button type="button" className="secondary" disabled={!hasFilters(filters) && !hasFilters(draftFilters)} onClick={resetAll}>Clear filters</button>
             </div>
           </form>

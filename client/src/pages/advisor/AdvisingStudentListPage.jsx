@@ -3,10 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { getAdvisorStudents } from '../../api/advisorStudentDirectoryApi';
 import AdvisingStudentTable from '../../components/advisor/AdvisingStudentTable';
 import StudentSearchBar from '../../components/common/StudentSearchBar';
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useAuth } from '../../context/authSession';
-import Modal from '../../components/admin/Modal';
-import { SlidersHorizontal } from 'lucide-react';
+import FilterToolbar from '../../components/layout/FilterToolbar';
 import PortalState from '../../components/layout/PortalState';
 import StudentFilters from '../../components/common/StudentFilters';
 import PageNumbers from '../../components/common/PageNumbers';
@@ -21,7 +19,6 @@ export default function AdvisingStudentListPage() {
   const [error, setError] = useState(null);
   const [query, setQuery] = useSearchParams();
   const search = useMemo(() => ({ text: query.get('search') || '' }), [query]);
-  const [filterDraft, setFilterDraft] = useState(null);
   const filters = useMemo(() => Object.fromEntries(Object.keys(emptyFilters).map(key => [key, query.getAll(key).filter(value => value && value !== 'all')])), [query]);
   const activeFilterCount = Object.values(filters).filter(values => values.length > 0).length;
   const pagination = useMemo(() => {
@@ -88,43 +85,22 @@ export default function AdvisingStudentListPage() {
 
 
   return (
-    <div className="advisor-student-directory">
+    <div className="advisor-student-directory filter-workspace">
       <div className="page-heading">
         <div>
           <p className="eyebrow">{user.role === 'Coordinator' ? 'COORDINATOR WORKSPACE' : 'ADVISOR WORKSPACE'}</p>
           <h1>Advising students</h1>
           <p>View all advising students, including students assigned to other advisors.</p>
         </div>
-        <RefreshButton disabled={loading} onClick={() => setReloadKey(key => key + 1)} />
+
       </div>
 
       <div className="advisor-roster-layout">
         <div>
-          <div className="advising-search-toolbar">
-            <StudentSearchBar combined value={search.text} onChange={changeSearch} />
-            <StudentFilters filters={filters} setFilters={changeFilters} showSemesterFilter={false} showPendingRequestFilter showAdditionalFilters={false} showMyStudents={user.role === 'Advisor'} />
-            <div className="advising-all-filters-control">
-              <span>FILTERS</span>
-              <button type="button" aria-haspopup="dialog" onClick={() => setFilterDraft({ ...filters })}>
-                <SlidersHorizontal size={15} aria-hidden="true" /> All filters
-                {activeFilterCount > 0 && <span className="portal-filter-count">{activeFilterCount}</span>}
-              </button>
-            </div>
-          </div>
-          {filterDraft && <Modal title="All filters" subtitle="5 filters" onClose={() => setFilterDraft(null)}>
-            <div className="advising-all-filters-panel">
-              <StudentFilters filters={filterDraft} setFilters={setFilterDraft} showSemesterFilter={false} showPendingRequestFilter showMyStudents={user.role === 'Advisor'} />
-              <div className="advising-all-filters-footer">
-                <button type="button" className="text-button" onClick={() => setFilterDraft({ ...emptyFilters })}>Clear all</button>
-                <button type="button" className="primary" onClick={() => { changeFilters(filterDraft); setFilterDraft(null); }}>Show students</button>
-              </div>
-            </div>
-          </Modal>}
-          {(filters.workflowStatus.length > 0 || filters.advisingReason.length > 0) && <div className="advising-active-filters" aria-label="Additional active filters">
-            {filters.workflowStatus.length > 0 && <span>Workflow: {filters.workflowStatus.join(', ')}</span>}
-            {filters.advisingReason.length > 0 && <span>Advising reason: {filters.advisingReason.join(', ')}</span>}
-            <button type="button" className="text-button" onClick={() => changeFilters(previous => ({ ...previous, workflowStatus: [], advisingReason: [] }))}>Clear additional filters</button>
-          </div>}
+          <FilterToolbar filterCount={activeFilterCount} onClear={() => changeFilters({ ...emptyFilters })}
+            search={<StudentSearchBar combined value={search.text} onChange={changeSearch} />}>
+            <StudentFilters filters={filters} setFilters={changeFilters} showSemesterFilter={false} showPendingRequestFilter showMyStudents={user.role === 'Advisor'} />
+          </FilterToolbar>
           {loading && <PortalState tone="loading" title="Loading advising students" />}
           {error && <PortalState tone="error" title="Roster could not be loaded" description={error} actionLabel="Try again" onAction={() => { setLoading(true); setError(null); setReloadKey(k => k + 1); }} />}
           {!loading && !error && (students.length ? <AdvisingStudentTable students={students} basePath={base} /> : <PortalState tone="filtered" title="No students match" description="Try another name or adjust the roster filters." />)}

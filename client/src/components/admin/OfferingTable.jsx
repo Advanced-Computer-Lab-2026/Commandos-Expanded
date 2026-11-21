@@ -1,3 +1,4 @@
+import TableDetailRow from '../layout/TableDetailRow';
 import { BookOpen, ChevronDown, Eye, EyeOff, Send, Trash2 } from 'lucide-react';
 import ActionMenu from '../layout/ActionMenu';
 import PageNumbers from '../common/PageNumbers';
@@ -22,18 +23,18 @@ export default function OfferingTable({ offerings, busy, onView, onEdit, onDelet
   return <><div className="table-scroll offering-list-scroll"><table className="offering-list">
     <caption className="sr-only">Course offerings in the selected term</caption>
     <thead><tr><th scope="col">Course</th><th scope="col">Term</th><th scope="col">Instructors</th><th scope="col">Slots</th><th scope="col">Publication</th><th scope="col">Actions</th></tr></thead>
-    <tbody>{offerings.slice((currentPage - 1) * 15, currentPage * 15).map((offering, index) => <tr key={offering._id} style={{ '--row-index': index }}>
-      <td data-label="Course"><button type="button" className="text-button offering-course-link" onClick={() => onView(offering)}><span className="term-avatar" aria-hidden="true"><BookOpen size={15} /></span><span className="offering-course-text"><strong>{offering.course?.code}</strong><span>{offering.course?.name}</span></span></button></td>
+    <tbody>{offerings.slice((currentPage - 1) * 15, currentPage * 15).map((offering, index) => <TableDetailRow key={offering._id} style={{ '--row-index': index }}>
+      <td data-label="Course"><button data-row-detail-action type="button" className="text-button offering-course-link" onClick={() => onView(offering)}><span className="term-avatar" aria-hidden="true"><BookOpen size={15} /></span><span className="offering-course-text"><strong>{offering.course?.code}</strong><span>{offering.course?.name}</span></span></button></td>
       <td data-label="Term">{offering.term?.name || offering.season}<small>{offering.academicYear}</small></td>
       <td data-label="Instructors"><InstructorCell instructors={offering.assignedInstructors} courseCode={offering.course?.code} /></td>
       <td data-label="Slots"><span className="offering-slot-count">{offering.slots?.length || 0}</span></td>
       <td data-label="Publication"><span className={`offering-state-pill ${offering.isPublished ? 'is-published' : 'is-draft'}`}>{offering.isPublished ? 'Published' : 'Unpublished'}</span></td>
       <td data-label="Actions"><div className="offering-row-actions"><button type="button" className="row-action-button" disabled={busy} onClick={() => onEdit(offering)} aria-label={`Edit ${offering.course?.code} offering`}>Edit</button>
         <ActionMenu label="Actions" className="row-menu" popupClassName="row-menu-popup" icon={<ChevronDown size={15} aria-hidden="true" />} accessibleLabel={`Actions for ${offering.course?.code} offering ${offering._id}`}>
-          <button type="button" onClick={() => onView(offering)}><Eye size={15} aria-hidden="true" />Details & slots</button>
+          <button data-row-detail-action type="button" onClick={() => onView(offering)}><Eye size={15} aria-hidden="true" />Details & slots</button>
           <button type="button" disabled={busy} onClick={() => onToggle(offering._id)}>{offering.isPublished ? <EyeOff size={15} aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}{offering.isPublished ? 'Unpublish' : 'Publish'}</button>
           <button type="button" className="danger-text" disabled={busy || offering.slots?.some(slot => slot.assignedStudentCount > 0)} onClick={() => onDelete(offering)}><Trash2 size={15} aria-hidden="true" />Delete offering</button>
         </ActionMenu></div></td>
-    </tr>)}</tbody>
+    </TableDetailRow>)}</tbody>
   </table></div><PageNumbers page={currentPage} total={offerings.length} limit={15} noun="offerings" onPage={setPage} /></>;
 }

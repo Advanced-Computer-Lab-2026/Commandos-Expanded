@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { GraduationCap } from 'lucide-react';
+import { ArrowLeft, GraduationCap, KeyRound, Mail } from 'lucide-react';
 import { requestPasswordReset, confirmPasswordReset } from '../../api/authApi';
 import { errorMessage } from '../../api/errorMessage';
 import { useAuth } from '../../context/authSession';
+import './login.css';
+import './reset-password.css';
 
 export default function ResetPasswordPage() {
   const [email, setEmail] = useState('');
@@ -76,12 +78,25 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="admin-login">
+    <main className="admin-login commandos-login commandos-reset">
+      <div className="login-layout">
+      <aside className="login-overview" aria-label="Account recovery steps">
+        <div className="login-brand"><GraduationCap size={30} aria-hidden="true" /><span><strong>Commandos</strong><span>University scheduling</span></span></div>
+        <div className="login-introduction">
+          <h2>Get back to your <br />academic workspace.</h2>
+          <p>Recover access with your university email.</p>
+          <ol className="reset-progress">
+            <li aria-current={step === 'email' ? 'step' : undefined} className={step === 'email' ? 'is-current' : 'is-complete'}><Mail size={22} aria-hidden="true" /><span><strong>Request your code</strong><span>Send a one-time code to your GUC email.</span></span></li>
+            <li aria-current={step === 'code' ? 'step' : undefined} className={step === 'code' ? 'is-current' : ''}><KeyRound size={22} aria-hidden="true" /><span><strong>Verify and reset</strong><span>Enter the code and choose a new password.</span></span></li>
+          </ol>
+        </div>
+        <p className="login-overview-footer">Use the same GUC email you sign in with.</p>
+      </aside>
+      <section className="login-form-panel" aria-labelledby="reset-password-title">
       <div className="login-card">
-        <GraduationCap size={34} />
-        <p className="eyebrow">COMMANDOS · UNIVERSITY SCHEDULING</p>
-        <h1>Reset your password</h1>
-        <p>{step === 'email' ? 'We’ll send a one-time code to your GUC email.' : `Check ${email} for a code. Codes expire after 10 minutes.`}</p>
+        <Link className="reset-back-link" to="/login"><ArrowLeft size={16} aria-hidden="true" />Back to sign in</Link>
+        <h1 id="reset-password-title">{step === 'email' ? 'Reset your password' : 'Set a new password'}</h1>
+        <p className="login-description">{step === 'email' ? 'We’ll send a one-time code to your GUC email.' : `Check ${email} for a code. Codes expire after 10 minutes.`}</p>
         {notice && <p className="reset-notice" role="status">{notice}</p>}
         <form aria-busy={busy} onSubmit={event => { event.preventDefault(); if (step === 'email') sendCode(); else resetPassword(); }}>
           <fieldset disabled={busy}>
@@ -103,13 +118,14 @@ export default function ResetPasswordPage() {
             </>}
           </fieldset>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="primary" disabled={busy}>{busy ? 'Please wait…' : step === 'email' ? 'Send reset code' : 'Reset password'}</button>
+          <button type="submit" className="primary" disabled={busy}>{busy ? 'Please wait…' : step === 'email' ? 'Send reset code' : 'Reset password'}</button>
         </form>
         {step === 'code' && <div className="reset-actions">
-          <button type="button" disabled={busy || seconds > 0} onClick={sendCode}>{seconds > 0 ? `Resend code in ${seconds}s` : 'Resend code'}</button>
-          <button type="button" disabled={busy} onClick={changeEmail}>Change email</button>
+          <button type="button" className="secondary" disabled={busy || seconds > 0} onClick={sendCode}>{seconds > 0 ? `Resend code in ${seconds}s` : 'Resend code'}</button>
+          <button type="button" className="secondary" disabled={busy} onClick={changeEmail}>Change email</button>
         </div>}
-        <p><Link to="/login">Back to sign in</Link></p>
+      </div>
+      </section>
       </div>
     </main>
   );

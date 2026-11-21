@@ -1,3 +1,4 @@
+import TableDetailRow from '../layout/TableDetailRow';
 import { useState } from 'react';
 import Modal from './Modal';
 import { importCourses, previewCourses } from '../../api/courseCatalogueApi';
@@ -39,7 +40,7 @@ export default function ImportCoursesModal({ onClose, onSuccess }) {
           {preview && <div style={{ overflowX: 'auto', maxHeight: '300px' }}>
             <p>{preview.count} courses validated: {preview.created} to create, {preview.updated} to update. Confirm to save these changes.</p>
             <table><thead><tr><th>Row</th><th>Action</th><th>Code</th><th>Name</th><th>Credits</th><th>Semester / season</th><th>Prerequisites</th></tr></thead>
-              <tbody>{preview.items.map(course => <tr key={course.code}><td>{course.rowNum}</td><td>{course.action === 'update' ? 'Update' : 'Create'}</td><td>{course.code}</td><td>{course.name}</td><td>{course.creditHours}</td><td>{course.recommendedSemester} / {course.offeringSeason}</td><td>{course.prerequisiteCodes.join(', ') || 'None'}</td></tr>)}</tbody>
+              <tbody>{preview.items.map(course => <TableDetailRow key={course.code}><td>{course.rowNum}</td><td>{course.action === 'update' ? 'Update' : 'Create'}</td><td>{course.code}</td><td>{course.name}</td><td>{course.creditHours}</td><td>{course.recommendedSemester} / {course.offeringSeason}</td><td>{course.prerequisiteCodes.join(', ') || 'None'}</td></TableDetailRow>)}</tbody>
             </table>
           </div>}
           {errors.length > 0 && (

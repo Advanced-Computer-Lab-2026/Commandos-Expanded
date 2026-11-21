@@ -1,3 +1,4 @@
+import TableDetailRow from '../layout/TableDetailRow';
 import { formatMoney, formatDateTime } from "../../utils/presentation";
 import StatusBadge from '../layout/StatusBadge';
 import { useEffect, useRef, useState } from 'react';
@@ -105,13 +106,13 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
                 <thead><tr><th>Course</th><th>Type</th><th>Hours</th><th>Rate / hour</th><th>Subtotal</th></tr></thead>
                 <tbody>
                   {courses.map((course, index) => (
-                    <tr key={course.course?._id || course.courseCode || index}>
+                    <TableDetailRow key={course.course?._id || course.courseCode || index}>
                       <td><strong>{course.courseCode || 'Course'}</strong>{course.courseName && <small>{course.courseName}</small>}</td>
                       <td><span className={`eh-course-type ${course.isRepeated ? 'eh-course-repeat' : ''}`}>{course.isRepeated ? 'Repeated' : 'New'}</span></td>
                       <td>{course.creditHours ?? 0}h<small>{course.extraCreditHours ?? course.creditHours ?? 0} billable hours</small></td>
                       <td>{formatMoney(course.pricePerHour ?? 0)}</td>
                       <td><strong>{formatMoney(course.subtotal ?? 0)}</strong></td>
-                    </tr>
+                    </TableDetailRow>
                   ))}
                 </tbody>
                 <tfoot><tr><td colSpan="4">Total requested</td><td>{formatMoney(request.totalCost || 0)}</td></tr></tfoot>

@@ -1,10 +1,11 @@
+import { queryWithMultiFilters, byNewest } from '../utils/multiFilterQuery';
 import client from './axiosClient';
 
 const basePath = '/slot-change-adjudication';
 
 /* Req 43-45: list, search and filter the slot-change requests the signed-in staff member may review. */
 export const listSlotChangeRequests = (params, signal) =>
-  client.get(`${basePath}/requests`, { params, signal }).then(response => response.data);
+  queryWithMultiFilters((query, requestSignal) => client.get(`${basePath}/requests`, { params: query, signal: requestSignal }).then(response => response.data), params, signal, byNewest('createdAt'));
 
 export const getSlotChangeFilterOptions = signal =>
   client.get(`${basePath}/requests/filter-options`, { signal }).then(response => response.data);

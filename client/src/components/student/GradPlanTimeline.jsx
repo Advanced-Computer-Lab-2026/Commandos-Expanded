@@ -1,3 +1,4 @@
+import TableDetailRow from '../layout/TableDetailRow';
 export default function GradPlanTimeline({ termsPlan = [] }) {
   if (!termsPlan.length) return <p>No term assignments are recorded in this accepted plan.</p>;
   const exitExams = termsPlan.flatMap(term => term.courses).filter(course => course.isExitExam);
@@ -14,10 +15,10 @@ export default function GradPlanTimeline({ termsPlan = [] }) {
       {term.courses.length ? <div className="table-scroll"><table>
         <caption className="sr-only">Courses for {term.termSeason} {term.academicYear}</caption>
         <thead><tr><th scope="col">Course</th><th scope="col">Credit hours</th><th scope="col">Completion route</th></tr></thead>
-        <tbody>{term.courses.map((course, courseIndex) => <tr key={course.id || `${course.courseCode}:${courseIndex}`}>
+        <tbody>{term.courses.map((course, courseIndex) => <TableDetailRow key={course.id || `${course.courseCode}:${courseIndex}`}>
           <td><strong>{course.courseCode}</strong>{course.courseName && <p>{course.courseName}</p>}</td>
           <td>{course.creditHours ?? 'Unavailable'}</td><td>{course.isExitExam ? 'Approved exit exam' : 'Course attendance'}</td>
-        </tr>)}</tbody>
+        </TableDetailRow>)}</tbody>
       </table></div> : <p>No courses assigned in this term.</p>}
     </li>)}
   </ol>}

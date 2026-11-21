@@ -1,4 +1,3 @@
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useState } from 'react';
 import PortalState from '../../components/layout/PortalState';
 import FilterToolbar from '../../components/layout/FilterToolbar';
@@ -62,19 +61,19 @@ export default function SlotChangeAdjudicationPage() {
   const closeDrawer = useCallback(() => setSelectedId(null), []);
 
   const data = list.data;
-  return <div className="sc-page">
+  return <div className="sc-page filter-workspace">
     <div className="page-heading">
       <div>
         <p className="eyebrow">{isCoordinator ? 'COORDINATOR WORKSPACE' : 'ADVISOR WORKSPACE'}</p>
         <h1>Slot-change requests</h1>
         <p>{isCoordinator ? 'Review slot-change requests from every advising student.' : 'Review slot-change requests from the students assigned to you.'}</p>
       </div>
-      <RefreshButton label="Refresh" onClick={reload} disabled={list.loading} />
+
     </div>
 
     <div className="sc-results">
-      <FilterToolbar search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={changeSearch} active={Boolean(search)}
-        label="Search slot-change requests" placeholder="Student ID, name or course code" />} filterCount={Object.values(filters).filter(Boolean).length}>
+      <FilterToolbar onClear={() => { setSearchText(''); changeSearch(''); changeFilters(emptyFilters); }} search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={changeSearch} active={Boolean(search)}
+        label="Search slot-change requests" placeholder="Student ID, name or course code" />} filterCount={Object.values(filters).filter(value => Array.isArray(value) ? value.length > 0 : Boolean(value)).length}>
         <SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
           onChange={changeFilters} onClear={() => { setSearchText(''); changeSearch(''); changeFilters(emptyFilters); }} />
       </FilterToolbar>

@@ -6,15 +6,15 @@ const studentAcademics = [
 export const ROLE_NAV = {
   Administrator: [
     { group: 'Administration', items: [['Academic terms', '/admin/academic-terms', 'CalendarDays'], ['Course catalogue', '/admin/course-catalogue', 'BookOpen'], ['Course offerings', '/admin/course-offerings', 'Layers'], ['User accounts', '/admin/users', 'Users']] },
-    { group: 'Records', items: [['Students', '/admin/students', 'Users'], ['Student schedules', '/admin/student-schedules', 'CalendarDays'], ['Schedule audit', '/admin/schedule-audit', 'FileClock'], ['Financial records', '/admin/financial-records', 'Wallet']] },
+    { group: 'Records', items: [['Students', '/admin/students', 'Users'], ['Schedule audit', '/admin/schedule-audit', 'FileClock'], ['Financial records', '/admin/financial-records', 'Wallet']] },
   ],
   Coordinator: [
-    { group: 'Workspace', items: [['Review queue', '/coordinator/pending-work', 'Inbox'], ['Students', '/coordinator/students', 'Users'], ['Student schedules', '/coordinator/student-schedules', 'CalendarDays']] },
+    { group: 'Workspace', items: [['Students', '/coordinator/students', 'Users']] },
     { group: 'Decisions', items: [['Graduation plans', '/coordinator/graduation-plans', 'Layers'], ['Exit exams', '/coordinator/exit-exams', 'BookOpen'], ['Course removal requests', '/coordinator/mandatory-removal-requests', 'FileText'], ['Slot changes', '/coordinator/slot-changes', 'ArrowLeftRight'], ['Extra-hours requests', '/coordinator/extra-hours-requests', 'Wallet']] },
     { group: 'Planning & records', items: [['Advisors', '/coordinator/advisors', 'Users'], ['Advisor assignments', '/coordinator/student-advisors', 'UserRoundCheck'], ['Schedule templates', '/coordinator/schedule-templates', 'CalendarDays'], ['Schedule audit', '/coordinator/schedule-audit', 'FileClock']] },
   ],
   Advisor: [
-    { group: 'Workspace', items: [['Overview', '/advisor/dashboard', 'House'], ['Advising students', '/advisor/advising-students', 'Users'], ['Student schedules', '/advisor/student-schedules', 'CalendarDays'], ['Slot changes', '/advisor/slot-changes', 'ArrowLeftRight']] },
+    { group: 'Workspace', items: [['Overview', '/advisor/dashboard', 'House'], ['Advising students', '/advisor/advising-students', 'Users'], ['Slot changes', '/advisor/slot-changes', 'ArrowLeftRight']] },
     { group: 'Academic planning', items: [['Graduation plans', '/advisor/graduation-plans/drafts', 'Layers'], ['Exit-exam request', '/advisor/exit-exams', 'FileText']] },
   ],
   'Normal Student': [{ group: 'My academics', items: [...studentAcademics, ['Course swaps', '/student/swap', 'ArrowLeftRight'], ['Calendar connection', '/student/calendar', 'CalendarDays']] }],

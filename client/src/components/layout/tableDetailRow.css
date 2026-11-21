@@ -1,0 +1,11 @@
+.table-detail-row { cursor: pointer; }
+.ed-shell table tbody .table-detail-row:hover { background: var(--forest-wash); }
+.table-detail-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.table-detail-row[aria-disabled="true"] { cursor: default; }
+.table-detail-row > td:last-child::after { content: '\203a'; display: inline-block; margin-left: 10px; color: var(--sub); font-size: 18px; line-height: 1; }
+.table-record-details { display: grid; gap: 0; padding: 8px 24px 20px; margin: 0; }
+.table-record-details > div { display: grid; grid-template-columns: minmax(120px, .4fr) minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.table-record-details dt { color: var(--sub); font-size: 14px; }
+.table-record-details dd { margin: 0; color: var(--ink); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .table-record-details > div { grid-template-columns: 1fr; gap: 4px; } }
+@media print { .table-row-detail-trigger, .table-detail-row > td:last-child::after { display: none; } }

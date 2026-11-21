@@ -1,3 +1,4 @@
+import TableDetailRow from '../layout/TableDetailRow';
 import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
@@ -46,7 +47,7 @@ export default function OfferingPlanningGrid({ offerings, ...actions }) {
     <section className="planning-day-agenda" aria-label={`${day} agenda`}>{items.filter(item => item.slot.day === day).map(item => <SlotSummary key={`${item.offering._id}-${item.slotIdx}`} item={item} {...actions} onInspect={setInspected} />)}{!items.some(item => item.slot.day === day) && <p>Day off · No sessions on {day}.</p>}</section>
     <div className="table-scroll planning-grid-scroll" tabIndex={0} role="region" aria-label="Weekly offering plan">
       <table className="planning-grid"><caption className="sr-only">Course offering weekly plan</caption><thead><tr><th scope="col">Day</th>{OFFERING_PERIODS.map(period => { const [ordinal, times] = periodParts(period.label); return <th scope="col" key={period.label} aria-label={period.label}><span className="planning-period">{ordinal}</span><span className="planning-period-times">{times}</span></th>; })}</tr></thead>
-        <tbody>{DAYS.map(day => <tr key={day}><th scope="row">{day}</th>{OFFERING_PERIODS.map((period, index) => {
+        <tbody>{DAYS.map(day => <TableDetailRow key={day}><th scope="row">{day}</th>{OFFERING_PERIODS.map((period, index) => {
           const cell = items.filter(item => item.slot.day === day && periodIndex(item.slot.startTime) === index);
           const summary = item => <SlotSummary key={`${item.offering._id}-${item.slotIdx}`} item={item} {...actions} onInspect={setInspected} />;
           const cellKey = `${day}:${index}`;
@@ -56,7 +57,7 @@ export default function OfferingPlanningGrid({ offerings, ...actions }) {
             onDrop={actions.isEditMode ? event => { setDropTarget(''); actions.onDrop(event, day, index); } : undefined}>
             {cell.slice(0, 1).map(summary)}{cell.length > 1 && <button type="button" className="planning-more" onClick={() => { setCellView({ day, index }); setInspected(null); }}>+{cell.length - 1} more {cell.length - 1 === 1 ? 'session' : 'sessions'}<span className="sr-only"> in {day}, {period.label}</span></button>}
           </td>;
-        })}</tr>)}</tbody></table>
+        })}</TableDetailRow>)}</tbody></table>
     </div>
     {cellView && <Modal title={`${cellView.day} · ${OFFERING_PERIODS[cellView.index].label}`} subtitle="All sessions in this period" onClose={() => setCellView(null)} showClose={false}>
       <div className="popup-form">

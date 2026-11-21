@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-// Pressing a page's Refresh button announces this event. Panels that load their own data listen for it
-// instead of carrying a Refresh button of their own, so one press reloads everything on the page.
+// Panels with independent resources can subscribe to programmatic workspace
+// invalidation without exposing a manual refresh control.
 export const WORKSPACE_REFRESH_EVENT = 'workspace:refresh';
 
 export function useWorkspaceRefresh(reload) {

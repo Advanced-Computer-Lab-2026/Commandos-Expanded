@@ -1,3 +1,4 @@
+import TableDetailRow from '../layout/TableDetailRow';
 import React from 'react';
 
 export default function CourseHistoryAccordion({ courses, title, color }) {
@@ -36,13 +37,13 @@ export default function CourseHistoryAccordion({ courses, title, color }) {
             </thead>
             <tbody style={{ fontSize: '14px' }}>
               {courses.map((c, i) => (
-                <tr key={i} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                <TableDetailRow key={i} style={{ borderBottom: '1px solid #f1f5f9' }}>
                   <td style={{ padding: '8px' }}>{c.courseCode}</td>
                   <td style={{ padding: '8px' }}>{c.season || '—'}</td>
                   <td style={{ padding: '8px' }}>{c.creditHours || '—'}</td>
                   <td style={{ padding: '8px', color: '#64748b', fontSize: '12px' }}>{c.prerequisites || 'None'}</td>
                   <td style={{ padding: '8px', fontWeight: 600 }}>{c.grade}</td>
-                </tr>
+                </TableDetailRow>
               ))}
             </tbody>
           </table>

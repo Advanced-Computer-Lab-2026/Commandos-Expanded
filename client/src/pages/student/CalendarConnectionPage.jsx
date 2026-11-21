@@ -1,6 +1,5 @@
 import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
-import RefreshButton from '../../components/layout/RefreshButton';
 import client from '../../api/axiosClient';
 import './calendarConnection.css';
 
@@ -28,7 +27,7 @@ export default function CalendarConnectionPage() {
     finally { setBusy(false); }
   }
   return <div className="advising-content"><div className="page-heading"><div><p className="eyebrow">MY SCHEDULE</p><h1>Calendar synchronization</h1>
-    <p>Connect Google Calendar to keep your processed university schedule up to date.</p></div><RefreshButton disabled={busy} onClick={load} /></div>
+    <p>Connect Google Calendar to keep your processed university schedule up to date.</p></div></div>
     {error && <p role="alert" className="form-error">{error} <button disabled={busy} onClick={load}>Retry</button></p>}
     {notice && <p role="status" className="info-strip">{notice}</p>}
     {!data && !error && <p role="status">Loading calendar connection…</p>}

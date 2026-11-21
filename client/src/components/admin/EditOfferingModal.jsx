@@ -1,3 +1,4 @@
+import TableDetailRow from '../layout/TableDetailRow';
 import PortalSelect from '../common/PortalSelect';
 import ConfirmDialog from '../layout/ConfirmDialog';
 import UnsavedChangesDialog from '../layout/UnsavedChangesDialog';
@@ -348,7 +349,7 @@ function ScheduleGrid({ onError, slots, otherSlots, allTermSlots, setSlots, onCe
         </thead>
         <tbody>
           {DAYS.map(day => (
-            <tr key={day}>
+            <TableDetailRow key={day}>
               <td style={{ border: '1px solid var(--line)', padding: '10px', fontWeight: 'bold', background: 'var(--canvas)', fontSize: '12px' }}>{day}</td>
               {SLOTS.map((_, slotIndex) => {
                 const startTime = SLOTS[slotIndex].s;
@@ -414,7 +415,7 @@ function ScheduleGrid({ onError, slots, otherSlots, allTermSlots, setSlots, onCe
                   </td>
                 );
               })}
-            </tr>
+            </TableDetailRow>
           ))}
         </tbody>
       </table>

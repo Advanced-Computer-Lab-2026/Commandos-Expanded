@@ -1,3 +1,4 @@
+import TableDetailRow from '../../components/layout/TableDetailRow';
 import { useEffect, useState } from 'react';
 import { listAdvisors } from '../../api/advisorManagementApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -5,7 +6,8 @@ import AddAdvisorModal from '../../components/coordinator/AddAdvisorModal';
 import RemoveAdvisorDialog from '../../components/coordinator/RemoveAdvisorDialog';
 import AdvisorResultDialog from '../../components/coordinator/AdvisorResultDialog';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
-import RefreshButton from '../../components/layout/RefreshButton';
+import FilterToolbar from '../../components/layout/FilterToolbar';
+import MultiFilterSelect from '../../components/common/MultiFilterSelect';
 import { Plus, Trash2, UserRoundPlus } from 'lucide-react';
 
 const cell = {};
@@ -19,6 +21,7 @@ export default function AdvisorManagementPage() {
   const [removing, setRemoving] = useState(null);
   const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
+  const [roster, setRoster] = useState([]);
 
   const [reloadKey, setReloadKey] = useState(0);
   const reload = () => setReloadKey((k) => k + 1);
@@ -40,21 +43,20 @@ export default function AdvisorManagementPage() {
   }, [reloadKey]);
 
   const query = search.toLowerCase();
-  const visibleAdvisors = advisors?.filter(a => !query || [a.fullName, a.email, a.isAdvisingActive ? 'in advising roster' : 'not in advising roster'].some(value => String(value || '').toLowerCase().includes(query)));
+  const visibleAdvisors = advisors?.filter(a => (!roster.length || roster.includes(a.isAdvisingActive ? 'active' : 'inactive')) && (!query || [a.fullName, a.email, a.isAdvisingActive ? 'in advising roster' : 'not in advising roster'].some(value => String(value || '').toLowerCase().includes(query))));
 
   return (
-    <div className="advisor-directory">
+    <div className="advisor-directory filter-workspace">
       <div className="page-heading">
         <div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Advisor management</h1><p>Manage the advising roster and support your students.</p></div>
-        <RefreshButton label="Refresh advisors" disabled={advisors === null && !error} onClick={reload} />
+
       </div>
-      <div className="filter-toolbar advisor-toolbar">
-        <div className="filter-toolbar-row">
-          <ToolbarSearch value={searchText} onChange={setSearchText} onSearch={setSearch} active={Boolean(search)}
-            label="Search advisors" placeholder="Search advisors by name or GUC email" />
-          <button type="button" className="filter-toolbar-toggle filter-toolbar-action" onClick={() => setAdding({ email: '' })}><UserRoundPlus size={17} aria-hidden="true" /><span>Add advisor</span></button>
-        </div>
-      </div>
+      <div className="portal-page-actions"><button type="button" className="primary" onClick={() => setAdding({ email: '' })}><UserRoundPlus size={17} aria-hidden="true" />Add advisor</button></div>
+      <FilterToolbar filterCount={roster.length ? 1 : 0} onClear={() => setRoster([])}
+        search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={setSearch}
+          label="Search advisors" placeholder="Search advisors by name or GUC email" />}>
+        <MultiFilterSelect label="Roster status" value={roster} options={[{ value: 'active', label: 'In advising roster' }, { value: 'inactive', label: 'Not in advising roster' }]} onChange={setRoster} />
+      </FilterToolbar>
 
       {error && <p role="alert" className="form-error">{error} <button className="text-button" onClick={reload}>Retry</button></p>}
 
@@ -73,14 +75,14 @@ export default function AdvisorManagementPage() {
           {advisors?.length === 0 && <tr><td className="empty-row" colSpan={4}>No advisor accounts found.</td></tr>}
           {advisors?.length > 0 && visibleAdvisors.length === 0 && <tr><td className="empty-row" colSpan={4}>No advisors match your search.</td></tr>}
           {visibleAdvisors?.map((a) => (
-            <tr key={a.id}>
+            <TableDetailRow key={a.id}>
               <td style={{ ...cell, color: 'var(--text-h)' }}>{a.fullName}</td>
               <td style={cell}>{a.email}</td>
               <td style={cell}>{a.isAdvisingActive ? 'In advising roster' : 'Not in advising roster'}</td>
               <td style={{ ...cell, textAlign: 'right' }}>
                 {a.isAdvisingActive ? <button type="button" className="advisor-remove-button" aria-label={`Remove ${a.fullName} from the advising roster`} onClick={() => setRemoving(a)}><Trash2 size={15} aria-hidden="true" />Remove</button> : <button type="button" className="row-action-button" onClick={() => setAdding(a)}><Plus size={15} aria-hidden="true" />Add to roster</button>}
               </td>
-            </tr>
+            </TableDetailRow>
           ))}
         </tbody>
       </table></div></section>

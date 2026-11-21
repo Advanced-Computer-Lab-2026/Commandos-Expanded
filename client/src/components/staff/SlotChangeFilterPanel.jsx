@@ -1,9 +1,10 @@
+import FilterField from '../layout/FilterField';
 import { useState } from 'react';
 import PortalSelect from '../common/PortalSelect';
 
 const emptyFilters = { status: '', advisorId: '', courseId: '', submittedFrom: '', submittedTo: '' };
 /* Req 45: filter by request status, advisor, course and submission date. The advisor filter is for Coordinators.
-   Choices are staged here and only applied (and the list reloaded) when Apply filters is pressed. */
+   The shared toolbar applies each valid change automatically. */
 export default function SlotChangeFilterPanel({ filters, options, showAdvisorFilter, onChange, onClear }) {
   const [draft, setDraft] = useState(filters);
   const set = (key, value) => setDraft(current => ({ ...current, [key]: value }));
@@ -32,17 +33,18 @@ export default function SlotChangeFilterPanel({ filters, options, showAdvisorFil
           {options.courses.map(course => <option key={course.id} value={course.id}>{course.code} – {course.name}</option>)}
         </PortalSelect>
       </label>
-      <label>Submitted from
+      <FilterField><label>Submitted from
         <input type="date" value={draft.submittedFrom} max={draft.submittedTo || undefined}
           onChange={event => set('submittedFrom', event.target.value)} />
-      </label>
-      <label>Submitted to
+      </label></FilterField>
+      <FilterField><label>Submitted to
         <input type="date" value={draft.submittedTo} min={draft.submittedFrom || undefined}
           onChange={event => set('submittedTo', event.target.value)} />
-      </label>
+      </label></FilterField>
       <div className="toolbar-filter-actions">
-        <button type="submit" className="primary" disabled={invalidDates}>Apply filters</button>
+
         <button type="button" className="secondary" disabled={!active} onClick={clear}>Clear filters</button>
       </div>
+      {invalidDates && <p className="form-error" role="alert">Start date must be on or before end date.</p>}
     </form></div>;
 }

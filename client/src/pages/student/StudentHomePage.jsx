@@ -1,3 +1,5 @@
+import TableDetailRow from '../../components/layout/TableDetailRow';
+import TimetableGrid from '../../components/schedule/TimetableGrid';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -24,11 +26,6 @@ const panelStyle = {
   borderRadius: 8,
   padding: 20,
 };
-
-function formatTime(slot) {
-  if (!slot?.startTime || !slot?.endTime) return 'Time not set';
-  return `${slot.startTime}–${slot.endTime}`;
-}
 
 export default function StudentHomePage() {
   const navigate = useNavigate();
@@ -183,11 +180,11 @@ export default function StudentHomePage() {
                     </thead>
                     <tbody>
                       {courses.map((course, index) => (
-                        <tr key={`${course.courseCode || course.courseName}-${index}`}>
+                        <TableDetailRow key={`${course.courseCode || course.courseName}-${index}`}>
                           <td style={{ padding: 10, borderBottom: '1px solid #eef1f6' }}>{course.courseCode || '—'}</td>
                           <td style={{ padding: 10, borderBottom: '1px solid #eef1f6' }}>{course.courseName || '—'}</td>
                           <td style={{ padding: 10, borderBottom: '1px solid #eef1f6' }}>{course.creditHours ?? '—'}</td>
-                        </tr>
+                        </TableDetailRow>
                       ))}
                     </tbody>
                   </table>
@@ -198,28 +195,10 @@ export default function StudentHomePage() {
               {slots.length > 0 && (
                 <div style={{ marginTop: 22 }}>
                   <h3 style={{ color: '#182844', fontSize: 14, margin: '0 0 10px' }}>Meeting times</h3>
-                  <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', minWidth: 520, borderCollapse: 'collapse', color: '#000', textAlign: 'left' }}>
-                      <thead>
-                        <tr>
-                          {['Day', 'Time', 'Course', 'Session', 'Room'].map(label => (
-                            <th key={label} style={{ padding: 10, borderBottom: '1px solid #e4e9f1', color: '#607089', fontSize: 11, textTransform: 'uppercase' }}>{label}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {slots.map((slot, index) => (
-                          <tr key={String(slot.slotId || index)}>
-                            <td style={{ padding: 10, borderBottom: '1px solid #eef1f6' }}>{slot.day || '—'}</td>
-                            <td style={{ padding: 10, borderBottom: '1px solid #eef1f6', whiteSpace: 'nowrap' }}>{formatTime(slot)}</td>
-                            <td style={{ padding: 10, borderBottom: '1px solid #eef1f6' }}>{courseById.get(String(slot.course))?.courseCode || '—'}</td>
-                            <td style={{ padding: 10, borderBottom: '1px solid #eef1f6' }}>{slot.componentType || '—'}</td>
-                            <td style={{ padding: 10, borderBottom: '1px solid #eef1f6' }}>{slot.room || '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <TimetableGrid slots={slots.map(slot => ({
+                    ...slot,
+                    courseCode: slot.courseCode || courseById.get(String(slot.course))?.courseCode,
+                  }))} showDaysOff />
                 </div>
               )}
             </>

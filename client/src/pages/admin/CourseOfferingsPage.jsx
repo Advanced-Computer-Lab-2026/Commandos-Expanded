@@ -1,4 +1,6 @@
-import RefreshButton from '../../components/layout/RefreshButton';
+import FilterToolbar from '../../components/layout/FilterToolbar';
+import ToolbarSearch from '../../components/layout/ToolbarSearch';
+import MultiFilterSelect from '../../components/common/MultiFilterSelect';
 import PortalSelect from '../../components/common/PortalSelect';
 import ActionMenu from '../../components/layout/ActionMenu';
 import ConfirmDialog from '../../components/layout/ConfirmDialog';
@@ -28,7 +30,7 @@ export default function CourseOfferingsPage() {
   const [query,setQuery] = useSearchParams();
   const [terms, setTerms] = useState([]);
   const [selectedTerm, setSelectedTerm] = useState(query.get('term') || '');
-  const [selectedCourseId, setSelectedCourseId] = useState(query.get('course') || '');
+  const [selectedCourseId, setSelectedCourseId] = useState(query.getAll('course').length > 1 ? query.getAll('course') : query.get('course') || '');
   const [selectedOfferingId, setSelectedOfferingId] = useState(query.get('offering') || '');
   const [keyword,setKeyword] = useState(query.get('search') || '');
   const [review, setReview] = useState(false);
@@ -61,18 +63,18 @@ export default function CourseOfferingsPage() {
     let active = true;
     queueMicrotask(() => { if(active) {
       if(query.has('term'))setSelectedTerm(query.get('term'));
-      setSelectedCourseId(query.get('course') || ''); setSelectedOfferingId(query.get('offering') || '');
+      setSelectedCourseId(query.getAll('course').length > 1 ? query.getAll('course') : query.get('course') || ''); setSelectedOfferingId(query.get('offering') || '');
       setView(query.get('view') === 'plan' ? 'plan' : 'list'); setKeyword(query.get('search') || '');
     } });
     return () => { active = false; };
   },[query]);
   function changeWorkspace(patch) {
-    const current = {term:selectedTerm,course:selectedCourseId,offering:selectedOfferingId,view,search:keyword};
+    const current = {term:selectedTerm,course:selectedCourseId,offering:selectedOfferingId,view,search:keyword,publication:query.getAll('publication')};
     if(Object.entries(patch).every(([key,value])=>current[key]===value))return;
     const next = {...current,...patch};
     setSelectedTerm(next.term); setSelectedCourseId(next.course); setSelectedOfferingId(next.offering); setView(next.view); setKeyword(next.search);
     const params = new URLSearchParams(query);
-    Object.entries(next).forEach(([key,value])=> value ? params.set(key,value) : params.delete(key));
+    Object.entries(next).forEach(([key,value]) => { params.delete(key); if (Array.isArray(value)) value.forEach(item => params.append(key, item)); else if (value) params.set(key, value); });
     if('term' in patch || 'course' in patch || 'offering' in patch || 'search' in patch)params.delete('offeringPage');
     setQuery(params,{replace:true});
   }
@@ -136,8 +138,10 @@ export default function CourseOfferingsPage() {
     } finally { setSaving(false); }
   };
 
-  const matches = offerings.filter(item => String(item.course?._id || item.course) === selectedCourseId);
-  const selectedOffering = matches.length === 1 ? matches[0] : matches.find(item => item._id === selectedOfferingId);
+  const courseIds = Array.isArray(selectedCourseId) ? selectedCourseId : selectedCourseId ? [selectedCourseId] : [];
+  const publication = query.getAll('publication');
+  const matches = offerings.filter(item => courseIds.includes(String(item.course?._id || item.course)));
+  const selectedOffering = courseIds.length === 1 ? (matches.length === 1 ? matches[0] : matches.find(item => item._id === selectedOfferingId)) : null;
   const changed = changedOfferings(draftOfferings, offerings);
   const slotDirty = !!slotEditor && JSON.stringify(slotDraft) !== JSON.stringify({ ...draftOfferings.find(item => item._id === slotEditor.offeringId)?.slots[slotEditor.slotIdx], major: draftOfferings.find(item => item._id === slotEditor.offeringId)?.slots[slotEditor.slotIdx]?.major || defaultSlotMajor(draftOfferings.find(item => item._id === slotEditor.offeringId)?.eligibleMajorGroups) });
   const dirty = isEditMode && (changed.length > 0 || slotDirty);
@@ -288,7 +292,7 @@ export default function CourseOfferingsPage() {
   };
 
   const currentOfferings = isEditMode ? draftOfferings : offerings;
-  const visibleOfferings = currentOfferings.filter(item => (!selectedCourseId || String(item.course?._id || item.course) === selectedCourseId) && (!selectedOfferingId || item._id === selectedOfferingId) && `${item.course?.code} ${item.course?.name}`.toLowerCase().includes(keyword.toLowerCase()));
+  const visibleOfferings = currentOfferings.filter(item => (!courseIds.length || courseIds.includes(String(item.course?._id || item.course))) && (!publication.length || publication.includes(item.isPublished ? 'published' : 'draft')) && (!selectedOfferingId || item._id === selectedOfferingId) && `${item.course?.code} ${item.course?.name}`.toLowerCase().includes(keyword.toLowerCase()));
 
   const uniqueCourses = useMemo(() => {
     const courses = new Map();
@@ -305,7 +309,7 @@ export default function CourseOfferingsPage() {
   }, [offerings]);
 
   return (
-    <>
+    <div className="filter-workspace">
       <div className="page-heading">
         <div>
           <p className="eyebrow">ACADEMIC MANAGEMENT</p>
@@ -332,7 +336,7 @@ export default function CourseOfferingsPage() {
           </div>
         ) : (
           <div className="offering-page-actions">
-            <RefreshButton label="Refresh" onClick={loadOfferings} disabled={loading || saving || !selectedTerm} />
+
             <ActionMenu label="Term actions" className="row-menu" popupClassName="row-menu-popup" icon={<ChevronDown size={15} aria-hidden="true" />}>
               <button type="button" onClick={handleBulkPublish} disabled={saving || !hasUnpublished}><Send size={15} aria-hidden="true" />Publish all drafts</button>
               <button type="button" onClick={handleDuplicateOfferings} disabled={loading || saving || !selectedTerm}><Copy size={15} aria-hidden="true" />Duplicate offerings</button>
@@ -360,15 +364,6 @@ export default function CourseOfferingsPage() {
           </label>
 
           <div className="offering-course-filter">
-            <label>
-              Filter by Course
-              <PortalSelect label="Filter by Course" value={selectedCourseId} onChange={e => { const value = e.target.value; guard.request(() => { discardDraft(); changeWorkspace({course:value,offering:''}); }); }} disabled={saving}>
-                <option value="">All Courses</option>
-                {uniqueCourses.map(c => (
-                  <option key={c._id} value={c._id}>{c.code} - {c.name}</option>
-                ))}
-              </PortalSelect>
-            </label>
             {selectedOffering && !isEditMode && (
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button 
@@ -391,16 +386,26 @@ export default function CourseOfferingsPage() {
               </div>
             )}
           </div>
-        <label className="offering-keyword">Find an offering<input type="search" value={keyword} onChange={event=>{const value=event.target.value;guard.request(()=>changeWorkspace({search:value}));}} placeholder="Course code or name" /></label>
+
         </div>
 
-        {selectedCourseId && matches.length > 1 && <label>Offering record<PortalSelect label="Offering record" value={selectedOfferingId} disabled={saving} onChange={event => { const value = event.target.value; guard.request(() => { discardDraft(); changeWorkspace({offering:value}); }); }}><option value="">All matching offerings — choose a record to edit</option>{matches.map(item => <option key={item._id} value={item._id}>{item.course?.code} · {item.term?.name || item.season} · {item.slots?.length || 0} slots · {item._id}</option>)}</PortalSelect></label>}
+        <FilterToolbar filterCount={[courseIds, publication].filter(values => values.length).length}
+          onClear={() => guard.request(() => { discardDraft(); changeWorkspace({ course: '', offering: '', publication: [] }); })}
+          search={<ToolbarSearch value={keyword} onChange={value => guard.request(() => changeWorkspace({ search: value }))}
+            onSearch={value => { if (value !== keyword) guard.request(() => changeWorkspace({ search: value })); }} label="Find an offering" placeholder="Course code or name" />}>
+          <MultiFilterSelect label="Course" value={courseIds} disabled={saving} options={uniqueCourses.map(course => ({ value: String(course._id), label: `${course.code} / ${course.name}` }))}
+            onChange={values => guard.request(() => { discardDraft(); changeWorkspace({ course: values.length === 1 ? values[0] : values.length ? values : '', offering: '' }); })} />
+          <MultiFilterSelect label="Publication" value={publication} disabled={saving} options={[{ value: 'published', label: 'Published' }, { value: 'draft', label: 'Unpublished' }]}
+            onChange={values => guard.request(() => { discardDraft(); changeWorkspace({ publication: values }); })} />
+        </FilterToolbar>
+
+        {courseIds.length === 1 && matches.length > 1 && <label>Offering record<PortalSelect label="Offering record" value={selectedOfferingId} disabled={saving} onChange={event => { const value = event.target.value; guard.request(() => { discardDraft(); changeWorkspace({offering:value}); }); }}><option value="">All matching offerings — choose a record to edit</option>{matches.map(item => <option key={item._id} value={item._id}>{item.course?.code} · {item.term?.name || item.season} · {item.slots?.length || 0} slots · {item._id}</option>)}</PortalSelect></label>}
         <div className="offering-view-bar">
           <div className="portal-view-switch" role="group" aria-label="Offering view">
             <button type="button" aria-pressed={view === 'list'} disabled={saving} onClick={() => guard.request(() => { discardDraft(); changeWorkspace({view:'list'}); })}>Offering list</button>
             <button type="button" aria-pressed={view === 'plan'} onClick={() => { if(view!=='plan')guard.request(()=>changeWorkspace({view:'plan'})); }}>Weekly plan</button>
           </div>
-          <span>{currentOfferings.filter(o => !selectedCourseId || String(o.course?._id || o.course) === selectedCourseId).length} offerings · {isEditMode ? dirty ? 'Unsaved schedule changes' : 'No changes yet' : 'Select a course to edit its schedule'}</span>
+          <span>{currentOfferings.filter(o => !courseIds.length || courseIds.includes(String(o.course?._id || o.course))).length} offerings · {isEditMode ? dirty ? 'Unsaved schedule changes' : 'No changes yet' : 'Select a course to edit its schedule'}</span>
           {!isEditMode && view === 'plan' && <button type="button" className="row-action-button" onClick={handleEditClick} disabled={!selectedOffering || loading}><Pencil size={14} /> Edit schedule</button>}
         </div>
         {loadError ? <PortalState tone="error" title="Offerings could not be loaded" description={loadError} actionLabel="Try again" onAction={selectedTerm ? loadOfferings : loadTerms} /> : termsLoading || loading ? <PortalState tone="loading" title="Loading course offerings" /> : !terms.length ? <PortalState title="No academic terms" description="Create an academic term before adding course offerings." /> : !currentOfferings.length ?
@@ -416,6 +421,6 @@ export default function CourseOfferingsPage() {
       {deleteOffering && <DeleteOfferingDialog offering={deleteOffering} busy={saving} error={deleteError} onConfirm={handleDelete} onClose={() => setDeleteOffering(null)} />}
       {showDuplicateModal && <DuplicateTermModal onClose={() => setShowDuplicateModal(false)} onSuccess={handleDuplicateTermSuccess} />}
       {slotEditor && slotDraft && <SlotEditDialog moving={slotEditor.moving} original={slotEditor.original} error={error} slot={slotDraft} offering={draftOfferings.find(offering => offering._id === slotEditor.offeringId)} onChange={setSlotDraft} onSave={saveSlotEdit} onClose={() => { setSlotEditor(null); setSlotDraft(null); }} />}
-    </>
+    </div>
   );
 }

@@ -1,5 +1,7 @@
-import { Children, isValidElement, useEffect, useId, useRef, useState } from 'react';
+import { Children, isValidElement, useContext, useEffect, useId, useRef, useState } from 'react';
 import SelectField from './SelectField';
+import MultiFilterSelect from './MultiFilterSelect';
+import { FilterContext } from '../layout/filterContext';
 
 function optionText(children) {
   return Children.toArray(children).map(child => isValidElement(child) ? optionText(child.props.children) : String(child)).join('');
@@ -15,6 +17,7 @@ function choices(children, group = '', groupDisabled = false) {
 // Retain a native select for FormData, required validation and reset semantics.
 // The visible combobox changes that same control and emits its normal change event.
 export default function PortalSelect({ children, value, defaultValue, onChange, label, id, className = '', style, ...props }) {
+  const filterContext = useContext(FilterContext);
   const generated = useId(), native = useRef(null), control = useRef(null);
   const options = choices(children);
   const [localValue, setLocalValue] = useState(defaultValue ?? options[0]?.value ?? '');
@@ -27,6 +30,18 @@ export default function PortalSelect({ children, value, defaultValue, onChange, 
     return () => form?.removeEventListener('reset', reset);
   }, [defaultValue, options[0]?.value]); // eslint-disable-line react-hooks/exhaustive-deps
   const controlId = id || generated;
+  if (filterContext) {
+    const selected = Array.isArray(current) ? current : current ? [current] : [];
+    return <>
+      <MultiFilterSelect label={label || props['aria-label'] || 'Filter'} value={selected} options={options.filter(option => option.value !== '')} disabled={props.disabled}
+        onChange={next => {
+          const nextValue = props.name === 'groupBy' ? (next.at(-1) || '') : next;
+          if (value === undefined) setLocalValue(nextValue);
+          onChange?.({ target: { value: nextValue }, currentTarget: { value: nextValue } });
+        }} />
+      {props.name && <select name={props.name} multiple hidden value={selected} readOnly>{children}</select>}
+    </>;
+  }
   return <span className={`portal-select-wrap ${className}`} style={style ? { width:style.width, flex:style.flex, maxWidth:style.maxWidth } : undefined}>
     <SelectField controlRef={control} id={controlId} label={props['aria-label'] || label} labelledBy={props['aria-labelledby']}
       describedBy={[props['aria-describedby'],invalid ? `${controlId}-error` : ''].filter(Boolean).join(' ') || undefined}

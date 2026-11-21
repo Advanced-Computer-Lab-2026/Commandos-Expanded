@@ -1,5 +1,5 @@
+import TableDetailRow from '../../components/layout/TableDetailRow';
 import PortalSelect from '../../components/common/PortalSelect';
-import RefreshButton from '../../components/layout/RefreshButton';
 import FilterToolbar from '../../components/layout/FilterToolbar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import ActionMenu from '../../components/layout/ActionMenu';
@@ -56,11 +56,11 @@ export default function AcademicTermsPage() {
   const clearFilters = () => { setDraft(EMPTY_FILTERS); setQuery(q => ({ ...q, ...EMPTY_FILTERS, page: 1 })); };
   const items = resource.data?.items || [];
   const showTable = !resource.loading && !resource.error && items.length > 0;
-  const years = resource.data?.academicYears || (query.academicYear ? [query.academicYear] : []);
-  return <><div className="page-heading"><div><p className="eyebrow">ACADEMIC MANAGEMENT</p><h1>Academic terms</h1><p>Manage your academic calendar and advising deadlines.</p></div><div className="portal-page-actions"><RefreshButton disabled={resource.loading} onClick={resource.reload} /><button className="primary" onClick={() => setModal('create')}><Plus size={18} />Create term</button></div></div>
+  const years = resource.data?.academicYears || (Array.isArray(query.academicYear) ? query.academicYear : query.academicYear ? [query.academicYear] : []);
+  return <div className="filter-workspace"><div className="page-heading"><div><p className="eyebrow">ACADEMIC MANAGEMENT</p><h1>Academic terms</h1><p>Manage your academic calendar and advising deadlines.</p></div><div className="portal-page-actions"><button className="primary" onClick={() => setModal('create')}><Plus size={18} />Create term</button></div></div>
     {notice && <SuccessNotice key={notice.id} title={notice.title} message={notice.message} onDone={dismissNotice} />}
     <div className="terms-toolbar">
-      <FilterToolbar filterCount={['season', 'status', 'academicYear'].filter(key => query[key]).length}
+      <FilterToolbar onClear={clearFilters} filterCount={['season', 'status', 'academicYear'].filter(key => Array.isArray(query[key]) ? query[key].length : query[key]).length}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={applySearch} active={Boolean(query.search)} loading={resource.loading}
           label="Search terms" placeholder="Search by term name…" />}>
         <div className="toolbar-filter-panel">
@@ -68,7 +68,7 @@ export default function AcademicTermsPage() {
             <label>Season<PortalSelect label="Season" value={draft.season} onChange={e => setDraft(d => ({ ...d, season: e.target.value }))}><option value="">All seasons</option>{['Winter', 'Spring', 'Summer'].map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
             <label>Status<PortalSelect label="Term status" value={draft.status} onChange={e => setDraft(d => ({ ...d, status: e.target.value }))}><option value="">All statuses</option>{['Current', 'Upcoming', 'Active', 'Past'].map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
             <label>Academic year<PortalSelect label="Academic year" value={draft.academicYear} onChange={e => setDraft(d => ({ ...d, academicYear: e.target.value }))}><option value="">All academic years</option>{years.map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
-            <div className="toolbar-filter-actions"><button type="submit" className="primary">Apply filters</button><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
+            <div className="toolbar-filter-actions"><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
           </form>
         </div>
       </FilterToolbar>
@@ -78,7 +78,7 @@ export default function AcademicTermsPage() {
       {showTable && <div className="terms-count">Showing <strong>{items.length}</strong> of <strong>{resource.data.total ?? items.length}</strong> terms</div>}
       {showTable && <div className="table-scroll"><table className="terms-table"><caption className="sr-only">Academic terms and deadlines. The current term appears first.</caption><thead><tr><th>Term</th><th>Term dates</th><th>Teaching dates</th><th>Advising deadline<span className="term-header-timezone">Africa/Cairo</span></th><th>Swap deadline<span className="term-header-timezone">Africa/Cairo</span></th><th>Action</th></tr></thead><tbody>{items.map((term, index) => {
         const state = termState(term, now), ended = hasTermEnded(term, now), canDelete = !term.isCurrent && new Date(term.termStartDate) > now;
-        return <tr key={term._id} className={term.isCurrent ? 'term-current-row' : undefined} style={{ '--row-index': index }}>
+        return <TableDetailRow key={term._id} className={term.isCurrent ? 'term-current-row' : undefined} style={{ '--row-index': index }}>
           <td><div className="term-name"><span className={`term-avatar${term.isCurrent ? ' is-current' : ''}`} aria-hidden="true"><CalendarDays size={15} /></span><div><strong>{term.name}</strong><span className="cell-subtitle">{term.academicYear} · {term.season}</span><span className={`term-state-pill${STATE_CLASS[state]}`}>{state}</span></div></div></td>
           <td>{displayDate(term.termStartDate)}<span className="cell-subtitle">to {displayDate(term.termEndDate)}</span></td>
           <td>{displayDate(term.teachingStartDate)}<span className="cell-subtitle">to {displayDate(term.teachingEndDate)}</span></td>
@@ -89,7 +89,7 @@ export default function AcademicTermsPage() {
               <button type="button" onClick={() => setDuplicate(duplicateTermValues(term))}><Copy size={15} aria-hidden="true" />Duplicate term</button>
               {canDelete && <button type="button" className="danger-text" onClick={() => { setDeleting(term); setDeleteError(''); }}><Trash2 size={15} aria-hidden="true" />Delete term</button>}
             </ActionMenu></div></td>
-        </tr>;
+        </TableDetailRow>;
       })}</tbody></table></div>}
       {!resource.loading && resource.data && <Pagination noun="terms" data={resource.data} page={query.page} onPage={page => setQuery(q => ({ ...q, page }))} />}
     </section><p className="page-note">Deadline times are displayed in Africa/Cairo. The current term is pinned first when it matches your filters.</p>
@@ -97,5 +97,5 @@ export default function AcademicTermsPage() {
     {duplicate && <CreateTermModal initialValues={duplicate} onClose={() => setDuplicate(null)} onSuccess={saved => success('duplicate', saved)} />}
     {modal && modal !== 'create' && <RecordModal key={modal} id={modal} loader={getTerm} onClose={() => setModal(null)}>{term => <EditTermModal term={term} onClose={() => setModal(null)} onSuccess={saved => success('edit', saved)} />}</RecordModal>}
     {deleting && <DeleteTermDialog term={deleting} busy={deleteBusy} error={deleteError} onConfirm={confirmDelete} onClose={() => { if (!deleteBusy) setDeleting(null); }} />}
-  </>;
+  </div>;
 }

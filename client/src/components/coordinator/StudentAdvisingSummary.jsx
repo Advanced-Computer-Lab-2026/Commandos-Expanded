@@ -1,46 +1,43 @@
 import { formatDateTime } from '../../utils/presentation';
-import './StudentAdvisingSummary.css';
+import StatusBadge from '../layout/StatusBadge';
 
 const hours = value => value == null ? 'Not recorded' : `${value} hrs`;
 
 export default function StudentAdvisingSummary({ student }) {
-  const reasons = student.advisingReasons?.length ? student.advisingReasons.join(', ') : 'None recorded';
   const blocking = student.blockingStep && student.blockingStep !== 'None';
-  const eligible = student.bachelorProjectEligibility;
-  return <section className="advising-summary" aria-label="Student advising summary">
-    <div className="advising-summary-statusbar">
-      <div className="advising-summary-pills">
-        <span className={`advising-summary-pill ${blocking ? 'is-blocked' : 'is-clear'}`}><span>Blocking step:</span> {student.blockingStep || 'None'}</span>
-        <span className="advising-summary-pill"><span>Advising reasons:</span> {reasons}</span>
-      </div>
-      <div className="advising-summary-updated"><span>Last update</span>{student.lastUpdate ? <time dateTime={student.lastUpdate}>{formatDateTime(student.lastUpdate)}</time> : <span>Not recorded</span>}</div>
-    </div>
-    <div className="advising-summary-cards">
-      <section className="advising-summary-card">
-        <h2>Academic Profile</h2>
-        <dl className="advising-summary-profile">
-          <div><dt>Faculty / Major</dt><dd>{student.faculty || '—'} · {student.major || 'Undeclared'}</dd></div>
-          <div><dt>Semester / Group</dt><dd>Semester {student.currentSemester ?? '—'} · Group {student.studyGroup || '—'}</dd></div>
-          <div><dt>GPA</dt><dd>{student.gpa ?? '—'}</dd></div>
-          <div><dt>Courses</dt><dd>{student.completedCoursesCount ?? '—'} Completed · {student.failedCoursesCount ?? '—'} Failed</dd></div>
+  const allowances = [
+    ['Effective allowance', student.creditHourAllowance],
+    ['Standard allowance', student.standardAllowance],
+    ['Planned total limit', student.plannedSemesterLoad],
+  ].reduce((groups, [label, value]) => {
+    const existing = groups.find(group => group.value === value);
+    if (existing) existing.labels.push(label);
+    else groups.push({ value, labels: [label] });
+    return groups;
+  }, []);
+  return <section className="student-record-overview" aria-label="Student overview">
+    <div className="student-record-columns">
+      <section>
+        <h2>Academic record</h2>
+        <dl className="student-record-facts">
+          <div><dt>Faculty / major</dt><dd>{student.faculty || 'Not recorded'} / {student.major || 'Undeclared'}</dd></div>
+          <div><dt>Semester / group</dt><dd>Semester {student.currentSemester ?? '—'} / Group {student.studyGroup || '—'}</dd></div>
+          <div><dt>GPA</dt><dd>{student.gpa ?? 'Not recorded'}</dd></div>
+          <div><dt>Courses</dt><dd>{student.completedCoursesCount ?? '—'} completed / {student.failedCoursesCount ?? '—'} failed</dd></div>
         </dl>
       </section>
-      <section className="advising-summary-card">
-        <h2>Credit-Hour Limits</h2>
-        <dl className="advising-summary-rows">
-          <div><dt>Standard Allowance</dt><dd>{hours(student.standardAllowance)}</dd></div>
-          <div><dt>Effective Allowance</dt><dd>{hours(student.creditHourAllowance)}</dd></div>
-          <div><dt>Max Total Limit <span className="advising-summary-qualifier">(planned)</span></dt><dd>{hours(student.plannedSemesterLoad)}</dd></div>
-        </dl>
-      </section>
-      <section className="advising-summary-card">
-        <h2>Eligibility &amp; Status</h2>
-        <dl className="advising-summary-rows advising-summary-eligibility">
-          <div><dt>Bachelor Project Eligible</dt><dd><span className={`advising-summary-pill ${eligible ? 'is-clear' : 'is-blocked'}`}>{eligible ? 'Yes' : 'No'}</span></dd></div>
-          <div><dt>Advising reason</dt><dd>{reasons}</dd></div>
-          <div><dt>Workflow step</dt><dd>{student.blockingStep || 'None'}</dd></div>
+      <section>
+        <h2>Credits & eligibility</h2>
+        <dl className="student-record-facts">
+          {allowances.map(group => <div key={group.labels[0]}><dt>{group.labels.join(' / ')}</dt><dd>{hours(group.value)}</dd></div>)}
+          <div><dt>Bachelor project eligible</dt><dd><StatusBadge tone={student.bachelorProjectEligibility ? 'success' : 'warning'}>{student.bachelorProjectEligibility ? 'Yes' : 'No'}</StatusBadge></dd></div>
         </dl>
       </section>
     </div>
+    <dl className="student-record-context">
+      <div><dt>Blocking step</dt><dd><StatusBadge tone={blocking ? 'warning' : 'success'}>{student.blockingStep || 'None'}</StatusBadge></dd></div>
+      <div><dt>Advising reasons</dt><dd>{student.advisingReasons?.length ? <ul>{student.advisingReasons.map(reason => <li key={reason}>{reason}</li>)}</ul> : 'None recorded'}</dd></div>
+      <div><dt>Last updated</dt><dd>{student.lastUpdate ? <time dateTime={student.lastUpdate}>{formatDateTime(student.lastUpdate)}</time> : 'Not recorded'}</dd></div>
+    </dl>
   </section>;
 }

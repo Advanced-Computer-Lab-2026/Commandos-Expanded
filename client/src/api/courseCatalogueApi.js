@@ -1,5 +1,6 @@
+import { queryWithMultiFilters } from '../utils/multiFilterQuery';
 import client from './axiosClient';
-export const listCourses = (params, signal) => client.get('/course-catalogue', { params, signal }).then(r => r.data);
+export const listCourses = (params, signal) => queryWithMultiFilters((query, requestSignal) => client.get('/course-catalogue', { params: query, signal: requestSignal }).then(response => response.data), params, signal, (a, b) => a.code.localeCompare(b.code));
 export const getCourse = (id, signal) => client.get('/course-catalogue/' + id, { signal }).then(r => r.data);
 export const createCourse = body => client.post('/course-catalogue', body).then(r => r.data);
 export const updateCourse = (id, body) => client.patch('/course-catalogue/' + id, body).then(r => r.data);

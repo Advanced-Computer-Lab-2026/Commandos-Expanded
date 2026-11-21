@@ -1,6 +1,6 @@
+import TableDetailRow from '../../components/layout/TableDetailRow';
 import { formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
-import RefreshButton from '../../components/layout/RefreshButton';
 import PortalState from '../../components/layout/PortalState';
 import { formatMoney } from '../../utils/presentation';
 import { useCallback, useEffect, useState } from 'react';
@@ -41,6 +41,16 @@ export default function ExtraHoursSettlementPage() {
     return () => controller.abort();
   }, [reload]);
 
+  const hasPendingPayment = requests.some(request => request.attempts?.some(attempt => attempt.status === 'Pending'));
+  useEffect(() => {
+    if (!hasPendingPayment || busy) return;
+    const controller = new AbortController();
+    const check = () => { if (!document.hidden) void reload(controller.signal); };
+    const timer = window.setInterval(check, 10000);
+    window.addEventListener('focus', check);
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener('focus', check); };
+  }, [hasPendingPayment, busy, reload]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const flow = params.get('stripe');
@@ -71,7 +81,7 @@ export default function ExtraHoursSettlementPage() {
           if (active) setStripeNotice(result?.status === 'Completed'
             ? 'Stripe confirmed your payment. The approved courses are now in your schedule.'
             : result?.status === 'Failed' ? `Stripe declined the payment: ${result.failureReason || 'try another test card.'}`
-              : 'Stripe is still confirming this test payment. Refresh the page in a moment.');
+              : 'Stripe is still confirming this test payment. Confirmation may take a moment.');
         }
       } catch (failure) {
         if (active) setError(failure.response?.data?.message || 'Could not confirm the Stripe test payment.');
@@ -114,7 +124,7 @@ export default function ExtraHoursSettlementPage() {
   return <div className="advising-content extra-hours-settlement-page">
     <div className="page-heading eh-page-heading"><div><p className="eyebrow">STUDENT WORKSPACE</p><h1>Extra-hours payment</h1>
       <p>Choose when and how to settle an approved extra-hours request.</p></div>
-      <RefreshButton label="Refresh" onClick={() => reload()} disabled={loading} />
+
     </div>
     {import.meta.env.DEV && stripeAvailable && <p className="info-strip"><strong>Stripe test mode</strong> · Card details are entered on Stripe; the app marks a request paid only after Stripe confirms it.</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -154,7 +164,7 @@ export default function ExtraHoursSettlementPage() {
             {!stripeAvailable && <p className="eh-card-availability">Card payment is unavailable because Stripe test checkout is not configured on the API.</p>}
             <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
           </div>}
-          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Use Refresh at the top of the page to see the result.</p></div>}
+          {pendingGateway && <div className="eh-payment-panel"><p role="status">Waiting for gateway confirmation. Payment status is checked automatically.</p></div>}
           {canRetry && <div className="eh-payment-panel eh-payment-methods">
             <p role="status">The previous card payment was declined or cancelled. You can retry with Stripe.</p>
             <div className="eh-retry-actions">
@@ -192,7 +202,7 @@ export default function ExtraHoursSettlementPage() {
       {!history.length ? <PortalState title="No payment history yet" description="Receipts and deferred charges will appear here after a settlement is recorded." /> : <div className="table-scroll"><table>
         <caption className="sr-only">Your extra-hours payment receipts and deferred charges</caption>
         <thead><tr><th>Date</th><th>Academic term</th><th>Record</th><th>Amount</th><th>Settlement option</th><th>Status</th><th>Reference</th></tr></thead>
-        <tbody>{history.map(item => <tr key={item.id}>
+        <tbody>{history.map(item => <TableDetailRow key={item.id}>
           <td>{formatDateTime(item.confirmationDate)}</td>
           <td>{item.term?.name || 'Term unavailable'}</td>
           <td>{item.recordType === 'Payment Receipt' ? 'Payment receipt' : 'Deferred-payment confirmation'}</td>
@@ -200,7 +210,7 @@ export default function ExtraHoursSettlementPage() {
           <td>{item.paymentMethod || item.settlementOption}</td>
           <td>{item.status}</td>
           <td>{item.transactionReference || item.deferredChargeReference || '—'}</td>
-        </tr>)}</tbody>
+        </TableDetailRow>)}</tbody>
       </table></div>}
     </section>}
   </div>;

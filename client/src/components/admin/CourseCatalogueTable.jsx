@@ -1,3 +1,4 @@
+import TableDetailRow from '../layout/TableDetailRow';
 import { ChevronDown, Eye, Pencil, Trash2 } from 'lucide-react';
 import ActionMenu from '../layout/ActionMenu';
 import { courseTypeLabel } from './courseTypes';
@@ -11,9 +12,9 @@ export default function CourseCatalogueTable({ courses, onAction }) {
       const prerequisiteCount = Math.max(codes.length, course.prerequisites?.length || 0);
       const components = [['lectureHours', 'Lecture'], ['tutorialHours', 'Tutorial'], ['labHours', 'Lab']]
         .filter(([key]) => Number(course[key]) > 0).map(([key, label]) => `${label} ${course[key]}h`);
-      return <tr key={course._id}>
+      return <TableDetailRow key={course._id}>
         <td>
-          <button type="button" className="text-button course-code-link" aria-label={`View details for ${course.code}`} onClick={() => onAction('details', course._id)}>{course.code}</button>
+          <button data-row-detail-action type="button" className="text-button course-code-link" aria-label={`View details for ${course.code}`} onClick={() => onAction('details', course._id)}>{course.code}</button>
           <span className="cell-subtitle">{course.name}</span>
           {components.length > 0 && <span className="course-contact-summary">{components.join(' · ')}</span>}
         </td>
@@ -23,15 +24,15 @@ export default function CourseCatalogueTable({ courses, onAction }) {
         <td className="course-numeric">{course.recommendedSemester ?? '—'}</td>
         <td>{course.offeringSeason}</td>
         <td className="course-prerequisites">{prerequisiteCount > 0 ? <>
-          <button type="button" className="text-button course-prerequisite-link" aria-label={`View ${prerequisiteCount} prerequisites for ${course.code}`} onClick={() => onAction('details', course._id)}>{prerequisiteCount} {prerequisiteCount === 1 ? 'prereq' : 'prereqs'}</button>
+          <button data-row-detail-action type="button" className="text-button course-prerequisite-link" aria-label={`View ${prerequisiteCount} prerequisites for ${course.code}`} onClick={() => onAction('details', course._id)}>{prerequisiteCount} {prerequisiteCount === 1 ? 'prereq' : 'prereqs'}</button>
           {codes.length > 0 && <span className="cell-subtitle" title={codes.join(', ')}>{codes.slice(0, 2).join(', ')}{codes.length > 2 ? ` +${codes.length - 2} more` : ''}</span>}
         </> : <span className="course-no-prerequisites">None</span>}</td>
         <td><ActionMenu className="row-menu" popupClassName="row-menu-popup" icon={<ChevronDown size={15} aria-hidden="true" />} accessibleLabel={`Actions for ${course.code}`}>
           <button type="button" onClick={() => onAction('edit', course._id)}><Pencil size={15} aria-hidden="true" />Edit course</button>
-          <button type="button" onClick={() => onAction('details', course._id)}><Eye size={15} aria-hidden="true" />View details</button>
+          <button data-row-detail-action type="button" onClick={() => onAction('details', course._id)}><Eye size={15} aria-hidden="true" />View details</button>
           <button type="button" className="danger-text course-menu-delete" onClick={() => onAction('delete', course._id)}><Trash2 size={15} aria-hidden="true" />Delete course</button>
         </ActionMenu></td>
-      </tr>;
+      </TableDetailRow>;
     })}</tbody>
   </table></div>;
 }

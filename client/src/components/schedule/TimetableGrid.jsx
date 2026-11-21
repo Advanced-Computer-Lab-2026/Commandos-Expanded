@@ -1,64 +1,64 @@
-import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
 import { CalendarDays, Clock, Hash, MapPin, Users } from 'lucide-react';
 import Modal from '../admin/Modal';
 import './TimetableGrid.css';
+import { buildWeeklySchedule, WEEKLY_PERIODS } from '../../utils/weeklySchedule';
 
 const COMPONENT_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-const minutes = time => {
-  if (typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
-  const [hours, minute] = time.split(':').map(Number);
-  return hours * 60 + minute;
-};
-
 export default function TimetableGrid({ slots = [], showCourseName = true, showDaysOff = false, slotActions = null }) {
   const [selectedSlot, setSelectedSlot] = useState(null);
-  const [agendaDay,setAgendaDay] = useState('Saturday');
-  const validSlots = slots.filter(slot => DAYS.includes(slot.day)
-    && minutes(slot.startTime) !== null && minutes(slot.endTime) !== null
-    && minutes(slot.endTime) > minutes(slot.startTime));
-  const start = Math.floor(Math.min(480, ...validSlots.map(slot => minutes(slot.startTime))) / 60) * 60;
-  const end = Math.ceil(Math.max(1080, ...validSlots.map(slot => minutes(slot.endTime))) / 60) * 60;
-  const hours = Array.from({ length: (end - start) / 60 }, (_, index) => start + index * 60);
+  const { days, outside, invalidCount } = buildWeeklySchedule(slots);
+
+  function sessionButton(slot, key) {
+    return <button type="button" key={key}
+      className={`timetable-slot timetable-slot-${slot.componentType} timetable-slot-interactive`}
+      title={`${slot.courseCode || slot.course?.code || 'Course'} / ${slot.startTime}–${slot.endTime}`}
+      aria-haspopup="dialog"
+      aria-label={`Show details for ${slot.courseCode || slot.course?.code || 'course'} ${COMPONENT_LABELS[slot.componentType] || 'session'}, ${slot.day} ${slot.startTime} to ${slot.endTime}`}
+      onClick={() => setSelectedSlot(slot)}>
+      <strong>{slot.courseCode || slot.course?.code || 'Course'}</strong>
+      {showCourseName && (slot.courseName || slot.course?.name) && <span title={slot.courseName || slot.course?.name}>{slot.courseName || slot.course?.name}</span>}
+      <span>{COMPONENT_LABELS[slot.componentType] || 'Session'} / {slot.room || 'Location pending'}</span>
+      <span className="timetable-slot-time">{slot.startTime}–{slot.endTime}</span>
+    </button>;
+  }
+
   return (
-    <div className="timetable-scroll" aria-label="Weekly schedule">
+    <div className="weekly-schedule">
       {!slots.length && <p>No time slots have been assigned yet.</p>}
-      {validSlots.length !== slots.length && <p>Some slots have incomplete day or time information.</p>}
-      <div className="student-day-agenda"><label>Day<PortalSelect label="Day" value={agendaDay} onChange={event=>setAgendaDay(event.target.value)}>{DAYS.map(day=><option key={day}>{day}</option>)}</PortalSelect></label><h3>{agendaDay}</h3>{validSlots.filter(slot=>slot.day===agendaDay).map((slot,index)=><button type="button" key={slot._id||slot.slotId||index} onClick={()=>setSelectedSlot(slot)}><strong>{slot.courseCode||slot.course?.code||'Course'} · {COMPONENT_LABELS[slot.componentType]||'Session'}</strong>{showCourseName && <span>{slot.courseName || slot.course?.name}</span>}<span>{slot.startTime}–{slot.endTime} · {slot.room||'Room pending'}</span></button>)}{!validSlots.some(slot=>slot.day===agendaDay)&&<p>Day off · No sessions assigned.</p>}</div>
-      <div className="timetable">
-        <div className="timetable-header"><span>Time</span>{DAYS.map(day => <span key={day}>{day}</span>)}</div>
-        <div className="timetable-body" style={{ height: end - start }}>
-          <div className="timetable-times">{hours.map(hour => <div key={hour}>{String(hour / 60).padStart(2, '0')}:00</div>)}</div>
-          {DAYS.map(day => <div className="timetable-day" key={day}>
-            {hours.map(hour => <div className="timetable-hour" key={hour} />)}
-            {showDaysOff && !validSlots.some(slot => slot.day === day) && <span className="timetable-day-off">Day off</span>}
-            {validSlots.filter(slot => slot.day === day).map((slot, index) => <div
-              key={slot._id || slot.slotId || index}
-              className={`timetable-slot timetable-slot-${slot.componentType} timetable-slot-interactive`}
-              style={{ top: minutes(slot.startTime) - start, height: minutes(slot.endTime) - minutes(slot.startTime) }}
-              title={`${slot.courseCode || slot.course?.code || 'Course'} · ${COMPONENT_LABELS[slot.componentType] || 'Session'} · ${slot.room || 'Room pending'} · ${slot.startTime}–${slot.endTime}`}
-              role="button"
-              aria-haspopup="dialog"
-              tabIndex={0}
-              aria-label={`Show details for ${slot.courseCode || slot.course?.code || 'course'} ${COMPONENT_LABELS[slot.componentType] || 'session'}`}
-              onClick={() => setSelectedSlot(slot)}
-              onKeyDown={event => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  setSelectedSlot(slot);
+      {invalidCount > 0 && <p role="status">Some slots have incomplete day or time information.</p>}
+      <div className="timetable-scroll weekly-period-scroll" role="region" aria-label="Weekly schedule" tabIndex={0}>
+        <table className="timetable weekly-period-table">
+          <caption className="sr-only">Weekly schedule. Days are rows; the five time slots are columns. Times run from 8:15 AM to 5:15 PM.</caption>
+          <colgroup><col className="weekly-day-column" />{WEEKLY_PERIODS.map(period => <col key={period.s} />)}</colgroup>
+          <thead><tr><th scope="col">Day</th>{WEEKLY_PERIODS.map(period => <th scope="col" key={period.s}>
+            <strong>{period.title}</strong><span>{period.timeLabel}</span>
+          </th>)}</tr></thead>
+          {days.map(({ day, lanes, hasSessions }) => <tbody key={day}>
+            {lanes.map((lane, laneIndex) => {
+              const cells = [];
+              for (let column = 0; column < WEEKLY_PERIODS.length;) {
+                const session = lane.find(item => item.first === column);
+                if (session) {
+                  cells.push(<td key={column} colSpan={session.last - session.first + 1}>{sessionButton(session.slot)}</td>);
+                  column = session.last + 1;
+                } else {
+                  cells.push(<td key={column} className="weekly-empty-cell"><span aria-hidden="true">—</span><span className="sr-only">No session</span></td>);
+                  column++;
                 }
-              }}
-            >
-              <strong>{slot.courseCode || slot.course?.code || 'Course'}</strong>
-              {showCourseName && (slot.courseName || slot.course?.name) && <span title={slot.courseName || slot.course?.name}>{slot.courseName || slot.course?.name}</span>}
-              <span>{COMPONENT_LABELS[slot.componentType] || 'Session'}</span>
-              <span className="timetable-slot-time">{slot.startTime}–{slot.endTime}</span>
-              <span title={slot.room}>{slot.room || 'Location pending'}</span>
-            </div>)}
-          </div>)}
-        </div>
+              }
+              return <tr key={laneIndex}>
+                {laneIndex === 0 && <th scope="rowgroup" rowSpan={lanes.length}>{day}</th>}
+                {!hasSessions ? <td colSpan={WEEKLY_PERIODS.length} className="weekly-day-off">{showDaysOff ? 'Day off / No sessions' : 'No sessions'}</td> : cells}
+              </tr>;
+            })}
+          </tbody>)}
+        </table>
       </div>
+      {outside.length > 0 && <section className="weekly-outside-slots" aria-label="Sessions outside standard slots">
+        <h3>Outside the five standard slots</h3>
+        <div>{outside.map((slot, index) => <div key={slot._id || slot.slotId || index}><strong>{slot.day}</strong>{sessionButton(slot)}</div>)}</div>
+      </section>}
       {selectedSlot && <Modal title={selectedSlot.courseName || selectedSlot.course?.name || 'Course details'} subtitle={selectedSlot.courseCode || selectedSlot.course?.code} onClose={()=>setSelectedSlot(null)}><div className="slot-detail">
           <span className={`slot-detail-badge slot-detail-badge--${selectedSlot.componentType}`}>{COMPONENT_LABELS[selectedSlot.componentType] || 'Session'}</span>
           <dl className="slot-detail-list">

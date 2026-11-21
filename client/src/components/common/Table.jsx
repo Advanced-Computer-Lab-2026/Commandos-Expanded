@@ -1,4 +1,7 @@
-import React from 'react';
+import TableDetailRow from '../layout/TableDetailRow';
+import { createContext, useContext } from 'react';
+
+const HeaderContext = createContext(false);
 
 /**
  * Table component used across the application for consistent table rendering.
@@ -19,12 +22,13 @@ import React from 'react';
 
 /* Named exports that the pages expect - all of these */
 export const TableHead = ({ children }) => (
-  <thead>{children}</thead>
+  <thead><HeaderContext.Provider value={true}>{children}</HeaderContext.Provider></thead>
 );
 
-export const TableRow = ({ children }) => (
-  <tr>{children}</tr>
-);
+export const TableRow = ({ children, ...props }) => {
+  const header = useContext(HeaderContext);
+  return header ? <tr {...props}>{children}</tr> : <TableDetailRow {...props}>{children}</TableDetailRow>;
+};
 
 export const TableCell = ({ children }) => (
   <td>{children}</td>

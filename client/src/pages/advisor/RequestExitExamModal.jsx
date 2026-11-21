@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import Modal from '../../components/admin/Modal';
-import RefreshButton from '../../components/layout/RefreshButton';
 import { getExitExamContext, getExitExamRequests, createExitExamRequest } from '../../api/exitExamApi';
 
 export default function RequestExitExamModal({ studentId, onClose, onSuccess, inline = false, onBusyChange }) {
@@ -61,9 +60,7 @@ export default function RequestExitExamModal({ studentId, onClose, onSuccess, in
   return <Modal title="Request an exit exam" onClose={onClose} busy={busy}>
     <div className="modal-body exit-exam-body">
       <div className="exit-exam-toolbar">
-        <RefreshButton label="Refresh eligibility and requests" disabled={busy || resource.loading} onClick={() => {
-          setResource(previous => ({ ...previous, loading: true, error: '' })); setRevision(value => value + 1);
-        }} />
+
       </div>
       {resource.loading && <p role="status">Checking remaining courses and valid placements...</p>}
       {resource.error && <p className="form-error" role="alert">{resource.error}</p>}

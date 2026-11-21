@@ -1,6 +1,6 @@
+import TableDetailRow from '../layout/TableDetailRow';
 import { formatDate } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
-import { Fragment, useState } from 'react';
 import PortalState from '../layout/PortalState';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -38,14 +38,10 @@ export default function StudentDirectoryTable({
 function StudentRow({ student, basePath, showAcademicHistory }) {
   const location = useLocation();
   const returnState = { returnTo: location.pathname + location.search };
-  const [expanded, setExpanded] = useState(false);
-  const detailsId = `student-row-${student._id}`;
-  return <Fragment>
-    <tr>
+  return <TableDetailRow>
       <td data-label="Student">
-        <strong>{student.fullName || "—"}</strong>
+        <Link data-row-detail-action state={returnState} to={`${basePath}/${student._id}`} aria-label={`View profile for ${student.fullName || 'student'}`}><strong>{student.fullName || "—"}</strong></Link>
         <span className="cell-subtitle">{student.studentId || "—"} · {student.studentType?.replace(" Student", "") || "—"}</span>
-        <Link className="student-profile-action" state={returnState} to={`${basePath}/${student._id}`} aria-label={`View profile and actions for ${student.fullName || 'student'}`}>View profile &amp; actions</Link>
         {!student.isActive && <StatusBadge>Inactive</StatusBadge>}
       </td>
       <td data-label="Academic profile">
@@ -54,12 +50,6 @@ function StudentRow({ student, basePath, showAcademicHistory }) {
       </td>
       <td data-label="Advisor"><AdvisorCell advisor={student.assignedAdvisor}/></td>
       <td data-label="Workflow"><StatusBadge>{student.workflowStatus || "—"}</StatusBadge><span className="cell-subtitle">{student.blockingStep && student.blockingStep !== "None" ? student.blockingStep : "No blocking step"}</span><small className="portal-update">Updated {formatDate(student.lastUpdate || student.updatedAt)}</small></td>
-      <td data-label="Actions"><button type="button" className="roster-details-button" aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Hide" : "Show"} details for ${student.fullName}`} onClick={() => setExpanded(!expanded)}>{expanded ? "Less" : "Details"}</button></td>
-    </tr>
-    {expanded && <tr className="portal-roster-expanded"><td colSpan={5} id={detailsId}><dl className="portal-record-facts">
-      <div><dt>Email</dt><dd>{student.email || "—"}</dd></div>
-      <div><dt>Last update</dt><dd>{formatDate(student.lastUpdate || student.updatedAt)}</dd></div>
-      <div><dt>Account status</dt><dd>{student.isActive ? "Active" : "Inactive"}</dd></div>
-    </dl>{showAcademicHistory && <div className="portal-record-actions"><Link className="roster-record-link" to={`${basePath}/${student._id}/history`}>Academic history<ArrowRight size={14} aria-hidden="true" /></Link></div>}</td></tr>}
-  </Fragment>;
+      <td data-label="Actions">{showAcademicHistory && <Link className="roster-record-link" to={`${basePath}/${student._id}/history`}>Academic history<ArrowRight size={14} aria-hidden="true" /></Link>}</td>
+    </TableDetailRow>;
 }

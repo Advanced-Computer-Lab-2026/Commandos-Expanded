@@ -1,3 +1,4 @@
+import TableDetailRow from '../layout/TableDetailRow';
 import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ function AnnualTranscript({ studentId, academicYear }) {
         <h3>{group.season}</h3>
         {group.courses.length === 0 ? <p>No results recorded for this season.</p> : <div className="table-scroll"><table><caption className="sr-only">{group.season} results for {academicYear}</caption>
           <thead><tr><th>Course</th><th>Name</th><th>Grade</th><th>Credit hours</th><th>Result</th></tr></thead>
-          <tbody>{group.courses.map((course, index) => <tr key={index}><td>{course.courseCode ?? 'Not recorded'}</td><td>{course.courseName ?? 'Not recorded'}</td><td>{course.grade ?? 'Not recorded'}</td><td>{course.creditHours ?? 'Not recorded'}</td><td>{course.outcome ?? 'Not recorded'}</td></tr>)}</tbody>
+          <tbody>{group.courses.map((course, index) => <TableDetailRow key={index}><td>{course.courseCode ?? 'Not recorded'}</td><td>{course.courseName ?? 'Not recorded'}</td><td>{course.grade ?? 'Not recorded'}</td><td>{course.creditHours ?? 'Not recorded'}</td><td>{course.outcome ?? 'Not recorded'}</td></TableDetailRow>)}</tbody>
         </table></div>}
       </section>)}
     </>}

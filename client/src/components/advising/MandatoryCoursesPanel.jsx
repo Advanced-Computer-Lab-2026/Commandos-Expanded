@@ -1,3 +1,4 @@
+import TableDetailRow from '../layout/TableDetailRow';
 import { formatDateTime } from '../../utils/presentation';
 import ResourceState from '../admin/ResourceState';
 import PortalState from '../layout/PortalState';
@@ -17,11 +18,11 @@ export default function MandatoryCoursesPanel({ studentId, termId }) {
         {!resource.data.candidates.length ? <PortalState title="No failed or unattended courses" description="There are no mandatory-course candidates in this student’s current record." /> : <div className="table-scroll"><table className="mandatory-table">
           <caption className="sr-only">Mandatory-course candidates and approved removals</caption>
           <thead><tr><th>Course</th><th>Name</th><th>Hours</th><th>Reason</th><th>Status</th></tr></thead>
-          <tbody>{resource.data.candidates.map(course => <tr key={course.id}>
+          <tbody>{resource.data.candidates.map(course => <TableDetailRow key={course.id}>
             <td>{course.code}</td><td>{course.name}{course.courseMissing && <p className="muted" style={{ fontSize: '0.7rem', margin: 0 }}>Contact the coordinator to restore this course record.</p>}</td>
             <td>{course.creditHours ?? 'Unavailable'}</td><td>{course.reasons.join(', ')}</td>
             <td>{course.mandatory ? 'Mandatory' : 'Removal approved'}{course.removal && <p className="muted" style={{ fontSize: '0.7rem', margin: 0 }}>{course.removal.note || 'Approved removal'}{course.removal.reviewedAt ? ` · ${formatDateTime(course.removal.reviewedAt)}` : ''}</p>}</td>
-          </tr>)}</tbody>
+          </TableDetailRow>)}</tbody>
         </table></div>}
       </>}
       <style>{`

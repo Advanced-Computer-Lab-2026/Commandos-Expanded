@@ -1,0 +1,133 @@
+/* Record-detail layout inspired by https://preview.tabler.io/profile.html. */
+.ed-shell .ed-main .student-record-page {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  color: var(--ink);
+  font: 15px/1.5 var(--sans, 'Inter', 'Segoe UI', sans-serif);
+}
+.ed-shell .ed-main .student-record-page .student-info-container { gap: 12px; }
+.ed-shell .ed-main .student-record-page :is(.student-summary, .student-profile-header) {
+  display: block;
+  margin: 0;
+  padding: 0 0 12px !important;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ed-shell .ed-main .student-record-page h1 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font: 650 28px/1.2 var(--sans, 'Inter', 'Segoe UI', sans-serif);
+  letter-spacing: -.025em;
+}
+.ed-shell .ed-main .student-record-page h2 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font: 650 17px/1.4 var(--sans, 'Inter', 'Segoe UI', sans-serif);
+  letter-spacing: normal;
+}
+.student-identity-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 40px; }
+.student-identity { flex: 1 1 380px; min-width: 0; }
+.ed-shell .ed-main .student-record-page .student-summary p { margin: 0 0 8px !important; }
+.student-record-page .student-contact { overflow-wrap: anywhere; }
+.student-statuses { display: flex; flex-wrap: wrap; gap: 6px; }
+.student-record-page .student-advisor { flex: 0 1 320px; min-width: 0; }
+.student-advisor > span { color: var(--sub); font-size: 14px; }
+.student-advisor p > :is(strong, span) { display: block; overflow-wrap: anywhere; }
+.student-advisor p > span { color: var(--sub); font-size: 14px; }
+.ed-shell .ed-main .student-record-page .portal-status { font-size: 14px; line-height: 1.5; padding: 2px 8px; }
+.ed-shell .ed-main .student-record-page .student-profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.ed-shell .ed-main .student-record-page .student-profile-links :is(a, button),
+.ed-shell .ed-main .student-record-page .student-record-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  text-decoration: none;
+  box-shadow: none;
+}
+.student-record-sections { min-width: 0; }
+.student-record-tabs { display: flex; flex-wrap: wrap; gap: 0 20px; border-bottom: 1px solid var(--line); }
+.ed-shell .ed-main .student-record-page .student-record-tabs > button {
+  width: auto;
+  margin: 0 0 -1px;
+  padding: 10px 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sub);
+  box-shadow: none;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.ed-shell .ed-main .student-record-page .student-record-tabs > button[aria-selected='true'] { color: var(--forest-dark); border-bottom-color: var(--forest); }
+.ed-shell .ed-main .student-record-page .student-record-tabs > button:hover { color: var(--forest-dark); background: var(--forest-wash); }
+.student-record-page :is(button, a, [tabindex]):focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
+.student-record-tabpanel { min-width: 0; padding: 16px 0 0; }
+.student-record-tabpanel[hidden] { display: none !important; }
+.student-record-overview { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+.student-record-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.student-record-columns > section { min-width: 0; padding: 16px 20px; }
+.student-record-columns > section + section { border-left: 1px solid var(--line); }
+.student-record-facts { margin: 0; }
+.student-record-facts > div { display: grid; grid-template-columns: minmax(150px, .9fr) minmax(0, 1fr); align-items: baseline; gap: 8px 16px; padding: 7px 0; }
+.student-record-facts > div + div { border-top: 1px solid var(--line); }
+.student-record-page dt { color: var(--sub); font-size: 14px; }
+.student-record-page dd { margin: 0; color: var(--ink); font-size: 15px; font-weight: 550; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.student-record-context { display: grid; grid-template-columns: minmax(140px, .65fr) minmax(200px, 1.5fr) minmax(180px, .85fr); gap: 12px 24px; margin: 0; padding: 12px 20px; border-top: 1px solid var(--line); }
+.student-record-context dt { margin-bottom: 4px; }
+.student-record-context ul { list-style: none; margin: 0; padding: 0; }
+.student-record-context li + li { margin-top: 4px; }
+.ed-shell .ed-main .student-record-page .account-access { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
+.ed-shell .ed-main .student-record-page .account-access :is(h2, p) { margin: 0; }
+.ed-shell .ed-main .student-record-page .account-access :is(p, button) { font-size: 14px; }
+.ed-shell .ed-main .student-record-page .activity-list { list-style: none; margin: 0; padding: 0; }
+.ed-shell .ed-main .student-record-page .activity-list li { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(240px, 2fr); gap: 6px 20px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ed-shell .ed-main .student-record-page .activity-list :is(strong, span) { font-size: 15px; }
+.ed-shell .ed-main .student-record-page .academic-course-planning { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.ed-shell .ed-main .student-record-page :is(th, td, label, small, .muted) { font-size: 14px; }
+/* The advisor record uses the same flat sections, type scale and actions. */
+.ed-shell .ed-main .student-advising-record .academic-record-sections { gap: 24px; margin-top: 16px; }
+.ed-shell .ed-main .student-advising-record .academic-record-sections > section { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.ed-shell .ed-main .student-advising-record .portal-summary-list { margin: 0; }
+.ed-shell .ed-main .student-advising-record .portal-summary-list > div { padding: 7px 0; }
+.ed-shell .ed-main .student-advising-record .academic-workflow-facts { gap: 12px 20px; margin: 10px 0 0; }
+.ed-shell .ed-main .student-advising-record .academic-workflow-facts dt { font-size: 14px; }
+.ed-shell .ed-main .student-advising-record .academic-workflow-facts dd { margin: 2px 0 0; font-size: 15px; }
+.ed-shell .ed-main .student-advising-record .academic-workflow-summary { padding-bottom: 12px; }
+.ed-shell .ed-main .student-advising-record .academic-workflow-summary p,
+.ed-shell .ed-main .student-advising-record .advisor-extra-hours-heading p { font-size: 14px; }
+@media (max-width: 900px) {
+  .student-record-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .student-record-context { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .student-record-columns { grid-template-columns: minmax(0, 1fr); }
+  .student-record-columns > section { padding: 12px 16px; }
+  .student-record-columns > section + section { border-left: 0; border-top: 1px solid var(--line); }
+  .student-record-context { grid-template-columns: minmax(0, 1fr); padding: 12px 16px; }
+  .student-record-facts > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .ed-shell .ed-main .student-record-page .activity-list li { grid-template-columns: minmax(0, 1fr); }
+  .ed-shell .ed-main .student-advising-record .academic-record-sections { grid-template-columns: minmax(0, 1fr); }
+  .ed-shell .ed-main .student-advising-record .academic-workflow-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

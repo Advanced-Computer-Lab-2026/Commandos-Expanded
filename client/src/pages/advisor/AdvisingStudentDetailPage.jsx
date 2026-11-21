@@ -1,3 +1,4 @@
+import TableDetailRow from '../../components/layout/TableDetailRow';
 import { formatMoney } from "../../utils/presentation";
 import { formatDate } from '../../utils/presentation';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -7,6 +8,7 @@ import ResourceState from '../../components/admin/ResourceState';
 import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
 import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
 import StudentAdvisingOverviewBanner from '../../components/advisor/StudentAdvisingOverviewBanner';
+import StudentRecordSections from '../../components/coordinator/StudentRecordSections';
 import RequestExtraHoursModal from '../../pages/advisor/RequestExtraHoursModal';
 import { fetchStudentOverview } from '../../api/advisingOverviewApi';
 import { fetchExtraHoursRequests, fetchRequestDetails } from '../../api/extraHoursWorkflowApi';
@@ -14,7 +16,6 @@ import ExtraHoursHistory from '../../components/advising/ExtraHoursHistory';
 import Modal from '../../components/admin/Modal';
 import WithdrawExtraHoursButton from '../../components/advisor/WithdrawExtraHoursButton';
 import { useState, useEffect } from 'react';
-import RefreshButton from '../../components/layout/RefreshButton';
 import '../../components/advising/advising.css';
 
 export function StudentAdvisingInformation() {
@@ -100,7 +101,7 @@ export default function AdvisingStudentDetailPage() {
   const reloadStudent = () => { resource.reload(); setOverviewRevision(value => value + 1); };
 
   return (
-    <div className="advising-content student-details student-details-page">
+    <div className="advising-content student-details student-details-page student-record-page student-advising-record">
       <Link className="text-button academic-back-link" to={returnTo}>← Advising students</Link>
 
       <ResourceState {...resource} retry={resource.reload} />
@@ -109,14 +110,12 @@ export default function AdvisingStudentDetailPage() {
         <div className="student-info-container">
           <div className="page-heading student-profile-header data-card">
             <div>
-              <p className="eyebrow">STUDENT ADVISING DETAILS</p>
               <h1>{student.fullName}</h1>
               <p><span>{student.studentId || 'Student ID not recorded'}</span><span className="student-profile-divider" aria-hidden="true">·</span><span>{student.email}</span></p>
             </div>
-          <RefreshButton onClick={() => { reloadStudent(); setExtraHoursReloadKey(value => value + 1); }} />
-          <section className="student-suggested-actions" aria-label="Suggested actions">
-          <h2>Suggested actions</h2>
-          <nav className="student-action-grid" aria-label="Student record actions">
+
+          <section aria-label="Student actions">
+          <nav className="student-profile-links" aria-label="Student record actions">
             <Link className="secondary" to={`${base}/students/${id}/schedule`}>View schedule</Link>
             <Link className="secondary" to={`${base}/students/${id}/history`}>View academic history</Link>
             <Link className="secondary" to={`${base}/students/${id}/transcript`}>View transcript</Link>
@@ -136,6 +135,8 @@ export default function AdvisingStudentDetailPage() {
           </section>
           </div>
 
+          <StudentRecordSections key={id} sections={[
+            { id: 'overview', label: 'Overview', content: <>
           {overviewError && <PortalState tone="error" title="Advising summary could not be loaded" description={overviewError} actionLabel="Try again" onAction={() => setOverviewRevision(value => value + 1)} />}
           {overview && <StudentAdvisingOverviewBanner data={overview} />}
 
@@ -154,11 +155,12 @@ export default function AdvisingStudentDetailPage() {
           </div>
 
 
-          <div className="advising-panels-wrapper">
+          </> },
+          { id: 'schedule', label: 'Schedule builder', content: <div className="advising-panels-wrapper">
             <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={reloadStudent} />
-          </div>
+          </div> },
 
-          {user.role === 'Advisor' && (
+          ...(user.role === 'Advisor' ? [{ id: 'requests', label: `Extra-hours requests (${extraHoursRequests.length})`, content:
             <section className="data-card advisor-extra-hours-requests" aria-labelledby="advisor-extra-hours-title">
               <div className="advisor-extra-hours-heading">
                 <div>
@@ -181,20 +183,21 @@ export default function AdvisingStudentDetailPage() {
                       const decision = wasWithdrawn ? 'Withdrawn' : request.coordinatorDecision;
                       const canWithdraw = request.coordinatorDecision === 'Pending' && request.settlementStatus === 'Awaiting Coordinator Approval';
                       return (
-                        <tr key={request._id}>
+                        <TableDetailRow key={request._id}>
                           <td><strong>{(request.requestedCourses || []).map(course => course.courseCode).filter(Boolean).join(', ') || '—'}</strong><small>{request.createdAt ? formatDate(request.createdAt) : '—'}</small></td>
                           <td>{request.totalRequestedHours} hours<small>{formatMoney(request.totalCost || 0)}</small></td>
                           <td><span className={`advisor-extra-hours-status ${decision.toLowerCase()}`}>{decision}</span><small>{request.settlementStatus}</small></td>
-                          <td><button type="button" className="text-button" disabled={!!historyBusy} onClick={() => openHistory(request._id)}>{historyBusy === request._id ? 'Loading history…' : 'View history'}</button>
+                          <td><button data-row-detail-action type="button" className="text-button" disabled={!!historyBusy} onClick={() => openHistory(request._id)}>{historyBusy === request._id ? 'Loading history…' : 'View history'}</button>
                             {canWithdraw ? <WithdrawExtraHoursButton requestId={request._id} onWithdrawSuccess={() => setExtraHoursReloadKey(value => value + 1)} /> : !wasWithdrawn && <span className="advisor-extra-hours-locked">Not withdrawable</span>}</td>
-                        </tr>
+                        </TableDetailRow>
                       );
                     })}</tbody>
                   </table>
                 </div>
               )}
             </section>
-          )}
+          }] : []),
+          ]} />
 
 
           {showExtraHoursModal && !extraHoursBlockedReason && (

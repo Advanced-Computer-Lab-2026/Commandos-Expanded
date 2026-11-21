@@ -1,7 +1,7 @@
+import TableDetailRow from '../../components/layout/TableDetailRow';
 import StatusBadge from '../../components/layout/StatusBadge';
 import Modal from '../../components/admin/Modal';
 import FilterToolbar from '../../components/layout/FilterToolbar';
-import RefreshButton from '../../components/layout/RefreshButton';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PageNumbers from '../../components/common/PageNumbers';
 import { formatDateTime } from '../../utils/presentation';
@@ -96,7 +96,7 @@ export default function ScheduleAuditHistoryPage() {
 
 
   return (
-    <div className="schedule-audit-page schedule-audit-history">
+    <div className="schedule-audit-page schedule-audit-history filter-workspace">
       <div className="page-heading">
         <div>
           <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
@@ -104,10 +104,10 @@ export default function ScheduleAuditHistoryPage() {
           <p>Review recorded schedule activity, who performed it, and when it happened.</p>
           {studentId && <Link to={`/${user?.role === 'Administrator' ? 'admin' : 'coordinator'}/students/${studentId}`}>Back to student details</Link>}
         </div>
-        <RefreshButton disabled={loading} onClick={retry} />
+
       </div>
 
-      <FilterToolbar filterCount={Object.values(appliedFilters).filter(Boolean).length}
+      <FilterToolbar onClear={clearFilters} filterCount={Object.values(appliedFilters).filter(value => Array.isArray(value) ? value.length > 0 : Boolean(value)).length}
         search={<ToolbarSearch value={search} onChange={setSearch} onSearch={applySearch} active={Boolean(appliedSearch)}
           label="Search audit history" placeholder="Student ID, staff name, or GUC email" />}>
         <div className="toolbar-filter-panel">
@@ -160,13 +160,13 @@ export default function ScheduleAuditHistoryPage() {
             <div className="table-scroll audit-table-scroll">
               <table className="audit-history-table"><caption className="sr-only">Schedule activity with full details available per record</caption>
                 <thead><tr><th>Action</th><th>Student / entity</th><th>Performed by</th><th>Date & time · Cairo</th><th>Action</th></tr></thead>
-                <tbody>{data.items.map(item=><tr key={item.id}>
+                <tbody>{data.items.map(item=><TableDetailRow key={item.id} onOpen={() => setSelectedRecord(item)}>
                   <td><StatusBadge>{item.action}</StatusBadge></td>
                   <td><strong>{item.relatedEntity?.name || item.relatedEntity?.type || '—'}</strong><small>{item.relatedEntity?.identifier}</small></td>
                   <td><strong>{item.user?.name || 'Unknown user'}</strong><small>{item.user?.role || '—'}</small></td>
                   <td>{formatDateTime(item.actionDate)}</td>
-                  <td><button type="button" className="row-action-button" aria-label={`Details for ${item.action} on ${formatDateTime(item.actionDate)}`} onClick={()=>setSelectedRecord(item)}>Details</button></td>
-                </tr>)}</tbody>
+                  <td />
+                </TableDetailRow>)}</tbody>
               </table>
             </div>
             <PageNumbers page={page} total={data.total} limit={PAGE_SIZE} noun="records" onPage={changePage} />

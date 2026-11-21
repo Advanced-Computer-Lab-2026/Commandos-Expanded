@@ -4,7 +4,6 @@ import client from '../../api/axiosClient';
 import { useResource } from '../../components/admin/adminHooks';
 import { Pagination } from '../../components/admin/ResourceState';
 import FilterToolbar from '../../components/layout/FilterToolbar';
-import RefreshButton from '../../components/layout/RefreshButton';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import StudentFilterPanel from '../../components/coordinator/StudentFilterPanel';
 import StudentDirectoryTable from '../../components/coordinator/StudentDirectoryTable';
@@ -40,13 +39,13 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
       return next;
     }, { replace: true });
   }
-  return <div className="student-directory">
+  return <div className="student-directory filter-workspace">
     <div className="page-heading"><div>
       <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
       <h1>Students</h1><p>Select a student to view details and manage their advisor.</p>
-    </div><RefreshButton label="Refresh" disabled={resource.loading} onClick={() => { resource.reload(); advisorResource.reload(); }} /></div>
+    </div></div>
     <div className="staff-directory-layout"><div>
-      <FilterToolbar filterCount={activeCount}
+      <FilterToolbar onClear={clearAll} filterCount={activeCount}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => updateQuery({ search: text, page: 1 })} active={Boolean(query.search)}
           label="Search students" placeholder="Search by student ID, name or email" />}>
         <div className="toolbar-filter-panel">
@@ -54,7 +53,7 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
           <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); updateQuery({ ...Object.fromEntries(Object.keys(emptyFilters).map(key => [key, draftFilters[key]])), page: 1 }); setFilterDraft(null); }}>
             <StudentFilterPanel filters={draftFilters} advisors={advisorResource.data || []} setFilters={(key, value) => setFilterDraft(previous => ({ ...(previous || query), [key]: value }))} />
             <div className="toolbar-filter-actions">
-              <button type="submit" className="primary">Apply filters</button>
+
               <button type="button" className="secondary" onClick={clearAll}>Clear filters</button>
             </div>
           </form>

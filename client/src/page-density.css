@@ -1,0 +1,107 @@
+/* Page findings and references: verification/page-audit/report.md.
+   Carbon table/form patterns + Atlassian 8/12/16/24px spacing.
+   Geometry only; existing styles continue to own every color. */
+.ed-shell .ed-main .resource-state { padding: 24px 16px; }
+.ed-shell .ed-main .portal-state { padding: 16px; min-height: 0; }
+.ed-shell .ed-main :is(.terms-table, .accounts-table, .advisor-assignments-table) :is(th, td) { padding: 8px 12px !important; }
+.ed-shell .ed-main :is(.terms-table, .accounts-table) thead th { white-space: normal; text-transform: none; letter-spacing: normal; }
+.ed-shell .ed-main .terms-table .term-header-timezone { font-size: 14px !important; }
+.ed-shell .ed-main :is(.terms-table, .accounts-table) :is(.term-state-pill, .schedule-type-pill, .account-status-pill) { font-size: 14px; }
+.ed-shell .ed-main :is(.terms-count, .accounts-count) { padding: 8px 12px; }
+.ed-shell .ed-main .terms-table .offering-row-actions { flex-wrap: wrap; gap: 4px; }
+.ed-shell .ed-main .accounts-table .account-avatar { width: 32px; height: 32px; flex-basis: 32px; }
+.ed-shell .ed-main .offering-workspace .offering-filters { padding: 8px 0; gap: 12px; margin: 0; }
+.ed-shell .ed-main .offering-workspace .offering-view-bar { padding: 8px 0; gap: 8px; }
+.ed-shell .ed-main .offering-workspace .automatic-filter-toolbar { margin: 0; }
+.ed-shell .ed-main .advising-roster-table th:nth-child(1) { width: 18%; }
+.ed-shell .ed-main .advising-roster-table th:nth-child(2) { width: 19%; }
+.ed-shell .ed-main .advising-roster-table th:nth-child(3) { width: 14%; }
+.ed-shell .ed-main .advising-roster-table th:nth-child(4) { width: 25%; }
+.ed-shell .ed-main .advising-roster-table th:nth-child(5) { width: 12%; }
+.ed-shell .ed-main .advising-roster-table th:last-child { width: 12%; }
+.ed-shell .ed-main .advising-roster-table .portal-row-options > summary { padding: 4px; gap: 4px; white-space: nowrap; overflow-wrap: normal; }
+.ed-shell .ed-main .advisor-overview { max-width: 1120px; }
+.ed-shell .ed-main .advisor-overview > section { margin: 16px 0; }
+.ed-shell .ed-main .academic-workspace-link { max-width: 960px; margin-top: 0; padding: 12px 0; gap: 16px; border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
+.ed-shell .ed-main .academic-workspace-link > span { font-size: 14px; }
+.ed-shell .ed-main .academic-workspace-description { margin: 4px 0 12px; }
+.ed-shell .ed-main :is(.graduation-card-heading, .fr-list-heading, .eh-results-heading) { padding: 8px 12px; gap: 12px; }
+.ed-shell .ed-main .graduation-plans-page .graduation-card-heading { padding: 8px 12px; }
+.ed-shell .ed-main :is(.graduation-card-heading, .fr-list-heading, .eh-results-heading) p { margin: 0; }
+.ed-shell .ed-main .schedule-audit-history .audit-card-heading { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }
+.ed-shell .ed-main .audit-card-heading > div:nth-child(2) { flex: 1 1 260px; }
+.ed-shell .ed-main .audit-card-heading :is(h2, p) { margin: 0; }
+.ed-shell .ed-main .audit-header-controls { margin-left: auto; }
+.ed-shell .ed-main .audit-result-count { padding: 8px 12px; margin: 0; }
+.ed-shell .ed-main .financial-records .portal-financial-table :is(th, td):last-child { width: 40px; min-width: 40px; }
+.ed-shell .ed-main .fr-details { gap: 12px; }
+.ed-shell .ed-main .fr-hero { padding: 12px 16px; gap: 12px; }
+.ed-shell .ed-main .fr-hero-main { gap: 2px; }
+.ed-shell .ed-main .fr-hero-amount { font-size: 28px; }
+.ed-shell .ed-main :is(.fr-hero-type, .fr-hero-student) { font-size: 14px; letter-spacing: normal; text-transform: none; }
+.ed-shell .ed-main .fr-card { padding: 12px 16px; }
+.ed-shell .ed-main .fr-card h2 { margin-bottom: 8px; }
+.ed-shell .ed-main .fr-rows > div { padding: 6px 0; gap: 8px; }
+.ed-shell .ed-main :is(.fr-columns, .fr-column) { gap: 12px; }
+.ed-shell .ed-main .pending-filters { margin: 0 0 8px; padding: 0; }
+.ed-shell .ed-main .staff-schedules-page { padding: 0; }
+.ed-shell .ed-main .staff-schedules-term { align-self: flex-start; padding: 4px 8px; margin-bottom: 8px; }
+.ed-shell .ed-main .staff-schedules-more-wrap { padding: 8px 0; }
+.ed-shell .ed-main .staff-schedules-count { margin: 4px 0 8px; }
+.ed-shell .ed-main .registered-courses-page .rc-term { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.ed-shell .ed-main .registered-courses-page .rc-term p { margin: 0; }
+.ed-shell .ed-main .registered-courses-page .portal-summary-strip { padding: 8px 12px; margin: 0 0 8px; border-radius: 0; box-shadow: none; }
+.ed-shell .ed-main .registered-courses-card > h2 { padding: 8px 12px; margin: 0; }
+.ed-shell .ed-main .wallet-page > .data-card:has(.wallet-balance) { display: flex; align-items: baseline; gap: 16px; padding: 12px 16px; }
+.ed-shell .ed-main .wallet-page .wallet-balance { margin: 0; font-size: 24px; }
+.ed-shell .ed-main .wallet-page > .data-card { padding: 12px 16px; }
+.ed-shell .ed-main .calendar-card { padding: 16px; }
+.ed-shell .ed-main .calendar-card p { max-width: 75ch; margin: 8px 0 0; }
+.ed-shell .ed-main .swap-workspace > .info-strip { align-self: flex-start; padding: 8px 12px; margin: 0 0 8px; box-shadow: none; border-radius: 0; }
+.ed-shell .ed-main .swap-workspace [aria-labelledby=new-swap-request-heading] { max-width: 800px; }
+.ed-shell .ed-main .swap-workspace [aria-labelledby=new-swap-request-heading] > .multi-filter-select { max-width: 480px; }
+.ed-shell .ed-main .template-actions { flex-wrap: wrap; }
+.ed-shell .ed-main .template-actions > button { white-space: nowrap; }
+.ed-shell .ed-main .advisor-assignments-table :is(th, td) { padding: 8px 12px; }
+.ed-shell .ed-main #mandatory-removal-requests table { width: 100%; min-width: 0; table-layout: fixed; }
+.ed-shell .ed-main #mandatory-removal-requests :is(th, td) { white-space: normal; overflow-wrap: anywhere; padding: 8px; }
+.ed-shell .ed-main #mandatory-removal-requests th:nth-child(2) { width: 23%; }
+.ed-shell .ed-main #mandatory-removal-requests th:nth-child(3) { width: 19%; }
+.ed-shell .ed-main #mandatory-removal-requests th:last-child { width: 88px; }
+.ed-shell .ed-main .financial-records .fr-list-heading { padding: 8px 12px; }
+.ed-shell .ed-main .schedule-audit-history .audit-card-heading > div:nth-child(2) p { max-width: 60ch; }
+.ed-shell .ed-main .academic-history-section { margin: 8px 0; }
+.ed-shell .ed-main .academic-history-page > .academic-record-navigation { margin-top: 8px; }
+.ed-shell .ed-main .student-record-tabpanel .ed-schedule-page > p { margin: 8px 0; }
+.ed-shell .ed-main .advising-draft-workspace .draft-validation-compact { margin: 8px 0 !important; padding: 8px 12px; border-radius: 0; box-shadow: none; gap: 8px; }
+.ed-shell .ed-main .draft-validation-compact .form-error { flex: 1 1 500px; padding: 8px 12px; margin: 0; }
+.ed-shell .ed-main .draft-validation-compact ul { margin: 4px 0 0; padding-left: 20px; }
+/* Introductory offering steps fit a centered dialog; schedule construction keeps
+   the large workspace. No changes to step state, validation or save handlers. */
+.admin-modal.window-surface[data-window=dialog]:has(.offering-create-form) { width: min(820px, calc(100vw - 48px)); height: fit-content; max-height: calc(100dvh - 48px); }
+.window-surface .offering-create-form { padding: 16px; }
+.window-surface .window-content > .offering-create-form { min-height: 0; height: auto; padding: 16px; }
+.window-surface .offering-create-form > .data-card { max-width: none !important; margin: 0 !important; padding: 16px !important; box-shadow: none; }
+.window-surface .offering-create-form .page-heading { margin-bottom: 12px; }
+.window-surface .offering-create-form .page-heading h1 { display: none; }
+.window-surface .offering-create-form .page-heading p { margin: 4px 0; }
+.window-surface .offering-create-form .form-grid { margin-top: 12px !important; }
+@media (min-width: 1024px) {
+  .ed-shell .ed-main > section.filter-workspace { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+  .ed-shell .ed-main :is(.data-card, .eh-results-card):has(.table-scroll) { flex: 0 1 auto; }
+  .ed-shell .ed-main .table-scroll { flex: 0 1 auto; }
+  .ed-shell.admin-shell .ed-main .student-record-tabpanel .academic-history-section,
+  .ed-shell.admin-shell .ed-main .student-record-tabpanel .academic-history-section > div:not([hidden]) { flex: 0 1 auto !important; }
+  .ed-shell .ed-main .advisor-assignments-card { display: flex; flex: 0 1 auto; min-height: 0; flex-direction: column; }
+  .ed-shell .ed-main .advisor-assignments-card .pagination { flex-shrink: 0; }
+}
+@media (max-width: 760px) {
+  .ed-shell .ed-main .academic-workspace-link { grid-template-columns: 1fr 28px; gap: 4px 12px; }
+  .ed-shell .ed-main .academic-workspace-link > span:nth-child(2) { grid-row: 2; }
+  .ed-shell .ed-main .academic-workspace-link > span:last-child { grid-column: 2; grid-row: 1 / span 2; width: 28px; height: 28px; }
+  .ed-shell .ed-main .audit-header-controls { margin-left: 0; flex-wrap: wrap; }
+  .ed-shell .ed-main .wallet-page > .data-card:has(.wallet-balance) { flex-wrap: wrap; gap: 8px; }
+  .ed-shell .ed-main :is(.terms-table, .accounts-table) { min-width: 700px; }
+  .ed-shell .ed-main #mandatory-removal-requests table { min-width: 850px; }
+  .admin-modal.window-surface[data-window=dialog]:has(.offering-create-form) { width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+}

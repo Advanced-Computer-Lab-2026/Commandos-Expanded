@@ -23,3 +23,4 @@ import './dashboard.css';
 import './window-system.css';
 import './bounded-workspaces.css';
 import './flat-workspaces.css';
+import './page-density.css';

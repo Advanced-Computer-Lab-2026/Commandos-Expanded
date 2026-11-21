@@ -49,9 +49,8 @@ export default function AdvisorManagementPage() {
     <div className="advisor-directory filter-workspace">
       <div className="page-heading">
         <div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Advisor management</h1><p>Manage the advising roster and support your students.</p></div>
-
+        <div className="portal-page-actions"><button type="button" className="primary" onClick={() => setAdding({ email: '' })}><UserRoundPlus size={17} aria-hidden="true" />Add advisor</button></div>
       </div>
-      <div className="portal-page-actions"><button type="button" className="primary" onClick={() => setAdding({ email: '' })}><UserRoundPlus size={17} aria-hidden="true" />Add advisor</button></div>
       <SearchAndFilterBar filterCount={roster.length ? 1 : 0} onClear={() => setRoster([])}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={setSearch}
           label="Search advisors" placeholder="Search advisors by name or GUC email" />}>

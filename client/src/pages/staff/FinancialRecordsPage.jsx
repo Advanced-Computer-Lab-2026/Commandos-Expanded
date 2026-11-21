@@ -8,7 +8,7 @@ import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PageNumbers from '../../components/common/PageNumbers';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Download, Wallet } from 'lucide-react';
+import { ArrowRight, Download } from 'lucide-react';
 import { listFinancialRecords, exportFinancialRecords } from '../../api/staffFinancialRecordsApi';
 import { useAuth } from '../../context/authSession';
 import '../coordinator/scheduleAuditHistory.css';
@@ -142,8 +142,7 @@ export default function FinancialRecordsPage() {
         {!current ? <PortalState tone="loading" title="Loading financial records" description="Retrieving payments and deferred charges." />
           : current.error ? <PortalState tone="error" title="Financial records couldn’t be loaded" description={current.error} actionLabel="Try again" onAction={() => setReload(value => value + 1)} /> : <>
             <div className="fr-list-heading">
-              <span className="fr-list-icon"><Wallet size={20} aria-hidden="true" /></span>
-              <div><h2>Financial records</h2><p role="status">{data.total} {data.total === 1 ? 'record' : 'records'} found</p></div>
+              <p role="status">{data.total} {data.total === 1 ? 'record' : 'records'} found</p>
             </div>
             {data.items.length ? <div className="table-scroll audit-table-scroll">
               <table className="audit-history-table portal-financial-table">

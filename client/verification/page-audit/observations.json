@@ -1,0 +1,1377 @@
+[
+  {
+    "key": "admin-terms",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card terms-card",
+        "h": 432,
+        "scroll": 431
+      }
+    ],
+    "heading": "Academic terms",
+    "overflow": false,
+    "tables": 1,
+    "text": "Academic terms\n\nManage your academic calendar and advising deadlines.\n\nCreate term\nSearch terms\nSeason\nAll\nTerm status\nAll\nAcademic year\nAll\nShowing 4 of 4 terms\nAcademic terms and deadlines. The current term appears first.\nTERM\tTERM DATES\t",
+    "url": "/admin/academic-terms",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-catalogue",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Course catalogue",
+    "overflow": false,
+    "tables": 0,
+    "text": "Course catalogue\n\nOne place for courses, electives and their prerequisites.\n\nImport\nCreate course\nSearch courses\nType\nAll\nMajor\nAll\nSeason\nAll\nMore Filters\nLoading records",
+    "url": "/admin/course-catalogue",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-catalogue",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 469,
+        "scroll": 468
+      }
+    ],
+    "heading": "Course catalogue",
+    "overflow": false,
+    "tables": 1,
+    "text": "Course catalogue\n\nOne place for courses, electives and their prerequisites.\n\nImport\nCreate course\nSearch courses\nType\nAll\nMajor\nAll\nSeason\nAll\nMore Filters\nCourse catalogue with prerequisite dependencies\nCourse\tType\tFaculty / major\tCredits\t",
+    "url": "/admin/course-catalogue",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-offerings",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card offering-workspace",
+        "h": 557,
+        "scroll": 557
+      }
+    ],
+    "heading": "Course offerings",
+    "overflow": false,
+    "tables": 1,
+    "text": "Course offerings\n\nManage the weekly schedule for the academic term.\n\nTerm actions\nCreate offering\nAcademic Year / Term\n2026/2027 - Winter (Winter 2026)\nFind an offering\nCourse\nAll\nPublication\nAll\nOffering list\nWeekly plan\n29 offerings · Sel",
+    "url": "/admin/course-offerings",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-users",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card accounts-card",
+        "h": 469,
+        "scroll": 468
+      }
+    ],
+    "heading": "User accounts",
+    "overflow": false,
+    "tables": 1,
+    "text": "User accounts\n\nManage account access while preserving university records.\n\nSearch accounts\nRole\nAll\nAccount status\nAll\nShowing 20 of 59 accounts\nUniversity user accounts\nNAME\tGUC EMAIL\tROLE\tSTATUS\tACTION\n\nAW\nAdam Walid\n97-80008\nView details",
+    "url": "/admin/users",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-audit",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card audit-card",
+        "h": 468,
+        "scroll": 467
+      }
+    ],
+    "heading": "Schedule audit history",
+    "overflow": false,
+    "tables": 1,
+    "text": "Schedule audit history\n\nReview recorded schedule activity, who performed it, and when it happened.\n\nSearch audit history\nAction type\nAll\nStart date\nEnd date\nActivity records\n\nRecords are shown newest first. Date filters include the full sel",
+    "url": "/admin/schedule-audit",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-finances",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 425,
+        "scroll": 425
+      },
+      {
+        "class": "data-card audit-card",
+        "h": 413,
+        "scroll": 413
+      }
+    ],
+    "heading": "Extra-hours financial records",
+    "overflow": false,
+    "tables": 1,
+    "text": "Extra-hours financial records\n\nReview payments, deferred charges, and reversals.\n\nExport CSV\nSearch financial records\nDate (Cairo)\nSettlement option\nAll\nStatus\nAll\nFinancial records\nRefunds & cancellations\nFinancial records\n\n10 records foun",
+    "url": "/admin/financial-records",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-schedules",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card staff-schedules-card",
+        "h": 406,
+        "scroll": 405
+      }
+    ],
+    "heading": "Student schedules",
+    "overflow": false,
+    "tables": 1,
+    "text": "Student schedules\n\nView current-term schedules and weekly course meeting times.\n\nWinter 2026\nShowing 12 of 24 schedules\nCurrent-term student schedules\nSTUDENT\tSTUDENT TYPE\tGROUP / TUTORIAL\tSTATUS\tACTION\n\nMS\nMaya Saleh\n90-10005\nView details ",
+    "url": "/admin/student-schedules",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-schedule-detail",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Student academic schedule",
+    "overflow": false,
+    "tables": 1,
+    "text": "Student academic schedule\n\nRegistered courses and time slots for the current term.\n\nGroup: See meeting details · Tutorial/Lab: 1\n\nWeekly schedule. Days are rows; the five time slots are columns. Times run from 8:15 AM to 5:15 PM.\nDay\t\nSlot ",
+    "url": "/admin/students/174df42ed71790f372a72be6/schedule",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-create-offering",
+    "dialogs": 1,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 379,
+        "scroll": 377
+      },
+      {
+        "class": "form-grid",
+        "h": 203,
+        "scroll": 203
+      }
+    ],
+    "heading": "Create course offering",
+    "overflow": false,
+    "tables": 0,
+    "text": "Create course offering\n\nPublication status: Unpublished\n\nStep 1 of 3: Course & Term\n\n1. Assign course to term\nAcademic Term\nSelect a term...\nCourse\nSelect a course...\nCancel\nNext step",
+    "url": "/admin/course-offerings/new",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-profile",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "My profile",
+    "overflow": false,
+    "tables": 0,
+    "text": "My profile\n\nYour university account and academic contact details.\n\nMS\nMarian Saad\n\ndev.admin@guc.edu.eg\n\nAdministrator\nActive\nAcademic terms\nCourse catalogue\nCourse offerings",
+    "url": "/admin/profile",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-students",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 441,
+        "scroll": 440
+      }
+    ],
+    "heading": "Students",
+    "overflow": false,
+    "tables": 1,
+    "text": "Students\n\nSelect a student to view details and manage their advisor.\n\nSearch students\nStudent type\nAll\nMajor\nAll\nSemester\nAll\nMore Filters\nStudent directory roster\nStudent\tAcademic profile\tAdvisor\tWorkflow\tUpdated\t\nActions\n\nAdam Walid\n97-80",
+    "url": "/admin/students",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-student-detail",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 364,
+        "scroll": 364
+      }
+    ],
+    "heading": "Adam Walid",
+    "overflow": false,
+    "tables": 1,
+    "text": "Adam Walid\n\nadam.walid@student.guc.edu.eg · ID 97-80008\n\nAdvising Student\nProcessed\nActive\nGood Academic Standing\nAssigned advisor\n\nNo advisor assigned\n\nView schedule\nSchedule processing history\nAccount access\n\nCurrent status: Active. Recor",
+    "url": "/admin/students/f1e6578291d28770f5218d70",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-finances-detail-list",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 425,
+        "scroll": 425
+      },
+      {
+        "class": "data-card audit-card",
+        "h": 413,
+        "scroll": 413
+      }
+    ],
+    "heading": "Extra-hours financial records",
+    "overflow": false,
+    "tables": 1,
+    "text": "Extra-hours financial records\n\nReview payments, deferred charges, and reversals.\n\nExport CSV\nSearch financial records\nDate (Cairo)\nSettlement option\nAll\nStatus\nAll\nFinancial records\nRefunds & cancellations\nFinancial records\n\n10 records foun",
+    "url": "/admin/financial-records",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "admin-financial-detail",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 299,
+        "scroll": 482
+      }
+    ],
+    "heading": "Financial record details",
+    "overflow": false,
+    "tables": 0,
+    "text": "Financial record details\nPAYMENT RECEIPT\nEGP 947.36\nLaila Fawzy · 98-99211\nCompleted\n20 Nov 2026, 22:39\nRecord details\nRequested courses\nActivity history\nPayment\nSettlement option\nPayment Gateway\nPayment method\nStripe Checkout (test mode)\nT",
+    "url": "/admin/financial-records/6b00aff1292bd4d01e5a39b5",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "coordinator-pending",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Review queue",
+    "overflow": false,
+    "tables": 1,
+    "text": "Review queue\n\nRecorded workflows, blocking steps and requests for all students.\n\nSearch students\nGroup by\nStudent type\nStudent type\nAll\nAdvisor\nAll\nMore Filters\n\nWinter 2026 · 47 matching students\n\nStudent\tAdvisor\tWorkflow\tBlocking step\tReq",
+    "url": "/coordinator/pending-work",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "coordinator-removals",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 464,
+        "scroll": 463
+      }
+    ],
+    "heading": "Mandatory course removal requests",
+    "overflow": false,
+    "tables": 1,
+    "text": "Mandatory course removal requests\n\nReview advisor requests to remove failed or unattended mandatory courses.\n\nSearch removal requests\nFilter by advisor\nAll\nRequest status\nAll\nSubmitted from\nMore Filters\nStudent\tCourse\tAdvisor\tAcademic term\t",
+    "url": "/coordinator/mandatory-removal-requests",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "coordinator-slots",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 557,
+        "scroll": 556
+      }
+    ],
+    "heading": "Slot-change requests",
+    "overflow": false,
+    "tables": 1,
+    "text": "Slot-change requests\n\nReview slot-change requests from every advising student.\n\nSearch slot-change requests\nStatus\nAll\nAdvisor\nAll\nCourse\nAll\nMore Filters\nSlot-change requests\nStudent\tCourse\tSlot to change\tAdvisor\tSubmitted\tStatus\t\nActions\n",
+    "url": "/coordinator/slot-changes",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "coordinator-extra-hours",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Extra-hours requests",
+    "overflow": false,
+    "tables": 1,
+    "text": "Requests\nFinancial records\nExtra-hours requests\n\nReview applications, verify course charges, and record your decision.\n\nSearch by student ID\nRequesting advisor\nAll\nDecision\nAll\nSettlement option\nAll\nMore Filters\nRequest queue\n\n15 requests i",
+    "url": "/coordinator/extra-hours-requests",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "coordinator-advisors",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 450,
+        "scroll": 449
+      }
+    ],
+    "heading": "Advisor management",
+    "overflow": false,
+    "tables": 1,
+    "text": "Advisor management\n\nManage the advising roster and support your students.\n\nAdd advisor\nSearch advisors\nRoster status\nAll\nAdvisors in the advising system\nName\tGUC email\tRoster status\t\nLoading…",
+    "url": "/coordinator/advisors",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "coordinator-assignments",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card advisor-assignments-card",
+        "h": 1619,
+        "scroll": 1619
+      }
+    ],
+    "heading": "Student advisor assignments",
+    "overflow": false,
+    "tables": 1,
+    "text": "Student advisor assignments\n\nAssign or reassign an advisor while preserving the student’s records and history.\n\nSearch students\nMajor\nAll\nSemester\nAll\nAdvising student advisor assignments\nStudent\tStudent ID\tCurrent advisor\tAction\nAdam Walid",
+    "url": "/coordinator/student-advisors",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "coordinator-templates",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 557,
+        "scroll": 557
+      }
+    ],
+    "heading": "Schedule templates",
+    "overflow": false,
+    "tables": 10,
+    "text": "Schedule templates\n\nCreate and edit group timetables, then assign normal students to their standard group.\n\nCreate template\nAcademic term\nAll\nMajor\nAll\nSemester\nAll\nMore Filters\nStandard schedule templates by academic term and cohort\nTerm\tC",
+    "url": "/coordinator/schedule-templates",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "coordinator-plans",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 412,
+        "scroll": 411
+      }
+    ],
+    "heading": "Submitted graduation plans",
+    "overflow": false,
+    "tables": 1,
+    "text": "Submitted graduation plans\n\nReview submitted plans and their current statuses.\n\nReview exit-exam requests\nSearch graduation plans\nStatus\nAll\nAdvisor\nAll\nSubmission date (Cairo)\nTotal plans\n1\nSubmitted\n0\nAccepted\n1\nRejected\n0\nPlan results\n\nS",
+    "url": "/coordinator/graduation-plans",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "coordinator-exit",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Exit-exam requests",
+    "overflow": false,
+    "tables": 0,
+    "text": "Exit-exam requests\nStatus\nPending\nNo matching exit-exam requests\n\nNo requests match the selected status. Choose all statuses to see other requests.\n\nClear filters\nPage 1 of 1 · 0 requests\nPrevious\n1\nNext",
+    "url": "/coordinator/exit-exams",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-dashboard",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Advising workspace",
+    "overflow": false,
+    "tables": 0,
+    "text": "Advising workspace\n\nNadia Salem\n\nStart with a student\n\nFind an advising record to select courses, review academic progress or prepare a schedule.\n\nAdvising students\nSearch the roster and open a student record\n→\nReview and planning\nSlot-chan",
+    "url": "/advisor/dashboard",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-students",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Advising students",
+    "overflow": false,
+    "tables": 1,
+    "text": "Advising students\n\nView all advising students, including students assigned to other advisors.\n\nAdvisor\nAll\nMajor\nAll\nPending request type\nAll\nMore Filters\nAdvising roster\nStudent\tAcademic profile\tAdvisor\tWorkflow\tUpdated\tRecords\nAdam Walid\n",
+    "url": "/advisor/advising-students",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-detail",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 454,
+        "scroll": 454
+      }
+    ],
+    "heading": "Ahmed Mohamed",
+    "overflow": false,
+    "tables": 1,
+    "text": "Ahmed Mohamed\n\n98-81008\n·\neval.ahmed.mohamed@student.guc.edu.eg\n\nView schedule\nView academic history\nView transcript\nRequest extra hours\nSchedule & Slots\nCredit Hours & Extra Requests\nAcademic History & Transcript\nGraduation Plan\nActivity H",
+    "url": "/advisor/advising-students/6af788d85d2197af53d1c549",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-credit",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 454,
+        "scroll": 454
+      }
+    ],
+    "heading": "Ahmed Mohamed",
+    "overflow": false,
+    "tables": 2,
+    "text": "Ahmed Mohamed\n\n98-81008\n·\neval.ahmed.mohamed@student.guc.edu.eg\n\nView schedule\nView academic history\nView transcript\nRequest extra hours\nSchedule & Slots\nCredit Hours & Extra Requests\nAcademic History & Transcript\nGraduation Plan\nActivity H",
+    "url": "/advisor/advising-students/6af788d85d2197af53d1c549",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-academic",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 454,
+        "scroll": 454
+      }
+    ],
+    "heading": "Ahmed Mohamed",
+    "overflow": false,
+    "tables": 2,
+    "text": "Ahmed Mohamed\n\n98-81008\n·\neval.ahmed.mohamed@student.guc.edu.eg\n\nView schedule\nView academic history\nView transcript\nRequest extra hours\nSchedule & Slots\nCredit Hours & Extra Requests\nAcademic History & Transcript\nGraduation Plan\nActivity H",
+    "url": "/advisor/advising-students/6af788d85d2197af53d1c549",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-plan-tab",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 454,
+        "scroll": 454
+      }
+    ],
+    "heading": "Ahmed Mohamed",
+    "overflow": false,
+    "tables": 2,
+    "text": "Ahmed Mohamed\n\n98-81008\n·\neval.ahmed.mohamed@student.guc.edu.eg\n\nView schedule\nView academic history\nView transcript\nRequest extra hours\nSchedule & Slots\nCredit Hours & Extra Requests\nAcademic History & Transcript\nGraduation Plan\nActivity H",
+    "url": "/advisor/advising-students/6af788d85d2197af53d1c549",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-activity",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 454,
+        "scroll": 454
+      }
+    ],
+    "heading": "Ahmed Mohamed",
+    "overflow": false,
+    "tables": 2,
+    "text": "Ahmed Mohamed\n\n98-81008\n·\neval.ahmed.mohamed@student.guc.edu.eg\n\nView schedule\nView academic history\nView transcript\nRequest extra hours\nSchedule & Slots\nCredit Hours & Extra Requests\nAcademic History & Transcript\nGraduation Plan\nActivity H",
+    "url": "/advisor/advising-students/6af788d85d2197af53d1c549",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-builder",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 446,
+        "scroll": 446
+      }
+    ],
+    "heading": "Graduation plan builder",
+    "overflow": false,
+    "tables": 0,
+    "text": "Graduation plan builder\n\nCreate a plan for the next Winter, Spring and Summer terms. Drafts are private to your advisor account.\n\nSearch graduation plans\nPlan status\nAll\nBuild a plan\nPrivate drafts\nSubmitted plans\nStudent & planning context",
+    "url": "/advisor/graduation-plans/drafts",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-exit",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Exit-exam request",
+    "overflow": false,
+    "tables": 0,
+    "text": "Exit-exam request\n\nCheck a student's eligibility, request an exit exam, and track the Coordinator's response.\n\nStudent\n\nSearch by student name, ID or email.\n\nSelect a student\n\nEligibility and request history will appear here after you selec",
+    "url": "/advisor/exit-exams",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advising-dashboard",
+    "dialogs": 0,
+    "gaps": [],
+    "overflow": false,
+    "tables": 0,
+    "text": "Loading your student records…",
+    "url": "/student/dashboard",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "student-courses",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card registered-courses-card",
+        "h": 192,
+        "scroll": 191
+      }
+    ],
+    "heading": "My registered courses",
+    "overflow": false,
+    "tables": 1,
+    "text": "My registered courses\n\nReview your credit hours and assigned lecture, tutorial and lab details.\n\nWinter 2026\n\nStatus: Draft\n\nRegistered courses1\nTotal credit hours2\nRegistered courses and credit hours\nCourse code\tCourse name\tAssigned slots\t",
+    "url": "/student/registered-courses",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "student-preferences",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Scheduling preferences",
+    "overflow": false,
+    "tables": 0,
+    "text": "Scheduling preferences\n\nTell your advisor which days, times and groups you prefer.\n\nSet your scheduling preferences\n\nChoose preferred days, time ranges and groups, then rank their priority.\n\nSet preferences",
+    "url": "/student/preferences",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "student-slot-request",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Request a slot change",
+    "overflow": false,
+    "tables": 0,
+    "text": "Request a slot change\n\nChoose one assigned lecture, tutorial or lab from your completed schedule for staff review.\n\nMy registered courses\n\nYour schedule is not yet available for student review.\n\nRetry\nMy slot-change requests\n\nView requests ",
+    "url": "/student/request-slot-change",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "student-calendar",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card calendar-card",
+        "h": 196,
+        "scroll": 195
+      }
+    ],
+    "heading": "Calendar synchronization",
+    "overflow": false,
+    "tables": 0,
+    "text": "Calendar synchronization\n\nConnect Google Calendar to keep your processed university schedule up to date.\n\nGoogle Calendar\nConnect\n\nWeekly events cover the teaching periods in the university, including room and instructor when available. A s",
+    "url": "/student/calendar",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "student-wallet",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 218,
+        "scroll": 216
+      }
+    ],
+    "heading": "My wallet",
+    "overflow": false,
+    "tables": 0,
+    "text": "My wallet\n\nYour balance, refund credits and wallet payment debits.\n\nAVAILABLE BALANCE\nEGP 10,000.00\nTransaction history\nNo transactions yet\n\nWallet payments and refund credits will appear here when recorded.\n\nStarting balance: EGP 10,000.00",
+    "url": "/student/wallet",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "student-payment",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 515,
+        "scroll": 515
+      }
+    ],
+    "heading": "Extra-hours payment",
+    "overflow": false,
+    "tables": 1,
+    "text": "Extra-hours payment\n\nChoose when and how to settle an approved extra-hours request.\n\nApproved requests\nRefunds & cancellations\nPayment history\nRequested hours\tCost\tSubmitted (Cairo)\tSettlement\n3\nView details for 3\n\tEGP 2,400.00\t13 Nov 2026,",
+    "url": "/student/extra-hours-payment",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "student-plan",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 515,
+        "scroll": 515
+      }
+    ],
+    "heading": "My graduation plan",
+    "overflow": false,
+    "tables": 0,
+    "text": "My graduation plan\n\nView your accepted graduation plans and exit-exam decisions.\n\nAccepted plans\nExit-exam decisions\nAccepted graduation plans\nAwaiting an accepted plan\n\nYour advisor’s plan appears here after coordinator acceptance. No acti",
+    "url": "/student/graduation-plan",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "student-history",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 365,
+        "scroll": 365
+      }
+    ],
+    "heading": "Academic history",
+    "overflow": false,
+    "tables": 1,
+    "text": "Academic history\n\nOmar Yassin · 90-10006\n\nAdvisor\nNadia Salem\nMajor\nDMET\nGPA\n—\nCompleted hours\n0\nCurrent semester\n1\nCurrent term\nWinter 2026\nCurrent courses\nCompleted courses\nRemaining courses\nCurrent courses (1)\nCourse code\tCourse name\tCre",
+    "url": "/student/history",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "student-transcript",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "My transcript",
+    "overflow": false,
+    "tables": 0,
+    "text": "My transcript\n\nSelect an attended academic year and download its displayed results.\n\nAcademic transcript\n\nNo attended academic years are recorded.",
+    "url": "/student/transcript",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advising-dashboard-loaded",
+    "dialogs": 0,
+    "gaps": [],
+    "overflow": false,
+    "tables": 0,
+    "text": "Loading your student records…",
+    "url": "/student/dashboard",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "student-profile",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 473,
+        "scroll": 473
+      }
+    ],
+    "heading": "My profile",
+    "overflow": false,
+    "tables": 0,
+    "text": "My profile\n\nYour university account and academic contact details.\n\nSchedule & Slots\nCredit Hours & Extra Requests\nAcademic History & Transcript\nGraduation Plan\nActivity History\nSchedule could not be loaded\n\nYour schedule is not yet availabl",
+    "url": "/student/profile",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advising-dashboard-ready",
+    "dialogs": 0,
+    "gaps": [],
+    "overflow": false,
+    "tables": 0,
+    "text": "Loading your student records…",
+    "url": "/student/dashboard",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "notifications",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Notifications",
+    "overflow": false,
+    "tables": 0,
+    "text": "Notifications\n0 unread\nAll\nUnread\nMark all as read\nNo notifications yet\n\nSchedule updates and decisions will appear here.",
+    "url": "/notifications",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "normal-dashboard",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Welcome, Ahmed Khaled",
+    "overflow": false,
+    "tables": 0,
+    "text": "Welcome, Ahmed Khaled\n\nSemester overview and registered courses.\n\nView profile\nAcademic standing: Good Academic Standing\n\nYour academic standing is in good order. You may register for your scheduled courses as per the academic calendar.\n\nST",
+    "url": "/student/dashboard",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "normal-swap",
+    "dialogs": 0,
+    "gaps": [],
+    "overflow": false,
+    "tables": 0,
+    "text": "Loading whole-schedule swap requests...",
+    "url": "/student/swap",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "normal-swap-ready",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 454,
+        "scroll": 454
+      }
+    ],
+    "heading": "Whole-schedule swaps",
+    "overflow": false,
+    "tables": 0,
+    "text": "Whole-schedule swaps\n\nRequest another group or complete an anonymous request matching your registered courses.\n\nSwap deadline · 16 Dec 2026, 01:59 · Cairo\n\nRequest a group\nCompare weekly schedules\nAvailable swaps\nMy swap requests\nRequest a ",
+    "url": "/student/swap",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "normal-schedule",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "My academic schedule",
+    "overflow": false,
+    "tables": 1,
+    "text": "My academic schedule\n\nRegistered courses and time slots for the current term.\n\nView eligible groups for swap\nDownload PDF\nPrint schedule\n\nGroup: 9001 · Tutorial/Lab: 3\n\nWeekly schedule. Days are rows; the five time slots are columns. Times ",
+    "url": "/student/schedule",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-draft",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Student academic schedule",
+    "overflow": false,
+    "tables": 1,
+    "text": "Student academic schedule\n\nAhmed Mohamed · Winter 2026 · Draft\n\nSave Draft\nMark Ready for Student Review\n\nProcessing finalizes this schedule. The student can view and download it, and pre-processing slot-change requests close.\n\nProcess sche",
+    "url": "/advisor/students/6af788d85d2197af53d1c549/draft",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-builder-selected",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 446,
+        "scroll": 446
+      }
+    ],
+    "heading": "Graduation plan builder",
+    "overflow": false,
+    "tables": 0,
+    "text": "Graduation plan builder\n\nCreate a plan for the next Winter, Spring and Summer terms. Drafts are private to your advisor account.\n\nSearch graduation plans\nPlan status\nAll\nBuild a plan\nPrivate drafts\nSubmitted plans\nStudent & planning context",
+    "url": "/advisor/graduation-plans/drafts?student=6af788d85d2197af53d1c549",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advisor-plan-editor",
+    "dialogs": 1,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 446,
+        "scroll": 446
+      }
+    ],
+    "heading": "Graduation plan builder",
+    "overflow": false,
+    "tables": 1,
+    "text": "Graduation plan builder\n\nCreate a plan for the next Winter, Spring and Summer terms. Drafts are private to your advisor account.\n\nSearch graduation plans\nPlan status\nAll\nBuild a plan\nPrivate drafts\nSubmitted plans\nStudent & planning context",
+    "url": "/advisor/graduation-plans/drafts?student=6af788d85d2197af53d1c549",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "coordinator-advisors-ready",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 450,
+        "scroll": 449
+      }
+    ],
+    "heading": "Advisor management",
+    "overflow": false,
+    "tables": 1,
+    "text": "Advisor management\n\nManage the advising roster and support your students.\n\nAdd advisor\nSearch advisors\nRoster status\nAll\nAdvisors in the advising system\nName\tGUC email\tRoster status\t\nDina Farouk\nView details for Dina Farouk\n\tdev.advisor2@gu",
+    "url": "/coordinator/advisors",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "coordinator-student-detail",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 429,
+        "scroll": 429
+      }
+    ],
+    "heading": "Adham Fathy",
+    "overflow": false,
+    "tables": 1,
+    "text": "Adham Fathy\n\ndev.adham.fathy@student.guc.edu.eg · ID 98-81007\n\nAdvising Student\nDraft\nActive\nGood Academic Standing\nAssigned advisor\n\nHadwa Pasha\nhadwa.hassan@guc.edu.eg\n\nView schedule\nView academic history\nView transcript\nSchedule processi",
+    "url": "/coordinator/students/6af74975e9c35be109355389",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-coordinator-finances",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 366,
+        "scroll": 366
+      },
+      {
+        "class": "data-card audit-card",
+        "h": 354,
+        "scroll": 353
+      }
+    ],
+    "heading": "Extra-hours financial records",
+    "overflow": false,
+    "tables": 1,
+    "text": "Requests\nFinancial records\nExtra-hours financial records\n\nReview payments, deferred charges, and reversals.\n\nExport CSV\nSearch financial records\nDate (Cairo)\nSettlement option\nAll\nStatus\nAll\nFinancial records\nRefunds & cancellations\nFinanci",
+    "url": "/coordinator/extra-hours-requests/financial-records",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-graduation-plans",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Submitted graduation plans",
+    "overflow": false,
+    "tables": 1,
+    "text": "Submitted graduation plans\n\nReview submitted plans and their current statuses.\n\nReview exit-exam requests\nSearch graduation plans\nStatus\nAll\nAdvisor\nAll\nSubmission date (Cairo)\nTotal plans\n1\nSubmitted\n0\nAccepted\n1\nRejected\n0\nPlan results\n\nS",
+    "url": "/coordinator/graduation-plans",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-assignments",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card advisor-assignments-card",
+        "h": 489,
+        "scroll": 488
+      }
+    ],
+    "heading": "Student advisor assignments",
+    "overflow": false,
+    "tables": 1,
+    "text": "Student advisor assignments\n\nAssign or reassign an advisor while preserving the student’s records and history.\n\nSearch students\nMajor\nAll\nSemester\nAll\nAdvising student advisor assignments\nStudent\tStudent ID\tCurrent advisor\tAction\nAdam Walid",
+    "url": "/coordinator/student-advisors",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-audit",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card audit-card",
+        "h": 468,
+        "scroll": 467
+      }
+    ],
+    "heading": "Schedule audit history",
+    "overflow": false,
+    "tables": 1,
+    "text": "Schedule audit history\n\nReview recorded schedule activity, who performed it, and when it happened.\n\nSearch audit history\nAction type\nAll\nStart date\nEnd date\nActivity records\n\nRecords are shown newest first. Date filters include the full sel",
+    "url": "/coordinator/schedule-audit",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-removals",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 250,
+        "scroll": 250
+      }
+    ],
+    "heading": "Mandatory course removal requests",
+    "overflow": false,
+    "tables": 1,
+    "text": "Mandatory course removal requests\n\nReview advisor requests to remove failed or unattended mandatory courses.\n\nSearch removal requests\nFilter by advisor\nAll\nRequest status\nAll\nSubmitted from\nMore Filters\nStudent\tCourse\tAdvisor\tAcademic term\t",
+    "url": "/coordinator/mandatory-removal-requests",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-terms",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card terms-card",
+        "h": 432,
+        "scroll": 431
+      }
+    ],
+    "heading": "Academic terms",
+    "overflow": false,
+    "tables": 1,
+    "text": "Academic terms\n\nManage your academic calendar and advising deadlines.\n\nCreate term\nSearch terms\nSeason\nAll\nTerm status\nAll\nAcademic year\nAll\nShowing 4 of 4 terms\nAcademic terms and deadlines. The current term appears first.\nTerm\tTerm dates\t",
+    "url": "/admin/academic-terms",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-offering-intro",
+    "dialogs": 1,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 343,
+        "scroll": 341
+      },
+      {
+        "class": "form-grid",
+        "h": 203,
+        "scroll": 203
+      }
+    ],
+    "heading": "Create course offering",
+    "overflow": false,
+    "tables": 0,
+    "text": "Create course offering\n\nPublication status: Unpublished\n\nStep 1 of 3: Course & Term\n\n1. Assign course to term\nAcademic Term\nSelect a term...\nCourse\nSelect a course...\nCancel\nNext step",
+    "url": "/admin/course-offerings/new",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-users",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card accounts-card",
+        "h": 469,
+        "scroll": 468
+      }
+    ],
+    "heading": "User accounts",
+    "overflow": false,
+    "tables": 1,
+    "text": "User accounts\n\nManage account access while preserving university records.\n\nSearch accounts\nRole\nAll\nAccount status\nAll\nShowing 20 of 59 accounts\nUniversity user accounts\nName\tGUC email\tRole\tStatus\tAction\n\nAW\nAdam Walid\n97-80008\nView details",
+    "url": "/admin/users",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-offering-intro-final",
+    "dialogs": 1,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 343,
+        "scroll": 341
+      },
+      {
+        "class": "form-grid",
+        "h": 203,
+        "scroll": 203
+      }
+    ],
+    "heading": "Create course offering",
+    "overflow": false,
+    "tables": 0,
+    "text": "Create course offering\n\nPublication status: Unpublished\n\nStep 1 of 3: Course & Term\n\n1. Assign course to term\nAcademic Term\nSelect a term...\nCourse\nSelect a course...\nCancel\nNext step",
+    "url": "/admin/course-offerings/new",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-offering-dialog-sized",
+    "dialogs": 1,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 343,
+        "scroll": 341
+      },
+      {
+        "class": "form-grid",
+        "h": 203,
+        "scroll": 203
+      }
+    ],
+    "heading": "Create course offering",
+    "overflow": false,
+    "tables": 0,
+    "text": "Create course offering\n\nPublication status: Unpublished\n\nStep 1 of 3: Course & Term\n\n1. Assign course to term\nAcademic Term\nSelect a term...\nCourse\nSelect a course...\nCancel\nNext step",
+    "url": "/admin/course-offerings/new",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-advisor-roster",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Advising students",
+    "overflow": false,
+    "tables": 1,
+    "text": "Advising students\n\nView all advising students, including students assigned to other advisors.\n\nAdvisor\nAll\nMajor\nAll\nPending request type\nAll\nMore Filters\nAdvising roster\nStudent\tAcademic profile\tAdvisor\tWorkflow\tUpdated\tRecords\nAdam Walid\n",
+    "url": "/advisor/advising-students",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-advisor-overview",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Advising workspace",
+    "overflow": false,
+    "tables": 0,
+    "text": "Advising workspace\n\nNadia Salem\n\nStart with a student\n\nFind an advising record to select courses, review academic progress or prepare a schedule.\n\nAdvising students\nSearch the roster and open a student record\n→\nReview and planning\nSlot-chan",
+    "url": "/advisor/dashboard",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "mobile-advisor-overview",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Advising workspace",
+    "overflow": false,
+    "tables": 0,
+    "text": "Advising workspace\n\nNadia Salem\n\nStart with a student\n\nFind an advising record to select courses, review academic progress or prepare a schedule.\n\nAdvising students\nSearch the roster and open a student record\n→\nReview and planning\nSlot-chan",
+    "url": "/advisor/dashboard",
+    "viewport": [
+      390,
+      844
+    ]
+  },
+  {
+    "key": "after-wallet",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "data-card",
+        "h": 186,
+        "scroll": 184
+      }
+    ],
+    "heading": "My wallet",
+    "overflow": false,
+    "tables": 0,
+    "text": "My wallet\n\nYour balance, refund credits and wallet payment debits.\n\nAVAILABLE BALANCE\nEGP 10,000.00\nTransaction history\nNo transactions yet\n\nWallet payments and refund credits will appear here when recorded.\n\nStarting balance: EGP 10,000.00",
+    "url": "/student/wallet",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-academic-history",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 365,
+        "scroll": 365
+      }
+    ],
+    "heading": "Academic history",
+    "overflow": false,
+    "tables": 1,
+    "text": "Academic history\n\nOmar Yassin · 90-10006\n\nAdvisor\nNadia Salem\nMajor\nDMET\nGPA\n—\nCompleted hours\n0\nCurrent semester\n1\nCurrent term\nWinter 2026\nCurrent courses\nCompleted courses\nRemaining courses\nCurrent courses (1)\nCourse code\tCourse name\tCre",
+    "url": "/student/history",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "mobile-academic-history",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Academic history",
+    "overflow": false,
+    "tables": 1,
+    "text": "Academic history\n\nOmar Yassin · 90-10006\n\nAdvisor\nNadia Salem\nMajor\nDMET\nGPA\n—\nCompleted hours\n0\nCurrent semester\n1\nCurrent term\nWinter 2026\nCurrent courses\nCompleted courses\nRemaining courses\nCurrent courses (1)\nCourse code\tCourse name\tCre",
+    "url": "/student/history",
+    "viewport": [
+      390,
+      844
+    ]
+  },
+  {
+    "key": "after-academic-history-final",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 365,
+        "scroll": 365
+      }
+    ],
+    "heading": "Academic history",
+    "overflow": false,
+    "tables": 1,
+    "text": "Academic history\n\nOmar Yassin · 90-10006\n\nAdvisor\nNadia Salem\nMajor\nDMET\nGPA\n—\nCompleted hours\n0\nCurrent semester\n1\nCurrent term\nWinter 2026\nCurrent courses\nCompleted courses\nRemaining courses\nCurrent courses (1)\nCourse code\tCourse name\tCre",
+    "url": "/student/history",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "advising-dashboard-final",
+    "dialogs": 0,
+    "gaps": [],
+    "heading": "Welcome, Omar Yassin",
+    "overflow": false,
+    "tables": 0,
+    "text": "Welcome, Omar Yassin\n\nSemester overview, advising status, and registered courses.\n\nView profile\nAcademic standing: Good Academic Standing\n\nYour academic standing is in good order. You may register for your scheduled courses as per the acade",
+    "url": "/student/dashboard",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  {
+    "key": "after-history-confirmed",
+    "dialogs": 0,
+    "gaps": [
+      {
+        "class": "student-record-tabpanel",
+        "h": 365,
+        "scroll": 365
+      }
+    ],
+    "heading": "Academic history",
+    "overflow": false,
+    "tables": 1,
+    "text": "Academic history\n\nOmar Yassin · 90-10006\n\nAdvisor\nNadia Salem\nMajor\nDMET\nGPA\n—\nCompleted hours\n0\nCurrent semester\n1\nCurrent term\nWinter 2026\nCurrent courses\nCompleted courses\nRemaining courses\nCurrent courses (1)\nCourse code\tCourse name\tCre",
+    "url": "/student/history",
+    "viewport": [
+      1280,
+      720
+    ]
+  }
+]

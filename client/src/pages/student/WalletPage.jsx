@@ -10,7 +10,7 @@ const money = formatMoney;
 export default function WalletPage() {
   const resource = useAdvisingResource('/financial/me/wallet');
   const data = resource.data;
-  return <div className="advising-content">
+  return <div className="advising-content wallet-page">
     <div className="page-heading"><div><p className="eyebrow">STUDENT WORKSPACE</p><h1>My wallet</h1><p>Your balance, refund credits and wallet payment debits.</p></div>
       </div>
     <ResourceState {...resource} retry={resource.reload} />

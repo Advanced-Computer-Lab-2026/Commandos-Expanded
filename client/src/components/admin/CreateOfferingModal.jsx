@@ -169,7 +169,7 @@ export default function CreateOfferingModal() {
   };
 
   return (
-    <Modal variant="workspace" title="Create course offering" busy={saving} onClose={() => guard.request(() => navigate(returnTo))}><div className="admin-main">
+    <Modal variant={step < 3 ? 'dialog' : 'workspace'} title="Create course offering" busy={saving} onClose={() => guard.request(() => navigate(returnTo))}><div className={`admin-main offering-create-form offering-create-step-${step}`}>
       <UnsavedChangesDialog guard={guard} busy={saving} />
       {confirmation && <ConfirmDialog title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label} onClose={()=>setConfirmation(null)} onConfirm={confirmation.action} busy={saving}>{error && <p role="alert">{error}</p>}</ConfirmDialog>}
       <div className="page-heading">

@@ -52,7 +52,7 @@ export default function SlotChangeRequestForm({ data, onSubmitted }) {
             </option>)}
           </PortalSelect>
         </label>
-        {slot && <div className="info-strip">
+        {slot && !submitted && <div className="info-strip">
           <strong>{slot.courseCode} - {slot.courseName}</strong>
           <p>{componentLabels[slot.componentType]} | Current group: {slot.groupNumber}</p>
           <p>{slot.day}, {slot.startTime}-{slot.endTime} | Room: {slot.room}</p>

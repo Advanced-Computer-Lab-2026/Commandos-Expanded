@@ -51,13 +51,8 @@
 .ed-shell .ed-main .filter-toolbar :is(.sc-search, .filter-toolbar-search):focus-within { box-shadow: inset 0 0 0 2px var(--focus); }
 .ed-shell .ed-main .filter-toolbar-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; border: 0; border-left: 1px solid var(--line); border-radius: 0 10px 10px 0; background: transparent; color: var(--forest-dark); font-size: 14px; font-weight: 600; box-shadow: none; cursor: pointer; transition: background-color .15s; }
 .ed-shell .ed-main .filter-toolbar-toggle:hover, .ed-shell .ed-main .filter-toolbar.is-open .filter-toolbar-toggle { background: var(--forest-wash); }
-.ed-shell .ed-main .filter-toolbar.is-open .filter-toolbar-toggle { border-bottom-right-radius: 0; }
-.ed-shell .ed-main .filter-toolbar-chevron { transition: transform .2s; }
-.ed-shell .ed-main .filter-toolbar.is-open .filter-toolbar-chevron { transform: rotate(180deg); }
-.filter-toolbar-panel { border-top: 1px solid var(--line); }
 .ed-shell .ed-main .filter-toolbar .sc-filters { border: 0; border-radius: 0 0 10px 10px; background: transparent; box-shadow: none; }
 @media (max-width: 640px) { .filter-toolbar-row { flex-wrap: wrap; } .ed-shell .ed-main .filter-toolbar :is(.sc-search, .filter-toolbar-search) { flex-basis: 100%; border-radius: 10px 10px 0 0; } .ed-shell .ed-main .filter-toolbar-toggle { flex: 1; min-height: 44px; justify-content: center; border-left: 0; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; } }
-@media (prefers-reduced-motion: reduce) { .ed-shell .ed-main .filter-toolbar-chevron { transition: none; } }
 
 /* Student detail page: these sections were flattened (zero padding) before boxes got elevation, so their text touched the card edge. */
 .ed-shell .ed-main .student-details-page :is(.advisor-extra-hours-requests, .mandatory-courses-content, .mandatory-removal-card) { padding: 22px 24px !important; }
@@ -344,8 +339,6 @@
 @media (max-width: 640px) { .ed-shell .ed-main .fr-courses li { grid-template-columns: minmax(0, 1fr) auto; } .ed-shell .ed-main .fr-course-hours { grid-column: 1 / -1; } .ed-shell .ed-main .fr-hero-status { justify-items: start; } .ed-shell .ed-main .fr-rows > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 @media (prefers-reduced-motion: reduce) { .ed-shell .ed-main :is(.fr-rise, .fr-hero-icon, .fr-spinner) { animation: none; } }
 .ed-shell .ed-main .financial-records .portal-financial-table td[data-label="Amount"] { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
-.ed-shell .ed-main .financial-records .portal-financial-table :is(th, td):last-child { width: 168px; min-width: 168px; }
-.ed-shell .ed-main .financial-records .portal-financial-table .table-action-button { white-space: nowrap; }
 .ed-shell .ed-main .fr-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .ed-shell .ed-main .fr-column { display: grid; gap: 20px; min-width: 0; }
 @media (max-width: 1000px) { .ed-shell .ed-main .fr-columns { grid-template-columns: minmax(0, 1fr); } }
@@ -571,8 +564,6 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
 .ed-shell .ed-main .staff-schedules-table tbody tr { animation: schedule-row-in .34s ease-out both; animation-delay: calc(var(--row-index, 0) * 28ms); transition: background-color .15s; }
 .ed-shell .ed-main .staff-schedules-table tbody tr:hover { background: rgba(237, 244, 239, .55); }
 .ed-shell .ed-main .staff-schedules-table td > .student-link + small { margin-left: 32px; margin-top: 4px; }
-.ed-shell .ed-main .staff-schedules-table td:last-child { text-align: right; }
-.ed-shell .ed-main .staff-schedules-table th:last-child { text-align: right; }
 .ed-shell .ed-main .schedule-type-pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border: 1px solid #dfe0d8; border-radius: 999px; background: #f4f4ef; color: #55604f; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .ed-shell .ed-main .schedule-type-pill.is-advising { border-color: #d3e2d8; background: var(--forest-wash); color: var(--forest-dark); }
 .ed-shell .ed-main .schedule-group-chip { display: inline-block; padding: 3px 11px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 1px 2px rgba(22, 47, 38, .06); }

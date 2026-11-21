@@ -67,13 +67,13 @@
 .submitted-plans-section .portal-section-heading p { margin:4px 0 0; font-size:12px; color:var(--sub); }
 .submitted-plans-table { min-width:700px; }
 .submitted-plan-details { min-width:160px; }
-.submitted-plan-details>summary { width:fit-content; color:var(--forest); font-weight:600; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.submitted-plan-expanded>td { padding:14px 18px; background:var(--forest-wash); }
 .submitted-plan-term { margin-top:12px; }
 .submitted-plan-term ul { margin:6px 0 0; padding-left:18px; line-height:1.6; }
 .ed-shell .course-catalogue-filters { display:grid; grid-template-columns:minmax(200px,1.6fr) repeat(4,minmax(120px,1fr)); align-items:end; gap:12px; }
 .ed-shell .course-catalogue-filters>.search-label { flex:initial; min-width:0; }
 .ed-shell .ed-main .course-catalogue-table :is(th,td) { vertical-align:middle; }
-.ed-shell .course-catalogue-table { min-width:980px; }
+.ed-shell .course-catalogue-table { min-width:840px; }
 .ed-shell .ed-main .course-catalogue-table .course-numeric { text-align:center; width:76px; font-variant-numeric:tabular-nums; }
 .ed-shell .ed-main .course-code-link { padding:0; color:var(--forest); font-weight:650; text-decoration:underline; text-underline-offset:3px; }
 .ed-shell .ed-main .course-prerequisite-link { padding:0; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
@@ -418,7 +418,6 @@
 .plan-rules summary { cursor:pointer; color:var(--forest); }
 .plan-rules p { margin-top:8px; line-height:1.6; }
 .plan-readiness .portal-summary-list>div { grid-template-columns:1fr auto; }
-.ed-shell .sc-table th:last-child,.ed-shell .sc-table td:last-child { width:96px; min-width:96px; }
 .ed-shell .offering-list th:last-child,.ed-shell .offering-list td:last-child { min-width:145px; width:145px; }
 .ed-shell .offering-row-actions { flex-wrap:nowrap; align-items:center; gap:8px; }
 .ed-shell .timetable-slot { font-size:10px; line-height:13px; padding:4px; }
@@ -459,7 +458,6 @@
 .ed-shell .swap-group-choice--requested { background:#eceee9; border-color:var(--line-strong); color:var(--sub); cursor:not-allowed; }
 .ed-shell .swap-group-choice--requested small { margin-left:4px; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--sub); }
 @media(max-width:768px) { .ed-shell .swap-preview { grid-template-columns:minmax(0,1fr); } }
-.ed-shell .course-catalogue-table th:last-child,.ed-shell .course-catalogue-table td:last-child { min-width:145px; width:145px; }
 .ed-shell .portal-form-actions>.actions { margin:0; }
 .graduation-student-select { position:relative; display:grid; gap:6px; width:min(100%,500px); }
 .graduation-student-input { position:relative; }

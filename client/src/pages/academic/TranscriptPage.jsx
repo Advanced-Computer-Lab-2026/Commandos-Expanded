@@ -11,7 +11,7 @@ export default function TranscriptPage() {
     ? user.role === 'Coordinator' ? `/coordinator/students/${studentId}` : `/advisor/advising-students/${studentId}`
     : '/student/history';
   return (
-    <div className="advising-content">
+    <div className="advising-content transcript-page">
       <div className="action-bar">
         <ReturnLink to={returnPath}>{studentId ? 'Return to student record' : 'Return to academic history'}</ReturnLink>
       </div>

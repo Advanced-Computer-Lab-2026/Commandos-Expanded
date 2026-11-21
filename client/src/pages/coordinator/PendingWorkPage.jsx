@@ -3,19 +3,21 @@ import RefreshButton from '../../components/layout/RefreshButton';
 import PortalSelect from '../../components/common/PortalSelect';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import client from '../../api/axiosClient';
 import FilterToolbar from '../../components/layout/FilterToolbar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PortalState from '../../components/layout/PortalState';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PageNumbers from '../../components/common/PageNumbers';
+import { openTableRow } from '../../utils/tableRowAction';
 
 const initials = name => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join('');
 // A blocking step of "None" is good news (green); any actual blocking step needs attention (amber).
 const noBlockingStep = step => !step || /^(none|no blocking step|—|-)$/i.test(String(step).trim());
 
 export default function PendingWorkPage() {
+  const navigate = useNavigate();
   const [query, setQuery] = useSearchParams();
   const [revision, setRevision] = useState(0);
   const [resource, setResource] = useState(null);
@@ -63,7 +65,7 @@ export default function PendingWorkPage() {
       <p className="workspace-result-summary">{data?.term?.name || 'No current term'} · {data?.total || 0} matching students</p>
       {!data?.items.length ? <PortalState tone="filtered" title="No students match" description="Adjust the search or advanced filters to see other workflows." /> : <div className="table-scroll"><table className="pending-work-table"><thead><tr><th>Student</th><th>Advisor</th><th>Workflow</th><th>Blocking step</th><th>Requests / action</th><th>Updated</th></tr></thead><tbody>
         {groups.map(group => <Fragment key={group.key}><tr className="workspace-group-heading"><th colSpan={6}>{group.label} <small>{group.count} matching · {data.items.filter(student => student.groupKeys.includes(group.key)).length} on this page</small></th></tr>
-          {data.items.filter(student => student.groupKeys.includes(group.key)).map(student => <tr key={student.id}>
+          {data.items.filter(student => student.groupKeys.includes(group.key)).map(student => <tr key={student.id} className="table-row-openable" onClick={event => openTableRow(event, () => navigate(`/coordinator/students/${student.id}`, { state: { returnTo: `/coordinator/pending-work?${query}` } }))}>
             <td data-label="Student"><Link className="student-link" state={{returnTo:`/coordinator/pending-work?${query}`}} to={`/coordinator/students/${student.id}`}><span className="student-link-avatar" aria-hidden="true">{initials(student.fullName)}</span><span>{student.fullName}</span><ArrowUpRight className="student-link-arrow" size={14} aria-hidden="true" /></Link><small>{student.studentId} · {student.studentType}</small></td><td data-label="Advisor">{student.advisor?.fullName || 'Unassigned'}</td>
             <td data-label="Workflow"><strong>{student.workflowStatus}</strong></td><td data-label="Blocking step"><StatusBadge tone={noBlockingStep(student.blockingStep) ? 'success' : 'warning'}>{noBlockingStep(student.blockingStep) ? 'None' : student.blockingStep}</StatusBadge></td><td data-label="Requests / action">{student.requests.length
               ? <details className="portal-row-options requests-menu"><summary aria-label={`${student.requests.length} ${student.requests.length === 1 ? 'request' : 'requests'} for ${student.fullName}`}><span className="requests-menu-label">Requests<span className="requests-count">{student.requests.length}</span></span></summary>

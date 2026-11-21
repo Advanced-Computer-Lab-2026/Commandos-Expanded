@@ -22,6 +22,15 @@
 .advising-content .preference-list dd { margin:4px 0; overflow-wrap:anywhere; }
 .advising-actions { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:16px; }
 .advising-content .year-select { max-width:300px; margin:18px 0; }
+.ed-shell .transcript-page { gap: 8px; }
+.ed-shell .transcript-page > .page-heading { margin-bottom: 0; }
+.ed-shell .transcript-page > .transcript-panel { display:flex; flex-wrap:wrap; align-items:flex-end; gap: 12px 24px; padding:0; }
+.ed-shell .transcript-panel > .year-select { flex:0 1 300px; min-width:220px; max-width:none; margin:0; }
+.ed-shell .transcript-panel > .transcript-download-bar { flex:1 1 430px; min-width:0; margin:0; }
+.ed-shell .transcript-panel > .transcript-download-bar p { margin:0; }
+.ed-shell .transcript-panel > :is(.portal-state, .transcript-term, .form-error, [role="status"]) { flex:0 0 100%; min-width:0; }
+.ed-shell .transcript-panel > .transcript-term { margin-top:8px; }
+.ed-shell .transcript-panel > .transcript-term h3 { margin:0; }
 .advising-content .advising-filters { flex-wrap:wrap; padding:0 0 20px; }
 .advising-content .advising-filters .search-label { min-width:220px; }
 .advising-content .form-error { margin:16px 0!important; }

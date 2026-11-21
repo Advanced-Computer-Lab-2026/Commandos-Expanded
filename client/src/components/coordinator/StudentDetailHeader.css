@@ -1,0 +1,5 @@
+.student-record-contact { margin: 4px 0 10px; overflow-wrap: anywhere; }
+.student-record-context { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--sub); font-size: 14px; }
+.student-record-context strong { color: var(--ink); font-weight: 600; }
+.student-record-primary-status { margin-top: 12px; }
+.ed-shell .ed-main .student-record-primary-status .portal-status { padding: 6px 10px; font-size: 13px; font-weight: 650; }

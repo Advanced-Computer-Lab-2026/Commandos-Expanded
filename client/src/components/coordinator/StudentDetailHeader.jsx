@@ -1,16 +1,8 @@
 import StatusBadge from '../layout/StatusBadge';
-const badge = {
-  display: 'inline-block',
-  padding: '2px 10px',
-  borderRadius: 5,
-  fontSize: 10,
-  border: '1px solid var(--accent-border)',
-  background: 'var(--accent-bg)',
-  color: 'var(--text-h)',
-};
+import './StudentDetailHeader.css';
 
 /* Req 9 — summary header of the student details page. */
-export default function StudentDetailHeader({ student, canAssignAdvisor, onAssignAdvisor, children }) {
+export default function StudentDetailHeader({ student, canAssignAdvisor, onAssignAdvisor, showAccountStatus = true, children }) {
   const isAdvising = student.studentType === 'Advising Student';
 
   return (
@@ -18,13 +10,13 @@ export default function StudentDetailHeader({ student, canAssignAdvisor, onAssig
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         <div>
           <p className="eyebrow">STUDENT DETAILS</p><h1>{student.fullName}</h1>
-          <p style={{ margin: '4px 0 12px' }}>{student.email} · ID {student.studentId || '—'}</p>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <span style={badge}>{student.studentType}</span>
-            <StatusBadge>{student.workflowStatus}</StatusBadge>
-            <StatusBadge>{student.accountStatus}</StatusBadge>
-            <StatusBadge>{student.academicStanding}</StatusBadge>
+          <p className="student-record-contact">{student.email} · ID {student.studentId || '—'}</p>
+          <div className="student-record-context">
+            <span>Student type: <strong>{student.studentType || 'Not recorded'}</strong></span>
+            <span>Schedule: <strong>{student.workflowStatus || 'Not recorded'}</strong></span>
+            {showAccountStatus && <span>Account: <strong>{student.accountStatus || 'Not recorded'}</strong></span>}
           </div>
+          <div className="student-record-primary-status"><StatusBadge>Academic standing: {student.academicStanding || 'Not recorded'}</StatusBadge></div>
         </div>
         {isAdvising && (
           <div style={{ minWidth: 220 }}>

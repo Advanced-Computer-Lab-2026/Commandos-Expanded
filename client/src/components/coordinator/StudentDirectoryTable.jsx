@@ -2,8 +2,9 @@ import { formatDate } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
 import { Fragment, useState } from 'react';
 import PortalState from '../layout/PortalState';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { openTableRow } from '../../utils/tableRowAction';
 
 function AdvisorCell({ advisor }) {
   if (!advisor) return 'Unassigned';
@@ -37,15 +38,15 @@ export default function StudentDirectoryTable({
 
 function StudentRow({ student, basePath, showAcademicHistory }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const returnState = { returnTo: location.pathname + location.search };
   const [expanded, setExpanded] = useState(false);
   const detailsId = `student-row-${student._id}`;
   return <Fragment>
-    <tr>
+    <tr className="table-row-openable" onClick={event => openTableRow(event, () => navigate(`${basePath}/${student._id}`, { state: returnState }))}>
       <td data-label="Student">
-        <strong>{student.fullName || "—"}</strong>
+        <strong><Link className="table-primary-link" state={returnState} to={`${basePath}/${student._id}`} aria-label={`View profile and actions for ${student.fullName || 'student'}`}>{student.fullName || "—"}</Link></strong>
         <span className="cell-subtitle">{student.studentId || "—"} · {student.studentType?.replace(" Student", "") || "—"}</span>
-        <Link className="student-profile-action" state={returnState} to={`${basePath}/${student._id}`} aria-label={`View profile and actions for ${student.fullName || 'student'}`}>View profile &amp; actions</Link>
         {!student.isActive && <StatusBadge>Inactive</StatusBadge>}
       </td>
       <td data-label="Academic profile">

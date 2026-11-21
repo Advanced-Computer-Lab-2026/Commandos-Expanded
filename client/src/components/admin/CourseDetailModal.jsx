@@ -1,10 +1,10 @@
 import { BookOpen } from 'lucide-react';
 import Modal from './Modal';
 import { courseTypeLabel } from './courseTypes';
-export default function CourseDetailModal({ course, onClose, onEdit }) {
+export default function CourseDetailModal({ course, onClose, onEdit, onDelete }) {
   const facts = [['Course type', courseTypeLabel(course.courseType)], ['Credit hours', course.creditHours], ['Faculty', course.faculty], ['Major', course.major], ['Recommended semester', course.recommendedSemester ?? 'Not specified'], ['Offering season', course.offeringSeason]];
   const hours = [['Lecture', course.lectureHours], ['Tutorial', course.tutorialHours], ['Lab', course.labHours]];
-  return <Modal title={course.code} subtitle={course.name} onClose={onClose} showClose={false}>
+  return <Modal title={course.code} subtitle={course.name} onClose={onClose}>
     <div className="popup-form">
       <div className="popup-hero">
         <span className="popup-hero-badge" aria-hidden="true"><BookOpen size={22} /></span>
@@ -27,7 +27,13 @@ export default function CourseDetailModal({ course, onClose, onEdit }) {
             : <p className="popup-empty">No prerequisites.</p>}
         </section>
       </div>
-      <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button><button type="button" className="primary" onClick={onEdit}>Edit course</button></footer>
+      <footer className="modal-actions course-detail-actions">
+        <span className="course-detail-actions-label">Course actions</span>
+        <div className="course-detail-actions-buttons">
+          <button type="button" className="course-detail-edit" onClick={onEdit} aria-label={`Edit ${course.code}`}>Edit</button>
+          <button type="button" className="course-detail-delete" onClick={onDelete} aria-label={`Delete ${course.code}`}>Delete</button>
+        </div>
+      </footer>
     </div>
   </Modal>;
 }

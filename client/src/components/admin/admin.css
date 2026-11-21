@@ -196,6 +196,45 @@
 .form-section p,.help { font-size:12px; color:var(--sub); margin:6px 0 12px!important; }
 .form-grid small { font-size:10px; color:#8a96a8; font-weight:400; }
 .modal-actions { display:flex; gap:10px; justify-content:flex-end; padding:18px 28px; border-top:1px solid #e8edf4; background:#fbfcfe; }
+.ed-shell .admin-modal .course-detail-actions {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 18px 24px 20px;
+  background: var(--paper);
+  border-top-color: var(--line);
+}
+.ed-shell .admin-modal .course-detail-actions-label { color: var(--ink); font-size: 15px; font-weight: 600; }
+.ed-shell .admin-modal .course-detail-actions-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.ed-shell .admin-modal .course-detail-actions-buttons button {
+  min-height: 44px;
+  padding: 9px 20px;
+  border: 2px solid;
+  border-radius: 6px;
+  background: var(--paper);
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.ed-shell .admin-modal .course-detail-actions-buttons .course-detail-edit {
+  color: var(--forest);
+  border-color: var(--forest);
+}
+.ed-shell .admin-modal .course-detail-actions-buttons .course-detail-edit:hover {
+  color: var(--forest-dark);
+  border-color: var(--forest-dark);
+  background: #d4ecdc;
+}
+.ed-shell .admin-modal .course-detail-actions-buttons .course-detail-delete {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.ed-shell .admin-modal .course-detail-actions-buttons .course-detail-delete:hover {
+  color: #fff;
+  background: var(--danger);
+}
+.ed-shell .admin-modal .course-detail-actions-buttons button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .form-error { margin:0 28px 20px!important; padding:12px; background:#fff0f1; color:#a93042; border:1px solid #f5d3da; border-radius:6px; font-size:13px; }
 .prerequisite-list { max-height:175px; overflow:auto; border:1px solid #e4e9f1; border-radius:6px; padding:8px; }
 .admin-modal .check-label { flex-direction:row; align-items:center; gap:10px; padding:7px; font-weight:400; }

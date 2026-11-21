@@ -1,0 +1,195 @@
+/* Shared readability and density refinements for every signed-in workspace. */
+:root {
+  --sans: system-ui, 'Segoe UI', Arial, sans-serif;
+  --heading: var(--sans);
+}
+
+.ed-shell,
+.ed-shell.admin-shell {
+  --workspace-page: #f7faf7;
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  background: var(--workspace-page);
+}
+
+.ed-shell .ed-content { min-height: 100vh; background: var(--workspace-page); }
+.ed-shell .ed-topbar { background: var(--forest-wash); border-bottom-color: var(--line-strong); }
+
+.ed-shell .ed-main {
+  width: 100%;
+  max-width: none;
+  padding: 22px clamp(16px, 2.2vw, 34px);
+}
+
+.ed-shell .ed-main h1 {
+  font: 650 clamp(28px, 2.5vw, 36px)/1.2 var(--sans);
+  letter-spacing: -.6px;
+}
+
+.ed-shell .ed-main h2 {
+  font: 650 20px/1.35 var(--sans);
+  letter-spacing: -.2px;
+}
+
+.ed-shell .ed-main h3 { font-size: 17px; }
+.ed-shell .ed-main :is(.page-heading, .eh-page-heading, .audit-page-heading) { margin-bottom: 14px; gap: 12px; }
+.ed-shell .ed-main :is(.page-heading, .eh-page-heading) > div > p:last-child { font-size: 15px; line-height: 1.5; }
+.ed-shell .ed-main :is(.muted, .cell-subtitle, .portal-secondary-panel > header p) { font-size: 14px; }
+.ed-shell .ed-main label { font-size: 14px; }
+.ed-shell .ed-main :is(input, select, textarea) { font-size: 15px; }
+.ed-shell .ed-main :is(input:not([type=radio]):not([type=checkbox]), select) { min-height: 40px; }
+.ed-shell .ed-main button { font-size: 14px; }
+
+/* Keep navigation readable and let the account controls follow its content. */
+.ed-shell .ed-brand b { font-size: 18px; }
+.ed-shell .ed-brand small { font-size: 13px; }
+.ed-shell .ed-sidebar { --sidebar: var(--forest-wash); background: var(--sidebar); border-right-color: var(--line-strong); }
+.ed-shell .ed-sidebar .ed-mark { background: #00684a; color: #fff; }
+.ed-shell .ed-campus { font-size: 12px; color: var(--forest-dark); font-weight: 700; }
+.ed-shell .ed-navigation { flex: 0 1 auto; min-height: 0; overflow: visible; }
+.ed-shell .ed-sidebar { height: fit-content; max-height: 100dvh; align-self: start; }
+.ed-shell .ed-sidebar .ed-group-label { width: 100%; margin: 4px 0; padding: 12px; border-left: 3px solid transparent; border-radius: 0; color: var(--forest-dark); font-size: 14px; font-weight: 750; letter-spacing: .08em; }
+.ed-shell .ed-group-label[aria-expanded=true] { border-left-color: var(--forest); color: var(--ink); }
+.ed-shell .ed-sidebar .ed-group-label:focus-visible { outline: 0 !important; outline-offset: 0 !important; box-shadow: inset 0 -3px 0 var(--focus); }
+.ed-shell .ed-group-icon { flex: none; margin-right: 9px; }
+.ed-shell .ed-group-name { flex: 1; }
+.ed-shell .ed-nav-group-items { gap: 4px; }
+.ed-shell .ed-nav-link { gap: 13px; padding: 13px 12px; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.ed-shell .ed-nav-link svg { width: 19px; height: 19px; }
+.ed-shell .ed-user { margin-top: 16px; font-size: 14px; }
+.ed-shell .ed-user small { font-size: 13px; }
+.ed-shell .ed-user button { font-size: 14px; }
+
+.ed-shell .ed-main table :is(th, td) { padding: 9px 12px; }
+.ed-shell .ed-main table th { font-size: 12px; }
+.ed-shell .ed-main table td { font-size: 14px; line-height: 1.45; }
+.ed-shell .ed-main tr.table-row-openable { cursor: pointer; }
+.ed-shell .ed-main tr.table-row-openable:hover > :is(td, th),
+.ed-shell .ed-main tr.table-row-openable:focus-within > :is(td, th) { background: var(--forest-wash); }
+.ed-shell .ed-main .table-primary-action,
+.ed-shell .ed-main .table-primary-link,
+.ed-shell .ed-main .financial-record-link { color: var(--forest-dark); font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.ed-shell .ed-main .cell-subtitle { font-size: 13px; }
+
+/* Give search most of the toolbar; keep additional filters in a dialog. */
+.ed-shell .ed-main .filter-toolbar-row > .toolbar-search-group {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 10px;
+  padding-right: 12px;
+}
+.ed-shell .ed-main .filter-toolbar-row .toolbar-search-group > .filter-toolbar-search { flex: 1 1 auto; min-width: 0; }
+.ed-shell .ed-main .filter-toolbar-row .toolbar-search-group > .filter-toolbar-search input:focus-visible {
+  /* The label already draws the focus indicator around the full search control. */
+  outline: 0 !important;
+  outline-offset: 0 !important;
+}
+.ed-shell .ed-main .filter-toolbar-search input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  background: center / 18px 18px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cpath d='M4 4l10 10M14 4L4 14' fill='none' stroke='%23164438' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.ed-shell .ed-main .filter-toolbar-row .toolbar-search-actions { flex: none; width: auto; }
+.ed-shell .ed-main .filter-toolbar-row .toolbar-search-actions button { flex: none; }
+.ed-shell .ed-main .filter-toolbar-row .toolbar-search-actions button.toolbar-search-submit {
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 2px solid #3d4341;
+  border-radius: 6px;
+  background: var(--paper);
+  color: #3d4341;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.ed-shell .ed-main .filter-toolbar-row .toolbar-search-actions button.toolbar-search-submit:hover:not(:disabled) {
+  border-color: #3d4341 !important;
+  background-color: #d4ecdc !important;
+  background-image: none !important;
+  color: #3d4341 !important;
+  filter: none !important;
+}
+.ed-shell .ed-main .filter-toolbar-toggle { flex: 0 0 auto; padding-inline: 12px; }
+.ed-shell .ed-main .filter-toolbar-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 70px #13251a33;
+}
+.ed-shell .ed-main .filter-toolbar-dialog::backdrop { background: #13251a80; }
+.ed-shell .ed-main .filter-toolbar-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.ed-shell .ed-main .filter-toolbar-dialog-heading h2 { margin: 0; }
+.ed-shell .ed-main .filter-toolbar-dialog-body { padding: 18px; }
+.ed-shell .ed-main .filter-toolbar-dialog-body .toolbar-filter-panel { padding: 0; border: 0; }
+
+/* The advisor roster keeps three quick filters beside a wider search field. */
+.ed-shell .advising-search-toolbar { grid-template-columns: minmax(300px, 2.6fr) repeat(3, minmax(120px, .85fr)) minmax(125px, .75fr); }
+.ed-shell .advising-search-toolbar input[type=search] { font-size: 14px; }
+
+/* One restrained information accent, separate from green success and amber warnings. */
+.ed-shell .ed-main .info-strip[role="status"] {
+  padding: 12px 16px;
+  border: 1px solid #b8d5db;
+  border-left: 3px solid #46818c;
+  border-radius: 6px;
+  background: #e9f3f5;
+  background-image: none;
+  color: #245763;
+  box-shadow: none;
+}
+
+.ed-shell .extra-hours-settlement-page { gap: 12px; }
+
+/* Summary blocks read as page sections instead of a stack of separate raised cards. */
+.ed-shell .ed-main :is(
+  .data-card, .activity-card, .student-summary, .student-fact, .student-extra-hours-section,
+  .approved-extra-hours-card, .student-schedule-courses-card, .academic-history-section,
+  .academic-workflow-facts, .academic-credit-summary, .portal-summary-strip
+) {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 1000px) {
+  .ed-shell .ed-main { padding: 20px 22px; }
+}
+
+@media (max-width: 1200px) {
+  .ed-shell .advising-search-toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ed-shell .advising-search-toolbar .student-search-bar { max-width: none; }
+}
+
+@media (max-width: 760px) {
+  .ed-shell .ed-main { padding: 18px 16px; }
+  .ed-shell .ed-main h1 { font-size: 28px; }
+  .ed-shell .ed-main .filter-toolbar-row > .toolbar-search-group { flex-wrap: nowrap; padding: 0 12px; }
+  .ed-shell .ed-main .filter-toolbar-row .toolbar-search-actions { width: auto; }
+  .ed-shell .ed-main .filter-toolbar-row .toolbar-search-actions button { flex: none; }
+}
+
+@media (max-width: 640px) {
+  .ed-shell .ed-main .filter-toolbar-row > .toolbar-search-group { flex-basis: 100%; width: 100%; }
+  .ed-shell .advising-search-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-height: 720px) {
+  .ed-shell .ed-navigation { max-height: calc(100vh - 235px); overflow-y: auto; }
+}
+
+@media (max-width: 760px) {
+  .ed-shell .ed-sidebar { position: fixed; top: 0; bottom: auto; height: fit-content; max-height: 100dvh; }
+  .ed-shell .ed-topbar .workspace-expand { display: none; }
+}

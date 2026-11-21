@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronDown } from 'lucide-react';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
@@ -7,11 +7,13 @@ import RefreshButton from '../../components/layout/RefreshButton';
 import client from '../../api/axiosClient';
 import { useAuth } from '../../context/authSession';
 import './staffStudentSchedules.css';
+import { openTableRow } from '../../utils/tableRowAction';
 
 const PAGE_SIZE = 12;
 const initials = name => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join('');
 
 export default function StaffStudentSchedulesPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
@@ -61,13 +63,12 @@ export default function StaffStudentSchedulesPage() {
         <section className="data-card staff-schedules-card">
           <div className="staff-schedules-count">Showing <strong>{items.length}</strong> of <strong>{total}</strong> schedules</div>
           <div className="table-scroll"><table className="portal-roster-table staff-schedules-table"><caption className="sr-only">Current-term student schedules</caption>
-            <thead><tr><th>Student</th><th>Student type</th><th>Group / tutorial</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>{items.map((item, index) => <tr key={item.id} style={{ '--row-index': index % PAGE_SIZE }}>
+            <thead><tr><th>Student</th><th>Student type</th><th>Group / tutorial</th><th>Status</th></tr></thead>
+            <tbody>{items.map((item, index) => <tr key={item.id} className="table-row-openable" style={{ '--row-index': index % PAGE_SIZE }} onClick={event => openTableRow(event, () => navigate(`${base}/students/${item.student?.id}/schedule`))}>
               <td><Link className="student-link" to={`${base}/students/${item.student?.id}/schedule`}><span className="student-link-avatar" aria-hidden="true">{initials(item.student?.fullName)}</span>{item.student?.fullName || 'Student'}<ArrowRight className="student-link-arrow" size={14} aria-hidden="true" /></Link><small>{item.student?.studentId || '—'}</small></td>
               <td><span className={`schedule-type-pill${/advising/i.test(item.student?.studentType || '') ? ' is-advising' : ''}`}>{item.student?.studentType || 'Student'}</span></td>
               <td>{item.studyGroup ? <span className="schedule-group-chip">Group {item.studyGroup}</span> : <span className="muted">See timetable</span>}{item.tutorialNumber && <small>Tutorial / lab {item.tutorialNumber}</small>}</td>
               <td><StatusBadge>{item.status}</StatusBadge></td>
-              <td><Link className="table-action-button" to={`${base}/students/${item.student?.id}/schedule`} aria-label={`View ${item.student?.fullName || 'student'} schedule`}>View schedule <ArrowRight size={15} aria-hidden="true" /></Link></td>
             </tr>)}</tbody></table></div>
         </section>
         {items.length < total && <div className="staff-schedules-more-wrap">

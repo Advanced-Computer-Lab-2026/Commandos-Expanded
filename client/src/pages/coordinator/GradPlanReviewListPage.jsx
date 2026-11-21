@@ -11,6 +11,7 @@ import GradPlanFilterPanel from '../../components/coordinator/GradPlanFilterPane
 import GradPlanSearchBar from '../../components/coordinator/GradPlanSearchBar';
 import PlanDecisionModal from '../../components/coordinator/PlanDecisionModal';
 import '../advisor/graduationPlans.css';
+import { openTableRow } from '../../utils/tableRowAction';
 
 const loadSubmittedPlans = (query, signal) => getSubmittedPlans(query, signal);
 
@@ -127,29 +128,16 @@ export default function GradPlanReviewListPage() {
                   <th scope="col">Status</th>
                   <th scope="col">Terms</th>
                   <th scope="col">Submitted Date</th>
-                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {plans.map((plan) => (
-                  <tr key={plan._id}>
-                    <td>{plan.student?.fullName ?? 'Unknown student'}<span className="cell-subtitle">{plan.student?.studentId ?? '—'}</span></td>
+                  <tr key={plan._id} className="table-row-openable" onClick={event => openTableRow(event, () => { setNotice(''); setDecisionPlan(plan); })}>
+                    <td><button type="button" className="text-button table-primary-action" onClick={() => { setNotice(''); setDecisionPlan(plan); }}>{plan.student?.fullName ?? 'Unknown student'}</button><span className="cell-subtitle">{plan.student?.studentId ?? '—'}</span></td>
                     <td>{plan.advisor?.fullName ?? 'Unknown advisor'}<span className="cell-subtitle">{plan.advisor?.email ?? '—'}</span></td>
                     <td><StatusBadge>{plan.status}</StatusBadge>{plan.returnedForCorrection && <span className="cell-subtitle">Returned for correction</span>}</td>
                     <td>{plan.snapshotUnavailable ? 'Earlier plan details not recorded' : termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
-                    <td>
-                        <button
-                          className="text-button portal-row-action"
-                          type="button"
-                          onClick={() => {
-                            setNotice('');
-                            setDecisionPlan(plan);
-                          }}
-                        >
-                          {plan.status === 'Submitted' ? 'Review' : 'Details'}
-                        </button>
-                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -116,9 +116,8 @@ export default function ExtraHoursSettlementPage() {
       <p>Choose when and how to settle an approved extra-hours request.</p></div>
       <RefreshButton label="Refresh" onClick={() => reload()} disabled={loading} />
     </div>
-    {import.meta.env.DEV && stripeAvailable && <p className="info-strip"><strong>Stripe test mode</strong> · Card details are entered on Stripe; the app marks a request paid only after Stripe confirms it.</p>}
+    {!error && stripeNotice && <p className="info-strip" role="status">{stripeNotice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    {stripeNotice && <p className="info-strip" role="status">{stripeNotice}</p>}
     {loading ? <p role="status">Loading approved requests…</p> : requests.length === 0 ? <PortalState title="No payments due" description="Approved extra-hours requests will appear here when they are ready for settlement." /> : <div style={{ display: 'grid', gap: 16 }}>
       {requests.map(request => {
         const id = request.id;

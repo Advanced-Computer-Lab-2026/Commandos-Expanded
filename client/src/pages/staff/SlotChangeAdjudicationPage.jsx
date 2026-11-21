@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import PortalState from '../../components/layout/PortalState';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 
 import { getSlotChangeFilterOptions, listSlotChangeRequests } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -72,11 +72,11 @@ export default function SlotChangeAdjudicationPage() {
     </div>
 
     <div className="sc-results">
-      <FilterToolbar onClear={() => { setSearchText(''); changeSearch(''); changeFilters(emptyFilters); }} search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={changeSearch} active={Boolean(search)}
+      <SearchAndFilterBar onClear={() => { setSearchText(''); changeSearch(''); changeFilters(emptyFilters); }} search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={changeSearch} active={Boolean(search)}
         label="Search slot-change requests" placeholder="Student ID, name or course code" />} filterCount={Object.values(filters).filter(value => Array.isArray(value) ? value.length > 0 : Boolean(value)).length}>
         <SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
           onChange={changeFilters} onClear={() => { setSearchText(''); changeSearch(''); changeFilters(emptyFilters); }} />
-      </FilterToolbar>
+      </SearchAndFilterBar>
       {list.loading && <PortalState tone="loading" title="Loading slot-change requests" description="Retrieving requests for your workspace." />}
       {list.error && <PortalState tone="error" title="Requests couldn’t be loaded" description={list.error} actionLabel="Try again" onAction={reload} />}
       {data && !list.error && !list.loading && <section id="slot-change-results" className="data-card" aria-label="Request results">

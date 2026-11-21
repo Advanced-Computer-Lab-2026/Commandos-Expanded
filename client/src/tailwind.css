@@ -1,0 +1,5 @@
+/* Utilities only: no Preflight reset or default color palette. */
+@layer utilities;
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@theme { --breakpoint-lg: 64rem; }
+@source inline("lg:h-screen lg:overflow-hidden flex-1 min-h-0 min-w-0");

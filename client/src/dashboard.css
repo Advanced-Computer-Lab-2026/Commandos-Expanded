@@ -1,0 +1,148 @@
+/* Layout reference: https://ui.shadcn.com/examples/dashboard
+   Deliberately contains no palette overrides: all colors remain owned by the
+   existing stylesheets. This layer controls geometry and readable typography. */
+.ed-shell { font-size: 15px; }
+.ed-shell .ed-main { max-width: none; padding: 22px 26px; }
+.ed-shell .ed-main h1 { font: 650 28px/1.2 var(--sans); letter-spacing: -.025em; }
+.ed-shell h2 { font: 600 19px/1.35 var(--sans); letter-spacing: -.015em; }
+.ed-shell h3 { font-size: 16px; }
+.ed-shell .ed-main :is(p, label, small, dt, dd, input, select, textarea, button, a, th, td, summary, time),
+.ed-shell :is(.portal-status, .badge, .status-pill, .cell-subtitle, .audit-cell-subtitle, .eh-secondary-cell, .portal-update),
+.ed-shell .ed-main [style*="font-size"],
+.admin-modal :is(p, label, small, input, textarea, button, th, td, dt, dd),
+.ed-shell :is(.ed-nav-link, .ed-group-label, .ed-user, .ed-user small, .ed-user button, .ed-brand small, .ed-breadcrumb) {
+  font-size: 14px !important; line-height: 1.5;
+}
+.ed-shell .ed-main :is(.page-heading, .eh-page-heading) { margin: 0 0 18px; gap: 12px; }
+.ed-shell .ed-main :is(.eyebrow, .eh-eyebrow), .ed-shell .ed-campus { display: none; }
+.ed-shell .ed-topbar { height: 60px; padding: 0 26px; }
+.ed-shell .ed-breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; }
+.ed-shell .ed-breadcrumb span { padding: 0; }
+.ed-shell .ed-crumb { display: inline-flex; gap: 6px; align-items: center; }
+.ed-shell .ed-brand { padding: 18px 16px; }
+.ed-shell .ed-navigation { padding: 0 10px; }
+.ed-shell .ed-navigation section { margin-bottom: 10px; }
+.ed-shell .ed-group-label { margin: 8px 10px 4px; letter-spacing: 0; text-transform: none; }
+.ed-shell .ed-nav-link { padding: 7px 10px; gap: 9px; min-height: 34px; }
+.ed-shell .ed-user { margin: 0 16px; padding: 12px 0; }
+.ed-shell .ed-user button { margin-top: 6px; }
+.ed-shell .ed-identity-text { min-width: 0; }
+.ed-shell .ed-identity-text strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-shell .ed-main :is(button.primary, button.secondary, button.danger, a.primary, a.secondary, .filter-toolbar-toggle) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 38px; padding: 8px 12px; border-radius: 6px; text-decoration: none;
+}
+.ed-shell .ed-main :is(input:not([type=checkbox]):not([type=radio]), select) { min-height: 38px; }
+.ed-shell .ed-main table :is(th, td) { padding: 12px 14px; vertical-align: middle; }
+.ed-shell .ed-main table th { letter-spacing: 0; text-transform: none; }
+.ed-shell table { font-variant-numeric: tabular-nums; }
+.ed-shell .table-scroll { overscroll-behavior: contain; scrollbar-gutter: stable; }
+.ed-shell .table-scroll thead th { position: sticky; top: 0; z-index: 2; }
+.ed-shell :is(button, input, textarea):disabled { cursor: not-allowed; }
+.ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-row { flex-wrap: nowrap; gap: 8px; }
+.ed-shell .ed-main .automatic-filter-toolbar :is(.toolbar-search-group, .student-search-bar) { flex: 1 1 55%; min-width: 180px; }
+.ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-quick { flex: 1 1 35%; gap: 8px; }
+.ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-quick > * { min-width: 96px; }
+.ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-toggle { flex: 0 0 auto; }
+.ed-shell .filter-workspace:has(.automatic-filter-toolbar.is-open) { padding-right: 0; }
+.ed-shell .filter-workspace:has(.automatic-filter-toolbar.is-open) .automatic-filter-toolbar { width: 100%; }
+.ed-shell .automatic-filter-toolbar .filter-toolbar-side-panel { width: min(360px, 100%); }
+.ed-shell .filter-clear-all { white-space: nowrap; }
+.ed-shell .ed-main .automatic-filter-toolbar .multi-filter-option-list > label { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; }
+.ed-shell .ed-main .automatic-filter-toolbar .multi-filter-option-list > label > input { margin: 0; }
+.ed-shell .ed-main .table-detail-row [data-row-detail-action]:is(button, .table-action-button, .portal-row-action, .eh-review-button) {
+  position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.ed-shell .ed-main .table-detail-row [data-row-detail-action]:focus-visible { position: static; width: auto; height: auto; clip-path: none; padding: 8px; }
+.ed-shell .student-record-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; flex: 0 0 auto; }
+.ed-shell .student-record-tabs > button { white-space: nowrap; }
+.ed-shell .student-record-tabs { gap: 0 16px; }
+.ed-shell .student-record-tabs button { font-size: 14px !important; }
+.ed-shell .ed-main .student-record-tabs > button { margin-bottom: -1px; padding: 10px 2px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--sub); box-shadow: none; }
+.ed-shell .ed-main .student-record-tabs > button[aria-selected=true] { color: var(--forest-dark); border-bottom-color: var(--forest); }
+.ed-shell .student-record-subtabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.ed-shell .student-record-page .student-record-tabpanel > .data-card { margin: 0; }
+.ed-shell .academic-rule { display: inline-flex; gap: 6px; align-items: center; }
+.ed-shell .academic-rule-help { cursor: help; }
+.ed-shell .advising-reason-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.swap-comparison-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-height: 0; }
+.swap-comparison-panels > section { min-width: 0; }
+.workspace-toasts { position: fixed; bottom: 20px; right: 20px; z-index: 200; display: grid; gap: 8px; width: min(420px, calc(100vw - 32px)); }
+.workspace-toast { display: flex; align-items: start; gap: 12px; padding: 14px 16px; background: var(--paper); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 8px 24px #1a30271c; }
+.workspace-toast > span { flex: 1; }
+.workspace-toast button { background: transparent; color: inherit; border: 0; padding: 2px; cursor: pointer; }
+.admin-modal:has(> .admin-main) { width: min(1200px, 96vw); max-width: 96vw; max-height: 94dvh; overflow: auto; }
+.admin-modal > .admin-main { padding: 20px; margin: 0; max-width: none; }
+.portal-state--loading .portal-state-icon { animation: spin 1s linear infinite; }
+@media (min-width: 1024px) {
+  html:has(.ed-shell), body:has(.ed-shell), #root:has(.ed-shell) { height: 100%; min-height: 0; overflow: hidden; }
+  .ed-shell.admin-shell { height: 100dvh; min-height: 0; overflow: hidden; grid-template-columns: 244px minmax(0, 1fr); }
+  .ed-shell .ed-sidebar { height: 100dvh; min-height: 0; overflow: hidden; }
+  .ed-shell .ed-navigation { flex: 1 1 auto; overflow: hidden; }
+  .ed-shell .ed-content { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+  .ed-shell .ed-topbar { flex: 0 0 60px; }
+  .ed-shell .ed-main { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .ed-shell .ed-main > :not(dialog):not(.workspace-toasts) { min-height: 0; min-width: 0; }
+  .ed-shell.admin-shell .ed-main > div { flex: 1; display: flex; flex-direction: column; gap: 0; overflow: hidden; }
+  .ed-shell .ed-main :is(.staff-directory-layout, .advisor-roster-layout, .staff-directory-layout > div, .advisor-roster-layout > div) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-shell .ed-main :is(.data-card, .eh-results-card):has(.table-scroll) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .ed-shell .ed-main .table-scroll { flex: 1; min-height: 0; overflow: auto; }
+  .ed-shell .ed-main :is(.eh-table-scroll, .eh-course-table-wrap, .audit-table-scroll) { flex: 1; min-height: 0; overflow: auto; }
+  .ed-shell .ed-main .eh-results-card { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .ed-shell .ed-main .eh-results-card .eh-requests-table { margin: 0; }
+  .ed-shell .ed-main :is(.page-heading, .eh-page-heading, .automatic-filter-toolbar, .portal-pagination, .page-numbers, .financial-tabs, .student-summary, .student-record-actions) { flex-shrink: 0; }
+  .ed-shell .ed-main .student-record-sections { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-shell .ed-main .student-record-tabpanel:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .ed-shell .ed-main .student-record-tabpanel > div:has(.advisor-extra-hours-requests) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-shell .ed-main .student-record-tabpanel > div:has(.academic-record-sections) { flex: 0 0 auto; }
+  .ed-shell .ed-main .student-record-tabpanel :is(.academic-history-page, .academic-history-section, .academic-history-section > div:not([hidden]), .ed-schedule-page, #schedule-timetable, .weekly-schedule) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .ed-shell .ed-main .student-record-tabpanel .weekly-period-scroll { flex: 1; min-height: 0; overflow: auto; }
+  .ed-shell .ed-main .student-record-tabpanel :is(.transcript-season, .private-plans-section, .submitted-plans-section, .accepted-plans-list, .student-record-page, #academic-transcript) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-shell .ed-main .student-record-tabpanel .notification-inbox { flex: 1; min-height: 0; overflow: auto; }
+  .ed-shell .ed-main .student-activity-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-shell .ed-main :is(.settlement-request-list, .profile-page > .student-record-page) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-shell .ed-main .swap-comparison-panels { flex: 1; }
+  .ed-shell .ed-main .swap-comparison-panels > section,
+  .ed-shell .ed-main .swap-comparison-panels .swap-preview > div:last-child { display: flex; flex-direction: column; min-height: 0; }
+  .ed-shell .ed-main .swap-comparison-panels .swap-preview { display: flex; }
+  .ed-shell .ed-main .swap-comparison-panels .swap-preview > div:last-child { flex: 1; }
+  .ed-shell .ed-main .student-record-tabpanel > section:has(> .table-scroll) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .ed-shell .ed-main :is(.my-slot-change-requests, .student-extra-hours-section, .portal-secondary-panel):has(.table-scroll) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-shell .ed-main .academic-record-sections { margin-top: 8px; }
+  .ed-shell .ed-main .student-advising-record .portal-summary-list > div { padding: 3px 0; }
+  .ed-shell .ed-main .advisor-extra-hours-requests { padding: 12px; }
+  .ed-shell .ed-main .student-record-tabpanel .academic-workflow-summary { padding-bottom: 6px; }
+  .ed-shell .ed-main .advising-draft-workspace > [role=tabpanel]:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-shell .ed-main .advising-draft-workspace .weekly-schedule { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-shell .ed-main .advising-draft-workspace .weekly-period-scroll { flex: 1; min-height: 0; }
+  .ed-shell .ed-main .student-info-container { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
+  .ed-shell .ed-main .ed-schedule-page :is(#schedule-timetable, .weekly-schedule) { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+  .ed-shell .ed-main .ed-schedule-page .weekly-period-scroll { flex: 1; min-height: 0; }
+  .ed-shell.is-workspace-expanded { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1024px) and (max-height: 800px) {
+  .ed-shell .ed-brand { padding-top: 10px; padding-bottom: 10px; }
+  .ed-shell .ed-nav-link { min-height: 30px; padding-top: 4px; padding-bottom: 4px; }
+  .ed-shell .ed-navigation section { margin-bottom: 4px; }
+  .ed-shell .ed-group-label { margin-top: 4px; }
+}
+@media (max-width: 1023px) {
+  .swap-comparison-panels { grid-template-columns: minmax(0, 1fr); }
+  .ed-shell.admin-shell { display: block; }
+  .ed-shell .ed-sidebar { position: fixed; z-index: 91; left: 0; top: 0; bottom: 0; width: 280px; transform: translateX(-100%); }
+  .ed-shell .ed-sidebar.is-open { transform: translateX(0); }
+  .ed-shell .ed-navigation { overflow-y: auto; }
+  .ed-shell .ed-mobile-trigger { display: flex; position: absolute; top: 12px; left: 14px; padding: 8px; background: transparent; border: 0; color: var(--ed-ink); }
+  .ed-shell .ed-close { display: flex; }
+  .ed-shell .ed-scrim { display: block; position: fixed; inset: 0; z-index: 90; border: 0; background: #112a2280; }
+  .ed-shell .ed-topbar { padding-left: 64px; }
+  .ed-shell .workspace-expand { display: none; }
+  .ed-shell .ed-main { padding: 20px 16px; }
+  .ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-row { flex-wrap: wrap; }
+  .ed-shell .ed-main .automatic-filter-toolbar :is(.toolbar-search-group, .student-search-bar) { flex-basis: 100%; }
+  .ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-quick { flex-basis: 60%; flex-wrap: wrap; }
+  .ed-shell .ed-main .student-record-tabs { margin-bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .portal-state--loading .portal-state-icon { animation: none; } }
+@media print { .ed-shell.admin-shell, .ed-shell .ed-content, .ed-shell .ed-main { height: auto; overflow: visible; } .workspace-toasts { display: none; } }

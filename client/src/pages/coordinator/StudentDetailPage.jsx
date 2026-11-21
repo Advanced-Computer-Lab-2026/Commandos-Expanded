@@ -1,4 +1,3 @@
-import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -6,14 +5,14 @@ import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
 import StudentAdvisingSummary from '../../components/coordinator/StudentAdvisingSummary';
-import StudentRecordSections from '../../components/coordinator/StudentRecordSections';
+import StudentAcademicWorkspace from '../../components/coordinator/StudentAcademicWorkspace';
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
 import { useAuth } from '../../context/authSession';
 import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
 import { StudentAdvisingInformation } from '../advisor/AdvisingStudentDetailPage';
+import StudentActivityPanel from '../../components/coordinator/StudentActivityPanel';
 
-const fmt = (d) => (d ? formatDateTime(d) : '—');
 
 export default function StudentDetailPage({ basePath = '/coordinator/students' }) {
   const { id } = useParams();
@@ -56,6 +55,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
           Back
         </button>
         <p role="alert" className="form-error">{error}</p>
+        <button type="button" className="primary" onClick={() => { setError(''); setReloadKey(value => value + 1); }}>Retry</button>
       </div>
     );
   }
@@ -92,7 +92,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         <button type="button" className={student.accountStatus === 'Active' ? 'danger' : 'primary'} onClick={() => setChangingStatus(true)}>{student.accountStatus === 'Active' ? 'Deactivate account' : 'Activate account'}</button>
       </section>}
 
-      <StudentRecordSections key={id} sections={[
+      <StudentAcademicWorkspace key={id} studentId={id} studentType={student.studentType || student.role || 'Advising Student'} sections={[
         { id: 'overview', label: 'Overview', content: <StudentAdvisingSummary student={student} /> },
         ...(student.studentType === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role) ? [{
           id: 'advising', label: 'Schedule builder', content: <>
@@ -100,22 +100,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
             {user.role === 'Coordinator' && <StudentAdvisingInformation studentId={id} />}
           </>,
         }] : []),
-        { id: 'activity', label: `Activity (${student.recentActivity.length})`, content: <>
-      <h2>Recent activity</h2>
-      {student.recentActivity.length === 0 ? (
-        <p>No activity recorded yet.</p>
-      ) : (
-        <ul className="activity-list">
-          {student.recentActivity.map((a) => (
-            <li key={a._id}>
-              <strong>{a.action}</strong>
-              <span>by {a.staffFullName} ({a.staffRole}) — {fmt(a.actionDate)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      </> },
+        { id: 'activity', label: 'Activity History', content: <StudentActivityPanel items={student.recentActivity} /> },
       ]} />
       {assigning && (
         <AssignAdvisorModal

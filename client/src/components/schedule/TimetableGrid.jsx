@@ -5,7 +5,7 @@ import './TimetableGrid.css';
 import { buildWeeklySchedule, WEEKLY_PERIODS } from '../../utils/weeklySchedule';
 
 const COMPONENT_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
-export default function TimetableGrid({ slots = [], showCourseName = true, showDaysOff = false, slotActions = null }) {
+export default function TimetableGrid({ slots = [], showCourseName = true, showDaysOff = true, slotActions = null }) {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const { days, outside, invalidCount } = buildWeeklySchedule(slots);
 

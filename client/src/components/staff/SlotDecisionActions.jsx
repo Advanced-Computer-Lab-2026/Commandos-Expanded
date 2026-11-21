@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { decideSlotChangeRequest } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
 import { formatSlot } from './slotFormat';
+import ConfirmDialog from '../layout/ConfirmDialog';
 
 /*
  * Req 48: approve (with the slot chosen in the comparison) or reject a pending request, with an optional response note.
@@ -52,15 +53,6 @@ export default function SlotDecisionActions({ requestId, studentName, schedule, 
       <button type="button" className="danger" disabled={!decision.canReject || busy} onClick={() => setConfirming('Rejected')}>Reject request</button>
     </div>}
 
-    {confirming && <div className="sc-decision__confirm" role="alertdialog" aria-label="Confirm decision">
-      <p>{confirming === 'Approved'
-        ? <>Move <strong>{studentName}</strong> to <strong>{formatSlot(chosen)}</strong>? Their schedule and the seat counts are updated immediately.</>
-        : <>Reject this request? <strong>{studentName}</strong> keeps the current slot.</>}</p>
-      <div className="sc-decision__actions">
-        <button type="button" className={confirming === 'Approved' ? 'primary' : 'danger'} disabled={busy} onClick={() => submit(confirming)}>
-          {busy ? 'Saving…' : confirming === 'Approved' ? 'Confirm approval' : 'Confirm rejection'}</button>
-        <button type="button" className="secondary" disabled={busy} onClick={() => setConfirming(null)}>Cancel</button>
-      </div>
-    </div>}
+    {confirming && <ConfirmDialog title="Confirm slot-change decision" description={confirming === 'Approved' ? `Move ${studentName} to ${formatSlot(chosen)}? Their schedule and seat counts update immediately.` : `Reject this request? ${studentName} keeps the current slot.`} confirmLabel={confirming === 'Approved' ? 'Confirm approval' : 'Confirm rejection'} destructive={confirming === 'Rejected'} busy={busy} onConfirm={() => submit(confirming)} onClose={() => setConfirming(null)} />}
   </div>;
 }

@@ -27,8 +27,11 @@ export const ROLE_NAV = {
 // Alternate student routes and nested workspaces share explicit navigation parents.
 export function workspaceNavigation(role, pathname) {
   const items = (ROLE_NAV[role] || []).flatMap(group => group.items);
+  if (pathname === '/student/swap') return { sectionPath: pathname, crumbs: [{ label: 'My schedule', to: '/student/schedule' }, { label: 'Compare course swaps' }] };
+  if (pathname === '/student/request-slot-change') return { sectionPath: pathname, crumbs: [{ label: 'My schedule', to: '/student/schedule' }, { label: 'Request slot change' }] };
+  if (pathname === '/student/extra-hours-payment') return { sectionPath: pathname, crumbs: [{ label: 'Wallet', to: '/student/wallet' }, { label: 'Extra-hours payment' }] };
   if (pathname === '/notifications') return { sectionPath:null, crumbs:[{label:'Notifications'}] };
-  if (/^\/(admin|coordinator|advisor|student)\/profile$/.test(pathname)) return { sectionPath:null, crumbs:[{label:'Profile'}] };
+  if (/^\/(admin|coordinator|advisor|student)\/profile$/.test(pathname)) return { sectionPath:null, crumbs:[{label:'Workspace',to:items[0]?.[1] || '/'},{label:'Profile'}] };
   const student = pathname.match(/^\/(admin|coordinator|advisor)\/(?:advising-students|students)\/([^/]+)(?:\/(history|transcript|schedule|draft))?$/);
   if (student) {
     const [, prefix, id, leaf] = student;

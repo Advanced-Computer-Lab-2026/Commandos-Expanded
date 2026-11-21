@@ -1,6 +1,6 @@
 import TableDetailRow from '../../components/layout/TableDetailRow';
 import PortalSelect from '../../components/common/PortalSelect';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import ActionMenu from '../../components/layout/ActionMenu';
 import { useCallback, useState } from 'react';
@@ -60,7 +60,7 @@ export default function AcademicTermsPage() {
   return <div className="filter-workspace"><div className="page-heading"><div><p className="eyebrow">ACADEMIC MANAGEMENT</p><h1>Academic terms</h1><p>Manage your academic calendar and advising deadlines.</p></div><div className="portal-page-actions"><button className="primary" onClick={() => setModal('create')}><Plus size={18} />Create term</button></div></div>
     {notice && <SuccessNotice key={notice.id} title={notice.title} message={notice.message} onDone={dismissNotice} />}
     <div className="terms-toolbar">
-      <FilterToolbar onClear={clearFilters} filterCount={['season', 'status', 'academicYear'].filter(key => Array.isArray(query[key]) ? query[key].length : query[key]).length}
+      <SearchAndFilterBar onClear={clearFilters} filterCount={['season', 'status', 'academicYear'].filter(key => Array.isArray(query[key]) ? query[key].length : query[key]).length}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={applySearch} active={Boolean(query.search)} loading={resource.loading}
           label="Search terms" placeholder="Search by term name…" />}>
         <div className="toolbar-filter-panel">
@@ -71,7 +71,7 @@ export default function AcademicTermsPage() {
             <div className="toolbar-filter-actions"><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
           </form>
         </div>
-      </FilterToolbar>
+      </SearchAndFilterBar>
     </div>
     <section className="data-card terms-card">
       <ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No academic terms found." retry={resource.reload} />

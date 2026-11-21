@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import { getMySlotChangeRequests } from '../../api/studentSlotChangeApi';
 import WithdrawSlotChangeButton from './WithdrawSlotChangeButton';
 import RequestStatusButtons from './RequestStatusButtons';
+import TableDetailRow from '../layout/TableDetailRow';
+import StatusBadge from '../layout/StatusBadge';
+import Modal from '../admin/Modal';
 
 const labels = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
 
@@ -16,6 +19,7 @@ function SlotDetails({ slot }) {
 
 export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
   const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState(null);
   const [status, setStatus] = useState('Pending');
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState({ data: null, loading: true, error: '' });
@@ -77,7 +81,8 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
       <button type="button" className="secondary" onClick={refresh}>Retry</button></div>}
     {data && <>
       {!data.items.length && <p role="status">You have no {status.toLowerCase()} slot-change requests.</p>}
-      {data.items.map(request => <article key={request.id} className="data-card" style={{ padding: 20, marginBottom: 16 }}>
+      {!!data.items.length && <div className="table-scroll"><table><thead><tr><th>Course</th><th>Session</th><th>Term</th><th>Submitted (Cairo)</th><th>Status</th></tr></thead><tbody>{data.items.map(request => <TableDetailRow key={request.id} onOpen={() => setSelectedId(request.id)}><td>{request.course.code}<small>{request.course.name}</small></td><td>{labels[request.componentType] || request.componentType}</td><td>{request.term?.name || 'Unavailable'}</td><td>{dateLabel(request.createdAt)}</td><td><StatusBadge>{request.status}</StatusBadge></td></TableDetailRow>)}</tbody></table></div>}
+      {data.items.filter(request => request.id === selectedId).map(request => <Modal key={request.id} title="Slot-change request details" onClose={() => setSelectedId(null)}><article className="modal-body">
         <h3>{request.course.code}{request.course.name ? ` - ${request.course.name}` : ''}</h3>
         <p><strong>Status: {request.status}</strong> | {labels[request.componentType] || request.componentType}</p>
         <p>{request.term ? `${request.term.name} ${request.term.academicYear}` : 'Term unavailable'}</p>
@@ -91,7 +96,7 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
         {request.resolvedAt && <p>Decision date: {dateLabel(request.resolvedAt)}</p>}
         {request.status === 'Approved' && <><h4>Approved replacement slot</h4><SlotDetails slot={request.approvedReplacementSlot} /></>}
         <WithdrawSlotChangeButton request={request} onWithdrawn={refresh} />
-      </article>)}
+      </article></Modal>)}
       {data.total > data.limit && <PageNumbers page={data.page} total={data.total} limit={data.limit} noun="requests" disabled={result.loading} onPage={changePage} />}
     </>}
   </section>;

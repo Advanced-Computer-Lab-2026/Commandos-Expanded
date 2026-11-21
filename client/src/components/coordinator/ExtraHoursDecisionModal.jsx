@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Clock3, CreditCard, X } from 'lucide-react';
 import ExtraHoursHistory from '../advising/ExtraHoursHistory';
 import { containDialogFocus } from '../layout/dialogFocus';
+import ConfirmDialog from '../layout/ConfirmDialog';
 
 const formatDate = formatDateTime;
 
@@ -13,6 +14,7 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const closeButton = useRef(null);
   useEffect(() => {
     const opener = document.activeElement;
@@ -24,13 +26,17 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
   const eligibility = request.eligibility;
   const approvalBlocked = decision === 'Approved' && !eligibility?.eligible;
 
-  const handleSubmit = async event => {
+  const handleSubmit = event => {
     event.preventDefault();
     if (!decision || !note.trim()) {
       setError('Choose a decision and add a response note before submitting.');
       return;
     }
     if (approvalBlocked) { setError('Approval is blocked by the eligibility checks below. You can reject this request.'); return; }
+    setConfirming(true);
+  };
+  const saveDecision = async () => {
+    if (loading) return;
     setLoading(true);
     setError('');
     try {
@@ -165,6 +171,7 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
           </> : <button type="button" className="eh-button eh-button-primary" onClick={onClose}>Done</button>}
         </footer>
       </section>
+      {confirming && <ConfirmDialog title={decision === 'Approved' ? 'Approve extra hours?' : 'Reject extra hours?'} description={`Record this decision for ${request.student?.fullName || 'the student'}? Approval still requires payment or confirmed deferral before courses activate.`} confirmLabel="Confirm decision" destructive={decision === 'Rejected'} busy={loading} onConfirm={saveDecision} onClose={() => setConfirming(false)}><p>{note.trim()}</p>{error && <p role="alert">{error}</p>}</ConfirmDialog>}
     </div>
   );
 };

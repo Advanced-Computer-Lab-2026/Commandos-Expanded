@@ -2,9 +2,11 @@ import { formatMoney, formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, Check, CircleUserRound, Copy, CreditCard, FileText, History, Hourglass, Undo2, Wallet } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, CircleUserRound, Copy, CreditCard, FileText, Undo2, Wallet } from 'lucide-react';
 import { getFinancialRecord, reverseFinancialRecord } from '../../api/staffFinancialRecordsApi';
 import './financialRecords.css';
+import StudentRecordSections from '../../components/coordinator/StudentRecordSections';
+import Modal from '../../components/admin/Modal';
 
 const date = formatDateTime;
 const amount = value => value == null ? '—' : formatMoney(value);
@@ -92,7 +94,7 @@ export function FinancialRecordDetailsPage() {
   const reversalCard = record?.reversal && <DetailCard icon={Undo2} title="Reversal" index={4} tone="alert">
     <DetailRows rows={[['Reversed by', record.reversal.by], ['Reversal date', date(record.reversal.date)], ['Reason', record.reversal.reason]]} />
   </DetailCard>;
-  return <div className="financial-records fr-details">
+  return <div className="financial-records fr-details student-record-page">
     <div className="fr-head">
       <div><p className="eyebrow">EXTRA-HOURS FINANCES</p><h1>Financial record details</h1></div>
       <div className="portal-page-actions">
@@ -101,7 +103,7 @@ export function FinancialRecordDetailsPage() {
       </div>
     </div>
     {!current ? <div className="resource-state" role="status"><span className="fr-spinner" aria-hidden="true" /> Loading record…</div>
-      : current.error ? <div className="resource-state" role="alert">{current.error}</div>
+      : current.error ? <div className="resource-state" role="alert">{current.error}<button type="button" className="secondary" onClick={() => { setResult(null); setRevision(value => value + 1); }}>Retry</button></div>
         : <>
           <section className="fr-hero fr-rise" style={{ '--i': 0 }} aria-label="Record summary">
             <span className="fr-hero-icon"><HeroIcon size={26} aria-hidden="true" /></span>
@@ -113,7 +115,7 @@ export function FinancialRecordDetailsPage() {
             <div className="fr-hero-status"><StatusBadge>{record.status}</StatusBadge><small>{date(record.date)}</small></div>
           </section>
 
-          <div className="fr-columns">
+          <StudentRecordSections label="Financial record sections" sections={[{ id: 'overview', label: 'Record details', content: <div className="fr-columns">
             <div className="fr-column">
               {paymentCard}
               {record.reversal ? studentCard : null}
@@ -122,24 +124,10 @@ export function FinancialRecordDetailsPage() {
               {requestCard}
               {record.reversal ? reversalCard : studentCard}
             </div>
-          </div>
-
-          {courses.length > 0 && <DetailCard icon={Hourglass} title="Requested courses" index={5} className="fr-card--wide">
-            <ul className="fr-courses">{courses.map((course, index) => <li key={`${course.courseCode}-${index}`}>
-              <span className="fr-course-code">{course.courseCode}</span>
-              <span className="fr-course-name">{course.courseName}</span>
-              <span className="fr-course-hours">{course.creditHours} course hours · {course.extraCreditHours ?? course.creditHours} billable</span>
-              <strong>{amount(course.subtotal)}</strong>
-            </li>)}</ul>
-          </DetailCard>}
-
-          <DetailCard icon={History} title="Activity" index={6} className="fr-card--wide">
-            <ul className="fr-activity">{events.map(event => <li key={event.title} className={event.tone === 'alert' ? 'is-alert' : undefined}>
-              <span className="fr-activity-icon">{event.tone === 'alert' ? <Undo2 size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}</span>
-              <div><strong>{event.title}</strong>{event.detail && <p>{event.detail}</p>}</div>
-              <time>{event.meta}</time>
-            </li>)}</ul>
-          </DetailCard>
+          </div> },
+          { id: 'courses', label: 'Requested courses', content: courses.length ? <div className="table-scroll"><table><thead><tr><th>Course</th><th>Name</th><th>Hours</th><th>Billable hours</th><th>Subtotal</th></tr></thead><tbody>{courses.map((course, index) => <tr key={`${course.courseCode}-${index}`}><td>{course.courseCode}</td><td>{course.courseName}</td><td>{course.creditHours}</td><td>{course.extraCreditHours ?? course.creditHours}</td><td>{amount(course.subtotal)}</td></tr>)}</tbody></table></div> : <p>No requested courses recorded.</p> },
+          { id: 'activity', label: 'Activity history', content: <div className="table-scroll"><table><thead><tr><th>Event</th><th>Details</th><th>Date (Cairo)</th></tr></thead><tbody>{events.map(event => <tr key={event.title}><td>{event.title}</td><td>{event.detail || '—'}</td><td>{event.meta}</td></tr>)}</tbody></table></div> },
+          ]} />
 
           {(success?.id === id || record.reversalAvailability?.action || reversalBlocked) &&
             <DetailCard icon={Undo2} title="Actions" index={7} className="fr-card--wide">
@@ -165,7 +153,7 @@ function ReversalForm({ record, onSuccess }) {
   const action = refund ? 'Cancel request and refund' : simulated ? 'Cancel test payment' : 'Cancel deferred charge';
   return <section className="financial-reversal" aria-label="Reverse charge">
     {!confirming ? <button type="button" className="secondary" onClick={() => setConfirming(true)}>{action}</button> :
-      <form onSubmit={async event => {
+      <Modal title={action} busy={saving} onClose={() => { setError(''); setConfirming(false); }}><form onSubmit={async event => {
         event.preventDefault();
         if (saving) return;
         const reason = String(new FormData(event.currentTarget).get('reason')).trim();
@@ -192,6 +180,6 @@ function ReversalForm({ record, onSuccess }) {
           <button type="submit" disabled={saving}>{saving ? 'Saving…' : action}</button>
           <button type="button" className="secondary" disabled={saving} onClick={() => { setError(''); setConfirming(false); }}>Keep record unchanged</button>
         </div>
-      </form>}
+      </form></Modal>}
   </section>;
 }

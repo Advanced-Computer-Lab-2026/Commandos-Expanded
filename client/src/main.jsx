@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './tailwind.css'
 import App from './App.jsx'
 import './editorial.css'
 import './portal-refinements.css'
@@ -18,3 +19,4 @@ import './advisor-actions.css'; // last: uses the elevation tokens
 import './student-record.css';
 import './weekly-schedules.css';
 import './automatic-filters.css';
+import './dashboard.css';

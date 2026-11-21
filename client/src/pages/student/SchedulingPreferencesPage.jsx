@@ -8,6 +8,7 @@ import '../../components/advising/advising.css';
 import './schedulingPreferences.css';
 
 import { useDeadline } from '../../hooks/useDeadline';
+import Modal from '../../components/admin/Modal';
 
 const days = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const dayKeys = ['preferredDays', 'avoidedDays', 'desiredDaysOff'];
@@ -95,6 +96,13 @@ function PreferenceForm({ data }) {
   </form>;
 }
 
+function PreferenceWorkspace({ data }) {
+  const [open, setOpen] = useState(false);
+  return <section className="data-card preference-workspace"><h2>{data.preference ? 'Saved scheduling preferences' : 'Set your scheduling preferences'}</h2><p>Choose preferred days, time ranges and groups, then rank their priority.</p><button type="button" className="primary" onClick={() => setOpen(true)}>{data.preference ? 'Review & edit preferences' : 'Set preferences'}</button>
+    {open && <Modal title="Scheduling preferences" onClose={() => setOpen(false)}><div className="modal-body"><PreferenceForm data={data} /></div></Modal>}
+  </section>;
+}
+
 export default function SchedulingPreferencesPage() {
   const resource = useAdvisingResource('/advising/me/preferences', { keepPrevious: true });
   const reload = resource.reload;
@@ -108,6 +116,6 @@ export default function SchedulingPreferencesPage() {
   return <div className="advising-content">
     <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Scheduling preferences</h1><p>Tell your advisor which days, times and groups you prefer.</p></div></div>
     <ResourceState {...resource} retry={resource.reload} />
-    {resource.data && <PreferenceForm key={`${resource.data.term._id}:${resource.data.preference?.updatedAt || "empty"}`} data={resource.data} />}
+    {resource.data && <PreferenceWorkspace key={`${resource.data.term._id}:${resource.data.preference?.updatedAt || "empty"}`} data={resource.data} />}
   </div>;
 }

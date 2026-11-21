@@ -49,7 +49,7 @@ function StudentRow({ student, basePath, showAcademicHistory }) {
         <span className="cell-subtitle"><StatusBadge>{student.academicStanding || "Standing unavailable"}</StatusBadge></span>
       </td>
       <td data-label="Advisor"><AdvisorCell advisor={student.assignedAdvisor}/></td>
-      <td data-label="Workflow"><StatusBadge>{student.workflowStatus || "—"}</StatusBadge><span className="cell-subtitle">{student.blockingStep && student.blockingStep !== "None" ? student.blockingStep : "No blocking step"}</span><small className="portal-update">Updated {formatDate(student.lastUpdate || student.updatedAt)}</small></td>
+      <td data-label="Workflow"><StatusBadge>{student.workflowStatus || "—"}</StatusBadge><span className="cell-subtitle">{student.blockingStep && student.blockingStep !== "None" ? <StatusBadge tone="danger">Blocking Step: {student.blockingStep}</StatusBadge> : "No blocking step"}</span><small className="portal-update">Updated {formatDate(student.lastUpdate || student.updatedAt)}</small></td>
       <td data-label="Actions">{showAcademicHistory && <Link className="roster-record-link" to={`${basePath}/${student._id}/history`}>Academic history<ArrowRight size={14} aria-hidden="true" /></Link>}</td>
     </TableDetailRow>;
 }

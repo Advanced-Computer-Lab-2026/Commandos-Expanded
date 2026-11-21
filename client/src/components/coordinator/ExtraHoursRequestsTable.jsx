@@ -1,7 +1,6 @@
 import TableDetailRow from '../layout/TableDetailRow';
 import { formatDate, formatMoney } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
-import { ArrowUpRight } from 'lucide-react';
 import PortalState from '../layout/PortalState';
 
 const ExtraHoursRequestsTable = ({ requests, onSelectRequest, filtered = false, onClearFilters }) => {
@@ -25,7 +24,6 @@ const ExtraHoursRequestsTable = ({ requests, onSelectRequest, filtered = false, 
         </thead>
         <tbody>
           {requests.map(request => {
-            const pending = request.coordinatorDecision === 'Pending';
             return (
               <TableDetailRow key={request._id} onOpen={() => onSelectRequest(request)}>
                 <td data-label="Student">
@@ -36,9 +34,6 @@ const ExtraHoursRequestsTable = ({ requests, onSelectRequest, filtered = false, 
                 <td data-label="Advisor">{request.advisor?.fullName || 'Unknown Advisor'}</td>
                 <td data-label="Decision & settlement"><StatusBadge>{request.coordinatorDecision || 'Unknown'}</StatusBadge><span className="eh-secondary-cell">{request.settlementStatus || 'Unknown'}</span></td>
                 <td className="eh-action-cell" data-label="Action">
-                  {pending && <button type="button" className={pending ? 'eh-action-btn eh-action-primary' : 'eh-action-btn'} onClick={() => onSelectRequest(request)}>
-                    Review <ArrowUpRight size={15} />
-                  </button>}
                 </td>
               </TableDetailRow>
             );

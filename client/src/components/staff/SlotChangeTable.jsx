@@ -19,8 +19,7 @@ export default function SlotChangeTable({ items, selectedId, onSelect }) {
       <td>{request.advisor?.fullName ?? <span className="muted">No advisor assigned</span>}</td>
       <td>{formatDateTime(request.submittedAt)}</td>
       <td><StatusBadge>{request.status}</StatusBadge></td>
-      <td>{request.status === 'Pending' && <button type="button" className="row-action-button" onClick={() => onSelect(request.id)}
-        aria-label={`Review ${request.course.code} request from ${request.student?.fullName ?? 'student'}`}>Review</button>}</td>
+      <td aria-label="Open request details" />
     </TableDetailRow>)}</tbody>
   </table></div>;
 }

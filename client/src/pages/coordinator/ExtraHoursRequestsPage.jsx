@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import * as api from '../../api/extraHoursWorkflowApi';
 import ExtraHoursRequestsTable from '../../components/coordinator/ExtraHoursRequestsTable';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PageNumbers from '../../components/common/PageNumbers';
 import ExtraHoursFilterPanel from '../../components/coordinator/ExtraHoursFilterPanel';
@@ -93,7 +93,7 @@ const ExtraHoursRequestsPage = () => {
 
       </header>
 
-      <FilterToolbar onClear={resetAll} filterCount={['advisorId', 'decision', 'settlementOption', 'settlementStatus'].filter(key => filters[key].length > 0).length}
+      <SearchAndFilterBar onClear={resetAll} filterCount={['advisorId', 'decision', 'settlementOption', 'settlementStatus'].filter(key => filters[key].length > 0).length}
         search={<ToolbarSearch value={studentSearch} onChange={setStudentSearch} onSearch={updateStudentFilter} active={Boolean(filters.studentId)}
           label="Search by student ID" placeholder="Search by student ID" />}>
         <div className="toolbar-filter-panel">
@@ -105,7 +105,7 @@ const ExtraHoursRequestsPage = () => {
             </div>
           </form>
         </div>
-      </FilterToolbar>
+      </SearchAndFilterBar>
       {reviewLoading && <p role="status">Checking current request eligibility…</p>}
 
       <section id="extra-hours-queue" className="eh-results-card" aria-label="Extra-hours request results" aria-busy={loading}>
@@ -132,7 +132,6 @@ const ExtraHoursRequestsPage = () => {
 
       {selectedRequest && (
         <ExtraHoursDecisionModal
-          inline
           request={selectedRequest}
           onClose={() => setSelectedRequest(null)}
           onDecide={handleDecision}

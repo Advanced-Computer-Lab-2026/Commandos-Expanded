@@ -1,7 +1,7 @@
 import TableDetailRow from '../../components/layout/TableDetailRow';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -59,7 +59,7 @@ export default function GradPlanReviewListPage() {
           </div>
       </div>
 
-      <FilterToolbar onClear={() => { setSearchText(''); setFilters({}); }} filterCount={Object.keys(filters).filter(key => key !== 'search').length}
+      <SearchAndFilterBar onClear={() => { setSearchText(''); setFilters({}); }} filterCount={Object.keys(filters).filter(key => key !== 'search').length}
         search={<GradPlanSearchBar
           searchText={searchText}
           onChange={setSearchText}
@@ -76,7 +76,7 @@ export default function GradPlanReviewListPage() {
           }}
           loading={plansResource.loading}
         />
-      </FilterToolbar>
+      </SearchAndFilterBar>
       {notice && <p className="plan-decision-notice" role="status">{notice}</p>}
 
       <section className="graduation-summary" aria-label="Submitted graduation plan summary">

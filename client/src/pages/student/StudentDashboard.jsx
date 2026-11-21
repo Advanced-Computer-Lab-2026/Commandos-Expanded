@@ -7,6 +7,10 @@ import { fetchExtraHoursRequests, settleExtraHoursRequest } from '../../api/extr
 import ApprovedExtraHoursCostCard from '../../components/student/ApprovedExtraHoursCostCard';
 import '../../components/student/approvedExtraHours.css';
 import PortalState from '../../components/layout/PortalState';
+import TableDetailRow from '../../components/layout/TableDetailRow';
+import StatusBadge from '../../components/layout/StatusBadge';
+import Modal from '../../components/admin/Modal';
+import { formatDateTime, formatMoney } from '../../utils/presentation';
 
 export function StudentDashboard() {
   const { user } = useAuth();
@@ -18,6 +22,7 @@ export function StudentDashboard() {
   const [extraHoursLoading, setExtraHoursLoading] = useState(false);
   const [extraHoursError, setExtraHoursError] = useState('');
   const [settlingRequestId, setSettlingRequestId] = useState('');
+  const [selectedRequestId, setSelectedRequestId] = useState(null);
 
   const reload = () => {
     setLoading(true);
@@ -151,20 +156,19 @@ export function StudentDashboard() {
             {extraHoursRequests.length > 0 && <span>{extraHoursRequests.length} {extraHoursRequests.length === 1 ? 'request' : 'requests'}</span>}
           </div>
           {extraHoursLoading ? <PortalState tone="loading" title="Checking approved requests" /> : null}
-          {extraHoursError && <PortalState tone="error" title="Approved requests couldn’t be loaded" description={extraHoursError} />}
+          {extraHoursError && <PortalState tone="error" title="Approved requests couldn’t be loaded" description={extraHoursError} actionLabel="Retry" onAction={reload} />}
           {!extraHoursLoading && !extraHoursError && extraHoursRequests.length === 0 && (
             <PortalState title="No approved extra-hours requests" description="When a coordinator approves your request, its charges and settlement options will appear here." />
           )}
-          <div className="student-extra-hours-list">
-            {extraHoursRequests.map(request => (
+          {!!extraHoursRequests.length && <div className="table-scroll"><table><thead><tr><th>Approved hours</th><th>Cost</th><th>Submitted (Cairo)</th><th>Settlement status</th></tr></thead><tbody>{extraHoursRequests.map(request => <TableDetailRow key={request._id} onOpen={() => setSelectedRequestId(request._id)}><td>{request.totalRequestedHours}</td><td>{formatMoney(request.totalCost)}</td><td>{formatDateTime(request.createdAt)}</td><td><StatusBadge>{request.settlementStatus}</StatusBadge></td></TableDetailRow>)}</tbody></table></div>}
+            {extraHoursRequests.filter(request => request._id === selectedRequestId).map(request => <Modal key={request._id} title="Approved extra-hours request" busy={!!settlingRequestId} onClose={() => setSelectedRequestId(null)}><div className="modal-body">
               <ApprovedExtraHoursCostCard
                 key={request._id}
                 request={request}
                 busy={settlingRequestId === request._id}
                 onSettle={option => handleExtraHoursSettlement(request._id, option)}
               />
-            ))}
-          </div>
+            </div></Modal>)}
         </section>
       )}
 

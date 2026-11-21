@@ -9,12 +9,13 @@ import PortalState from '../../components/layout/PortalState';
 import PrintScheduleButton from '../../components/student/PrintScheduleButton';
 import './studentSchedules.css';
 
-const StudentSchedulePage = () => {
+const StudentSchedulePage = ({ studentId: suppliedStudentId, embedded = false }) => {
   const { user } = useAuth();
   const { id } = useParams();
-  const studentId = id || user?._id;
+  const studentId = suppliedStudentId || id || user?._id;
   const [schedule, setSchedule] = useState(null);
   const [error, setError] = useState(null);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     if (!studentId) return;
@@ -24,19 +25,19 @@ const StudentSchedulePage = () => {
       .then(data => { if (!cancelled) { setSchedule(data); setError(null); } })
       .catch(err => { if (!cancelled) setError(err.response?.data?.message || "Failed to load"); });
     return () => { cancelled = true; };
-  }, [studentId]);
+  }, [studentId, revision]);
 
   const base = user?.role === 'Administrator' ? '/admin' : user?.role === 'Advisor' ? '/advisor' : '/coordinator';
-  const header = (
+  const header = !embedded && (
     <PageHeader eyebrow="ACADEMIC SCHEDULE" title={id ? 'Student academic schedule' : 'My academic schedule'}
         description="Registered courses and time slots for the current term."
-        back={id && <ReturnLink to={`${base}/${user?.role === 'Advisor' ? 'advising-students' : 'students'}/${id}`}>Return to student record</ReturnLink>}
+        back={!embedded && id && <ReturnLink to={`${base}/${user?.role === 'Advisor' ? 'advising-students' : 'students'}/${id}`}>Return to student record</ReturnLink>}
         actions={<>
           {user?.role === 'Normal Student' && <Link className="secondary" to="/student/swap">View eligible groups for swap</Link>}
 
         </>} />
   );
-  if (error) return <div className="page-container ed-schedule-page">{header}<PortalState tone="error" title="Schedule could not be loaded" description={error} /></div>;
+  if (error) return <div className="page-container ed-schedule-page">{header}<PortalState tone="error" title="Schedule could not be loaded" description={error} actionLabel="Retry" onAction={() => { setError(null); setRevision(value => value + 1); }} /></div>;
   if (!schedule) return <PortalState tone="loading" title="Loading schedule" />;
 
   return (
@@ -45,7 +46,7 @@ const StudentSchedulePage = () => {
       {!id && ['Normal Student', 'Advising Student'].includes(user?.role) &&
         <PrintScheduleButton canExport={schedule.status === 'Processed'} />}
       <p className="ed-schedule-group">Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
-      <div id="schedule-timetable" style={{ marginTop: '24px' }}>
+      <div id="schedule-timetable" style={{ marginTop: embedded ? 8 : 24 }}>
         {user?.role === 'Advising Student' && schedule.scheduleType === 'Advising' && (
           <section className="data-card student-schedule-courses-card" style={{ marginBottom: 20 }} aria-labelledby="registered-schedule-courses">
             <h2 id="registered-schedule-courses">Courses in this advising schedule</h2>
@@ -62,7 +63,7 @@ const StudentSchedulePage = () => {
         <TimetableGrid
           slots={schedule.assignedSlots}
           showCourseName
-          showDaysOff={['Processed', 'Ready for Student Review'].includes(schedule.status)}
+          showDaysOff
         />
       </div>
     </div>

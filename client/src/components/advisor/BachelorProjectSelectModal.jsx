@@ -3,7 +3,7 @@ import TableDetailRow from '../layout/TableDetailRow';
 import { formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
-import FilterToolbar from '../layout/FilterToolbar';
+import SearchAndFilterBar from '../layout/SearchAndFilterBar';
 import ToolbarSearch from '../layout/ToolbarSearch';
 import PageHeader, { ReturnLink } from '../layout/PageHeader';
 import './draftScheduleWorkspace.css';
@@ -14,6 +14,7 @@ import { ChevronDown, ChevronUp, ChevronRight, CalendarDays, MapPin, UserRound }
 import { useAuth } from '../../context/authSession';
 import ResourceState from '../admin/ResourceState';
 import Modal from '../admin/Modal';
+import ConfirmDialog from '../layout/ConfirmDialog';
 import TimetableGrid from '../schedule/TimetableGrid';
 import StudentPreferencesPanel from '../advising/StudentPreferencesPanel';
 import MandatoryCoursesPanel from '../advising/MandatoryCoursesPanel';
@@ -149,7 +150,6 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     if (result) onDraftChanged?.();
     return result;
   }
-  const registeredHours = (data.schedule?.selectedCourses || []).reduce((sum, row) => sum + (row.isBachelorProject ? 0 : Number(row.creditHours || 0)), 0);
   return <section className="academic-course-planning" aria-label="Draft schedule setup">
     <section className="schedule-selection-card">
     <header className="schedule-selection-heading"><div><h2>Schedule Course Selection</h2>{data.schedule && <StatusBadge>{data.schedule.status}</StatusBadge>}</div>
@@ -193,7 +193,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
     </section>
     {data.courseSelection && <CreditHoursSummary budget={data.courseSelection.budget} consumed={data.courseSelection.budget.consumedHours} />}
-    {data.schedule && <section className="schedule-registered-card"><header className="schedule-selection-heading"><h2>Registered Courses</h2><span className="schedule-hours-badge">{registeredHours} credit hours</span></header><div className="table-scroll"><table>
+    {data.schedule && <section className="schedule-registered-card"><header className="schedule-selection-heading"><h2>Registered Courses</h2></header><div className="table-scroll"><table>
       <thead><tr>
         <th>Registered course</th>
         <th>Name</th>
@@ -241,6 +241,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
 }
 
 export function AdvisingDraftSchedulePage() {
+  const [notesOpen, setNotesOpen] = useState(false);
   const { studentId } = useParams();
   const { user } = useAuth();
   const location = useLocation();
@@ -344,7 +345,7 @@ export function AdvisingDraftSchedulePage() {
           <TimetableGrid
             slots={schedule.assignedSlots || []}
             showCourseName
-            showDaysOff={['Processed', 'Ready for Student Review'].includes(schedule.status)}
+            showDaysOff
             slotActions={editable ? (slot, close) => (
               <>
                 <button
@@ -398,14 +399,10 @@ export function AdvisingDraftSchedulePage() {
       </section>
 
       {/* Preferences remain available alongside both workspace views. */}
-      <details className="data-card" style={{ marginTop: 24, padding: 16 }}>
-        <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 15, color: 'var(--ink)' }}>
-          Student Preferences & Advising Notes
-        </summary>
-        <div style={{ marginTop: 16 }}>
+      <button type="button" className="secondary draft-preferences-trigger" onClick={() => setNotesOpen(true)}>Student preferences & advising notes</button>
+      {notesOpen && <Modal title="Student preferences & advising notes" onClose={() => setNotesOpen(false)}><div className="modal-body">
           <StudentPreferencesPanel key={studentId + ':' + data.term.id} studentId={studentId} termId={data.term.id} />
-        </div>
-      </details>
+      </div></Modal>}
 
       {pickingPhase && data.courseSelection && (
         <DraftCoursePicker
@@ -504,9 +501,6 @@ function RegisteredCoursesSidebar({
   }
 
   async function handleDropCourse(courseId) {
-    if (!window.confirm('Remove this course from the draft schedule? Any assigned slots will also be released.')) {
-      return;
-    }
     const result = await onRemoveCourse(courseId);
     if (result && expandedCourseId === courseId) setExpandedCourseId(null);
     return result;
@@ -884,7 +878,7 @@ function CreditHoursSummary({ budget, consumed, compact = false }) {
   const extra = budget.approvedExtraHours ?? 0;
   const remaining = Math.max(0, Math.round((allowed - consumed) * 1e6) / 1e6);
   return <section className={`academic-credit-summary${compact ? ' academic-credit-summary--compact' : ''}`} aria-label="Credit hours summary"><dl>{[
-    ['Allowed (base)', base, 'Allowed credit hours'], ['Approved extra', extra, 'Approved extra credit hours'],
+    ...(base !== allowed ? [['Base allowance', base, 'Base credit hours']] : []), ...(extra ? [['Approved extra', extra, 'Approved extra credit hours']] : []),
     ['Total allowed', allowed, 'Total allowed credit hours'], ['Selected (registered)', consumed, 'Selected credit hours'],
     ['Remaining', remaining, 'Remaining credit hours'],
   ].map(([label, value, aria]) => <div key={label}><dt>{label}</dt><dd aria-label={aria}>{value}</dd></div>)}</dl>
@@ -1078,7 +1072,7 @@ export function MandatoryRemovalRequestsPage() {
     {notice && <p className="success-message" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="removal-filters">
-      <FilterToolbar onClear={clearFilters} filterCount={[advisorId, status, dateFrom, dateTo].filter(value => Array.isArray(value) ? value.length > 0 : Boolean(value)).length}
+      <SearchAndFilterBar onClear={clearFilters} filterCount={[advisorId, status, dateFrom, dateTo].filter(value => Array.isArray(value) ? value.length > 0 : Boolean(value)).length}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={setSearch} active={Boolean(search)}
           label="Search removal requests" placeholder="Student ID, course code, advisor or email" />}>
         <div className="toolbar-filter-panel">
@@ -1095,7 +1089,7 @@ export function MandatoryRemovalRequestsPage() {
           </form>
           {invalidDates && <p className="form-error" role="alert">The submission start date must be on or before the end date.</p>}
         </div>
-      </FilterToolbar>
+      </SearchAndFilterBar>
     </div>
     {!requests ? <ResourceState loading={!error} error={error} retry={() => setRevision(r => r + 1)} /> : <section id="mandatory-removal-requests" className="data-card">
       {filteredRequests.length ? <div className="table-scroll"><table><thead><tr><th>Student</th><th>Course</th><th>Advisor</th><th>Academic term</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{filteredRequests.map(r => <TableDetailRow key={r.id} disabled={busy} onOpen={() => { setSelectedId(r.id); setNote(''); setError(''); }}>
@@ -1108,6 +1102,7 @@ export function MandatoryRemovalRequestsPage() {
 
 
 function RemovalRequestDialog({ selected, busy, error, note, onNote, onClose, onDecision }) {
+  const [confirmation, setConfirmation] = useState(null);
   const pending = selected.status === 'Pending';
   const facts = [
     ['Course', selected.courseName ? selected.courseCode + ' · ' + selected.courseName : selected.courseCode],
@@ -1143,9 +1138,10 @@ function RemovalRequestDialog({ selected, busy, error, note, onNote, onClose, on
     <div className="modal-actions">
       <button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button>
       {pending && <>
-        <button type="button" className="secondary" disabled={busy || !note.trim()} onClick={() => onDecision('Rejected')}>Reject request</button>
-        <button type="button" className="primary" disabled={busy || !note.trim()} onClick={() => onDecision('Approved')}>Approve removal</button>
+        <button type="button" className="secondary" disabled={busy || !note.trim()} onClick={() => setConfirmation('Rejected')}>Reject request</button>
+        <button type="button" className="primary" disabled={busy || !note.trim()} onClick={() => setConfirmation('Approved')}>Approve removal</button>
       </>}
     </div>
+    {confirmation && <ConfirmDialog title={confirmation === 'Approved' ? 'Approve mandatory-course removal?' : 'Reject removal request?'} description={confirmation === 'Approved' ? `${selected.courseCode} and its assigned slots will be removed from the unprocessed draft.` : 'The course will remain mandatory.'} confirmLabel="Confirm decision" destructive={confirmation === 'Approved'} busy={busy} onClose={() => setConfirmation(null)} onConfirm={() => onDecision(confirmation)}><p>{note}</p>{error && <p role="alert">{error}</p>}</ConfirmDialog>}
   </Modal>;
 }

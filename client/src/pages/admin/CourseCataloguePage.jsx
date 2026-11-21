@@ -1,5 +1,5 @@
 import PortalSelect from '../../components/common/PortalSelect';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import { useCallback, useState } from 'react';
 import SuccessNotice from '../../components/admin/SuccessNotice';
@@ -40,7 +40,7 @@ export default function CourseCataloguePage() {
     {toast && <SuccessNotice key={toast.id} title={toast.title} message={toast.message} onDone={dismissToast} />}
     {notice && <p className="success-message" role="status">{notice}</p>}
     <div className="catalogue-toolbar">
-      <FilterToolbar onClear={clearFilters} filterCount={filterFields.filter(([key]) => query[key]).length}
+      <SearchAndFilterBar onClear={clearFilters} filterCount={filterFields.filter(([key]) => query[key]).length}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={applySearch} active={Boolean(query.search)} loading={resource.loading}
           label="Search courses" placeholder="Search code or course name…" />}>
         <div className="toolbar-filter-panel">
@@ -49,7 +49,7 @@ export default function CourseCataloguePage() {
             <div className="toolbar-filter-actions"><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
           </form>
         </div>
-      </FilterToolbar>
+      </SearchAndFilterBar>
     </div>
     <section className="data-card">
       <ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No courses found." retry={resource.reload} />

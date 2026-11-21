@@ -26,10 +26,10 @@ export default function MultiFilterSelect({ label, value = [], options, onChange
         <ChevronDown size={15} aria-hidden="true" />
       </summary>
       <div className="multi-filter-options" role="group" aria-labelledby={labelId}>
-        {options.length > 5 && <input type="search" aria-label={`Search ${label} options`} placeholder="Search options…" value={search} onChange={event => { event.stopPropagation(); setSearch(event.target.value); }} />}
+        <input type="search" aria-label={`Search ${label} options`} placeholder="Search options…" value={search} onChange={event => { event.stopPropagation(); setSearch(event.target.value); }} />
         <div className="multi-filter-option-list">
         {matching.map(option => <label key={option.value}>
-          <input type="checkbox" disabled={disabled || option.disabled} checked={value.includes(option.value)} onChange={event => change(event.target.checked ? [...value, option.value] : value.filter(item => item !== option.value))} />
+          <input type="checkbox" aria-label={option.label} disabled={disabled || option.disabled} checked={value.includes(option.value)} onChange={event => change(event.target.checked ? [...value, option.value] : value.filter(item => item !== option.value))} />
           <span>{option.label}</span>
         </label>)}
         </div>

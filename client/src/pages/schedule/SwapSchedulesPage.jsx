@@ -5,9 +5,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { useDeadline } from '../../hooks/useDeadline';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
 import { completeSwapRequest, getEligibleSwapRequests, getEligibleSwaps, getMySwapRequests, submitSwapRequest, withdrawSwapRequest } from '../../api/viewStudentScheduleApi';
+import StudentRecordSections from '../../components/coordinator/StudentRecordSections';
+import MultiFilterSelect from '../../components/common/MultiFilterSelect';
+import PortalSelect from '../../components/common/PortalSelect';
+import TableDetailRow from '../../components/layout/TableDetailRow';
+import Modal from '../../components/admin/Modal';
+import StatusBadge from '../../components/layout/StatusBadge';
 
 const SwapSchedulesPage = () => {
   const [revision, setRevision] = useState(0);
+  const [selectedIncomingId, setSelectedIncomingId] = useState(null);
   const [data, setData] = useState(null);
   const [eligibleGroups, setEligibleGroups] = useState([]);
   const [incoming, setIncoming] = useState([]);
@@ -67,44 +74,29 @@ const SwapSchedulesPage = () => {
   if (loading) return <div className="resource-state">Loading whole-schedule swap requests...</div>;
   if (error && !data) return <div className="swap-workspace">
     <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses."  />
-    <div className="resource-state" role="alert">{error}</div>
+    <div className="resource-state" role="alert">{error}<button type="button" className="secondary" onClick={() => { setLoading(true); refresh(); }}>Retry</button></div>
   </div>;
 
-  return <div className="swap-workspace">
+  return <div className="swap-workspace student-record-page">
     <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses."  />
     {data?.term && <p className="info-strip">Swap deadline · {formatDateTime(data.term.normalStudentSwapDeadline)} · Cairo</p>}
     {closed && <p role="status">The swap deadline has passed. Open requests are expired and swaps are closed.</p>}
     {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
 
-    <section aria-labelledby="new-swap-request-heading" >
+    <StudentRecordSections label="Swap workspace" sections={[{ id: 'request', label: 'Request a group', content: <section aria-labelledby="new-swap-request-heading" >
       <h2 id="new-swap-request-heading">Request a different group</h2>
       <p>Your current group is {data?.currentSchedule?.studyGroup || 'shown in your processed schedule'}. Choose one or more destination groups you would accept; your timetable stays unchanged until a swap is completed.</p>
       {activeRequest && <p role="status">You have an open request for groups {activeRequest.desiredGroups.join(', ')}. Withdraw it before submitting another.</p>}
-      {!groupNumbers.length ? <p>No eligible destination groups are available for your registered courses.</p> : <div className="swap-group-choices">
-        {groupNumbers.map(group => {
-          // Groups already chosen in the open request stay visible as ticked, greyed-out boxes.
-          const requested = Boolean(activeRequest?.desiredGroups.map(String).includes(group));
-          return <label key={group} className={`swap-group-choice${requested ? ' swap-group-choice--requested' : ''}`}>
-            <input type="checkbox" checked={requested || selectedGroups.includes(group)} disabled={closed || Boolean(activeRequest) || busyId === 'submit'}
-              onChange={event => setSelectedGroups(previous => event.target.checked ? [...previous, group] : previous.filter(item => item !== group))} />
-            Group {group}{requested && <small>Requested</small>}
-          </label>;
-        })}
-      </div>}
+      {!groupNumbers.length ? <p>No eligible destination groups are available for your registered courses.</p> : <MultiFilterSelect label="Destination groups" value={activeRequest ? activeRequest.desiredGroups.map(String) : selectedGroups} options={groupNumbers.map(group => ({ value: group, label: `Group ${group}` }))} disabled={closed || Boolean(activeRequest) || busyId === 'submit'} onChange={setSelectedGroups} />}
       <button type="button" className="primary" style={{ marginTop: 14 }} disabled={closed || Boolean(activeRequest) || !selectedGroups.length || busyId === 'submit'} onClick={submit}>
         {busyId === 'submit' ? 'Submitting…' : 'Submit swap request'}
       </button>
-    </section>
-
+    </section> }, { id: 'compare', label: 'Compare weekly schedules', content: <div className="swap-comparison-panels">
     <section aria-labelledby="eligible-groups-heading" className="swap-preview">
       <div>
         <h2 id="eligible-groups-heading">Preview eligible schedules</h2>
         <p>Previewing does not change your schedule or submit a request.</p>
-        {!eligibleGroups.length ? <p>No eligible schedules found.</p> : <div className="swap-preview-options">
-          {eligibleGroups.map(item => <button type="button" key={item._id} className="secondary" onClick={() => setSelectedSchedule(item)}>
-            Group {item.studyGroup}{item.tutorialNumber ? ` · Tutorial/Lab ${item.tutorialNumber}` : ''}
-          </button>)}
-        </div>}
+        {!eligibleGroups.length ? <p>No eligible schedules found.</p> : <PortalSelect label="Preview schedule" value={selectedSchedule?._id || ''} onChange={event => setSelectedSchedule(eligibleGroups.find(item => item._id === event.target.value) || null)}><option value="">Choose a schedule</option>{eligibleGroups.map(item => <option key={item._id} value={item._id}>Group {item.studyGroup}{item.tutorialNumber ? ` · Tutorial/Lab ${item.tutorialNumber}` : ''}</option>)}</PortalSelect>}
       </div>
       <div>{selectedSchedule ? <><h3>Group {selectedSchedule.studyGroup}{selectedSchedule.tutorialNumber ? ` · Tutorial/Lab ${selectedSchedule.tutorialNumber}` : ''}</h3><TimetableGrid slots={selectedSchedule.assignedSlots} showDaysOff /></>
         : <p>Select an eligible schedule to preview its weekly timetable.</p>}</div>
@@ -114,40 +106,39 @@ const SwapSchedulesPage = () => {
       <p>This group and schedule are loaded from your processed record and cannot be edited here.</p>
       <TimetableGrid slots={data.currentSchedule.assignedSlots} showDaysOff />
     </section>}
-
-    <section aria-labelledby="open-swap-requests-heading" >
+    </div> }, { id: 'available', label: 'Available swaps', content: <section aria-labelledby="open-swap-requests-heading" >
       <h2 id="open-swap-requests-heading">Requests you can complete</h2>
       <p>Requesters are anonymous. Each request includes their full processed schedule and the groups they would accept.</p>
       {activeRequest && incoming.length > 0 && <p>Completing another student's swap withdraws your open request because your current group will change.</p>}
-      {!incoming.length ? <p>No open requests match your current group and registered courses.</p> : <div style={{ display: 'grid', gap: 16 }}>
-        {incoming.map(request => <article key={request.id} style={{ borderTop: '1px solid #e5eaf0', paddingTop: 14 }}>
+      {!!incoming.length && <div className="table-scroll"><table><thead><tr><th>Current group</th><th>Requested groups</th><th>Registered courses</th></tr></thead><tbody>{incoming.map(request => <TableDetailRow key={request.id} onOpen={() => setSelectedIncomingId(request.id)}><td>{request.requesterGroup}</td><td>{request.desiredGroups.join(', ')}</td><td>{request.schedule.selectedCourses.map(course => course.courseCode).join(', ')}</td></TableDetailRow>)}</tbody></table></div>}
+      {!incoming.length ? <p>No open requests match your current group and registered courses.</p> : <>
+        {incoming.filter(request => request.id === selectedIncomingId).map(request => <Modal key={request.id} title={`Review swap to group ${request.requesterGroup}`} busy={!!busyId} onClose={() => setSelectedIncomingId(null)}><article className="modal-body">
           <h3>Current group {request.requesterGroup} · wants {request.desiredGroups.join(', ')}</h3>
           <p>Registered courses: {request.schedule.selectedCourses.map(course => course.courseCode).join(', ')}</p>
           <TimetableGrid slots={request.schedule.assignedSlots} />
           <button type="button" className="primary" disabled={closed || busyId === request.id} onClick={() => act(request.id, completeSwapRequest)}>
             {busyId === request.id ? 'Completing…' : `Move to group ${request.requesterGroup}`}
           </button>
-        </article>)}
-      </div>}
-    </section>
-
-    <section aria-labelledby="my-swap-requests-heading" >
+        </article></Modal>)}
+      </>}
+    </section> }, { id: 'history', label: 'My swap requests', content: <section aria-labelledby="my-swap-requests-heading" >
       <h2 id="my-swap-requests-heading">My swap requests</h2>
       <RequestStatusButtons statuses={['Open', 'Completed', 'Withdrawn', 'Expired']} selected={historyStatus} onSelect={setHistoryStatus} label="My swap request status" />
-      {!visibleRequests.length ? <p>{!mine.length ? 'You have no swap requests for the current term.' : `You have no ${historyStatus.toLowerCase()} swap requests for the current term.`}</p> : <div style={{ display: 'grid', gap: 12 }}>
-        {visibleRequests.map(request => <article key={request.id} style={{ borderTop: '1px solid #e5eaf0', paddingTop: 12 }}>
-          <strong>{request.status}</strong>
-          <p>{request.status === 'Completed'
+      {!visibleRequests.length ? <p>{!mine.length ? 'You have no swap requests for the current term.' : `You have no ${historyStatus.toLowerCase()} swap requests for the current term.`}</p> : <div className="table-scroll"><table><thead><tr><th>Status</th><th>Group change</th><th>Action</th></tr></thead><tbody>
+        {visibleRequests.map(request => <TableDetailRow key={request.id}>
+          <td><StatusBadge>{request.status}</StatusBadge></td>
+          <td>{request.status === 'Completed'
             ? `You moved from group ${request.myGroup} to group ${request.otherGroup}`
             : request.role === 'requester'
               ? `Your group ${request.requesterGroup}; requested groups ${request.desiredGroups.join(', ')}`
-              : `You moved from group ${request.responderGroup} to group ${request.requesterGroup}`}</p>
+              : `You moved from group ${request.responderGroup} to group ${request.requesterGroup}`}</td>
+          <td>
           {request.status === 'Open' && request.role === 'requester' && <button type="button" className="secondary" disabled={closed || busyId === request.id} onClick={() => act(request.id, withdrawSwapRequest)}>
             {busyId === request.id ? 'Withdrawing…' : 'Withdraw request'}
           </button>}
-        </article>)}
-      </div>}
-    </section>
+          </td></TableDetailRow>)}
+      </tbody></table></div>}
+    </section> }]} />
 
 
   </div>;

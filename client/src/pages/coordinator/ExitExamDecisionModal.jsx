@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import Modal from '../../components/admin/Modal';
 import { useResource } from '../../components/admin/adminHooks';
 import { decideExitExamRequest, getExitExamContext, getExitExamRequests } from '../../api/exitExamApi';
+import TableDetailRow from '../../components/layout/TableDetailRow';
+import StatusBadge from '../../components/layout/StatusBadge';
 
 export default function ExitExamDecisionModal({ request, onClose, onSuccess }) {
   const [decision, setDecision] = useState('Approved'), [note, setNote] = useState('');
@@ -63,14 +65,9 @@ export function ExitExamReviewPage() {
     </PortalSelect></label>
     </div></div>
     {notice && <p role="status">{notice}</p>}{resource.loading && <p role="status">Loading requests...</p>}
-    {resource.error && <p role="alert" className="form-error">{resource.error}</p>}
+    {resource.error && <PortalState tone="error" title="Exit-exam requests could not be loaded" description={resource.error} actionLabel="Retry" onAction={resource.reload} />}
     {resource.data?.items.length === 0 && <PortalState tone={status ? "filtered" : "empty"} title={status ? "No matching exit-exam requests" : "No exit-exam requests yet"} description={status ? "No requests match the selected status. Choose all statuses to see other requests." : "Advisor exit-exam requests will appear here when submitted."} actionLabel={status ? "Clear filters" : undefined} onAction={status ? ()=>{setStatus('');setPage(1);} : undefined} />}
-    {resource.data?.items.map((request, index) => <article id={index === 0 ? 'exit-exam-requests' : undefined} className="data-card" style={{ padding: 20, marginTop: 16 }} key={request._id}>
-      <h2>{request.student?.fullName || 'Student unavailable'} | {request.course?.code || 'Course unavailable'}</h2>
-      <p>{request.status} | Advisor: {request.advisor?.fullName || 'Unavailable'}</p><p>{request.reasonWhyCannotBeRepeated}</p>
-      {request.coordinatorResponseNote && <p>Response: {request.coordinatorResponseNote}</p>}
-      {request.status === 'Pending' && <button type="button" className="text-button portal-row-action" onClick={() => setSelected(request)}>Review request</button>}
-    </article>)}
+    {!!resource.data?.items.length && <div className="table-scroll" id="exit-exam-requests"><table><thead><tr><th>Student</th><th>Course</th><th>Advisor</th><th>Status</th><th>Reason / response</th></tr></thead><tbody>{resource.data.items.map(request => <TableDetailRow key={request._id} onOpen={request.status === 'Pending' ? () => setSelected(request) : undefined}><td>{request.student?.fullName || 'Student unavailable'}</td><td>{request.course?.code || 'Course unavailable'}</td><td>{request.advisor?.fullName || 'Unavailable'}</td><td><StatusBadge>{request.status}</StatusBadge></td><td>{request.reasonWhyCannotBeRepeated}{request.coordinatorResponseNote && <p>{request.coordinatorResponseNote}</p>}</td></TableDetailRow>)}</tbody></table></div>}
     {resource.data && <PageNumbers page={page} total={resource.data.total || 0} limit={resource.data.limit || 10} noun="requests" disabled={resource.loading} onPage={setPage} />}
     {selected && <ExitExamDecisionModal request={selected} onClose={() => setSelected(null)} onSuccess={() => { setNotice('Exit-exam decision saved.'); resource.reload(); }} />}
   </div>;

@@ -4,7 +4,7 @@ import { getAdvisorStudents } from '../../api/advisorStudentDirectoryApi';
 import AdvisingStudentTable from '../../components/advisor/AdvisingStudentTable';
 import StudentSearchBar from '../../components/common/StudentSearchBar';
 import { useAuth } from '../../context/authSession';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import PortalState from '../../components/layout/PortalState';
 import StudentFilters from '../../components/common/StudentFilters';
 import PageNumbers from '../../components/common/PageNumbers';
@@ -97,10 +97,10 @@ export default function AdvisingStudentListPage() {
 
       <div className="advisor-roster-layout">
         <div>
-          <FilterToolbar filterCount={activeFilterCount} onClear={() => changeFilters({ ...emptyFilters })}
+          <SearchAndFilterBar filterCount={activeFilterCount} onClear={() => changeFilters({ ...emptyFilters })}
             search={<StudentSearchBar combined value={search.text} onChange={changeSearch} />}>
             <StudentFilters filters={filters} setFilters={changeFilters} showSemesterFilter={false} showPendingRequestFilter showMyStudents={user.role === 'Advisor'} />
-          </FilterToolbar>
+          </SearchAndFilterBar>
           {loading && <PortalState tone="loading" title="Loading advising students" />}
           {error && <PortalState tone="error" title="Roster could not be loaded" description={error} actionLabel="Try again" onAction={() => { setLoading(true); setError(null); setReloadKey(k => k + 1); }} />}
           {!loading && !error && (students.length ? <AdvisingStudentTable students={students} basePath={base} /> : <PortalState tone="filtered" title="No students match" description="Try another name or adjust the roster filters." />)}

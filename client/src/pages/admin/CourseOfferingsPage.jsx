@@ -1,4 +1,4 @@
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import MultiFilterSelect from '../../components/common/MultiFilterSelect';
 import PortalSelect from '../../components/common/PortalSelect';
@@ -389,7 +389,7 @@ export default function CourseOfferingsPage() {
 
         </div>
 
-        <FilterToolbar filterCount={[courseIds, publication].filter(values => values.length).length}
+        <SearchAndFilterBar filterCount={[courseIds, publication].filter(values => values.length).length}
           onClear={() => guard.request(() => { discardDraft(); changeWorkspace({ course: '', offering: '', publication: [] }); })}
           search={<ToolbarSearch value={keyword} onChange={value => guard.request(() => changeWorkspace({ search: value }))}
             onSearch={value => { if (value !== keyword) guard.request(() => changeWorkspace({ search: value })); }} label="Find an offering" placeholder="Course code or name" />}>
@@ -397,7 +397,7 @@ export default function CourseOfferingsPage() {
             onChange={values => guard.request(() => { discardDraft(); changeWorkspace({ course: values.length === 1 ? values[0] : values.length ? values : '', offering: '' }); })} />
           <MultiFilterSelect label="Publication" value={publication} disabled={saving} options={[{ value: 'published', label: 'Published' }, { value: 'draft', label: 'Unpublished' }]}
             onChange={values => guard.request(() => { discardDraft(); changeWorkspace({ publication: values }); })} />
-        </FilterToolbar>
+        </SearchAndFilterBar>
 
         {courseIds.length === 1 && matches.length > 1 && <label>Offering record<PortalSelect label="Offering record" value={selectedOfferingId} disabled={saving} onChange={event => { const value = event.target.value; guard.request(() => { discardDraft(); changeWorkspace({offering:value}); }); }}><option value="">All matching offerings — choose a record to edit</option>{matches.map(item => <option key={item._id} value={item._id}>{item.course?.code} · {item.term?.name || item.season} · {item.slots?.length || 0} slots · {item._id}</option>)}</PortalSelect></label>}
         <div className="offering-view-bar">

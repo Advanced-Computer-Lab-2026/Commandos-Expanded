@@ -6,7 +6,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import client from '../../api/axiosClient';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PortalState from '../../components/layout/PortalState';
 import StatusBadge from '../../components/layout/StatusBadge';
@@ -43,7 +43,7 @@ export default function PendingWorkPage() {
   return <div className="advising-content pending-work-page filter-workspace">
     <div className="page-heading"><div><p className="eyebrow">COORDINATION</p><h1>Review queue</h1><p>Recorded workflows, blocking steps and requests for all students.</p></div></div>
     <div className="pending-filters">
-      <FilterToolbar onClear={clearAll} filterCount={['studentType','advisorId','requestType'].filter(key => Array.isArray(params[key]) ? params[key].length : params[key]).length}
+      <SearchAndFilterBar onClear={clearAll} filterCount={['studentType','advisorId','requestType'].filter(key => Array.isArray(params[key]) ? params[key].length : params[key]).length}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={applySearch} active={Boolean(search)} loading={loading}
           label="Search students" placeholder="Search students by name, ID or email" />}>
         <div className="toolbar-filter-panel">
@@ -55,7 +55,7 @@ export default function PendingWorkPage() {
             <div className="toolbar-filter-actions"><button type="button" className="secondary" onClick={clearAll}>Clear filters</button></div>
           </div>
         </div>
-      </FilterToolbar>
+      </SearchAndFilterBar>
     </div>
     {loading ? <PortalState tone="loading" title="Loading pending work" /> : error ? <PortalState tone="error" title="Queue could not be loaded" description={error} actionLabel="Try again" onAction={() => setRevision(value => value + 1)} /> : <>
       <p className="workspace-result-summary">{data?.term?.name || 'No current term'} · {data?.total || 0} matching students</p>

@@ -9,11 +9,14 @@ import '../../components/advising/advising.css';
 import './ExtraHoursSettlementPage.css';
 import FinancialReversalRequests, { ReversalRequestForm } from '../../components/advising/FinancialReversalRequests';
 import ConfirmInstallmentDialog from '../../components/student/ConfirmInstallmentDialog';
+import StudentRecordSections from '../../components/coordinator/StudentRecordSections';
+import Modal from '../../components/admin/Modal';
 
 const money = formatMoney;
 
 export default function ExtraHoursSettlementPage() {
   const [requests, setRequests] = useState([]);
+  const [selectedRequestId, setSelectedRequestId] = useState(null);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -121,7 +124,7 @@ export default function ExtraHoursSettlementPage() {
     } catch (failure) { setDeferError(failure.response?.data?.message || 'Could not add this charge to your next installment.'); }
     finally { setBusy(''); }
   };
-  return <div className="advising-content extra-hours-settlement-page">
+  return <div className="advising-content extra-hours-settlement-page student-record-page">
     <div className="page-heading eh-page-heading"><div><p className="eyebrow">STUDENT WORKSPACE</p><h1>Extra-hours payment</h1>
       <p>Choose when and how to settle an approved extra-hours request.</p></div>
 
@@ -129,15 +132,17 @@ export default function ExtraHoursSettlementPage() {
     {import.meta.env.DEV && stripeAvailable && <p className="info-strip"><strong>Stripe test mode</strong> · Card details are entered on Stripe; the app marks a request paid only after Stripe confirms it.</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {stripeNotice && <p className="info-strip" role="status">{stripeNotice}</p>}
-    {loading ? <p role="status">Loading approved requests…</p> : requests.length === 0 ? <PortalState title="No payments due" description="Approved extra-hours requests will appear here when they are ready for settlement." /> : <div style={{ display: 'grid', gap: 16 }}>
-      {requests.map(request => {
+    <StudentRecordSections label="Extra-hours settlement workspace" sections={[{ id: 'requests', label: 'Approved requests', content: <>
+    {loading ? <p role="status">Loading approved requests…</p> : requests.length === 0 ? <PortalState title="No payments due" description="Approved extra-hours requests will appear here when they are ready for settlement." /> : <div className="settlement-request-list">
+      <div className="table-scroll"><table><thead><tr><th>Requested hours</th><th>Cost</th><th>Submitted (Cairo)</th><th>Settlement</th></tr></thead><tbody>{requests.map(request => <TableDetailRow key={request.id} onOpen={() => setSelectedRequestId(request.id)}><td>{request.totalRequestedHours}</td><td>{money(request.totalCost)}</td><td>{formatDateTime(request.createdAt)}</td><td><StatusBadge>{request.settlementStatus}</StatusBadge></td></TableDetailRow>)}</tbody></table></div>
+      {requests.filter(request => request.id === selectedRequestId).map(request => {
         const id = request.id;
         const waitingChoice = request.settlementStatus === 'Awaiting Payment Choice';
         const canChoose = request.coordinatorDecision === 'Approved' && waitingChoice && !request.paymentChoice;
         const pendingGateway = request.attempts?.some(attempt => attempt.status === 'Pending');
         const canPay = waitingChoice && request.paymentChoice === 'Pay Now' && !pendingGateway;
         const canRetry = request.settlementStatus === 'Failed' && request.paymentChoice === 'Pay Now' && request.settlementOption === 'Payment Gateway' && !pendingGateway;
-        return <section id={requests[0] === request ? 'extra-hours-requests' : undefined} className="data-card eh-request-card" key={id}>
+        return <Modal key={id} title="Extra-hours settlement" busy={!!busy} onClose={() => setSelectedRequestId(null)}><section id={requests[0] === request ? 'extra-hours-requests' : undefined} className="data-card eh-request-card" key={id}>
           <div className="eh-request-header">
             <div><p className="eh-kicker">EXTRA HOURS REQUEST</p><h2 className="eh-request-title">{request.coordinatorDecision === 'Approved' ? 'Payment request' : 'Request decision'}</h2>
               <p className="eh-summary">{request.term?.name || 'Academic term'} <span>·</span> {money(request.totalCost)} <span>·</span> {request.totalRequestedHours} extra hours</p></div>
@@ -191,12 +196,10 @@ export default function ExtraHoursSettlementPage() {
             <ReversalRequestForm key={`${record.id}:${record.pendingReversal?.id || 'none'}`} record={record}
               onSubmitted={() => { setReversalRevision(value => value + 1); return reload(); }} />
           </li>)}</ul></div>}
-        </section>;
+        </section></Modal>;
       })}
     </div>}
-    <FinancialReversalRequests revision={reversalRevision} />
-    {deferRequest && <ConfirmInstallmentDialog amount={deferRequest.totalCost} busy={!!busy} error={deferError}
-      onCancel={() => { if (!busy) setDeferRequest(null); }} onConfirm={confirmDeferral} />}
+    </> }, { id: 'reversals', label: 'Refunds & cancellations', content: <FinancialReversalRequests revision={reversalRevision} /> }, { id: 'history', label: 'Payment history', content: <>
     {!loading && <section className="data-card eh-history-card" aria-labelledby="financial-history-heading">
       <h2 className="section-title" id="financial-history-heading">Payment and deferred-charge history</h2>
       {!history.length ? <PortalState title="No payment history yet" description="Receipts and deferred charges will appear here after a settlement is recorded." /> : <div className="table-scroll"><table>
@@ -213,5 +216,8 @@ export default function ExtraHoursSettlementPage() {
         </TableDetailRow>)}</tbody>
       </table></div>}
     </section>}
+    </> }]} />
+    {deferRequest && <ConfirmInstallmentDialog amount={deferRequest.totalCost} busy={!!busy} error={deferError}
+      onCancel={() => { if (!busy) setDeferRequest(null); }} onConfirm={confirmDeferral} />}
   </div>;
 }

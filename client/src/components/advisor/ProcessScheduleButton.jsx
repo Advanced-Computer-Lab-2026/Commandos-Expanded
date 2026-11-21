@@ -3,6 +3,7 @@ import client from '../../api/axiosClient';
 import { errorMessage } from '../../api/errorMessage';
 import ReopenScheduleModal from './ReopenScheduleModal';
 import MarkReadyForReviewButton from './MarkReadyForReviewButton';
+import ConfirmDialog from '../layout/ConfirmDialog';
 
 // Optional host for both actions; the advisor page can import this component
 // and reload its resource after a committed transition.
@@ -29,6 +30,7 @@ export default function ProcessScheduleButton(props) {
 }
 
 function ProcessAction({ studentId, schedule, busy = false, disabled = false, availability, onProcessed }) {
+  const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState(null);
   const [processed, setProcessed] = useState(false);
@@ -48,6 +50,7 @@ function ProcessAction({ studentId, schedule, busy = false, disabled = false, av
         { action: 'process', expectedVersion: schedule.version });
       if (!active.current) return;
       setProcessed(true);
+      setConfirming(false);
       onProcessed?.(data);
     } catch (error) {
       if (active.current) setFailure({ message: errorMessage(error, 'Could not process the schedule.'), details: error.response?.data?.details });
@@ -59,9 +62,10 @@ function ProcessAction({ studentId, schedule, busy = false, disabled = false, av
 
   return <div className="schedule-process-action">
     <p className="help">Processing finalizes this schedule. The student can view and download it, and pre-processing slot-change requests close.</p>
-    <button type="button" className={schedule?.status === 'Ready for Student Review' ? 'primary' : 'secondary'} onClick={process} disabled={!canProcess} aria-busy={pending}>
+    <button type="button" className={schedule?.status === 'Ready for Student Review' ? 'primary' : 'secondary'} onClick={() => setConfirming(true)} disabled={!canProcess} aria-busy={pending}>
       {pending ? 'Processing schedule...' : 'Process schedule'}
     </button>
+    {confirming && <ConfirmDialog title="Process this schedule?" description="This finalizes the schedule for student viewing and download and closes pre-processing slot-change requests." confirmLabel="Process schedule" onConfirm={process} onClose={() => setConfirming(false)} busy={pending}>{failure && <p className="form-error" role="alert">{failure.message}</p>}</ConfirmDialog>}
     {!available && <p className="form-error" role="alert">{availability?.reason || schedule?.availability?.reason || 'Schedule processing is unavailable.'}</p>}
     {processed && <p className="success-message" role="status">Schedule processed. The final schedule is available for student viewing and download.</p>}
     {failure && <div className="form-error" role="alert"><p>{failure.message}</p>

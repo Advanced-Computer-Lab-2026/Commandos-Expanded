@@ -39,8 +39,9 @@ export default function TableDetailRow({ children, className = '', onOpen, onCli
   return <>
     <tr {...props} ref={row} className={`table-detail-row ${className}`.trim()} tabIndex={disabled ? undefined : 0} aria-disabled={disabled || undefined}
       onClick={event => {
+        if (isRowControl(event.target)) { event.stopPropagation(); return; }
         onClick?.(event);
-        if (!event.defaultPrevented && !isRowControl(event.target) && !window.getSelection()?.toString().trim()) open();
+        if (!event.defaultPrevented && !window.getSelection()?.toString().trim()) open();
       }}
       onKeyDown={event => {
         onKeyDown?.(event);

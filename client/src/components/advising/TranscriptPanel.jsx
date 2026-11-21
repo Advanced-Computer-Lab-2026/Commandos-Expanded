@@ -6,6 +6,7 @@ import ResourceState from '../admin/ResourceState';
 import { useAdvisingResource } from './useAdvisingResource';
 import { downloadTranscript } from '../../api/advisingApi';
 import './advising.css';
+import StudentRecordSections from '../coordinator/StudentRecordSections';
 
 function AnnualTranscript({ studentId, academicYear }) {
   const base = studentId ? `/advising/students/${encodeURIComponent(studentId)}` : '/advising/me';
@@ -24,13 +25,13 @@ function AnnualTranscript({ studentId, academicYear }) {
       <div className="advising-actions"><p>{resource.data.student.fullName} · {resource.data.student.studentId || 'Student ID not recorded'} · {resource.data.academicYear}</p>
         <button type="button" className="primary" disabled={busy} onClick={download}>{busy ? 'Preparing PDF…' : 'Download PDF'}</button></div>
       {error && <p role="alert" className="form-error">{error}</p>}
-      {resource.data.groups.map(group => <section key={group.season} aria-label={group.season} style={{ marginTop: 24 }}>
-        <h3>{group.season}</h3>
+      <StudentRecordSections label="Transcript semesters" sections={resource.data.groups.map(group => ({ id: group.season, label: group.season, content:
+        <section aria-label={group.season} className="transcript-season">
         {group.courses.length === 0 ? <p>No results recorded for this season.</p> : <div className="table-scroll"><table><caption className="sr-only">{group.season} results for {academicYear}</caption>
           <thead><tr><th>Course</th><th>Name</th><th>Grade</th><th>Credit hours</th><th>Result</th></tr></thead>
           <tbody>{group.courses.map((course, index) => <TableDetailRow key={index}><td>{course.courseCode ?? 'Not recorded'}</td><td>{course.courseName ?? 'Not recorded'}</td><td>{course.grade ?? 'Not recorded'}</td><td>{course.creditHours ?? 'Not recorded'}</td><td>{course.outcome ?? 'Not recorded'}</td></TableDetailRow>)}</tbody>
         </table></div>}
-      </section>)}
+      </section> }))} />
     </>}
   </>;
 }

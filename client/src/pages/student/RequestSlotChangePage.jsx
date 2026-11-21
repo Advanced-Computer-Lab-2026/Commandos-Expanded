@@ -5,12 +5,14 @@ import SlotChangeRequestForm from '../../components/student/SlotChangeRequestFor
 import MySlotChangeRequestsList from '../../components/student/MySlotChangeRequestsList';
 import { getSlotChangeContext } from '../../api/studentSlotChangeApi';
 import '../../components/advising/advising.css';
+import Modal from '../../components/admin/Modal';
 
 // Register under the Advising Student protected routes as /student/request-slot-change.
 export default function RequestSlotChangePage() {
   const [result, setResult] = useState({ data: null, loading: true, error: '' });
   const [revision, setRevision] = useState(0);
   const [historyRevision, setHistoryRevision] = useState(0);
+  const [requestOpen, setRequestOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -46,7 +48,8 @@ export default function RequestSlotChangePage() {
         {result.data.schedule && <p>Schedule status: {result.data.schedule.status}</p>}
         {result.data.term?.advisingDeadline && <p>Advising deadline: {formatDateTime(result.data.term.advisingDeadline)}</p>}
       </div>
-      <SlotChangeRequestForm key={revision} data={result.data} onSubmitted={() => setHistoryRevision(value => value + 1)} />
+      <div className="actions"><button type="button" className="primary" onClick={() => setRequestOpen(true)}>Request a slot change</button></div>
+      {requestOpen && <Modal title="Request a slot change" onClose={() => setRequestOpen(false)}><div className="modal-body"><SlotChangeRequestForm key={revision} data={result.data} onSubmitted={() => { setHistoryRevision(value => value + 1); setRequestOpen(false); }} /></div></Modal>}
     </>}
     <MySlotChangeRequestsList key={historyRevision} refreshKey={revision} />
   </div>;

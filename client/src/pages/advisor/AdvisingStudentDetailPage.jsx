@@ -8,7 +8,7 @@ import ResourceState from '../../components/admin/ResourceState';
 import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
 import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
 import StudentAdvisingOverviewBanner from '../../components/advisor/StudentAdvisingOverviewBanner';
-import StudentRecordSections from '../../components/coordinator/StudentRecordSections';
+import StudentAcademicWorkspace from '../../components/coordinator/StudentAcademicWorkspace';
 import RequestExtraHoursModal from '../../pages/advisor/RequestExtraHoursModal';
 import { fetchStudentOverview } from '../../api/advisingOverviewApi';
 import { fetchExtraHoursRequests, fetchRequestDetails } from '../../api/extraHoursWorkflowApi';
@@ -135,7 +135,7 @@ export default function AdvisingStudentDetailPage() {
           </section>
           </div>
 
-          <StudentRecordSections key={id} sections={[
+          <StudentAcademicWorkspace key={id} studentId={id} studentType={student.studentType || student.role || 'Advising Student'} sections={[
             { id: 'overview', label: 'Overview', content: <>
           {overviewError && <PortalState tone="error" title="Advising summary could not be loaded" description={overviewError} actionLabel="Try again" onAction={() => setOverviewRevision(value => value + 1)} />}
           {overview && <StudentAdvisingOverviewBanner data={overview} />}
@@ -147,7 +147,7 @@ export default function AdvisingStudentDetailPage() {
             }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 'Not recorded'}</dd></div>)}</dl></section>
             <section aria-labelledby="advising-record-title"><h2 id="advising-record-title">Advising record</h2><dl className="portal-summary-list">{Object.entries({
               Advisor: student.assignedAdvisor?.fullName, 'Study group': student.studyGroup,
-              'Recorded credit allowance': student.creditHourAllowance,
+              ...(!overview ? { 'Credit-hour allowance': student.creditHourAllowance } : {}),
               ...(!overview ? { 'Academic standing': student.academicStanding, Workflow: student.workflowStatus,
                 'Blocking step': student.blockingStep, 'Bachelor project eligible': student.bachelorProjectEligibility ? 'Yes' : 'No',
                 'Advising reasons': student.advisingReasons?.join(', ') || 'None recorded' } : {}),
@@ -167,7 +167,6 @@ export default function AdvisingStudentDetailPage() {
                   <h2 id="advisor-extra-hours-title">Extra-hours requests</h2>
                   <p>Track your applications for {student.fullName}. Requests can only be withdrawn before Coordinator approval.</p>
                 </div>
-                {extraHoursRequests.length > 0 && <span>{extraHoursRequests.length} {extraHoursRequests.length === 1 ? 'request' : 'requests'}</span>}
               </div>
               {extraHoursLoading && <PortalState tone="loading" title="Loading extra-hours requests" />}
               {extraHoursError && <PortalState tone="error" title="Requests could not be loaded" description={extraHoursError} actionLabel="Try again" onAction={() => setExtraHoursReloadKey(value => value + 1)} />}

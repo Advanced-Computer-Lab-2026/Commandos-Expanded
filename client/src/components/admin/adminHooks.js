@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime } from '../../utils/presentation';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 /**
  * A hook to manage the state of an async resource fetch.
@@ -42,10 +42,13 @@ export function useResource(resourceFn, query = {}) {
 }
 
 export function useSubmission(onSuccess) {
+  const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
   const submit = async (operation) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -54,6 +57,7 @@ export function useSubmission(onSuccess) {
     } catch (err) {
       setError(err.response?.data?.message ?? err.message ?? 'Request failed.');
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };

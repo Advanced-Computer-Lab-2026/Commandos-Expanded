@@ -1,6 +1,6 @@
 import TableDetailRow from '../layout/TableDetailRow';
 import ToolbarSearch from '../layout/ToolbarSearch';
-import FilterToolbar from '../layout/FilterToolbar';
+import SearchAndFilterBar from '../layout/SearchAndFilterBar';
 import MultiFilterSelect from '../common/MultiFilterSelect';
 import PageHeader from '../layout/PageHeader';
 import { useState } from 'react';
@@ -22,13 +22,13 @@ export default function AdvisorAssignments() {
   return <section className="filter-workspace">
     <PageHeader eyebrow="COORDINATION" title="Student advisor assignments" description="Assign or reassign an advisor while preserving the student’s records and history."
        />
-    <FilterToolbar filterCount={[query.major, query.semester].filter(values => values.length).length}
+    <SearchAndFilterBar filterCount={[query.major, query.semester].filter(values => values.length).length}
       onClear={() => setQuery(previous => ({ ...previous, major: [], semester: [], page: 1 }))}
       search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => setQuery(previous => ({ ...previous, search: text, page: 1 }))}
         label="Search students" placeholder="Search by student name, ID or email" />}>
       <MultiFilterSelect label="Major" value={query.major} options={['CS', 'DMET'].map(value => ({ value, label: value }))} onChange={major => setQuery(previous => ({ ...previous, major, page: 1 }))} />
       <MultiFilterSelect label="Semester" value={query.semester} options={Array.from({ length: 10 }, (_, index) => ({ value: String(index + 1), label: `Semester ${index + 1}` }))} onChange={semester => setQuery(previous => ({ ...previous, semester, page: 1 }))} />
-    </FilterToolbar>
+    </SearchAndFilterBar>
     <div className="data-card advisor-assignments-card">
       <ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No advising students found." retry={resource.reload} />
       {!resource.loading && !resource.error && resource.data?.items.length > 0 && <div className="table-scroll"><table className="advisor-assignments-table">

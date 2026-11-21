@@ -1,6 +1,6 @@
 import TableDetailRow from '../../components/layout/TableDetailRow';
 import PortalSelect from '../../components/common/PortalSelect';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import { useEffect, useState } from 'react';
 import { listUserAccounts } from '../../api/userAccountApi';
@@ -54,7 +54,7 @@ export default function UserAccountsPage() {
     <div className="page-heading"><div><p className="eyebrow">ACCOUNT MANAGEMENT</p><h1>User accounts</h1><p>Manage account access while preserving university records.</p></div></div>
     {notice && <p className="success-message" role="status">{notice}</p>}
     <div className="accounts-toolbar">
-      <FilterToolbar onClear={clearFilters} filterCount={[query.role, query.accountStatus].filter(value => Array.isArray(value) ? value.length > 0 : Boolean(value)).length}
+      <SearchAndFilterBar onClear={clearFilters} filterCount={[query.role, query.accountStatus].filter(value => Array.isArray(value) ? value.length > 0 : Boolean(value)).length}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={applySearch} active={Boolean(query.search)} loading={loading}
           label="Search accounts" placeholder="Name, GUC email or student ID" />}>
         <div className="toolbar-filter-panel">
@@ -64,7 +64,7 @@ export default function UserAccountsPage() {
             <div className="toolbar-filter-actions"><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
           </form>
         </div>
-      </FilterToolbar>
+      </SearchAndFilterBar>
     </div>
     <section className="data-card accounts-card">
       {loading ? <div className="resource-state" role="status">Loading accounts…</div>

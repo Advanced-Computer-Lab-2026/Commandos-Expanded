@@ -6,7 +6,7 @@ import AddAdvisorModal from '../../components/coordinator/AddAdvisorModal';
 import RemoveAdvisorDialog from '../../components/coordinator/RemoveAdvisorDialog';
 import AdvisorResultDialog from '../../components/coordinator/AdvisorResultDialog';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import MultiFilterSelect from '../../components/common/MultiFilterSelect';
 import { Plus, Trash2, UserRoundPlus } from 'lucide-react';
 
@@ -52,11 +52,11 @@ export default function AdvisorManagementPage() {
 
       </div>
       <div className="portal-page-actions"><button type="button" className="primary" onClick={() => setAdding({ email: '' })}><UserRoundPlus size={17} aria-hidden="true" />Add advisor</button></div>
-      <FilterToolbar filterCount={roster.length ? 1 : 0} onClear={() => setRoster([])}
+      <SearchAndFilterBar filterCount={roster.length ? 1 : 0} onClear={() => setRoster([])}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={setSearch}
           label="Search advisors" placeholder="Search advisors by name or GUC email" />}>
         <MultiFilterSelect label="Roster status" value={roster} options={[{ value: 'active', label: 'In advising roster' }, { value: 'inactive', label: 'Not in advising roster' }]} onChange={setRoster} />
-      </FilterToolbar>
+      </SearchAndFilterBar>
 
       {error && <p role="alert" className="form-error">{error} <button className="text-button" onClick={reload}>Retry</button></p>}
 

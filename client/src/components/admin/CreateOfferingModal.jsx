@@ -1,3 +1,4 @@
+import Modal from './Modal';
 import TableDetailRow from '../layout/TableDetailRow';
 import PortalSelect from '../common/PortalSelect';
 import ConfirmDialog from '../layout/ConfirmDialog';
@@ -168,7 +169,7 @@ export default function CreateOfferingModal() {
   };
 
   return (
-    <div className="admin-main">
+    <Modal title="Create course offering" busy={saving} onClose={() => guard.request(() => navigate(returnTo))}><div className="admin-main">
       <UnsavedChangesDialog guard={guard} busy={saving} />
       {confirmation && <ConfirmDialog title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label} onClose={()=>setConfirmation(null)} onConfirm={confirmation.action} busy={saving}>{error && <p role="alert">{error}</p>}</ConfirmDialog>}
       <div className="page-heading">
@@ -360,7 +361,7 @@ export default function CreateOfferingModal() {
 
         </div>
       )}
-    </div>
+    </div></Modal>
   );
 }
 

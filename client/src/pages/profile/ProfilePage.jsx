@@ -4,6 +4,7 @@ import PortalState from '../../components/layout/PortalState';
 import { useAuth, homeForRole } from '../../context/authSession';
 import { getMyProfile } from '../../api/profileApi.js';
 import UserProfileCard from '../../components/profile/UserProfileCard.jsx';
+import StudentAcademicWorkspace from '../../components/coordinator/StudentAcademicWorkspace';
 
 const returnLabels = {
   Administrator: 'Return to academic terms',
@@ -68,7 +69,9 @@ export default function ProfilePage() {
 
       {loading && <PortalState tone="loading" title="Loading profile details…" />}
       {dbError && !loading && <PortalState tone="error" title="Your profile could not be loaded" description="Please try again." actionLabel="Retry" onAction={reload} />}
-      {!loading && !dbError && profile && <UserProfileCard profile={profile} />}
+      {!loading && !dbError && profile && (['Normal Student', 'Advising Student'].includes(user.role)
+        ? <div className="student-record-page"><StudentAcademicWorkspace studentId={user._id} studentType={user.role} overview={<UserProfileCard profile={profile} />} /></div>
+        : <UserProfileCard profile={profile} />)}
     </div>
   );
 }

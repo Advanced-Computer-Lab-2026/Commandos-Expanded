@@ -3,7 +3,7 @@ import TableDetailRow from '../../components/layout/TableDetailRow';
 import { formatMoney, formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
 import MultiFilterSelect from '../../components/common/MultiFilterSelect';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PageNumbers from '../../components/common/PageNumbers';
 import { useEffect, useState } from 'react';
@@ -15,6 +15,7 @@ import '../coordinator/scheduleAuditHistory.css';
 import './financialRecords.css';
 import FinancialReversalRequests from '../../components/advising/FinancialReversalRequests';
 import PortalState from '../../components/layout/PortalState';
+import StudentRecordSections from '../../components/coordinator/StudentRecordSections';
 
 const options = ['Wallet', 'Payment Gateway', 'Deferred Installment'];
 const statuses = ['Completed', 'Deferred', 'Refunded', 'Cancelled'];
@@ -49,7 +50,7 @@ function Filters({ params, onApply }) {
   };
   const clearAll = () => { setSearchText(''); setDraft({ date: '', settlementOption: [], status: [] }); onApply(new URLSearchParams()); };
   const filterCount = [appliedDate, appliedFilters.settlementOption.length, appliedFilters.status.length].filter(Boolean).length;
-  return <FilterToolbar onClear={clearAll} filterCount={filterCount}
+  return <SearchAndFilterBar onClear={clearAll} filterCount={filterCount}
     search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => onApply(withValues(text, appliedFilters))} active={Boolean(appliedSearch)}
       label="Search financial records" placeholder="Student ID, request ID or reference" maxLength={120} />}>
     <div className="toolbar-filter-panel">
@@ -65,7 +66,7 @@ function Filters({ params, onApply }) {
         </div>
       </form>
     </div>
-  </FilterToolbar>;
+  </SearchAndFilterBar>;
 }
 
 export default function FinancialRecordsPage() {
@@ -121,7 +122,7 @@ export default function FinancialRecordsPage() {
   }
 
   return (
-    <div className="schedule-audit-page financial-records filter-workspace">
+    <div className="schedule-audit-page financial-records filter-workspace student-record-page">
       <div className="page-heading">
         <div><p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION'}</p>
           <h1>Extra-hours financial records</h1>
@@ -136,13 +137,13 @@ export default function FinancialRecordsPage() {
 
       </div>
       <Filters params={params} onApply={next => { setExportError(''); setParams(next, { replace: true }); }} />
+      <StudentRecordSections label="Financial workspace" sections={[{ id: 'records', label: 'Financial records', content:
       <section id="financial-record-results" className="data-card audit-card" aria-label="Financial record results">
         {!current ? <PortalState tone="loading" title="Loading financial records" description="Retrieving payments and deferred charges." />
           : current.error ? <PortalState tone="error" title="Financial records couldn’t be loaded" description={current.error} actionLabel="Try again" onAction={() => setReload(value => value + 1)} /> : <>
             <div className="fr-list-heading">
               <span className="fr-list-icon"><Wallet size={20} aria-hidden="true" /></span>
               <div><h2>Financial records</h2><p role="status">{data.total} {data.total === 1 ? 'record' : 'records'} found</p></div>
-              <span className="fr-list-count">{data.total}</span>
             </div>
             {data.items.length ? <div className="table-scroll audit-table-scroll">
               <table className="audit-history-table portal-financial-table">
@@ -162,8 +163,7 @@ export default function FinancialRecordsPage() {
             </div> : <PortalState tone={params.size ? 'filtered' : 'empty'} title={params.size ? 'No matching financial records' : 'No financial records yet'} description={params.size ? 'Try a different student ID or reference, or clear the filters to see all records.' : 'Payments and confirmed installment deferrals will appear here after a student settles an approved request.'} actionLabel={params.size ? 'Clear all filters' : undefined} onAction={params.size ? () => setParams(new URLSearchParams()) : undefined} />}
             {(data.total > (data.limit || 20) || page > 1) && <PageNumbers page={page} total={data.total} limit={data.limit || 20} noun="records" onPage={changePage} />}
           </>}
-      </section>
-      <FinancialReversalRequests staff onDecided={() => setReload(value => value + 1)} />
+      </section> }, { id: 'reversals', label: 'Refunds & cancellations', content: <FinancialReversalRequests staff onDecided={() => setReload(value => value + 1)} /> }]} />
     </div>
   );
 }

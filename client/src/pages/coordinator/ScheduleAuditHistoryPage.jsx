@@ -1,7 +1,7 @@
 import TableDetailRow from '../../components/layout/TableDetailRow';
 import StatusBadge from '../../components/layout/StatusBadge';
 import Modal from '../../components/admin/Modal';
-import FilterToolbar from '../../components/layout/FilterToolbar';
+import SearchAndFilterBar from '../../components/layout/SearchAndFilterBar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PageNumbers from '../../components/common/PageNumbers';
 import { formatDateTime } from '../../utils/presentation';
@@ -107,13 +107,13 @@ export default function ScheduleAuditHistoryPage() {
 
       </div>
 
-      <FilterToolbar onClear={clearFilters} filterCount={Object.values(appliedFilters).filter(value => Array.isArray(value) ? value.length > 0 : Boolean(value)).length}
+      <SearchAndFilterBar onClear={clearFilters} filterCount={Object.values(appliedFilters).filter(value => Array.isArray(value) ? value.length > 0 : Boolean(value)).length}
         search={<ToolbarSearch value={search} onChange={setSearch} onSearch={applySearch} active={Boolean(appliedSearch)}
           label="Search audit history" placeholder="Student ID, staff name, or GUC email" />}>
         <div className="toolbar-filter-panel">
           <AuditHistoryFilters filters={filters} actions={data?.actions || []} onChange={updateFilter} onApply={applyFilters} onClear={clearFilters} />
         </div>
-      </FilterToolbar>
+      </SearchAndFilterBar>
 
       <section className="data-card audit-card">
         <div className="audit-card-heading">

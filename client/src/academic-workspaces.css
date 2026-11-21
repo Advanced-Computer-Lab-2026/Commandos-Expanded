@@ -476,3 +476,33 @@
 .ed-shell .extra-hours-settlement-page .eh-page-heading { padding:0; background:transparent; border:0; border-radius:0; }
 .ed-shell .extra-hours-settlement-page .eh-page-heading h1 { font:400 30px/1.2 Georgia,serif; color:var(--ink); }
 .ed-shell .portal-action-popup .danger-text { color:var(--danger); }
+.ed-shell .ed-main .coordinator-student-directory .filter-toolbar-row { display:grid; grid-template-columns:minmax(300px,2.4fr) repeat(4,minmax(0,1fr)) auto; gap:10px; align-items:end; padding:16px; }
+.coordinator-student-directory .filter-toolbar-row>.student-roster-filter-fields { display:contents; }
+.ed-shell .ed-main .coordinator-student-directory .toolbar-search-group { display:flex; flex-direction:column; align-items:stretch; gap:8px; padding:0; min-width:0; }
+.ed-shell .ed-main .coordinator-student-directory .toolbar-search-group>label.filter-toolbar-search { flex:auto; width:100%; min-width:0; box-sizing:border-box; border:1px solid var(--line); border-radius:8px; }
+.ed-shell .ed-main .coordinator-student-directory .toolbar-search-actions { display:flex; gap:6px; width:100%; }
+.ed-shell .ed-main .coordinator-student-directory .toolbar-search-actions>button { flex:1; padding:8px; }
+.ed-shell .ed-main .coordinator-student-directory .filter-toolbar-toggle { border:1px solid var(--line); border-radius:8px; min-height:44px; }
+.coordinator-student-directory .student-profile-row { cursor:pointer; }
+.ed-shell .coordinator-student-directory .student-profile-row:is(:hover,:focus-within)>td { background:var(--accent-bg, #edf4ff); }
+.coordinator-student-directory .student-profile-row>td { padding-top:22px; padding-bottom:22px; }
+.coordinator-student-directory .student-profile-row a { color:inherit; font-weight:600; }
+.ed-shell .coordinator-student-directory .student-directory-table { width:100%; min-width:0; table-layout:fixed; }
+.ed-shell .coordinator-student-directory .portal-roster th:nth-child(1) { width:30%; }
+.ed-shell .coordinator-student-directory .portal-roster th:nth-child(2) { width:20%; }
+.ed-shell .coordinator-student-directory .portal-roster th:nth-child(3) { width:30%; }
+.ed-shell .coordinator-student-directory .portal-roster th:nth-child(4) { width:20%; }
+@media(max-width:1200px) {
+  .ed-shell .ed-main .coordinator-student-directory .filter-toolbar-row { grid-template-columns:repeat(4,minmax(0,1fr)) auto; }
+  .ed-shell .ed-main .coordinator-student-directory .toolbar-search-group { grid-column:1 / -1; max-width:500px; }
+}
+@media(max-width:700px) {
+  .ed-shell .ed-main .coordinator-student-directory .filter-toolbar-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ed-shell .ed-main .coordinator-student-directory .toolbar-search-group { max-width:none; }
+}
+.student-suggested-actions-heading { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px; }
+.ed-shell .student-suggested-actions-heading>h2 { margin:0; }
+.student-extra-information { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); }
+.student-information-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; }
+.student-information-facts dt { color:var(--sub); font-size:12px; }
+.student-information-facts dd { margin:6px 0 0; overflow-wrap:anywhere; }

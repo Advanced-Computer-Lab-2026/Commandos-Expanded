@@ -26,8 +26,7 @@ const filterOptions = [
   { key: 'accountStatus', label: 'ACCOUNT STATUS', allLabel: 'All account statuses', options: ['Active', 'Inactive'] },
 ];
 
-export default function StudentFilterPanel({ filters = {}, setFilters, advisors = [], mode = 'all' }) {
-  const quickKeys = ['studentType', 'major', 'semester'];
+export default function StudentFilterPanel({ filters = {}, setFilters, advisors = [], mode = 'all', quickKeys = ['studentType', 'major', 'semester'] }) {
   const visibleFilters = filterOptions.filter(option => mode === 'quick' ? quickKeys.includes(option.key) : mode === 'remaining' ? !quickKeys.includes(option.key) : true);
   return (
     <div
@@ -39,7 +38,7 @@ export default function StudentFilterPanel({ filters = {}, setFilters, advisors 
             options={options.map(option => typeof option === 'string' ? {value:option,label:option} : option)} />
         </div>
       ))}
-      {mode !== 'quick' && <div className="filter-group">
+      {(mode === 'all' || (mode === 'quick' ? quickKeys.includes('advisor') : !quickKeys.includes('advisor'))) && <div className="filter-group">
         <MultiFilterSelect label="ASSIGNED ADVISOR" value={filters.advisor || []} onChange={value => setFilters('advisor',value)}
           options={[{value:'unassigned',label:'Unassigned'}, ...advisors.map(advisor => ({value:advisor.id || advisor._id,label:advisor.fullName || advisor.name}))]} />
       </div>}

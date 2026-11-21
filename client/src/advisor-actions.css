@@ -129,7 +129,7 @@
 
 /* Student record page: a tidy action row and self-contained cards */
 .ed-shell .ed-main .student-record-page { display: grid; gap: 20px; max-width: 1400px; }
-.ed-shell .ed-main .student-record-page > * { margin: 0; min-width: 0; }
+.ed-shell .ed-main .student-record-page > :not(dialog) { margin: 0; min-width: 0; }
 .ed-shell .ed-main .student-record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .ed-shell .ed-main .student-record-actions :is(a.secondary, button.secondary) { display: inline-flex; align-items: center; gap: 8px; width: auto; margin: 0; padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--forest-dark); font-size: 13px; font-weight: 600; line-height: 1.3; text-decoration: none; cursor: pointer; box-shadow: 0 1px 2px rgba(22, 47, 38, .06); transition: background-color .15s, border-color .15s; }
 .ed-shell .ed-main .student-record-actions :is(a.secondary, button.secondary):hover { background: var(--forest-wash); border-color: var(--forest); color: var(--forest-dark); }

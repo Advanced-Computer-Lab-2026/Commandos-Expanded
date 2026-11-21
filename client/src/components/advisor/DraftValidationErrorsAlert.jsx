@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { getDraftValidation, validateDraftSchedule } from '../../api/scheduleValidationApi';
 import { errorMessage } from '../../api/errorMessage';
 
-export default function DraftValidationErrorsAlert({ studentId, schedule, busy = false, validation, compact = false }) {
+export default function DraftValidationErrorsAlert({ studentId, schedule, busy = false, validation, compact = false, panel = false, canManageSchedule = true, onValidated }) {
   const [state, setState] = useState(null);
   const [retry, setRetry] = useState(0);
   const key = `${studentId}:${schedule?.id || schedule?._id}:${schedule?.version}:${retry}`;
@@ -24,6 +24,7 @@ export default function DraftValidationErrorsAlert({ studentId, schedule, busy =
     try {
       const data = await validateDraftSchedule(studentId, schedule.version);
       setState({ key, data });
+      onValidated?.();
     } catch (failure) {
       setState({ key, error: errorMessage(failure, 'Could not validate the draft schedule.') });
     }
@@ -31,7 +32,10 @@ export default function DraftValidationErrorsAlert({ studentId, schedule, busy =
   if (!schedule && !validation) return null;
   const current = state?.key === key ? state : null;
   const data = validation || current?.data;
-  return <section aria-label="Draft schedule validation" className={`info-strip${compact ? ' draft-validation-compact' : ''}`} style={{ margin: '12px 0' }}>
+  const checkable = !schedule || ['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule.status);
+  if (!checkable) return <section className="draft-validation-panel" aria-label="Draft schedule validation"><h2>Validation Issues</h2><p>This schedule is {schedule.status}. Draft validation is available after it is reopened for editing.</p></section>;
+  return <section aria-label="Draft schedule validation" className={`${panel ? 'draft-validation-panel' : 'info-strip'}${compact ? ' draft-validation-compact' : ''}`} style={{ margin: '12px 0' }}>
+    {panel && <h2>Validation Issues</h2>}
     {!data && !current?.error && <p role="status">Checking draft schedule rules...</p>}
     {current?.error && <p className="form-error" role="alert">{current.error}</p>}
     {current?.error && <button type="button" className="secondary" disabled={busy} onClick={() => setRetry(value => value + 1)}>Try again</button>}
@@ -40,7 +44,7 @@ export default function DraftValidationErrorsAlert({ studentId, schedule, busy =
         <ul>{data.issues.map((issue, index) => <li key={`${issue.code}:${index}`}>{issue.message}</li>)}</ul>
       </div>)}
     {studentId && schedule && <div className="actions">
-      {data?.permissions?.canManageSchedule !== false && <button type="button" className="secondary" disabled={busy || !data?.availability?.allowed} onClick={check}>Validate draft</button>}
+      {canManageSchedule && data?.permissions?.canManageSchedule !== false && <button type="button" className="secondary" disabled={busy || !data?.availability?.allowed} onClick={check}>Validate draft</button>}
     </div>}
     {data?.availability?.reason && <p role="status">{data.availability.reason}</p>}
   </section>;

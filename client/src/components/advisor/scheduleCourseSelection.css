@@ -45,3 +45,10 @@
   .ed-shell .ed-main .academic-course-planning .mandatory-sections>.mandatory-courses-content { padding:20px!important; }
   .schedule-selection-heading>.academic-open-schedule { margin-left:0; }
 }
+.ed-shell .schedule-course-tabs { display:flex; flex-wrap:wrap; gap:8px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.ed-shell .schedule-course-tabs>[role="tab"] { min-height:44px; margin:0; padding:10px 16px; border:1px solid var(--line-strong); border-radius:6px; background:var(--paper); color:var(--forest-dark); font:inherit; font-size:13px; cursor:pointer; }
+.ed-shell .schedule-course-tabs>[aria-selected="true"] { background:var(--forest-dark); color:white; border-color:var(--forest-dark); }
+.ed-shell .schedule-course-tabs>[role="tab"]:focus-visible { outline:2px solid var(--forest); outline-offset:3px; }
+.ed-shell .schedule-course-tab-panel { display:grid; gap:20px; min-width:0; }
+.ed-shell .schedule-course-tab-panel[hidden] { display:none!important; }
+@media(max-width:550px) { .ed-shell .schedule-course-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .ed-shell .schedule-course-tabs>[role="tab"] { padding:10px 8px; } }

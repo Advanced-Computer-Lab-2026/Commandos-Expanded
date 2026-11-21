@@ -1,0 +1,19 @@
+.ed-shell .student-information-page { width:100%; min-width:0; }
+.ed-shell .student-information-page .student-record-actions { margin-bottom:24px; }
+.ed-shell .student-information-heading { padding-bottom:24px; }
+.ed-shell .student-information-heading h1 { margin:0 0 8px; color:var(--ink); font-family:Georgia,serif; font-size:36px; line-height:1.2; }
+.ed-shell .student-information-heading p { margin:0; color:var(--sub); font-size:15px; }
+.ed-shell .student-information-section { display:grid; grid-template-columns:minmax(180px,1fr) minmax(0,2.6fr); gap:24px; padding:24px 0; border-top:1px solid var(--line-strong, #c6d0c5); }
+.ed-shell .student-information-section h2 { margin:0; font-size:19px; font-weight:600; line-height:1.4; color:var(--forest-dark, #24584c); }
+.ed-shell .student-information-section dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 32px; margin:0; }
+.student-information-section dl>div { min-width:0; }
+.ed-shell .student-information-section dt { margin:0 0 5px; color:var(--sub); font-size:12px; line-height:1.5; }
+.ed-shell .student-information-section dd { margin:0; color:var(--ink); font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+.ed-shell .student-information-updated { padding:16px 0; border-top:1px solid var(--line-strong, #c6d0c5); font-size:12px; color:var(--sub); }
+@media(max-width:1000px) {
+  .ed-shell .student-information-section { grid-template-columns:minmax(0,1fr); gap:16px; }
+}
+@media(max-width:550px) {
+  .ed-shell .student-information-heading h1 { font-size:28px; }
+  .ed-shell .student-information-section dl { grid-template-columns:minmax(0,1fr); gap:16px; }
+}

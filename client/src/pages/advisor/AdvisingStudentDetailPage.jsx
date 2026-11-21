@@ -5,7 +5,8 @@ import { useAuth } from '../../context/authSession';
 import PortalState from '../../components/layout/PortalState';
 import ResourceState from '../../components/admin/ResourceState';
 import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
-import BachelorProjectSelectModal from '../../components/advisor/BachelorProjectSelectModal';
+import ScheduleCourseSelectionView from '../../components/advisor/ScheduleCourseSelectionView';
+import { OpenAdvisingScheduleAction } from '../../components/advisor/BachelorProjectSelectModal';
 import StudentAdvisingOverviewBanner from '../../components/advisor/StudentAdvisingOverviewBanner';
 import RequestExtraHoursModal from '../../pages/advisor/RequestExtraHoursModal';
 import { fetchStudentOverview } from '../../api/advisingOverviewApi';
@@ -15,19 +16,15 @@ import Modal from '../../components/admin/Modal';
 import WithdrawExtraHoursButton from '../../components/advisor/WithdrawExtraHoursButton';
 import { useState, useEffect } from 'react';
 import RefreshButton from '../../components/layout/RefreshButton';
+import { CalendarDays, Layers, BookOpen, FileText, CreditCard } from 'lucide-react';
+import StudentActionGroups, { StudentAction, StudentActionGroup } from '../../components/coordinator/StudentActionGroups';
 import '../../components/advising/advising.css';
-
-export function StudentAdvisingInformation() {
-  const { user } = useAuth();
-  if (!['Advisor', 'Coordinator'].includes(user.role)) return null;
-  return <div className="advising-content"></div>;
-}
 
 export default function AdvisingStudentDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
-  const { state } = useLocation();
+  const { state, pathname, search } = useLocation();
   const rosterPath = `${base}/advising-students`;
   const returnTo = typeof state?.returnTo === 'string' && (state.returnTo === rosterPath || state.returnTo.startsWith(`${rosterPath}?`))
     ? state.returnTo : rosterPath;
@@ -99,6 +96,10 @@ export default function AdvisingStudentDetailPage() {
 
   const reloadStudent = () => { resource.reload(); setOverviewRevision(value => value + 1); };
 
+  if (student && ['Advisor', 'Coordinator'].includes(user.role) && new URLSearchParams(search).get('view') === 'courses') {
+    return <ScheduleCourseSelectionView student={student} studentId={id} profilePath={pathname} state={state} onDraftChanged={reloadStudent} />;
+  }
+
   return (
     <div className="advising-content student-details student-details-page">
       <Link className="text-button academic-back-link" to={returnTo}>← Advising students</Link>
@@ -114,26 +115,26 @@ export default function AdvisingStudentDetailPage() {
               <p><span>{student.studentId || 'Student ID not recorded'}</span><span className="student-profile-divider" aria-hidden="true">·</span><span>{student.email}</span></p>
             </div>
           <RefreshButton onClick={() => { reloadStudent(); setExtraHoursReloadKey(value => value + 1); }} />
-          <section className="student-suggested-actions" aria-label="Suggested actions">
-          <h2>Suggested actions</h2>
-          <nav className="student-action-grid" aria-label="Student record actions">
-            <Link className="secondary" to={`${base}/students/${id}/schedule`}>View schedule</Link>
-            <Link className="secondary" to={`${base}/students/${id}/history`}>View academic history</Link>
-            <Link className="secondary" to={`${base}/students/${id}/transcript`}>View transcript</Link>
-            {user.role === 'Advisor' && (
+          <StudentActionGroups>
+            <StudentActionGroup title="Schedule Management">
+              <OpenAdvisingScheduleAction key={id + ':' + overviewRevision} studentId={id} grouped />
+              <StudentAction title="Select Schedule Courses" description="Choose courses and review credit-hour limits." icon={<Layers aria-hidden="true" />} to={`${pathname}?view=courses`} state={state} />
+              <StudentAction title="View Schedule" description="View the student timetable without editing." icon={<CalendarDays aria-hidden="true" />} to={`${base}/students/${id}/schedule`} />
+            </StudentActionGroup>
+            <StudentActionGroup title="Student Records">
+              <StudentAction title="View Academic History" description="Completed, current and remaining courses." icon={<BookOpen aria-hidden="true" />} to={`${base}/students/${id}/history`} />
+              <StudentAction title="View Transcript" description="Course results and grades by academic year." icon={<FileText aria-hidden="true" />} to={`${base}/students/${id}/transcript`} />
+            </StudentActionGroup>
+            {user.role === 'Advisor' && <StudentActionGroup title="Credit-Hour Requests">
               <span className="extra-hours-action" tabIndex={extraHoursBlockedReason ? 0 : undefined}
                 aria-label={extraHoursBlockedReason ? 'Request extra hours unavailable' : undefined}
                 aria-describedby={extraHoursBlockedReason ? 'extra-hours-blocked-message' : undefined}>
-                <button type="button" className="primary" onClick={() => setShowExtraHoursModal(true)}
-                  disabled={!currentTermId || !!extraHoursBlockedReason}
-                  aria-describedby={extraHoursBlockedReason ? 'extra-hours-blocked-message' : undefined}>
-                  Request extra hours
-                </button>
+                <StudentAction title="Request Extra Hours" description="Request approval for additional courses and credit hours." icon={<CreditCard aria-hidden="true" />} onClick={() => setShowExtraHoursModal(true)}
+                  disabled={!currentTermId || !!extraHoursBlockedReason} ariaDescribedby={extraHoursBlockedReason ? 'extra-hours-blocked-message' : undefined} />
                 {extraHoursBlockedReason && <span className="extra-hours-probation-tooltip" id="extra-hours-blocked-message" role="tooltip">{extraHoursBlockedReason}</span>}
               </span>
-            )}
-          </nav>
-          </section>
+            </StudentActionGroup>}
+          </StudentActionGroups>
           </div>
 
           {overviewError && <PortalState tone="error" title="Advising summary could not be loaded" description={overviewError} actionLabel="Try again" onAction={() => setOverviewRevision(value => value + 1)} />}
@@ -154,9 +155,6 @@ export default function AdvisingStudentDetailPage() {
           </div>
 
 
-          <div className="advising-panels-wrapper">
-            <BachelorProjectSelectModal key={'project:' + id} studentId={id} onDraftChanged={reloadStudent} />
-          </div>
 
           {user.role === 'Advisor' && (
             <section className="data-card advisor-extra-hours-requests" aria-labelledby="advisor-extra-hours-title">

@@ -2,7 +2,7 @@ import { formatDate } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
 import { Fragment, useState } from 'react';
 import PortalState from '../layout/PortalState';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 
 function AdvisorCell({ advisor }) {
@@ -23,6 +23,7 @@ export default function StudentDirectoryTable({
   onRetry,
   basePath = '/coordinator/students',
   showAcademicHistory = false,
+  compact = false,
 }) {
   if (loading) return <PortalState tone="loading" title="Loading students" description="Retrieving the student directory." />;
   if (error) return <PortalState tone="error" title="Student directory couldn’t be loaded" description={typeof error === "string" ? error : error.message || "Please try again."} actionLabel="Try again" onAction={onRetry} />;
@@ -30,9 +31,25 @@ export default function StudentDirectoryTable({
 
   return <div className="table-scroll portal-roster-scroll"><table className="student-directory-table portal-roster">
     <caption className="sr-only">Student directory roster</caption>
-    <thead><tr><th>Student</th><th>Academic profile</th><th>Advisor</th><th>Workflow</th><th><span className="sr-only">Actions</span></th></tr></thead>
-    <tbody>{students.map(student => <StudentRow key={student._id} student={student} basePath={basePath} showAcademicHistory={showAcademicHistory} />)}</tbody>
+    <thead>{compact ? <tr><th>Student name</th><th>Student ID</th><th>Assigned advisor</th><th>Current semester</th></tr> : <tr><th>Student</th><th>Academic profile</th><th>Advisor</th><th>Workflow</th><th><span className="sr-only">Actions</span></th></tr>}</thead>
+    <tbody>{students.map(student => compact ? <CompactStudentRow key={student._id} student={student} basePath={basePath} /> : <StudentRow key={student._id} student={student} basePath={basePath} showAcademicHistory={showAcademicHistory} />)}</tbody>
   </table></div>;
+}
+
+function CompactStudentRow({ student, basePath }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const to = `${basePath}/${student._id}`;
+  const state = { returnTo: location.pathname + location.search };
+  return <tr className="student-profile-row" onClick={event => {
+    if (event.target.closest('a')) return;
+    if (!window.getSelection()?.toString()) navigate(to, { state });
+  }}>
+    <td data-label="Student name"><Link to={to} state={state} aria-label={`View profile and actions for ${student.fullName || 'student'}`}>{student.fullName || '—'}</Link></td>
+    <td data-label="Student ID">{student.studentId || '—'}</td>
+    <td data-label="Assigned advisor"><AdvisorCell advisor={student.assignedAdvisor} /></td>
+    <td data-label="Current semester">{student.currentSemester ?? '—'}</td>
+  </tr>;
 }
 
 function StudentRow({ student, basePath, showAcademicHistory }) {

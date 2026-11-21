@@ -1,0 +1,25 @@
+.ed-shell .student-suggested-actions.student-grouped-actions>h2 { font:400 27px/1.3 Georgia,serif; margin:0 0 24px; }
+.ed-shell .ed-main .student-record-page .student-summary.student-profile-actions-header { padding:0!important; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.ed-shell .student-profile-actions-header .student-profile-identity-facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; margin:20px 0 0; }
+.student-profile-identity-facts dt { color:var(--sub); font-size:12px; }
+.student-profile-identity-facts dd { margin:6px 0 0; font-size:15px; font-weight:600; overflow-wrap:anywhere; }
+.ed-shell .student-details-page .student-info-container>.student-profile-header:has(.student-grouped-actions) { padding:20px; }
+.student-action-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:28px 40px; }
+.ed-shell .student-action-group { min-width:0; }
+.ed-shell .student-action-group>h3 { margin:0; padding:0 0 12px; border-bottom:1px solid var(--line-strong); color:var(--forest-dark); font-size:18px; line-height:1.4; font-weight:600; }
+.ed-shell .student-action-group .student-action-row { display:flex; align-items:center; gap:14px; width:100%; min-height:80px; padding:16px 10px; margin:0; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; box-shadow:none; color:var(--ink); text-align:left; text-decoration:none; font:inherit; cursor:pointer; box-sizing:border-box; }
+.student-action-row>svg { flex:none; width:23px; height:23px; color:var(--forest); }
+.student-action-copy { display:grid; gap:4px; flex:1; min-width:0; }
+.student-action-copy>strong { font-size:14px; line-height:1.5; font-weight:600; }
+.student-action-copy>span { color:var(--sub); font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.student-action-row>.student-action-arrow { width:17px; height:17px; }
+.ed-shell .student-action-group .student-action-row:hover { background:var(--forest-wash); }
+.ed-shell .student-action-group .student-action-row--primary { background:var(--forest-dark); color:white; margin-top:8px; border-radius:6px; border-color:transparent; }
+.student-action-row--primary .student-action-copy>span,.student-action-row--primary>svg { color:inherit; }
+.ed-shell .student-action-group .student-action-row--primary:hover { background:var(--forest); }
+.ed-shell .student-action-group .student-action-row:focus-visible { outline:2px solid var(--forest); outline-offset:3px; }
+.ed-shell .student-action-group .student-action-row:disabled { cursor:not-allowed; opacity:.6; }
+.student-action-group .extra-hours-action { display:block; position:relative; }
+.ed-shell .student-grouped-actions .extra-hours-action>.student-action-row { width:100%; }
+@media(max-width:800px) { .student-action-groups { grid-template-columns:minmax(0,1fr); gap:24px; } }
+@media(max-width:550px) { .ed-shell .student-profile-actions-header .student-profile-identity-facts { grid-template-columns:minmax(0,1fr); gap:16px; } }

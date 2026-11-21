@@ -15,3 +15,11 @@
 .schedule-lifecycle-controls { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 12px; }
 .schedule-lifecycle-controls .schedule-process-action { display:contents; }
 .schedule-lifecycle-controls .schedule-process-action > :is(p,div) { flex-basis:100%; order:1; margin:0; }
+.draft-workspace-summary { display:grid; grid-template-columns:minmax(0,1fr); margin:20px 0; }
+.ed-shell .draft-workspace-summary>.academic-credit-summary { min-width:0; padding:20px; border:1px solid var(--line); border-radius:8px; background:var(--paper); }
+.ed-shell .draft-workspace-summary>.academic-credit-summary dl { margin:0; }
+.ed-shell .advising-draft-workspace>.page-heading>div:first-child { flex:1 1 auto; }
+.ed-shell .draft-validation-panel { padding:24px; border:1px solid var(--line); border-radius:8px; background:var(--paper); }
+.ed-shell .draft-validation-panel>h2 { margin:0 0 16px; }
+.ed-shell .draft-workspace-tabs { flex-wrap:wrap; }
+@media(max-width:550px) { .ed-shell .ed-main .draft-workspace-tabs { gap:12px; } .ed-shell .draft-workspace-summary>.academic-credit-summary { padding:14px; } }

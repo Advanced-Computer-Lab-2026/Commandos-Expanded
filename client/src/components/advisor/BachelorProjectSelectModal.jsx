@@ -7,9 +7,9 @@ import ToolbarSearch from '../layout/ToolbarSearch';
 import PageHeader, { ReturnLink } from '../layout/PageHeader';
 import './draftScheduleWorkspace.css';
 import PortalSelect from '../common/PortalSelect';
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useId } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ChevronDown, ChevronUp, ChevronRight, CalendarDays, MapPin, UserRound } from 'lucide-react';
+import { ChevronDown, ChevronUp, CalendarDays, MapPin, UserRound } from 'lucide-react';
 import { useAuth } from '../../context/authSession';
 import ResourceState from '../admin/ResourceState';
 import Modal from '../admin/Modal';
@@ -26,6 +26,7 @@ import { errorMessage } from '../../api/errorMessage';
 import { removeBachelorProjectFromDraft } from '../../api/bachelorProjectApi';
 import './mandatoryRemovalRequests.css';
 import './scheduleCourseSelection.css';
+import { StudentAction } from '../coordinator/StudentActionGroups';
 
 function useBachelorProject(studentId) {
   const [state, setState] = useState(null);
@@ -76,14 +77,48 @@ function useBachelorProject(studentId) {
     reload: () => { setMutationError(''); setReloadKey(key => key + 1); }, acceptContext };
 }
 
-// Selection lives on the student details page; the separate draft displays the timetable and preferences.
+export function OpenAdvisingScheduleAction({ studentId, grouped = false }) {
+  const resource = useBachelorProject(studentId);
+  const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  if (!['Advisor', 'Coordinator'].includes(user.role)) return null;
+  if (resource.loadError) return grouped ? <StudentAction title="Retry loading schedule" description={resource.loadError} icon={<CalendarDays aria-hidden="true" />} onClick={resource.reload} /> : <button type="button" className="secondary" onClick={resource.reload} title={resource.loadError}>Retry loading schedule</button>;
+  if (!resource.data) return grouped ? <StudentAction title="Loading schedule…" description="Checking the current schedule status." icon={<CalendarDays aria-hidden="true" />} disabled /> : <button type="button" className="secondary" disabled>Loading schedule…</button>;
+  const schedule = resource.data.schedule;
+  const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
+  if (!schedule) {
+    const canManage = resource.data.permissions?.canManageSchedule === true;
+    const allowed = canManage && resource.data.availability?.allowed;
+    const description = !canManage ? 'Only the assigned advisor or a coordinator can create this schedule.'
+      : !resource.data.availability?.allowed ? resource.data.availability?.reason || 'Draft creation is currently unavailable.'
+        : 'Create a new draft for the current academic term.';
+    const create = async () => {
+      const result = await resource.run(() => createOpenDraft(studentId));
+      if (result) navigate(`${base}/students/${studentId}/draft`, { state: { returnTo: location.pathname } });
+    };
+    const title = resource.busy ? 'Creating Draft Schedule…' : 'Create Draft Schedule';
+    return <>
+      {grouped ? <StudentAction title={title} description={description} icon={<CalendarDays aria-hidden="true" />} primary disabled={!allowed || resource.busy} onClick={create} />
+        : <button type="button" className="secondary" disabled={!allowed || resource.busy} onClick={create} title={description}>{title}</button>}
+      {resource.error && <p role="alert">{resource.error}</p>}
+    </>;
+  }
+  const label = schedule.status === 'Processed' ? 'Open Processed Schedule'
+    : schedule.status === 'Ready for Student Review' ? 'Open Review-Ready Schedule'
+      : ['Draft', 'Reopened'].includes(schedule.status) ? 'Open Draft Schedule' : 'Open Schedule';
+  if (grouped) return <StudentAction title={label} description={schedule.status === 'Processed' ? 'View the finalized timetable and available actions.' : resource.data.permissions?.canManageSchedule ? 'Assign slots, validate and advance this schedule.' : 'View the schedule with read-only access.'} icon={<CalendarDays aria-hidden="true" />} primary to={`${base}/students/${studentId}/draft`} state={{ returnTo: location.pathname }} />;
+  return <Link className="secondary" to={`${base}/students/${studentId}/draft`} state={{ returnTo: location.pathname }}>{label}</Link>;
+}
+
+// Course selection has its own view; the separate draft displays the timetable and preferences.
 export default function BachelorProjectSelectModal({ studentId, onDraftChanged }) {
   const resource = useBachelorProject(studentId);
-  const navigate = useNavigate();
-  const location = useLocation();
   const { user } = useAuth();
   const [pickingPhase, setPickingPhase] = useState(null);
   const [notice, setNotice] = useState('');
+  const [activeTab, setActiveTab] = useState('registered');
+  const tabId = useId();
   const data = resource.data;
   if (!data) return <ResourceState loading={!resource.loadError} error={resource.loadError} retry={resource.reload} />;
   const registered = data.schedule?.selectedCourses.some(row => row.isBachelorProject);
@@ -98,23 +133,10 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
   }
   if (!ineligibilityReasons.length && data.eligibility?.reason) ineligibilityReasons.push(data.eligibility.reason);
   const canManage = data.permissions?.canManageSchedule === true;
-  const editable = canManage && (!data.schedule || ['Draft', 'Reopened'].includes(data.schedule.status));
-  const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
-  const schedulePath = base + '/students/' + studentId + '/draft';
-  const openLabel = data.schedule?.status === 'Processed' ? 'Open processed schedule'
-    : data.schedule?.status === 'Ready for Student Review' ? 'Open Review-Ready Schedule'
-      : editable ? 'Open Draft Schedule' : 'Open schedule';
-  async function createDraft() {
-    const result = await resource.run(() => createOpenDraft(studentId));
-    if (!result) return;
-    onDraftChanged?.();
-    navigate(schedulePath, { state: { returnTo: location.pathname } });
-  }
+  const editable = canManage && !!data.schedule && ['Draft', 'Reopened'].includes(data.schedule.status);
   async function openCourses(phase = 'mandatory') {
-    const result = await resource.run(async () => {
-      if (!data.schedule) await createOpenDraft(studentId);
-      return getDraftCourseSelection(studentId);
-    });
+    if (!editable) return;
+    const result = await resource.run(() => getDraftCourseSelection(studentId));
     if (result) setPickingPhase(phase);
   }
   async function saveCourses(courseIds, phase) {
@@ -123,11 +145,9 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     return result;
   }
   async function addProject() {
+    if (!editable) return;
     setNotice('');
-    const result = await resource.run(async () => {
-      const current = data.schedule ? data : await createOpenDraft(studentId);
-      return addBachelorProjectToDraft(studentId, current.schedule.version);
-    });
+    const result = await resource.run(() => addBachelorProjectToDraft(studentId, data.schedule.version));
     if (result) { setNotice('Bachelor Project added to registered courses.'); onDraftChanged?.(); }
   }
   async function deselectCourse(courseId) {
@@ -141,57 +161,44 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     if (result) { setNotice('Bachelor Project removed from registered courses.'); onDraftChanged?.(); }
   }
   async function submitRemoval(body) {
-    const result = await resource.run(async () => {
-      const current = data.schedule ? data : await createOpenDraft(studentId);
-      return requestMandatoryRemoval(studentId, { ...body, expectedVersion: current.schedule.version });
-    });
+    if (!editable) return null;
+    const result = await resource.run(() => requestMandatoryRemoval(studentId, { ...body, expectedVersion: data.schedule.version }));
     if (result) onDraftChanged?.();
     return result;
   }
   const registeredHours = (data.schedule?.selectedCourses || []).reduce((sum, row) => sum + (row.isBachelorProject ? 0 : Number(row.creditHours || 0)), 0);
+  const tabs = [['registered', 'Registered Courses'], ['mandatory', 'Mandatory Courses'], ['other', 'Other Eligible Courses'], ['project', 'Bachelor Project']];
+  const budget = data.courseSelection?.budget || (data.schedule ? {
+    baseAllowance: data.schedule.allowedCreditHours,
+    allowedHours: Math.max(data.schedule.allowedCreditHours, registeredHours + (data.schedule.remainingCreditHours || 0)),
+    consumedHours: registeredHours,
+  } : null);
+  const otherCourses = data.courseSelection?.otherItems || [];
   return <section className="academic-course-planning" aria-label="Draft schedule setup">
-    <section className="schedule-selection-card">
-    <header className="schedule-selection-heading"><div><h2>Schedule Course Selection</h2>{data.schedule && <StatusBadge>{data.schedule.status}</StatusBadge>}</div>
-      {data.schedule ? <Link className="primary academic-open-schedule" to={schedulePath} state={{ returnTo: location.pathname }}>{openLabel}</Link> : <button type="button" className="primary" disabled={resource.busy || !data.availability.allowed || !canManage} onClick={createDraft}>Create a New Draft Schedule</button>}
-    </header>
+    <header className="schedule-selection-heading"><div><h2>Schedule Course Selection</h2>{data.schedule && <StatusBadge>{data.schedule.status}</StatusBadge>}</div></header>
     {!canManage && <p role="note">Read-only: only this student’s assigned advisor or a coordinator can manage their schedule.</p>}
-    <p>{!canManage ? 'You can view this student’s permitted academic and schedule information.' : editable
-      ? 'Select courses here, then open the schedule to assign slots and continue review.'
-      : `The schedule is ${data.schedule.status}. Open it to view the timetable and available workflow actions.`}</p>
-    <div className="schedule-selection-buttons">
-      <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('mandatory')}>Select mandatory courses</button>
-      <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('other')}>Select eligible courses</button>
-    </div>
-    {!editable && canManage && data.schedule && <p className="schedule-lock-note" role="note">Course selection is locked while the schedule is {data.schedule.status}. Open the schedule to view available workflow actions.</p>}
-    <details className="academic-project-options schedule-project-callout"><summary><ChevronRight size={17} className="schedule-project-chevron" aria-hidden="true" />Bachelor project · {registered ? 'Registered' : data.eligibility?.eligible ? 'Eligible' : 'Not eligible'}</summary><div className="schedule-project-body"><div className="academic-project-controls">
-      <label>Bachelor Project season
-        <PortalSelect aria-label="Bachelor Project season" value={data.selection.season || ''}
-          disabled={resource.busy || !data.availability.allowed || !editable || registered || !data.eligibility?.eligible}
-          onChange={async event => {
-            const result = await resource.run(() => saveBachelorProjectSeason(studentId, event.target.value, data.selection.version));
-            if (result) { setNotice('Bachelor Project season saved.'); onDraftChanged?.(); }
-          }}>
-          <option value="" disabled>Select a season</option><option value="Winter">Winter</option><option value="Spring">Spring</option>
-        </PortalSelect>
-      </label>
-      <button type="button" className="primary" disabled={resource.busy || !data.projectRegistration?.allowed} onClick={addProject}>{registered ? 'Bachelor Project Added' : 'Add Bachelor Project'}</button>
-      {registered && <button type="button" className="secondary"
-        disabled={resource.busy || !data.availability.allowed || !editable} onClick={removeProject}>Remove Bachelor Project</button>}
-    </div>{data.projectRegistration?.reason && (data.eligibility?.eligible || data.projectRegistration.reason !== data.eligibility?.reason) && <p>{data.projectRegistration.reason}</p>}
-      {data.selection.season && <p className="muted">Recorded season: {data.selection.season}.</p>}
-    {data.eligibility?.eligible === false && <div role="note" aria-label="Bachelor project eligibility reason">
-      <p><strong>Why this student is not eligible:</strong></p>
-      {ineligibilityReasons.map(reason => <p key={reason}>{reason}</p>)}
-      {!!missingEnglish.length && <ul className="schedule-course-badges" aria-label="Outstanding English courses">{missingEnglish.map(code => <li key={code}>{code}</li>)}</ul>}
-      {!!outstandingEarlyCourses.length && <ul className="schedule-course-badges" aria-label="Outstanding semester 1-6 courses">{outstandingEarlyCourses.map(code => <li key={code}>{code}</li>)}</ul>}
-    </div>}
-    {data.term && <p className="muted schedule-term-note">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
-    </div></details>
+    {!data.schedule && <p>Create a draft from Suggested Actions before selecting schedule courses.</p>}
+    {!editable && canManage && data.schedule && <p className="schedule-lock-note" role="note">Course selection is locked while the schedule is {data.schedule.status}. Open the schedule from Suggested Actions to view available workflow actions.</p>}
+    {budget ? <CreditHoursSummary budget={budget} consumed={budget.consumedHours} /> : <section aria-label="Credit hours summary"><p>Credit-hour allowances are unavailable until a current academic term is configured.</p></section>}
     {notice && <p className="success-message" role="status">{notice}</p>}
     {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
     {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
-    </section>
-    {data.courseSelection && <CreditHoursSummary budget={data.courseSelection.budget} consumed={data.courseSelection.budget.consumedHours} />}
+    <div className="schedule-course-tabs" role="tablist" aria-label="Schedule course selection" onKeyDown={event => {
+      const index = tabs.findIndex(([key]) => event.target.id === `${tabId}-${key}-tab`);
+      if (index < 0) return;
+      let next;
+      if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = tabs.length - 1;
+      else return;
+      event.preventDefault();
+      setActiveTab(tabs[next][0]);
+      event.currentTarget.querySelectorAll('[role="tab"]')[next].focus();
+    }}>
+      {tabs.map(([key, label]) => <button type="button" role="tab" key={key} id={`${tabId}-${key}-tab`} aria-controls={`${tabId}-${key}-panel`} aria-selected={activeTab === key} tabIndex={activeTab === key ? 0 : -1} onClick={() => setActiveTab(key)}>{label}</button>)}
+    </div>
+    <div className="schedule-course-tab-panel" role="tabpanel" id={`${tabId}-registered-panel`} aria-labelledby={`${tabId}-registered-tab`} hidden={activeTab !== 'registered'} tabIndex={0}>
     {data.schedule && <section className="schedule-registered-card"><header className="schedule-selection-heading"><h2>Registered Courses</h2><span className="schedule-hours-badge">{registeredHours} credit hours</span></header><div className="table-scroll"><table>
       <thead><tr>
         <th>Registered course</th>
@@ -230,13 +237,57 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
     {data.schedule?.status === 'Processed' && <footer className="schedule-workflow-note">Open the processed schedule and choose Reopen schedule, with a reason, to resume editing while advising is open.</footer>}
     {data.schedule?.status === 'Ready for Student Review' && <footer className="schedule-workflow-note">Open the review-ready schedule to process it after student review and resolution of any pending requests.</footer>}
     </section>}
-    {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} onDeselect={deselectCourse} />}
+      {!data.schedule && <PortalState title="No courses registered yet" description="Create a draft from Suggested Actions, then select courses for this student." />}
+    </div>
+    <div className="schedule-course-tab-panel" role="tabpanel" id={`${tabId}-mandatory-panel`} aria-labelledby={`${tabId}-mandatory-tab`} hidden={activeTab !== 'mandatory'} tabIndex={0}>
+      <div className="schedule-selection-card">
+        <h2>Mandatory Courses</h2><p>Select failed and unattended courses. They remain mandatory unless an approved removal applies.</p>
+        <div className="schedule-selection-buttons"><button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('mandatory')}>Select mandatory courses</button></div>
+      </div>
     <div className="mandatory-sections">
-    {user.role === 'Advisor' && canManage && data.courseSelection && <details className="academic-project-options"><summary>Request a mandatory-course removal</summary><MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} /></details>}
+    {user.role === 'Advisor' && canManage && data.schedule && data.courseSelection && <details className="academic-project-options"><summary>Request a mandatory-course removal</summary><MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} /></details>}
       <MandatoryCoursesPanel studentId={studentId} termId={data.term?.id} />
     </div>
+    </div>
+    <div className="schedule-course-tab-panel" role="tabpanel" id={`${tabId}-other-panel`} aria-labelledby={`${tabId}-other-tab`} hidden={activeTab !== 'other'} tabIndex={0}>
+      <section className="schedule-selection-card">
+        <h2>Other Eligible Courses</h2><p>Choose other courses after satisfying mandatory-course requirements and within the permitted credit hours.</p>
+        {data.courseSelection && !data.courseSelection.mandatoryComplete && <p role="note">Register all mandatory courses first, or obtain approval for their removal, before adding other courses.</p>}
+        <div className="schedule-selection-buttons"><button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('other')}>Select eligible courses</button></div>
+        {!otherCourses.length ? <p>No eligible non-mandatory courses are available for this term.</p> : <div className="table-scroll"><table>
+          <thead><tr><th>Course</th><th>Name</th><th>Credit hours</th><th>Status</th></tr></thead>
+          <tbody>{otherCourses.map(course => <tr key={course.id}><td>{course.code}</td><td>{course.name}</td><td>{course.creditHours}</td><td>{course.selected ? 'Registered' : course.eligible ? 'Available for selection, subject to credit-hour rules' : course.unavailableReason || 'Unavailable'}</td></tr>)}</tbody>
+        </table></div>}
+      </section>
+    </div>
+    <div className="schedule-course-tab-panel" role="tabpanel" id={`${tabId}-project-panel`} aria-labelledby={`${tabId}-project-tab`} hidden={activeTab !== 'project'} tabIndex={0}>
+    <section className="schedule-selection-card"><header className="schedule-selection-heading"><h2>Bachelor Project</h2><StatusBadge>{registered ? 'Registered' : data.eligibility?.eligible ? 'Eligible' : 'Not eligible'}</StatusBadge></header><div className="schedule-project-body"><div className="academic-project-controls">
+      <label>Bachelor Project season
+        <PortalSelect aria-label="Bachelor Project season" value={data.selection.season || ''}
+          disabled={resource.busy || !data.availability.allowed || !editable || registered || !data.eligibility?.eligible}
+          onChange={async event => {
+            const result = await resource.run(() => saveBachelorProjectSeason(studentId, event.target.value, data.selection.version));
+            if (result) { setNotice('Bachelor Project season saved.'); onDraftChanged?.(); }
+          }}>
+          <option value="" disabled>Select a season</option><option value="Winter">Winter</option><option value="Spring">Spring</option>
+        </PortalSelect>
+      </label>
+      <button type="button" className="primary" disabled={resource.busy || !editable || !data.projectRegistration?.allowed} onClick={addProject}>{registered ? 'Bachelor Project Added' : 'Add Bachelor Project'}</button>
+      {registered && <button type="button" className="secondary"
+        disabled={resource.busy || !data.availability.allowed || !editable} onClick={removeProject}>Remove Bachelor Project</button>}
+    </div>{data.projectRegistration?.reason && (data.eligibility?.eligible || data.projectRegistration.reason !== data.eligibility?.reason) && <p>{data.projectRegistration.reason}</p>}
+      {data.selection.season && <p className="muted">Recorded season: {data.selection.season}.</p>}
+    {data.eligibility?.eligible === false && <div role="note" aria-label="Bachelor project eligibility reason">
+      <p><strong>Why this student is not eligible:</strong></p>
+      {ineligibilityReasons.map(reason => <p key={reason}>{reason}</p>)}
+      {!!missingEnglish.length && <ul className="schedule-course-badges" aria-label="Outstanding English courses">{missingEnglish.map(code => <li key={code}>{code}</li>)}</ul>}
+      {!!outstandingEarlyCourses.length && <ul className="schedule-course-badges" aria-label="Outstanding semester 1-6 courses">{outstandingEarlyCourses.map(code => <li key={code}>{code}</li>)}</ul>}
+    </div>}
+    {data.term && <p className="muted schedule-term-note">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
+    </div></section>
+    </div>
+    {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} onDeselect={deselectCourse} />}
   </section>;
-
 }
 
 export function AdvisingDraftSchedulePage() {
@@ -244,7 +295,6 @@ export function AdvisingDraftSchedulePage() {
   const { user } = useAuth();
   const location = useLocation();
   const resource = useBachelorProject(studentId);
-  const [pickingPhase, setPickingPhase] = useState(null);
   const [expandedCourseId, setExpandedCourseId] = useState(null);
   const [notice, setNotice] = useState('');
   const [workspaceTab, setWorkspaceTab] = useState('schedule');
@@ -267,24 +317,6 @@ export function AdvisingDraftSchedulePage() {
     allowedHours: Math.max(schedule.allowedCreditHours, schedule.totalRegisteredHours + (schedule.remainingCreditHours || 0)),
     consumedHours: schedule.totalRegisteredHours,
   };
-
-  async function openCourses(phase = 'mandatory') {
-    const result = await resource.run(async () => {
-      return getDraftCourseSelection(studentId);
-    });
-    if (result) setPickingPhase(phase);
-  }
-
-  async function saveCourses(courseIds, phase) {
-    const result = await resource.run(
-      () => addDraftCourses(studentId, schedule.version, phase, courseIds),
-      { recover: () => getDraftCourseSelection(studentId) }
-    );
-    if (result) {
-      setNotice('Selected courses added to registered courses.');
-    }
-    return result;
-  }
 
   async function removeCourse(courseId) {
     const result = await resource.run(
@@ -315,29 +347,35 @@ export function AdvisingDraftSchedulePage() {
       <PageHeader eyebrow="ACADEMIC SCHEDULE" title="Student academic schedule"
         back={back}
         description={<>{data.student.fullName} · {data.term.name} · <StatusBadge>{schedule.status}</StatusBadge></>}
-        actions={<><RefreshButton label="Refresh schedule" disabled={resource.busy} onClick={resource.reload} />{editable && <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
+        actions={editable && <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
           busy={resource.busy} disabled={!data.availability.allowed}
-          onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />}</>} />
+          onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />} />
 
       {!canManage && <p role="note">Read-only: only this student’s assigned advisor or a coordinator can manage their schedule.</p>}
       {canManage && <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability} onChanged={resource.reload} />}
-      {/* Credit Hours Summary Bar placed directly above the schedule */}
-      <CreditHoursSummary compact budget={courseBudget} consumed={courseBudget.consumedHours} />
-      {['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule.status) &&
-        <DraftValidationErrorsAlert compact studentId={studentId} schedule={schedule} busy={resource.busy} />}
+      <div className="draft-workspace-summary">
+        <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} />
+      </div>
 
       {notice && <p className="success-message" role="status" style={{ margin: '8px 0 16px' }}>{notice}</p>}
       {resource.error && <p className="form-error" role="alert" style={{ margin: '8px 0 16px' }}>{resource.error}</p>}
 
       <div className="draft-workspace-tabs" role="tablist" aria-label="Schedule workspace" onKeyDown={event => {
-        const next = ['ArrowRight', 'ArrowLeft'].includes(event.key) ? (workspaceTab === 'schedule' ? 'courses' : 'schedule')
-          : event.key === 'Home' ? 'schedule' : event.key === 'End' ? 'courses' : null;
+        const tabs = ['schedule', 'courses', 'preferences', 'validation'];
+        const index = tabs.findIndex(tab => event.target.id === `draft-${tab}-tab`);
+        if (index < 0) return;
+        const next = event.key === 'ArrowRight' ? tabs[(index + 1) % tabs.length] : event.key === 'ArrowLeft' ? tabs[(index + tabs.length - 1) % tabs.length]
+          : event.key === 'Home' ? 'schedule' : event.key === 'End' ? 'validation' : null;
         if (next) { event.preventDefault(); setWorkspaceTab(next); event.currentTarget.querySelector(`#draft-${next}-tab`).focus(); }
       }}>
         <button id="draft-schedule-tab" type="button" role="tab" aria-selected={workspaceTab === 'schedule'}
-          aria-controls="draft-schedule-panel" tabIndex={workspaceTab === 'schedule' ? 0 : -1} onClick={() => setWorkspaceTab('schedule')}>Weekly schedule</button>
+          aria-controls="draft-schedule-panel" tabIndex={workspaceTab === 'schedule' ? 0 : -1} onClick={() => setWorkspaceTab('schedule')}>Schedule</button>
         <button id="draft-courses-tab" type="button" role="tab" aria-selected={workspaceTab === 'courses'}
           aria-controls="draft-courses-panel" tabIndex={workspaceTab === 'courses' ? 0 : -1} onClick={() => setWorkspaceTab('courses')}>Courses & slots ({schedule.selectedCourses.length})</button>
+        <button id="draft-preferences-tab" type="button" role="tab" aria-selected={workspaceTab === 'preferences'}
+          aria-controls="draft-preferences-panel" tabIndex={workspaceTab === 'preferences' ? 0 : -1} onClick={() => setWorkspaceTab('preferences')}>Scheduling Preferences</button>
+        <button id="draft-validation-tab" type="button" role="tab" aria-selected={workspaceTab === 'validation'}
+          aria-controls="draft-validation-panel" tabIndex={workspaceTab === 'validation' ? 0 : -1} onClick={() => setWorkspaceTab('validation')}>Validation Issues</button>
       </div>
       <section id="draft-schedule-panel" role="tabpanel" aria-labelledby="draft-schedule-tab" hidden={workspaceTab !== 'schedule'}>
           <TimetableGrid
@@ -387,7 +425,6 @@ export function AdvisingDraftSchedulePage() {
             editable={editable}
             availability={data.availability}
             busy={resource.busy}
-            onOpenAddCourses={openCourses}
             onRemoveCourse={removeCourse}
             onScheduleUpdated={resource.acceptContext}
             expandedCourseId={expandedCourseId}
@@ -396,27 +433,14 @@ export function AdvisingDraftSchedulePage() {
           />
       </section>
 
-      {/* Preferences remain available alongside both workspace views. */}
-      <details className="data-card" style={{ marginTop: 24, padding: 16 }}>
-        <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 15, color: 'var(--ink)' }}>
-          Student Preferences & Advising Notes
-        </summary>
-        <div style={{ marginTop: 16 }}>
-          <StudentPreferencesPanel key={studentId + ':' + data.term.id} studentId={studentId} termId={data.term.id} />
-        </div>
-      </details>
+      <section id="draft-preferences-panel" role="tabpanel" aria-labelledby="draft-preferences-tab" hidden={workspaceTab !== 'preferences'}>
+        <StudentPreferencesPanel key={studentId + ':' + data.term.id} studentId={studentId} termId={data.term.id} />
+      </section>
+      <section id="draft-validation-panel" role="tabpanel" aria-labelledby="draft-validation-tab" hidden={workspaceTab !== 'validation'}>
+        <DraftValidationErrorsAlert panel studentId={studentId} schedule={schedule} busy={resource.busy} canManageSchedule={canManage} onValidated={resource.reload} />
+      </section>
 
-      {pickingPhase && data.courseSelection && (
-        <DraftCoursePicker
-          phase={pickingPhase}
-          data={data}
-          busy={resource.busy}
-          error={resource.error}
-          onClose={() => setPickingPhase(null)}
-          onSave={saveCourses}
-          onDeselect={removeCourse}
-        />
-      )}
+
     </div>
   );
 }
@@ -427,7 +451,6 @@ function RegisteredCoursesSidebar({
   editable,
   availability,
   busy,
-  onOpenAddCourses,
   onRemoveCourse,
   onScheduleUpdated,
   expandedCourseId,
@@ -520,28 +543,7 @@ function RegisteredCoursesSidebar({
           </h2>
           <small style={{ color: 'var(--sub)' }}>Expand a course to view and manage its lecture, tutorial and lab slots.</small>
         </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="secondary"
-            style={{ padding: '4px 10px', fontSize: 12 }}
-            disabled={busy || !availability.allowed || !editable}
-            onClick={() => onOpenAddCourses('mandatory')}
-            title="Register failed and unattended mandatory courses"
-          >
-            + Mandatory
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            style={{ padding: '4px 10px', fontSize: 12 }}
-            disabled={busy || !availability.allowed || !editable}
-            onClick={() => onOpenAddCourses('other')}
-            title="Register eligible term courses"
-          >
-            + Eligible
-          </button>
-        </div>
+
       </div>
 
       {actionError && (
@@ -553,26 +555,7 @@ function RegisteredCoursesSidebar({
       {!schedule.selectedCourses.length ? (
         <div style={{ padding: 24, textAlign: 'center', color: 'var(--sub)' }}>
           <p style={{ margin: '0 0 12px' }}>No courses have been added to this draft schedule.</p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
-            <button
-              type="button"
-              className="primary"
-              style={{ padding: '6px 14px', fontSize: 13 }}
-              disabled={busy || !availability.allowed || !editable}
-              onClick={() => onOpenAddCourses('mandatory')}
-            >
-              Select Mandatory Courses
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              style={{ padding: '6px 14px', fontSize: 13 }}
-              disabled={busy || !availability.allowed || !editable}
-              onClick={() => onOpenAddCourses('other')}
-            >
-              Select Eligible Courses
-            </button>
-          </div>
+          <p>Use Select Schedule Courses in the student’s Suggested Actions to register courses.</p>
         </div>
       ) : (
         <div role="region" aria-label="Registered courses and available slots" tabIndex={0}

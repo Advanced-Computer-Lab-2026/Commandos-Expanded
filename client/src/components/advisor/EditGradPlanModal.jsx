@@ -33,12 +33,11 @@ export default function EditGradPlanModal({ plan, onClose, onSuccess, onDirtyCha
     } catch (error) { setResource(previous => ({ ...previous, error: error.response?.data?.message || 'Could not save the draft.' })); }
     finally { inFlight.current = false; setBusy(false); }
   }
-  return <><Modal variant="workspace" title="Edit private graduation plan" onClose={handleClose} busy={busy}>
+  return <><Modal variant="workspace" title="Edit private graduation plan" subtitle={resource.data?.context.student.fullName} onClose={handleClose} busy={busy} footer={<><button type="button" className="secondary" disabled={busy} onClick={handleClose}>Cancel</button>{resource.data && <SavePrivateDraftButton busy={busy} onSave={save} />}</>}>
+    <div className="planner-modal-body">
     {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
     {!resource.data && !resource.error && <p role="status">Loading draft...</p>}
-    {resource.data && <><p>{resource.data.context.student.fullName}</p>
-      <PlanTermAssignmentGrid context={resource.data.context} termsPlan={terms} onChange={setTerms} disabled={busy} />
-      <SavePrivateDraftButton busy={busy} onSave={save} /></>}
-    <button type="button" className="secondary" disabled={busy} onClick={handleClose}>Cancel</button>
+    {resource.data && <PlanTermAssignmentGrid context={resource.data.context} termsPlan={terms} onChange={setTerms} disabled={busy} />}
+    </div>
   </Modal>{closeRequested && <ConfirmDialog title="Discard private-plan changes?" description="These edits have not been saved to the private draft." confirmLabel="Discard changes" onClose={()=>setCloseRequested(false)} onConfirm={onClose} />}</>;
 }

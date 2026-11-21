@@ -1,0 +1,75 @@
+/* Option 1: aligned rows and adjacent controls, inspired by
+   https://atlassian.design/components/dynamic-table/examples
+   Uses the application's existing palette and status components. */
+.window-surface .window-content:has(.graduation-planner) { display: flex; flex-direction: column; overflow: hidden; }
+.window-surface .window-content > .planner-modal-body { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 0; }
+.window-surface .graduation-planner {
+  display: grid; grid-template-columns: minmax(0, 1fr) 270px; flex: 1; min-height: 0; min-width: 0;
+  border: 0; margin: 0; padding: 0;
+}
+.graduation-planner .planner-course-area { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 24px; }
+.graduation-planner .planner-toolbar { display: flex; align-items: center; gap: 12px; }
+.graduation-planner .planner-toolbar input { flex: 1; min-width: 0; min-height: 42px; padding: 10px 12px; }
+.graduation-planner .planner-toolbar button { flex: 0 0 auto; min-height: 42px; padding: 10px 14px; }
+.graduation-planner .planner-table-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 24px 0 12px; }
+.graduation-planner .planner-table-heading h3 { margin: 0; }
+.graduation-planner .planner-table-heading > span { color: var(--sub); }
+.graduation-planner .planner-table-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.graduation-planner .planner-course-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.graduation-planner .planner-course-table th { position: sticky; top: 0; z-index: 1; background: var(--paper); }
+.graduation-planner .planner-course-table :is(th, td) { padding: 14px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.graduation-planner .planner-course-table th:first-child { width: 34%; }
+.graduation-planner .planner-course-table th:nth-child(2) { width: 10%; }
+.graduation-planner .planner-course-table th:nth-child(3) { width: 23%; }
+.graduation-planner .planner-course-table th:last-child { width: 33%; }
+.graduation-planner .planner-course-name { display: block; margin-top: 3px; overflow-wrap: anywhere; }
+.graduation-planner .planner-credits { font-variant-numeric: tabular-nums; }
+.graduation-planner .planner-course-details { margin-top: 8px; }
+.graduation-planner summary { cursor: pointer; color: var(--forest); }
+.graduation-planner .planner-course-details p { margin: 8px 0 0; overflow-wrap: anywhere; }
+.graduation-planner .planner-offering-warning { display: block; margin-top: 6px; color: var(--warning); }
+.graduation-planner .planner-summary { min-height: 0; overflow: auto; padding: 24px; border-left: 1px solid var(--line); background: var(--paper); }
+.graduation-planner .planner-summary > h3 { margin: 0 0 16px; }
+.graduation-planner .planner-coverage p { margin: 8px 0 0; color: var(--sub); }
+.graduation-planner .planner-term-totals { margin: 20px 0; }
+.graduation-planner .planner-term-totals > section { border-top: 1px solid var(--line); padding: 16px 0; }
+.graduation-planner .planner-term-totals h4 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; margin: 0; font-size: 15px; }
+.graduation-planner .planner-term-totals h4 small { color: var(--sub); font-weight: 400; }
+.graduation-planner .planner-hour-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+.graduation-planner .planner-hour-total span { color: var(--sub); }
+.graduation-planner .planner-term-totals .plan-warning { margin: 10px 0 0; }
+.graduation-planner :is(.planner-exam-summary, .planner-help, .planner-obsolete) { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+.graduation-planner :is(.planner-exam-summary, .planner-help) p { margin: 10px 0; }
+.graduation-planner .planner-exam-summary ul { padding-left: 18px; }
+.graduation-planner .planner-exam-summary li + li { margin-top: 10px; }
+.graduation-planner .planner-empty { padding: 28px 12px; }
+.graduation-planner .planner-empty p { margin: 8px 0 16px; }
+.graduation-planner .planner-auto-result { margin: 12px 0 0; }
+.planner-modal-body > .form-error { flex: 0 0 auto; padding: 12px 24px; margin: 0; }
+.window-surface .planner-save-actions { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin: 0; }
+.window-surface .planner-save-actions > button { min-height: 42px; padding: 10px 14px; }
+@media (max-width: 1000px) {
+  .window-surface .graduation-planner { grid-template-columns: minmax(0, 1fr) 230px; }
+  .graduation-planner .planner-course-area, .graduation-planner .planner-summary { padding: 20px; }
+  .graduation-planner .planner-toolbar { flex-wrap: wrap; }
+  .graduation-planner .planner-toolbar input { flex-basis: 100%; }
+  .graduation-planner .planner-course-table { min-width: 620px; }
+}
+@media (max-width: 767px) {
+  .window-surface .window-content:has(.graduation-planner) { overflow: auto; }
+  .window-surface .window-content > .planner-modal-body { flex: 0 0 auto; }
+  .window-surface .graduation-planner { display: flex; flex-direction: column; }
+  .graduation-planner .planner-course-area { min-height: 400px; }
+  .graduation-planner .planner-table-scroll { max-height: 420px; flex: 0 1 auto; }
+  .graduation-planner .planner-course-table { display: block; min-width: 0; }
+  .graduation-planner .planner-course-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .graduation-planner .planner-course-table tbody { display: block; }
+  .graduation-planner .planner-course-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .graduation-planner .planner-course-table td { display: block; min-width: 0; padding: 0; border: 0; }
+  .graduation-planner .planner-course-table td:is(:first-child, :last-child) { grid-column: 1 / -1; }
+  .graduation-planner .planner-course-table td[data-label]::before { display: block; content: attr(data-label); margin-bottom: 5px; color: var(--sub); }
+  .graduation-planner .planner-summary { overflow: visible; border-left: 0; border-top: 1px solid var(--line); }
+  .graduation-planner .planner-term-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .graduation-planner .planner-term-totals h4 { display: grid; }
+  .window-surface .planner-save-actions > button { flex: 1 1 200px; }
+}

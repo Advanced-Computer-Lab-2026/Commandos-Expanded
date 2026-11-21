@@ -1,13 +1,12 @@
 import StatusBadge from '../../components/layout/StatusBadge';
 import Modal from '../../components/admin/Modal';
-import FilterToolbar from '../../components/layout/FilterToolbar';
-import RefreshButton from '../../components/layout/RefreshButton';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PageNumbers from '../../components/common/PageNumbers';
 import { formatDateTime } from '../../utils/presentation';
 import PortalSelect from '../../components/common/PortalSelect';
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import StudentRecordReturnLink from '../../components/layout/StudentRecordReturnLink';
 import { Clock3, FileClock } from 'lucide-react';
 import { getScheduleAudit } from '../../api/scheduleAuditApi';
 import AuditHistoryFilters from '../../components/coordinator/AuditHistoryFilters';
@@ -54,7 +53,12 @@ export default function ScheduleAuditHistoryPage() {
   }, [appliedFilters, appliedSearch, page, reloadKey, studentId, historyType]);
 
   function updateFilter(key, value) {
-    setFilters(current => ({ ...current, [key]: value }));
+    const next = { ...filters, [key]: value };
+    setFilters(next);
+    setLoading(true);
+    setError('');
+    setPage(1);
+    setAppliedFilters(next);
   }
 
   function applyFilters() {
@@ -72,16 +76,6 @@ export default function ScheduleAuditHistoryPage() {
     setAppliedSearch(value);
   }
 
-  function clearFilters() {
-    setLoading(true);
-    setError('');
-    setFilters({ ...EMPTY_FILTERS });
-    setSearch('');
-    setAppliedSearch('');
-    setAppliedFilters({ ...EMPTY_FILTERS });
-    setPage(1);
-  }
-
   function changePage(nextPage) {
     setLoading(true);
     setError('');
@@ -96,24 +90,22 @@ export default function ScheduleAuditHistoryPage() {
 
 
   return (
-    <div className="schedule-audit-page schedule-audit-history">
+    <div className={`schedule-audit-page schedule-audit-history${studentId ? ' student-processing-history' : ''}`}>
+      {studentId && <StudentRecordReturnLink to={`/${user?.role === 'Administrator' ? 'admin' : 'coordinator'}/students/${studentId}`} />}
       <div className="page-heading">
         <div>
           <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
           <h1>{studentId ? 'Student processing history' : 'Schedule audit history'}</h1>
           <p>Review recorded schedule activity, who performed it, and when it happened.</p>
-          {studentId && <Link to={`/${user?.role === 'Administrator' ? 'admin' : 'coordinator'}/students/${studentId}`}>Back to student details</Link>}
         </div>
-        <RefreshButton disabled={loading} onClick={retry} />
+        <ExportAuditCsvButton filters={{ ...appliedFilters, search: appliedSearch, studentId, historyType }} />
       </div>
 
-      <FilterToolbar filterCount={Object.values(appliedFilters).filter(Boolean).length}
-        search={<ToolbarSearch value={search} onChange={setSearch} onSearch={applySearch} active={Boolean(appliedSearch)}
-          label="Search audit history" placeholder="Student ID, staff name, or GUC email" />}>
-        <div className="toolbar-filter-panel">
-          <AuditHistoryFilters filters={filters} actions={data?.actions || []} onChange={updateFilter} onApply={applyFilters} onClear={clearFilters} />
-        </div>
-      </FilterToolbar>
+      <div className="student-audit-toolbar filter-toolbar">
+        <ToolbarSearch hideActions value={search} onChange={value => { setSearch(value); applySearch(value); }} onSearch={applySearch}
+          label="Search audit history" placeholder="Student ID, staff name, or GUC email" />
+        <AuditHistoryFilters hideActions filters={filters} actions={data?.actions || []} onChange={updateFilter} onApply={applyFilters} />
+      </div>
 
       <section className="data-card audit-card">
         <div className="audit-card-heading">
@@ -136,7 +128,6 @@ export default function ScheduleAuditHistoryPage() {
                 <option value="">All recorded activity</option>
               </PortalSelect>
             </label>
-            <ExportAuditCsvButton filters={{ ...appliedFilters, search: appliedSearch, studentId, historyType }} />
           </div>
         </div>
         {error ? (
@@ -154,9 +145,6 @@ export default function ScheduleAuditHistoryPage() {
           </div>
         ) : (
           <>
-            <div className="audit-result-count" role="status">
-              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, data.total)} of {data.total} records
-            </div>
             <div className="table-scroll audit-table-scroll">
               <table className="audit-history-table"><caption className="sr-only">Schedule activity with full details available per record</caption>
                 <thead><tr><th>Action</th><th>Student / entity</th><th>Performed by</th><th>Date & time · Cairo</th><th>Action</th></tr></thead>

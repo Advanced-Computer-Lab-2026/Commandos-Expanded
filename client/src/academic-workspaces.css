@@ -488,6 +488,8 @@
 .coordinator-student-directory .student-profile-row>td { padding-top:22px; padding-bottom:22px; }
 .coordinator-student-directory .student-profile-row a { color:inherit; font-weight:600; }
 .ed-shell .coordinator-student-directory .student-directory-table { width:100%; min-width:0; table-layout:fixed; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-table td { font-size:16px; line-height:1.5; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-table th { font-size:14px; line-height:1.5; }
 .ed-shell .coordinator-student-directory .portal-roster th:nth-child(1) { width:30%; }
 .ed-shell .coordinator-student-directory .portal-roster th:nth-child(2) { width:20%; }
 .ed-shell .coordinator-student-directory .portal-roster th:nth-child(3) { width:30%; }

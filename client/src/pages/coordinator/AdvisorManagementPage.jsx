@@ -5,7 +5,7 @@ import AddAdvisorModal from '../../components/coordinator/AddAdvisorModal';
 import RemoveAdvisorDialog from '../../components/coordinator/RemoveAdvisorDialog';
 import AdvisorResultDialog from '../../components/coordinator/AdvisorResultDialog';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
-import RefreshButton from '../../components/layout/RefreshButton';
+import '../../components/layout/requestFilterToolbar.css';
 import { Plus, Trash2, UserRoundPlus } from 'lucide-react';
 
 const cell = {};
@@ -17,7 +17,6 @@ export default function AdvisorManagementPage() {
   const [result, setResult] = useState(null);
   const [adding, setAdding] = useState(null);
   const [removing, setRemoving] = useState(null);
-  const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
 
   const [reloadKey, setReloadKey] = useState(0);
@@ -46,13 +45,12 @@ export default function AdvisorManagementPage() {
     <div className="advisor-directory">
       <div className="page-heading">
         <div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Advisor management</h1><p>Manage the advising roster and support your students.</p></div>
-        <RefreshButton label="Refresh advisors" disabled={advisors === null && !error} onClick={reload} />
       </div>
-      <div className="filter-toolbar advisor-toolbar">
+      <div className="filter-toolbar advisor-toolbar directory-search-toolbar">
         <div className="filter-toolbar-row">
-          <ToolbarSearch value={searchText} onChange={setSearchText} onSearch={setSearch} active={Boolean(search)}
+          <ToolbarSearch hideActions value={search} onChange={setSearch} onSearch={setSearch} active={Boolean(search)}
             label="Search advisors" placeholder="Search advisors by name or GUC email" />
-          <button type="button" className="filter-toolbar-toggle filter-toolbar-action" onClick={() => setAdding({ email: '' })}><UserRoundPlus size={17} aria-hidden="true" /><span>Add advisor</span></button>
+          <button type="button" className="secondary advisor-add-button" onClick={() => setAdding({ email: '' })}><UserRoundPlus size={20} aria-hidden="true" />Add advisor</button>
         </div>
       </div>
 

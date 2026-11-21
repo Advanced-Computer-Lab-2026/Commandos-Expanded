@@ -1,14 +1,13 @@
+import PageNumbers from '../../components/common/PageNumbers';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
-import FilterToolbar from '../../components/layout/FilterToolbar';
-import RefreshButton from '../../components/layout/RefreshButton';
+import RequestFilterToolbar from '../../components/layout/RequestFilterToolbar';
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { displayDate, useResource } from '../../components/admin/adminHooks';
 import { getSubmittedPlans } from '../../api/gradPlanGovernanceApi';
 import GradPlanFilterPanel from '../../components/coordinator/GradPlanFilterPanel';
-import GradPlanSearchBar from '../../components/coordinator/GradPlanSearchBar';
 import PlanDecisionModal from '../../components/coordinator/PlanDecisionModal';
 import '../advisor/graduationPlans.css';
 
@@ -56,27 +55,12 @@ export default function GradPlanReviewListPage() {
           <p>Review submitted plans and their current statuses.</p>
         </div>
         <div className="portal-page-actions"><Link className="secondary" to="/coordinator/exit-exams">Review exit-exam requests</Link>
-          <RefreshButton label="Refresh" onClick={plansResource.reload} disabled={plansResource.loading} /></div>
+        </div>
       </div>
 
-      <FilterToolbar filterCount={Object.keys(filters).filter(key => key !== 'search').length}
-        search={<GradPlanSearchBar
-          searchText={searchText}
-          onChange={setSearchText}
-          onSearch={applySearch}
-          onClear={() => applySearch('')}
-          loading={plansResource.loading}
-        />}>
-        <GradPlanFilterPanel
-          filters={filters}
-          onApply={applyFilters}
-          onClear={() => {
-            setSearchText('');
-            setFilters({});
-          }}
-          loading={plansResource.loading}
-        />
-      </FilterToolbar>
+      <RequestFilterToolbar value={searchText} onSearch={value => { setSearchText(value); applySearch(value); }} label="Search graduation plans" placeholder="Student ID, advisor name or GUC email" filterCount={3}>
+        <GradPlanFilterPanel filters={filters} onApply={applyFilters} />
+      </RequestFilterToolbar>
       {notice && <p className="plan-decision-notice" role="status">{notice}</p>}
 
       <section className="graduation-summary" aria-label="Submitted graduation plan summary">
@@ -114,8 +98,7 @@ export default function GradPlanReviewListPage() {
           <PortalState tone={Object.keys(filters).length ? 'filtered' : 'empty'}
             title={Object.keys(filters).length ? 'No matching graduation plans' : 'No submitted plans'}
             description={Object.keys(filters).length ? 'Try a different search or clear the filters.' : 'Plans will appear here when an advisor submits them for review.'}
-            actionLabel={Object.keys(filters).length ? 'Clear filters' : undefined}
-            onAction={Object.keys(filters).length ? () => { setSearchText(''); setFilters({}); } : undefined} />
+ />
         ) : (
           <div className="table-scroll">
             <table className="graduation-plans-table graduation-review-table">
@@ -157,6 +140,7 @@ export default function GradPlanReviewListPage() {
           </div>
         )}
       </section>
+      {!plansResource.loading && !plansResource.error && <PageNumbers page={1} total={plans.length} limit={Math.max(1, plans.length)} noun="requests" />}
       {decisionPlan && (
         <PlanDecisionModal
           plan={decisionPlan}

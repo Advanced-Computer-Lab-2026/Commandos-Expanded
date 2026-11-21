@@ -1,6 +1,6 @@
 import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, Layers, BookOpen, FileText, Clock, ListChecks } from 'lucide-react';
 import RefreshButton from '../../components/layout/RefreshButton';
 import { getStudentDetail } from '../../api/studentDetailApi';
@@ -8,6 +8,7 @@ import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
 import StudentAdvisingSummary from '../../components/coordinator/StudentAdvisingSummary';
 import StudentInformation from '../../components/coordinator/StudentInformation';
+import StudentRecordReturnLink from '../../components/layout/StudentRecordReturnLink';
 import { StudentAction } from '../../components/coordinator/StudentActionGroups';
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
@@ -70,11 +71,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   if (new URLSearchParams(search).get('view') === 'activity') {
     const activity = student.recentActivity || [];
     return <div className="student-details student-record-page student-recent-activity-page">
-      <div className="student-record-actions">
-        <Link className="secondary student-record-back" to={`${basePath}/${id}`} state={state}>
-          <ArrowLeft size={16} aria-hidden="true" />Back to {student.fullName}
-        </Link>
-      </div>
+      <StudentRecordReturnLink to={`${basePath}/${id}`} state={state} />
       <header><h1>Recent Activity</h1><p>{student.fullName} · ID {student.studentId || '—'}</p></header>
       <section aria-label="Recent activity">
         <h2>Recent activity ({activity.length})</h2>
@@ -117,6 +114,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         scheduleActions={<>
           {canViewCourseSelection && <OpenAdvisingScheduleAction key={id + ':' + reloadKey} studentId={id} grouped />}
           {canViewCourseSelection && <StudentAction title="Select Schedule Courses" description="Choose courses and review credit-hour limits." icon={<Layers aria-hidden="true" />} to={`${basePath}/${id}?view=courses`} state={state} />}
+          {user.role === 'Coordinator' && student.studentType === 'Normal Student' && <StudentAction title="Assign Schedule Template" description="Choose a published template and assign the student to its group." icon={<Layers aria-hidden="true" />} to="/coordinator/schedule-templates" state={{ assignmentStudent: student, returnTo: `${basePath}/${id}` }} />}
           <StudentAction title="View Schedule" description="View the student timetable without editing." icon={<CalendarDays aria-hidden="true" />} to={`${basePath}/${id}/schedule`} />
         </>}
         recordActions={canViewCourseSelection && <>

@@ -1,0 +1,37 @@
+.ed-shell .ed-main .request-filter-toolbar { display:grid; grid-template-columns:minmax(300px,2.4fr) repeat(var(--request-filter-count),minmax(0,1fr)); gap:10px; align-items:end; padding:16px; margin-bottom:20px; }
+.ed-shell .ed-main .request-filter-toolbar>.toolbar-search-group { display:block; min-width:0; padding:0; }
+.ed-shell .ed-main .request-filter-toolbar.filter-toolbar .filter-toolbar-search { display:flex; align-items:center; gap:8px; width:100%; min-width:0; min-height:40px; padding:0 12px; border:1px solid var(--line-strong); border-radius:8px; box-sizing:border-box; }
+.ed-shell .ed-main .request-filter-toolbar .filter-toolbar-search>input { width:100%; min-width:0; border:0; background:transparent; box-shadow:none; }
+.ed-shell .ed-main .request-filter-toolbar :is(.toolbar-filter-panel,.toolbar-filter-form,.eh-filter-panel) { display:contents; }
+.ed-shell .ed-main .request-filter-toolbar :is(label,.eh-filter-item) { min-width:0; max-width:none; }
+.ed-shell .ed-main .request-filter-toolbar label:not(.filter-toolbar-search):not(.multi-filter-options label) { display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--sub); }
+.ed-shell .ed-main .request-filter-toolbar :is(.form-error,.grad-plan-filter-note,.grad-plan-filter-error,.request-filter-note) { grid-column:1 / -1; margin:0; }
+.ed-shell .ed-main .request-filter-toolbar :is(input[type="date"],.portal-select-trigger) { width:100%; min-width:0; min-height:40px; box-sizing:border-box; }
+@media(max-width:1200px) {
+  .ed-shell .ed-main .request-filter-toolbar { grid-template-columns:repeat(var(--request-filter-count),minmax(0,1fr)); }
+  .ed-shell .ed-main .request-filter-toolbar>.toolbar-search-group { grid-column:1 / -1; width:100%; max-width:500px; }
+}
+@media(max-width:700px) {
+  .ed-shell .ed-main .request-filter-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ed-shell .ed-main .request-filter-toolbar>.toolbar-search-group { max-width:none; }
+}
+@media(max-width:450px) { .ed-shell .ed-main .request-filter-toolbar { grid-template-columns:minmax(0,1fr); } }
+
+.ed-shell .ed-main .directory-search-toolbar .toolbar-search-group { flex:0 1 500px; width:100%; max-width:500px; padding:0; }
+.ed-shell .ed-main .directory-search-toolbar { border:0; background:none; box-shadow:none; }
+.ed-shell .ed-main .directory-search-toolbar .filter-toolbar-row { padding:0; }
+.ed-shell .ed-main .directory-search-toolbar .filter-toolbar-search { width:100%; min-height:40px; box-sizing:border-box; border:1px solid var(--line-strong); border-radius:8px; }
+.ed-shell .ed-main .slot-change-filter-layout>.filter-toolbar>.filter-toolbar-row { display:grid; grid-template-columns:minmax(300px,2.4fr) repeat(3,minmax(0,1fr)) auto; gap:10px; padding:16px; align-items:end; }
+.ed-shell .ed-main .slot-change-filter-layout .toolbar-search-group { display:block; min-width:0; padding:0; }
+.ed-shell .ed-main .slot-change-filter-layout .filter-toolbar-search { width:100%; min-height:40px; box-sizing:border-box; border:1px solid var(--line-strong); border-radius:8px; }
+.ed-shell .ed-main .slot-change-filter-layout .filter-toolbar-row>label { display:flex; flex-direction:column; gap:6px; min-width:0; font-size:12px; color:var(--sub); }
+.ed-shell .ed-main .slot-change-filter-layout .filter-toolbar-row .portal-select-trigger { width:100%; min-width:0; min-height:40px; }
+@media(max-width:1200px) {
+ .ed-shell .ed-main .slot-change-filter-layout>.filter-toolbar>.filter-toolbar-row { grid-template-columns:repeat(3,minmax(0,1fr)) auto; }
+ .ed-shell .ed-main .slot-change-filter-layout .toolbar-search-group { grid-column:1 / -1; max-width:500px; width:100%; }
+}
+@media(max-width:700px) {
+ .ed-shell .ed-main .slot-change-filter-layout>.filter-toolbar>.filter-toolbar-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .ed-shell .ed-main .slot-change-filter-layout .toolbar-search-group { max-width:none; }
+}
+@media(max-width:450px) { .ed-shell .ed-main .slot-change-filter-layout>.filter-toolbar>.filter-toolbar-row { grid-template-columns:minmax(0,1fr); } }

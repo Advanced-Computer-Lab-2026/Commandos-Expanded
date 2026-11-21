@@ -1,10 +1,10 @@
 import { formatDateTime } from '../../utils/presentation';
-import RefreshButton from '../layout/RefreshButton';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
-import FilterToolbar from '../layout/FilterToolbar';
-import ToolbarSearch from '../layout/ToolbarSearch';
-import PageHeader, { ReturnLink } from '../layout/PageHeader';
+import PageNumbers from '../common/PageNumbers';
+import RequestFilterToolbar from '../layout/RequestFilterToolbar';
+import PageHeader from '../layout/PageHeader';
+import StudentRecordReturnLink from '../layout/StudentRecordReturnLink';
 import './draftScheduleWorkspace.css';
 import PortalSelect from '../common/PortalSelect';
 import { useEffect, useRef, useState, useCallback, useId } from 'react';
@@ -303,7 +303,7 @@ export function AdvisingDraftSchedulePage() {
   const defaultReturn = base + (user.role === 'Advisor' ? '/advising-students/' : '/students/') + studentId;
   const allowedReturns = [base + '/students/' + studentId, base + '/advising-students/' + studentId];
   const returnTo = allowedReturns.includes(location.state?.returnTo) ? location.state.returnTo : defaultReturn;
-  const back = <ReturnLink to={returnTo}>Return to student record</ReturnLink>;
+  const back = <StudentRecordReturnLink to={returnTo} />;
 
   if (!data) return <div className="page-container" style={{ padding: 24 }}>{back}<ResourceState loading={!resource.loadError} error={resource.loadError} retry={resource.reload} /></div>;
   if (!data.schedule) return <div className="page-container" style={{ padding: 24 }}>{back}<div className="resource-state">No draft exists for the current term. Create one from the student details page.</div></div>;
@@ -1020,12 +1020,8 @@ export function MandatoryRemovalRequestsPage() {
   const [notice, setNotice] = useState('');
   const [advisors, setAdvisors] = useState([]);
   const [search, setSearch] = useState('');
-  const [advisorId, setAdvisorId] = useState('');
-  const [status, setStatus] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [searchText, setSearchText] = useState('');
   const [draft, setDraft] = useState({ advisorId: '', status: '', dateFrom: '', dateTo: '' });
+  const { advisorId, status, dateFrom, dateTo } = draft;
   const setDraftField = (key, value) => setDraft(current => ({ ...current, [key]: value }));
   useEffect(() => {
     const controller = new AbortController();
@@ -1043,8 +1039,6 @@ export function MandatoryRemovalRequestsPage() {
       && (!advisorId || r.advisorId === advisorId) && (!status || r.status === status)
       && (!dateFrom || submitted >= dateFrom) && (!dateTo || submitted <= dateTo);
   });
-  function applyFilters(event) { event.preventDefault(); if (invalidDates) return; setAdvisorId(draft.advisorId); setStatus(draft.status); setDateFrom(draft.dateFrom); setDateTo(draft.dateTo); }
-  function clearFilters() { setSearch(''); setSearchText(''); setAdvisorId(''); setStatus(''); setDateFrom(''); setDateTo(''); setDraft({ advisorId: '', status: '', dateFrom: '', dateTo: '' }); }
   async function decide(decision) {
     if (!selected || busy || !note.trim()) return;
     setBusy(true); setError(''); setNotice('');
@@ -1055,34 +1049,22 @@ export function MandatoryRemovalRequestsPage() {
     finally { setBusy(false); }
   }
   return <div className="page-container mandatory-removal-requests-page">
-    <div className="page-heading"><div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Mandatory course removal requests</h1><p>Review advisor requests to remove failed or unattended mandatory courses.</p></div><RefreshButton label="Refresh requests" disabled={busy} onClick={() => { setSelectedId(null); setError(''); setRevision(r => r + 1); }} /></div>
+    <div className="page-heading"><div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Mandatory course removal requests</h1><p>Review advisor requests to remove failed or unattended mandatory courses.</p></div></div>
     {notice && <p className="success-message" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <div className="removal-filters">
-      <FilterToolbar filterCount={[advisorId, status, dateFrom, dateTo].filter(Boolean).length}
-        search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={setSearch} active={Boolean(search)}
-          label="Search removal requests" placeholder="Student ID, course code, advisor or email" />}>
-        <div className="toolbar-filter-panel">
-          <form className="toolbar-filter-form" onSubmit={applyFilters}>
-            <label>Advisor<PortalSelect aria-label="Filter by advisor" value={draft.advisorId} onChange={e => setDraftField('advisorId', e.target.value)}><option value="">All advisors</option>{advisors.map(a => <option key={a.id} value={a.id}>{a.fullName}</option>)}</PortalSelect></label>
-            <label>Request status<PortalSelect aria-label="Request status" value={draft.status} onChange={e => setDraftField('status', e.target.value)}><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></PortalSelect></label>
-            <label>Submitted from<input type="date" aria-label="Submitted from" value={draft.dateFrom} max={draft.dateTo || undefined} onChange={e => setDraftField('dateFrom', e.target.value)} /></label>
-            <label>Submitted to<input type="date" aria-label="Submitted to" value={draft.dateTo} min={draft.dateFrom || undefined} onChange={e => setDraftField('dateTo', e.target.value)} /></label>
-            <div className="toolbar-filter-actions">
-              <p role="status">{requests ? filteredRequests.length + ' of ' + requests.length + ' requests' : 'Loading requests…'}</p>
-              <button type="submit" className="primary" disabled={invalidDates}>Apply filters</button>
-              <button type="button" className="secondary" onClick={clearFilters}>Clear filters</button>
-            </div>
-          </form>
-          {invalidDates && <p className="form-error" role="alert">The submission start date must be on or before the end date.</p>}
-        </div>
-      </FilterToolbar>
-    </div>
+    <RequestFilterToolbar value={search} onSearch={setSearch} label="Search removal requests" placeholder="Student ID, course code, advisor or email">
+      <label>Advisor<PortalSelect aria-label="Filter by advisor" value={draft.advisorId} onChange={e => setDraftField('advisorId', e.target.value)}><option value="">All advisors</option>{advisors.map(a => <option key={a.id} value={a.id}>{a.fullName}</option>)}</PortalSelect></label>
+      <label>Request status<PortalSelect aria-label="Request status" value={draft.status} onChange={e => setDraftField('status', e.target.value)}><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></PortalSelect></label>
+      <label>Submitted from<input type="date" aria-label="Submitted from" value={draft.dateFrom} max={draft.dateTo || undefined} onChange={e => setDraftField('dateFrom', e.target.value)} /></label>
+      <label>Submitted to<input type="date" aria-label="Submitted to" value={draft.dateTo} min={draft.dateFrom || undefined} onChange={e => setDraftField('dateTo', e.target.value)} /></label>
+      {invalidDates && <p className="form-error" role="alert">The submission start date must be on or before the end date.</p>}
+    </RequestFilterToolbar>
     {!requests ? <ResourceState loading={!error} error={error} retry={() => setRevision(r => r + 1)} /> : <section id="mandatory-removal-requests" className="data-card">
       {filteredRequests.length ? <div className="table-scroll"><table><thead><tr><th>Student</th><th>Course</th><th>Advisor</th><th>Academic term</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{filteredRequests.map(r => <tr key={r.id}>
         <td>{r.studentName}<p className="muted">{r.universityId || 'No student ID'}</p></td><td>{r.courseCode}<p>{r.courseName}</p></td><td>{r.advisorName}<p className="muted">{r.advisorEmail}</p></td><td>{r.termName}</td><td>{formatDateTime(r.createdAt)}</td><td><StatusBadge>{r.status}</StatusBadge></td><td><button type="button" className={`row-action-button${r.status === 'Pending' ? ' is-review' : ''}`} disabled={busy} onClick={() => { setSelectedId(r.id); setNote(''); setError(''); }}>{r.status === 'Pending' ? 'Review' : 'Details'}</button></td>
-      </tr>)}</tbody></table></div> : <PortalState tone={requests.length ? 'filtered' : 'empty'} title={requests.length ? 'No matching removal requests' : 'No removal requests'} description={requests.length ? 'Try another search or clear the filters.' : 'Requests will appear here when advisors submit them.'} actionLabel={requests.length ? 'Clear filters' : undefined} onAction={requests.length ? clearFilters : undefined} />}
+      </tr>)}</tbody></table></div> : <PortalState tone={requests.length ? 'filtered' : 'empty'} title={requests.length ? 'No matching removal requests' : 'No removal requests'} description={requests.length ? 'Try another search or clear the filters.' : 'Requests will appear here when advisors submit them.'} />}
     </section>}
+    {requests && <PageNumbers page={1} total={filteredRequests.length} limit={Math.max(1, filteredRequests.length)} noun="requests" />}
     {selected && <RemovalRequestDialog selected={selected} busy={busy} error={error} note={note} onNote={setNote} onClose={() => setSelectedId(null)} onDecision={decide} />}
   </div>;
 }

@@ -20,6 +20,7 @@ export default function ProfilePage() {
   const [dbError, setDbError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const { user } = useAuth();
+  const isStaff = ['Administrator', 'Advisor', 'Coordinator'].includes(user.role);
 
   const reload = () => {
     setLoading(true);
@@ -63,13 +64,18 @@ export default function ProfilePage() {
 
   return (
     <div className="profile-page">
-      <PageHeader eyebrow="ACCOUNT" title="My profile" description="Your university account and academic contact details."
+      {isStaff ? <ReturnLink to={homeForRole(user.role)}>{returnLabels[user.role]}</ReturnLink> : <PageHeader eyebrow="ACCOUNT" title="My profile" description="Your university account and academic contact details."
         back={<ReturnLink to={homeForRole(user.role)}>{returnLabels[user.role] || 'Return to workspace'}</ReturnLink>}
-        actions={<RefreshButton disabled={loading} onClick={reload} />} />
+        actions={<RefreshButton disabled={loading} onClick={reload} />} />}
 
       {loading && <PortalState tone="loading" title="Loading profile details…" />}
       {dbError && !loading && <PortalState tone="error" title="Your profile could not be loaded" description="Please try again." actionLabel="Retry" onAction={reload} />}
-      {!loading && !dbError && profile && <UserProfileCard profile={profile} />}
+      {!loading && !dbError && profile && (isStaff ?
+        <section className="profile-account-information" aria-labelledby="profile-account-title">
+          <h2 id="profile-account-title">Account information</h2>
+          <dl>{[['Full name', profile.fullName], ['GUC email', profile.email], ['System role', profile.role]].map(([label, value]) =>
+            <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl>
+        </section> : <UserProfileCard profile={profile} />)}
     </div>
   );
 }

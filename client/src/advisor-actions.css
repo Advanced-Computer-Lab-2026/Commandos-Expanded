@@ -228,21 +228,21 @@
 .admin-modal .removal-dialog { display: grid; gap: 18px; padding: 24px 28px; }
 .admin-modal .removal-dialog-summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .admin-modal .removal-dialog-summary h3 { margin: 0 0 4px; font-size: 20px; letter-spacing: -.01em; color: var(--ink); }
-.admin-modal .removal-dialog-summary p { color: var(--sub); font-size: 13px; }
+.admin-modal .removal-dialog-summary p { color: var(--sub); font-size: 14px; }
 .admin-modal .removal-dialog-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--line); overflow: hidden; }
 .admin-modal .removal-dialog-facts > div { display: grid; align-content: start; gap: 3px; padding: 12px 16px; background: var(--paper); }
 .admin-modal .removal-dialog-facts .removal-dialog-wide { grid-column: 1 / -1; }
-.admin-modal .removal-dialog-facts dt { color: var(--forest); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.admin-modal .removal-dialog-facts dd { margin: 0; color: var(--ink); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.admin-modal .removal-dialog-facts dd span { display: block; margin-top: 2px; color: var(--sub); font-size: 12px; font-weight: 400; }
+.admin-modal .removal-dialog-facts dt { color: var(--forest); font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.admin-modal .removal-dialog-facts dd { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.admin-modal .removal-dialog-facts dd span { display: block; margin-top: 2px; color: var(--sub); font-size: 14px; font-weight: 400; }
 .admin-modal .removal-dialog-block { display: grid; justify-items: start; gap: 8px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
-.admin-modal .removal-dialog-block h3 { margin: 0; color: var(--forest); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.admin-modal .removal-dialog-tag { display: inline-block; padding: 3px 10px; border: 1px solid #d3e2d8; border-radius: 999px; background: var(--forest-wash); color: var(--forest-dark); font-size: 12px; font-weight: 600; }
-.admin-modal .removal-dialog-text { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-.admin-modal .removal-dialog-meta { color: var(--sub); font-size: 12px; }
+.admin-modal .removal-dialog-block h3 { margin: 0; color: var(--forest); font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.admin-modal .removal-dialog-tag { display: inline-block; padding: 3px 10px; border: 1px solid #d3e2d8; border-radius: 999px; background: var(--forest-wash); color: var(--forest-dark); font-size: 14px; font-weight: 600; }
+.admin-modal .removal-dialog-text { margin: 0; color: var(--ink); font-size: 16px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-modal .removal-dialog-meta { color: var(--sub); font-size: 14px; }
 .admin-modal .removal-dialog-response { background: var(--forest-wash); border-color: #d3e2d8; }
-.admin-modal .removal-dialog-note { padding: 12px 14px; border: 1px solid #ead9b5; border-radius: 10px; background: #fbf5e6; color: #6f4f12; font-size: 13px; line-height: 1.5; }
-.admin-modal .removal-dialog-field { gap: 8px; color: var(--ink); font-size: 13px; }
+.admin-modal .removal-dialog-note { padding: 12px 14px; border: 1px solid #ead9b5; border-radius: 10px; background: #fbf5e6; color: #6f4f12; font-size: 16px; line-height: 1.5; }
+.admin-modal .removal-dialog-field { gap: 8px; color: var(--ink); font-size: 16px; }
 .admin-modal .removal-dialog-field textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; font: inherit; resize: vertical; }
 .admin-modal:has(.removal-dialog) .modal-actions { position: sticky; bottom: 0; z-index: 1; background: var(--canvas); }
 @media (max-width: 520px) { .admin-modal .removal-dialog-facts { grid-template-columns: minmax(0, 1fr); } }
@@ -504,6 +504,26 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
 .ed-shell .ed-main .advisor-assignments-table th:nth-child(4) { width: 20%; }
 .ed-shell .ed-main .advisor-assignments-table :is(th, td):last-child { text-align: right; }
 .ed-shell .ed-main .advisor-assignments-table td small { display: block; margin-top: 4px; color: var(--sub); }
+.ed-shell .ed-main :is(.advisor-directory table, .advisor-assignments-table) td { font-size:16px; line-height:1.5; }
+.ed-shell .ed-main :is(.advisor-directory table, .advisor-assignments-table) th { font-size:14px; line-height:1.5; }
+.ed-shell .ed-main .advisor-assignments-table td small { font-size:14px; line-height:1.5; }
+.ed-shell .ed-main :is(.advisor-directory table, .advisor-assignments-table) td:first-child { font-weight:600; }
+.ed-shell .ed-main .advisor-assignments-table td:first-child small { font-weight:400; }
+.ed-shell .ed-main .advisor-assignments-table td:nth-child(3) { font-weight:600; }
+.ed-shell .ed-main :is(#mandatory-removal-requests table, .eh-requests-table) td:is(:first-child, :nth-child(3)),
+.ed-shell .ed-main .graduation-review-table td:is(:first-child, :nth-child(2)),
+.ed-shell .ed-main .sc-table td:nth-child(4),
+.ed-shell .ed-main .sc-table td:first-child strong,
+.ed-shell .ed-main .eh-requests-table .eh-primary-cell { font-weight:600; }
+.ed-shell .ed-main :is(.graduation-review-table, #mandatory-removal-requests table, .eh-requests-table) :is(.cell-subtitle, .eh-secondary-cell, td p) { font-weight:400; }
+.ed-shell .ed-main .advisor-directory .advisor-add-button { min-height:48px; padding:12px 22px; font-size:16px; line-height:1.5; gap:10px; }
+.ed-shell .ed-main .advisor-directory .directory-search-toolbar .filter-toolbar-row { align-items:center; gap:16px; }
+.ed-shell .ed-main .advisor-directory .advisor-add-button { margin-left:auto; flex-shrink:0; }
+.ed-shell .ed-main .advisor-directory .directory-search-toolbar .filter-toolbar-search { height:50px; min-height:50px; }
+.ed-shell .ed-main .advisor-directory .advisor-add-button { height:50px; min-height:50px; box-sizing:border-box; }
+.ed-shell .ed-main :is(.graduation-review-table, #mandatory-removal-requests table, .eh-requests-table, .sc-table) td { font-size:16px; line-height:1.5; }
+.ed-shell .ed-main :is(.graduation-review-table, #mandatory-removal-requests table, .eh-requests-table, .sc-table) th { font-size:14px; line-height:1.5; }
+.ed-shell .ed-main :is(.graduation-review-table, #mandatory-removal-requests table, .eh-requests-table, .sc-table) :is(.cell-subtitle, .eh-secondary-cell, td p, td small) { font-size:14px; line-height:1.5; }
 .ed-shell .ed-main .advisor-assignments-table td:last-child button { padding: 7px 16px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--forest-dark); font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 2px rgba(22, 47, 38, .08); cursor: pointer; transition: background-color .15s, border-color .15s; }
 .ed-shell .ed-main .advisor-assignments-table td:last-child button:hover { background: var(--forest-wash); border-color: var(--forest); }
 .ed-shell .ed-main .advisor-assignments-card .pagination, .ed-shell .ed-main .advisor-assignments-card > nav { padding: 14px 22px; border-top: 1px solid var(--line); }
@@ -985,3 +1005,17 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
   .ed-shell .ed-sidebar .ed-user .ed-identity, .ed-shell .ed-sidebar .ed-user .ed-avatar, .ed-shell .ed-sidebar .ed-user .ed-identity-chevron, .ed-shell .ed-sidebar .ed-user button.ed-signout, .ed-shell .ed-sidebar .ed-user button.ed-signout svg { transition: none; }
   .ed-shell .ed-sidebar .ed-user .ed-identity:hover .ed-identity-chevron, .ed-shell .ed-sidebar .ed-user button.ed-signout:hover svg { transform: none; }
 }
+
+/* Sidebar account information stays plain; profile access remains in the top bar. */
+.ed-shell .ed-sidebar .ed-user .ed-identity,
+.ed-shell .ed-sidebar .ed-user .ed-identity:hover { padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.ed-shell .ed-sidebar .ed-user button.ed-signout,
+.ed-shell .ed-sidebar .ed-user button.ed-signout:hover { padding:6px 0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+
+.ed-shell .ed-main .profile-account-information { max-width:980px; margin-top:32px; }
+.ed-shell .ed-main .profile-account-information h2 { margin:0; padding-bottom:20px; border-bottom:1px solid var(--line-strong); font:600 24px/1.4 Inter,'Segoe UI',sans-serif; letter-spacing:0; }
+.ed-shell .ed-main .profile-account-information dl { margin:0; }
+.ed-shell .ed-main .profile-account-information dl>div { display:grid; grid-template-columns:minmax(150px,28%) minmax(0,1fr); gap:24px; padding:22px 0; border-bottom:1px solid var(--line-strong); }
+.ed-shell .ed-main .profile-account-information dt { color:var(--sub); font-size:16px; }
+.ed-shell .ed-main .profile-account-information dd { margin:0; color:var(--ink); font-size:18px; font-weight:600; overflow-wrap:anywhere; }
+@media(max-width:600px) { .ed-shell .ed-main .profile-account-information dl>div { grid-template-columns:minmax(0,1fr); gap:8px; } }

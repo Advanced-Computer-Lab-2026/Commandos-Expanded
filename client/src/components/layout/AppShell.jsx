@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
-import { House, Inbox, Users, CalendarDays, Layers, UserRoundCheck, Wallet, BookOpen, ArrowLeftRight, User, FileClock, FileText, Menu, X, LogOut, ChevronRight } from 'lucide-react';
+import { House, Inbox, Users, CalendarDays, Layers, UserRoundCheck, Wallet, BookOpen, ArrowLeftRight, User, FileClock, FileText, Menu, X, LogOut } from 'lucide-react';
 import { useAuth, profileForRole, homeForRole } from '../../context/authSession';
 import NotificationBell from '../common/NotificationBell';
 import { ROLE_NAV, workspaceNavigation } from './navigationConfig';
@@ -33,13 +33,12 @@ export default function AppShell() {
     {menuOpen && <button className="ed-scrim" aria-label="Close navigation" onClick={closeMenu} />}
     <aside id="workspace-navigation" className={`ed-sidebar ${menuOpen ? 'is-open' : ''}`} aria-label="Primary navigation" onKeyDown={event => { if (menuOpen) containDialogFocus(event); }}>
       <div className="ed-brand"><Link to="/" className="ed-brand-link"><span className="ed-mark">C.</span><span><b>Commandos</b><small>Academic workspace</small></span></Link>{sidebarToggle}<button ref={closeButton} className="ed-close" aria-label="Close navigation" onClick={closeMenu}><X /></button></div>
-      <p className="ed-campus">— &nbsp; University portal</p>
       <nav className="ed-navigation" aria-label={`${user.role} navigation`}>
         {groups.map(group => <section key={group.group}><p className="ed-group-label">{group.group}</p>
           {group.items.map(([label, path, iconName]) => { const Icon = ICONS[iconName]; return <NavLink key={path} to={path} onClick={() => setMenuOpen(false)} className={({isActive}) => `ed-nav-link ${isActive || navigation.sectionPath === path ? 'is-active' : ''}`}><Icon size={17} aria-hidden="true" /><span>{label}</span></NavLink>; })}
         </section>)}
       </nav>
-      <div className="ed-user"><Link className="ed-identity" to={profileForRole(user.role)} aria-label={`View profile of ${name}`}><span className="ed-avatar">{initials}</span><span className="ed-identity-text"><strong>{name}</strong><small>{user.role}</small></span><ChevronRight className="ed-identity-chevron" size={16} aria-hidden="true" /></Link><button type="button" className="ed-signout" onClick={() => { const event = new CustomEvent('workspace:leave',{cancelable:true,detail:()=>logout()}); if(window.dispatchEvent(event))logout(); }}><LogOut size={15} aria-hidden="true" /> Sign out</button></div>
+      <div className="ed-user"><div className="ed-identity"><span className="ed-avatar">{initials}</span><span className="ed-identity-text"><strong>{name}</strong><small>{user.role}</small></span></div><button type="button" className="ed-signout" onClick={() => { const event = new CustomEvent('workspace:leave',{cancelable:true,detail:()=>logout()}); if(window.dispatchEvent(event))logout(); }}><LogOut size={15} aria-hidden="true" /> Sign out</button></div>
     </aside>
     <div className="ed-content">
       <header className="ed-topbar"><div className="ed-topbar-start">{expanded && sidebarToggle}<nav className="ed-breadcrumb" aria-label="Breadcrumb"><Link to={homeForRole(user.role)}>Workspace</Link><span>/</span>{navigation.crumbs.map((crumb,index) => <span className="ed-crumb" key={`${crumb.label}-${index}`}>{index > 0 && <span aria-hidden="true">/</span>}{crumb.to ? <Link to={crumb.to}>{crumb.label}</Link> : <strong aria-current="page">{crumb.label}</strong>}</span>)}</nav></div><div className="ed-top-actions"><NotificationBell /><Link className="ed-avatar" aria-label="View profile" to={profileForRole(user.role)}>{initials}</Link></div></header>

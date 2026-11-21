@@ -1,6 +1,6 @@
 .schedule-audit-history { min-width:0; width:100%; }
 .ed-shell .schedule-audit-history .audit-card { padding:18px; border:0; background:transparent; box-shadow:none; }
-.audit-card-heading { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:0 0 14px; }
+.audit-card-heading { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:0 0 12px; }
 .audit-card-heading h2 { margin:0; }
 .audit-card-heading p { color:var(--sub); font-size:12px; }
 .audit-heading-icon { display:none; }
@@ -22,8 +22,11 @@
 .audit-search-actions,.audit-filter-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .audit-filter-panel { display:grid; grid-template-columns:repeat(3,minmax(150px,1fr)) auto; align-items:end; gap:12px; }
 .audit-filter-panel label { min-width:0; }
-.audit-result-count { color:var(--sub); font-size:12px; margin:12px 0; }
+.ed-shell .schedule-audit-history .audit-card>.audit-table-scroll { margin-top:0; }
 .ed-shell .audit-history-table { width:100%; min-width:0; table-layout:fixed; }
+.ed-shell .ed-main .audit-history-table td { font-size:16px; line-height:1.5; }
+.ed-shell .ed-main .audit-history-table th { font-size:14px; line-height:1.5; }
+.ed-shell .ed-main .audit-history-table small { font-size:14px; line-height:1.5; }
 .audit-history-table :is(th,td) { white-space:normal; overflow-wrap:anywhere; }
 .audit-history-table small { display:block; color:var(--sub); margin-top:4px; }
 .audit-history-table th:last-child { width:110px; }
@@ -60,3 +63,21 @@
   .schedule-audit-history .audit-search,.ed-shell .schedule-audit-history .audit-filter-panel { grid-template-columns:minmax(0,1fr); }
   .schedule-audit-history .audit-filter-actions { justify-content:flex-start; }
 }
+.ed-shell .ed-main .student-audit-toolbar { display:grid; grid-template-columns:minmax(300px,2.4fr) repeat(3,minmax(0,1fr)); align-items:end; gap:10px; padding:16px; margin-bottom:20px; }
+.ed-shell .ed-main .student-audit-toolbar>.toolbar-search-group { display:block; padding:0; min-width:0; }
+.ed-shell .ed-main .schedule-audit-history .student-audit-toolbar .filter-toolbar-search { display:flex; align-items:center; gap:8px; width:100%; min-width:0; min-height:38px; padding:0 12px; border:1px solid var(--line-strong); border-radius:8px; box-sizing:border-box; }
+.ed-shell .ed-main .student-audit-toolbar .filter-toolbar-search>input { width:100%; min-width:0; border:0; background:transparent; box-shadow:none; }
+.ed-shell .ed-main .student-audit-toolbar>.toolbar-filter-form { display:contents; }
+.ed-shell .ed-main .student-audit-toolbar>.toolbar-filter-form>label { display:flex; flex-direction:column; gap:6px; min-width:0; max-width:none; font-size:12px; color:var(--sub); }
+.ed-shell .ed-main .student-audit-toolbar .toolbar-filter-actions { grid-column:1 / -1; margin:4px 0 0; justify-content:flex-end; }
+@media(max-width:1200px) {
+  .ed-shell .ed-main .student-audit-toolbar { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .ed-shell .ed-main .student-audit-toolbar>.toolbar-search-group { grid-column:1 / -1; max-width:500px; width:100%; }
+}
+@media(max-width:700px) {
+  .ed-shell .ed-main .student-audit-toolbar { grid-template-columns:minmax(0,1fr); }
+  .ed-shell .ed-main .student-audit-toolbar>.toolbar-search-group { max-width:none; }
+}
+.ed-shell .schedule-audit-history .audit-card-heading { align-items:start; }
+.schedule-audit-history .audit-card-heading>div:not(.audit-header-controls) { align-self:start; }
+.schedule-audit-history>.page-heading>.audit-export { align-self:center; }

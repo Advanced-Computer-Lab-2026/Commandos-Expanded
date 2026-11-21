@@ -20,7 +20,7 @@ export default function UserProfileCard({ profile }) {
   const isStudent = ['Normal Student', 'Advising Student'].includes(profile.role);
   const advisor = profile.assignedAdvisor;
   return <section className="profile-view" aria-label="Profile details">
-    <header className="profile-hero">
+    {profile.role !== 'Coordinator' && <header className="profile-hero">
       <span className="profile-avatar" aria-hidden="true">{initialsOf(profile.fullName)}</span>
       <div className="profile-hero-text">
         <h2>{profile.fullName}</h2>
@@ -30,7 +30,7 @@ export default function UserProfileCard({ profile }) {
         <span className={`profile-pill${STAFF_ROLES.includes(profile.role) ? ' is-role-staff' : ''}`}>{profile.role}</span>
         <span className={`profile-pill ${profile.isActive ? 'is-active' : 'is-inactive'}`}>{profile.isActive ? 'Active' : 'Inactive'}</span>
       </div>
-    </header>
+    </header>}
 
     <div className="profile-grid">
       <Card icon={UserRound} title="Account" wide={!isStudent}>

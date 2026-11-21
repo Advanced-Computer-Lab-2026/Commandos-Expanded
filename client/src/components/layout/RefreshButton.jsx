@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { AuthContext } from '../../context/authSession';
 import { Check, RefreshCw } from 'lucide-react';
 import { WORKSPACE_REFRESH_EVENT } from './useWorkspaceRefresh';
 
@@ -11,6 +12,7 @@ const DONE_MS = 1400;
 export default function RefreshButton({ label = 'Refresh', disabled, onClick, iconOnly = true, ...props }) {
   const [phase, setPhase] = useState('idle'); // idle | refreshing | done
   const startedAt = useRef(0);
+  const auth = useContext(AuthContext);
 
   function refresh(event) {
     onClick?.(event);
@@ -37,6 +39,7 @@ export default function RefreshButton({ label = 'Refresh', disabled, onClick, ic
   }, [phase]);
 
   const text = phase === 'refreshing' ? 'Refreshing…' : phase === 'done' ? 'Updated' : 'Refresh';
+  if (auth?.user?.role === 'Coordinator') return null;
   return <button {...props} type="button" className={`portal-refresh${iconOnly ? ' is-icon-only' : ''}${phase === 'idle' ? '' : ` is-${phase}`}`}
     aria-label={label} title={phase === 'done' ? 'Page updated' : label} disabled={disabled} onClick={refresh}>
     {phase === 'done' ? <Check size={15} aria-hidden="true" /> : <RefreshCw size={15} className="portal-refresh-icon" aria-hidden="true" />}

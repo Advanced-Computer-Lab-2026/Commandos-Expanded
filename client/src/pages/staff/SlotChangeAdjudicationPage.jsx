@@ -7,6 +7,8 @@ import { getSlotChangeFilterOptions, listSlotChangeRequests } from '../../api/sl
 import { errorMessage } from '../../api/errorMessage';
 import { useAuth } from '../../context/authSession';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
+import PortalSelect from '../../components/common/PortalSelect';
+import '../../components/layout/requestFilterToolbar.css';
 import PageNumbers from '../../components/common/PageNumbers';
 import SlotChangeFilterPanel from '../../components/staff/SlotChangeFilterPanel';
 import SlotChangeTable from '../../components/staff/SlotChangeTable';
@@ -22,7 +24,6 @@ export default function SlotChangeAdjudicationPage() {
   const { user } = useAuth();
   const isCoordinator = user.role === 'Coordinator';
   const [search, setSearch] = useState('');
-  const [searchText, setSearchText] = useState('');
   const [filters, setFilters] = useState(emptyFilters);
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
@@ -72,11 +73,21 @@ export default function SlotChangeAdjudicationPage() {
       <RefreshButton label="Refresh" onClick={reload} disabled={list.loading} />
     </div>
 
-    <div className="sc-results">
-      <FilterToolbar search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={changeSearch} active={Boolean(search)}
-        label="Search slot-change requests" placeholder="Student ID, name or course code" />} filterCount={Object.values(filters).filter(Boolean).length}>
-        <SlotChangeFilterPanel filters={filters} options={options} showAdvisorFilter={isCoordinator}
-          onChange={changeFilters} onClear={() => { setSearchText(''); changeSearch(''); changeFilters(emptyFilters); }} />
+    <div className="sc-results slot-change-filter-layout">
+      <FilterToolbar search={<ToolbarSearch hideActions value={search} onChange={changeSearch} onSearch={changeSearch}
+        label="Search slot-change requests" placeholder="Student ID, name or course code" />}
+        inlineFilters={<>
+          <label>Status<PortalSelect label="Status" value={filters.status} onChange={event => changeFilters({ ...filters, status: event.target.value })}>
+            <option value="">All statuses</option>{options.statuses.map(status => <option key={status} value={status}>{status}</option>)}
+          </PortalSelect></label>
+          <label>Advisor<PortalSelect label="Advisor" value={filters.advisorId} onChange={event => changeFilters({ ...filters, advisorId: event.target.value })}>
+            <option value="">All advisors</option>{isCoordinator && <option value="unassigned">No advisor assigned</option>}{options.advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.fullName}</option>)}
+          </PortalSelect></label>
+          <label>Course<PortalSelect label="Course" value={filters.courseId} onChange={event => changeFilters({ ...filters, courseId: event.target.value })}>
+            <option value="">All courses</option>{options.courses.map(course => <option key={course.id} value={course.id}>{course.code} – {course.name}</option>)}
+          </PortalSelect></label>
+        </>} filterCount={[filters.submittedFrom, filters.submittedTo].filter(Boolean).length}>
+        <SlotChangeFilterPanel filters={filters} onChange={changeFilters} />
       </FilterToolbar>
       {list.loading && <PortalState tone="loading" title="Loading slot-change requests" description="Retrieving requests for your workspace." />}
       {list.error && <PortalState tone="error" title="Requests couldn’t be loaded" description={list.error} actionLabel="Try again" onAction={reload} />}
@@ -85,7 +96,7 @@ export default function SlotChangeAdjudicationPage() {
           ? <SlotChangeTable items={data.items} selectedId={selectedId} onSelect={setSelectedId} />
           : <PortalState tone={search || Object.values(filters).some(Boolean) ? 'filtered' : 'empty'} title={search || Object.values(filters).some(Boolean) ? 'No matching slot-change requests' : 'No slot-change requests yet'} description={search || Object.values(filters).some(Boolean) ? 'Try a different student ID, name or course code, or adjust the filters.' : 'Requests will appear here when an advising student asks to change an assigned slot.'} />}
       </section>}
-      {data && data.total > PAGE_SIZE && <PageNumbers page={data.page} total={data.total} limit={data.limit} noun="requests" disabled={list.loading} onPage={changePage} />}
+      {data && !list.error && !list.loading && <PageNumbers page={data.page} total={data.total} limit={data.limit} noun="requests" disabled={list.loading} onPage={changePage} />}
     </div>
 
     {selectedId && <SlotChangeDetailDrawer requestId={selectedId} onClose={closeDrawer} onChanged={reload} />}

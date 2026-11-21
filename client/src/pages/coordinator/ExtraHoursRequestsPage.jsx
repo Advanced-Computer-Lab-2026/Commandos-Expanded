@@ -1,10 +1,8 @@
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import * as api from '../../api/extraHoursWorkflowApi';
 import ExtraHoursRequestsTable from '../../components/coordinator/ExtraHoursRequestsTable';
-import FilterToolbar from '../../components/layout/FilterToolbar';
-import ToolbarSearch from '../../components/layout/ToolbarSearch';
+import RequestFilterToolbar from '../../components/layout/RequestFilterToolbar';
 import PageNumbers from '../../components/common/PageNumbers';
 import ExtraHoursFilterPanel from '../../components/coordinator/ExtraHoursFilterPanel';
 import ExtraHoursDecisionModal from '../../components/coordinator/ExtraHoursDecisionModal';
@@ -17,7 +15,6 @@ const ExtraHoursRequestsPage = () => {
   const [requests, setRequests] = useState([]);
   const [studentSearch, setStudentSearch] = useState('');
   const [filters, setFilters] = useState(emptyFilters);
-  const [draftFilters, setDraftFilters] = useState(emptyFilters);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -71,7 +68,6 @@ const ExtraHoursRequestsPage = () => {
     return () => { cancelled = true; };
   }, [filters]);
 
-  const resetAll = () => { setStudentSearch(''); setPage(1); setFilters(emptyFilters); setDraftFilters(emptyFilters); };
 
   const handleDecision = async (requestId, decisionData) => {
     try {
@@ -91,27 +87,16 @@ const ExtraHoursRequestsPage = () => {
           <h1>Extra-hours requests</h1>
           <p>Review applications, verify course charges, and record your decision.</p>
         </div>
-        <RefreshButton label="Refresh" onClick={fetchRequests} disabled={loading} />
       </header>
 
-      <FilterToolbar filterCount={['advisorId', 'decision', 'settlementOption', 'settlementStatus'].filter(key => filters[key].length > 0).length}
-        search={<ToolbarSearch value={studentSearch} onChange={setStudentSearch} onSearch={updateStudentFilter} active={Boolean(filters.studentId)}
-          label="Search by student ID" placeholder="Search by student ID" />}>
-        <div className="toolbar-filter-panel">
-          <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); setPage(1); setFilters(current => ({ ...draftFilters, studentId: current.studentId })); }}>
-            <ExtraHoursFilterPanel filters={draftFilters} options={filterOptions} onFilterChange={setDraftFilters} />
-            <div className="toolbar-filter-actions">
-              <button type="submit" className="primary">Apply filters</button>
-              <button type="button" className="secondary" disabled={!hasFilters(filters) && !hasFilters(draftFilters)} onClick={resetAll}>Clear filters</button>
-            </div>
-          </form>
-        </div>
-      </FilterToolbar>
+      <RequestFilterToolbar value={studentSearch} onSearch={value => { setStudentSearch(value); updateStudentFilter(value); }} label="Search by student ID" placeholder="Search by student ID">
+        <ExtraHoursFilterPanel filters={filters} options={filterOptions} onFilterChange={next => { setPage(1); setLoading(true); setFilters(next); }} />
+      </RequestFilterToolbar>
       {reviewLoading && <p role="status">Checking current request eligibility…</p>}
 
       <section id="extra-hours-queue" className="eh-results-card" aria-label="Extra-hours request results" aria-busy={loading}>
         <div className="eh-results-heading" ref={resultsHeading}>
-          <div><h2>Request queue</h2><p>{requests.length} {requests.length === 1 ? 'request' : 'requests'} in the current view</p></div>
+          <div><h2>Request queue</h2></div>
           {requests.some(request => request.coordinatorDecision === 'Pending') && (
             <span className="eh-pending-count">{requests.filter(request => request.coordinatorDecision === 'Pending').length} awaiting review</span>
           )}
@@ -126,9 +111,9 @@ const ExtraHoursRequestsPage = () => {
         ) : loading ? (
           <div className="eh-loading-state" role="status"><span className="eh-spinner" /> Loading requests…</div>
         ) : (
-          <ExtraHoursRequestsTable requests={requests.slice((currentPage - 1) * pageSize, currentPage * pageSize)} onSelectRequest={openRequest} filtered={hasFilters(filters)} onClearFilters={resetAll} />
+          <ExtraHoursRequestsTable requests={requests.slice((currentPage - 1) * pageSize, currentPage * pageSize)} onSelectRequest={openRequest} filtered={hasFilters(filters)} />
         )}
-        {!loading && !error && requests.length > pageSize && <PageNumbers page={currentPage} total={requests.length} limit={pageSize} noun="requests" onPage={next => { setPage(next); resultsHeading.current?.scrollIntoView({ block: 'start' }); }} />}
+        {!loading && !error && <PageNumbers page={currentPage} total={requests.length} limit={pageSize} noun="requests" onPage={next => { setPage(next); resultsHeading.current?.scrollIntoView({ block: 'start' }); }} />}
       </section>
 
       {selectedRequest && (

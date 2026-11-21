@@ -1,4 +1,5 @@
 import { ReturnLink } from '../../components/layout/PageHeader';
+import StudentRecordReturnLink from '../../components/layout/StudentRecordReturnLink';
 import RefreshButton from '../../components/layout/RefreshButton';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
@@ -12,16 +13,14 @@ export default function TranscriptPage() {
     : '/student/history';
   return (
     <div className="advising-content">
-      <div className="action-bar">
-        <ReturnLink to={returnPath}>{studentId ? 'Return to student record' : 'Return to academic history'}</ReturnLink>
-      </div>
+      {studentId ? <StudentRecordReturnLink to={returnPath} /> : <div className="action-bar"><ReturnLink to={returnPath}>Return to academic history</ReturnLink></div>}
       <div className="page-heading">
         <div>
           <p className="eyebrow">ACADEMIC RECORDS</p>
           <h1>{studentId ? 'Student transcript' : 'My transcript'}</h1>
           <p>Select an attended academic year and download its displayed results.</p>
         </div>
-        <RefreshButton />
+        {!['Advisor', 'Coordinator'].includes(user.role) && <RefreshButton />}
       </div>
       <TranscriptPanel key={studentId || 'me'} studentId={studentId} />
     </div>

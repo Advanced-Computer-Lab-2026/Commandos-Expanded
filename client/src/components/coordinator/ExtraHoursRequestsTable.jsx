@@ -6,7 +6,7 @@ import PortalState from '../layout/PortalState';
 const ExtraHoursRequestsTable = ({ requests, onSelectRequest, filtered = false, onClearFilters }) => {
   if (!requests?.length) {
     return (
-      <PortalState tone={filtered ? 'filtered' : 'empty'} title={filtered ? 'No matching extra-hours requests' : 'No extra-hours requests yet'} description={filtered ? 'No requests match the current student ID and filters. Clear them to see all requests.' : 'Applications will appear here when an advisor submits an extra-hours request.'} actionLabel={filtered ? 'Clear search and filters' : undefined} onAction={filtered ? onClearFilters : undefined} />
+      <PortalState tone={filtered ? 'filtered' : 'empty'} title={filtered ? 'No matching extra-hours requests' : 'No extra-hours requests yet'} description={filtered ? 'No requests match the current student ID and filters. Clear them to see all requests.' : 'Applications will appear here when an advisor submits an extra-hours request.'} actionLabel={filtered && onClearFilters ? 'Clear search and filters' : undefined} onAction={filtered ? onClearFilters : undefined} />
     );
   }
 

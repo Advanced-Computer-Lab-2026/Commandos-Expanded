@@ -1,48 +1,14 @@
-import { useState } from 'react';
-import PortalSelect from '../common/PortalSelect';
-
-const emptyFilters = { status: '', advisorId: '', courseId: '', submittedFrom: '', submittedTo: '' };
-/* Req 45: filter by request status, advisor, course and submission date. The advisor filter is for Coordinators.
-   Choices are staged here and only applied (and the list reloaded) when Apply filters is pressed. */
-export default function SlotChangeFilterPanel({ filters, options, showAdvisorFilter, onChange, onClear }) {
-  const [draft, setDraft] = useState(filters);
-  const set = (key, value) => setDraft(current => ({ ...current, [key]: value }));
-  const active = Object.values(filters).some(Boolean) || Object.values(draft).some(Boolean);
-  const invalidDates = Boolean(draft.submittedFrom && draft.submittedTo && draft.submittedFrom > draft.submittedTo);
-  const apply = event => { event.preventDefault(); if (!invalidDates) onChange(draft); };
-  const clear = () => { setDraft(emptyFilters); onClear(); };
-
-  return <div className="toolbar-filter-panel"><form className="toolbar-filter-form" aria-label="Request filters" onSubmit={apply}>
-      <label>Status
-        <PortalSelect label="Status" value={draft.status} onChange={event => set('status', event.target.value)}>
-          <option value="">All statuses</option>
-          {options.statuses.map(status => <option key={status} value={status}>{status}</option>)}
-        </PortalSelect>
-      </label>
-      {showAdvisorFilter && <label>Advisor
-        <PortalSelect label="Advisor" value={draft.advisorId} onChange={event => set('advisorId', event.target.value)}>
-          <option value="">All advisors</option>
-          <option value="unassigned">No advisor assigned</option>
-          {options.advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.fullName}</option>)}
-        </PortalSelect>
-      </label>}
-      <label>Course
-        <PortalSelect label="Course" value={draft.courseId} onChange={event => set('courseId', event.target.value)}>
-          <option value="">All courses</option>
-          {options.courses.map(course => <option key={course.id} value={course.id}>{course.code} – {course.name}</option>)}
-        </PortalSelect>
-      </label>
-      <label>Submitted from
-        <input type="date" value={draft.submittedFrom} max={draft.submittedTo || undefined}
-          onChange={event => set('submittedFrom', event.target.value)} />
-      </label>
-      <label>Submitted to
-        <input type="date" value={draft.submittedTo} min={draft.submittedFrom || undefined}
-          onChange={event => set('submittedTo', event.target.value)} />
-      </label>
-      <div className="toolbar-filter-actions">
-        <button type="submit" className="primary" disabled={invalidDates}>Apply filters</button>
-        <button type="button" className="secondary" disabled={!active} onClick={clear}>Clear filters</button>
-      </div>
-    </form></div>;
+/* Submission dates apply immediately; other filters remain beside the search box. */
+export default function SlotChangeFilterPanel({ filters, onChange }) {
+  const set = (key, value) => onChange({ ...filters, [key]: value });
+  return <div className="toolbar-filter-panel"><div className="toolbar-filter-form" aria-label="Submission date filters">
+    <label>Submitted from
+      <input type="date" value={filters.submittedFrom} max={filters.submittedTo || undefined}
+        onChange={event => set('submittedFrom', event.target.value)} />
+    </label>
+    <label>Submitted to
+      <input type="date" value={filters.submittedTo} min={filters.submittedFrom || undefined}
+        onChange={event => set('submittedTo', event.target.value)} />
+    </label>
+  </div></div>;
 }

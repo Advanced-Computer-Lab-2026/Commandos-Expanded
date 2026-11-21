@@ -5,9 +5,9 @@ import { useResource, useSubmission } from '../admin/adminHooks';
 import { assignStudentGroup, listGroupStudents } from '../../api/scheduleTemplateApi';
 import './scheduleTemplates.css';
 
-export default function AssignStudentGroupModal({ template, onClose, onAssigned }) {
-  const [query, setQuery] = useState({ page: 1, limit: 20, search: '' });
-  const [selectedId, setSelectedId] = useState('');
+export default function AssignStudentGroupModal({ template, onClose, onAssigned, initialStudent }) {
+  const [query, setQuery] = useState({ page: 1, limit: 20, search: initialStudent?.studentId || initialStudent?.email || '' });
+  const [selectedId, setSelectedId] = useState(initialStudent?._id || initialStudent?.id || '');
   const [tutorialNumber, setTutorialNumber] = useState('');
   const students = useResource(listGroupStudents, { ...query, term: template.term?._id || template.term, major: template.major, semester: template.semester });
   const { busy, error, submit } = useSubmission(onAssigned);

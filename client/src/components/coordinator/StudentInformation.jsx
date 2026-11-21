@@ -1,5 +1,4 @@
-import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import StudentRecordReturnLink from '../layout/StudentRecordReturnLink';
 import StatusBadge from '../layout/StatusBadge';
 import { formatDateTime } from '../../utils/presentation';
 import './studentInformation.css';
@@ -36,11 +35,7 @@ export default function StudentInformation({ student, profilePath, state }) {
   ];
 
   return <div className="student-details student-record-page student-information-page">
-    <div className="student-record-actions">
-      <Link className="secondary student-record-back" to={profilePath} state={state}>
-        <ArrowLeft size={16} aria-hidden="true" />Back to {student.fullName}
-      </Link>
-    </div>
+    <StudentRecordReturnLink to={profilePath} state={state} />
     <header className="student-information-heading">
       <h1>{student.fullName}</h1>
       <p>Student information · ID {student.studentId || '—'}</p>

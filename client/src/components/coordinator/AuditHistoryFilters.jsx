@@ -1,7 +1,7 @@
 import PortalSelect from '../common/PortalSelect';
 import { RotateCcw, Search } from 'lucide-react';
 
-export default function AuditHistoryFilters({ filters, actions, onChange, onApply, onClear }) {
+export default function AuditHistoryFilters({ filters, actions, onChange, onApply, onClear, hideActions = false }) {
   function submit(event) {
     event.preventDefault();
     onApply();
@@ -24,10 +24,10 @@ export default function AuditHistoryFilters({ filters, actions, onChange, onAppl
         End date
         <input type="date" value={filters.endDate} onChange={event => onChange('endDate', event.target.value)} />
       </label>
-      <div className="toolbar-filter-actions">
+      {!hideActions && <div className="toolbar-filter-actions">
         <button type="submit" className="primary"><Search size={16} aria-hidden="true" />Apply filters</button>
         <button type="button" className="secondary" onClick={onClear}><RotateCcw size={15} aria-hidden="true" />Clear filters</button>
-      </div>
+      </div>}
     </form>
   );
 }

@@ -2,6 +2,7 @@ import ToolbarSearch from '../layout/ToolbarSearch';
 import PageHeader from '../layout/PageHeader';
 import RefreshButton from '../layout/RefreshButton';
 import { useState } from 'react';
+import '../layout/requestFilterToolbar.css';
 import client from '../../api/axiosClient';
 import { useResource } from '../admin/adminHooks';
 import ResourceState, { Pagination } from '../admin/ResourceState';
@@ -12,7 +13,6 @@ const loadStudents = (params, signal) => client.get('/student-details', { params
 
 export default function AdvisorAssignments() {
   const [query, setQuery] = useState({ page: 1, search: '', studentType: 'Advising Student' });
-  const [searchText, setSearchText] = useState('');
   const [selected, setSelected] = useState(null);
   const [result, setResult] = useState(null);
   const resource = useResource(loadStudents, query);
@@ -20,9 +20,9 @@ export default function AdvisorAssignments() {
   return <section>
     <PageHeader eyebrow="COORDINATION" title="Student advisor assignments" description="Assign or reassign an advisor while preserving the student’s records and history."
       actions={<RefreshButton disabled={resource.loading} onClick={resource.reload} />} />
-    <div className="filter-toolbar advisor-toolbar">
+    <div className="filter-toolbar advisor-toolbar directory-search-toolbar">
       <div className="filter-toolbar-row">
-        <ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => setQuery(previous => ({ ...previous, search: text, page: 1 }))} active={Boolean(query.search)}
+        <ToolbarSearch hideActions value={query.search} onChange={text => setQuery(previous => ({ ...previous, search: text, page: 1 }))} onSearch={text => setQuery(previous => ({ ...previous, search: text, page: 1 }))} active={Boolean(query.search)}
           label="Search students" placeholder="Search by student name, ID or email" />
       </div>
     </div>

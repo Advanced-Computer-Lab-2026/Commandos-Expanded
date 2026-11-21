@@ -26,3 +26,26 @@
 .template-student-picker .pagination { padding:15px 0; }
 .template-student-picker .form-error { margin:0 0 18px!important; }
 @media(max-width:700px) { .template-course-section,.template-publish { padding-left:20px; padding-right:20px; } .template-slot { margin-left:0; } .template-actions { flex-direction:column; } .coordinator-shell .admin-sidebar nav { flex-wrap:wrap; } .template-student-picker .pagination { flex-wrap:wrap; } }
+
+/* Template browsing and the student assignment entry share one results layout. */
+.ed-shell .ed-main .schedule-templates-page .template-toolbar { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; padding:0; margin:24px 0; background:transparent; border:0; box-shadow:none; }
+.ed-shell .ed-main .schedule-templates-page .template-toolbar>label { display:flex; flex-direction:column; gap:8px; min-width:0; width:auto; font-size:14px; }
+.ed-shell .ed-main .schedule-templates-page .template-toolbar .portal-select-trigger { width:100%; min-height:44px; }
+.ed-shell .ed-main .template-student-context { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px 24px; padding:20px 0; border-block:1px solid var(--line-strong); }
+.template-student-identity { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
+.template-student-identity strong { font-size:18px; font-weight:600; }
+.template-student-identity>span:last-child { color:var(--sub); }
+.template-student-avatar { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--forest-wash); color:var(--forest); font-weight:600; }
+.template-student-context dl { display:flex; gap:24px; margin:0; }
+.template-student-context dl>div { display:flex; gap:12px; }
+.template-student-context dt { color:var(--sub); }
+.template-student-context dd { margin:0; font-weight:600; }
+.ed-shell .ed-main .template-results-card { padding:0; overflow:hidden; }
+.ed-shell .ed-main .template-empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:48px 24px; min-height:320px; }
+.template-empty-state>svg { color:var(--forest); margin-bottom:16px; }
+.ed-shell .ed-main .template-empty-state h2 { margin:0 0 12px; font-size:26px; }
+.ed-shell .ed-main .template-empty-state p { margin:4px 0; color:var(--sub); font-size:16px; }
+.template-empty-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:16px; margin-top:24px; }
+.ed-shell .ed-main .template-results-card>.page-numbers { margin:0; border:0; border-top:1px solid var(--line); border-radius:0; padding:16px 20px; box-shadow:none; }
+@media(max-width:850px) { .ed-shell .ed-main .schedule-templates-page .template-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:480px) { .ed-shell .ed-main .schedule-templates-page .template-toolbar { grid-template-columns:minmax(0,1fr); } .template-student-identity { gap:12px; } .template-student-context dl { flex-wrap:wrap; } .template-empty-actions { width:100%; } .template-empty-actions>button { width:100%; } }

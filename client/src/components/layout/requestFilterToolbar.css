@@ -35,3 +35,11 @@
  .ed-shell .ed-main .slot-change-filter-layout .toolbar-search-group { max-width:none; }
 }
 @media(max-width:450px) { .ed-shell .ed-main .slot-change-filter-layout>.filter-toolbar>.filter-toolbar-row { grid-template-columns:minmax(0,1fr); } }
+
+.ed-shell .ed-main .request-filter-toolbar>.offering-course-filter { display:contents; }
+.ed-shell .ed-main .request-filter-toolbar>.offering-course-filter>div { grid-column:1 / -1; justify-content:flex-end; }
+.ed-shell .ed-main :is(.terms-toolbar,.catalogue-toolbar,.accounts-toolbar)>.request-filter-toolbar { border-color:transparent; background:none; box-shadow:none; }
+
+.ed-shell .ed-main .offering-search-filters>.request-filter-toolbar { grid-template-columns:minmax(300px,2.4fr) minmax(0,2fr) minmax(0,1fr); border:0; background:none; box-shadow:none; padding:0; }
+@media(max-width:1200px) { .ed-shell .ed-main .offering-search-filters>.request-filter-toolbar { grid-template-columns:minmax(0,2fr) minmax(0,1fr); } }
+@media(max-width:700px) { .ed-shell .ed-main .offering-search-filters>.request-filter-toolbar { grid-template-columns:minmax(0,1fr); } }

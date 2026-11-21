@@ -627,7 +627,8 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
 .ed-shell .ed-main .terms-table tbody tr { animation: schedule-row-in .34s ease-out both; animation-delay: calc(var(--row-index, 0) * 28ms); transition: background-color .15s; }
 .ed-shell .ed-main .terms-table tbody tr:hover { background: rgba(237, 244, 239, .55); }
 .ed-shell .ed-main .terms-table :is(th, td):first-child { padding-left: 26px; }
-.ed-shell .ed-main .terms-table :is(th, td):last-child { padding-right: 26px; text-align: right; }
+.ed-shell .ed-main .terms-table :is(th, td):last-child { padding-right: 26px; text-align: left; }
+.ed-shell .ed-main .terms-table .offering-row-actions { justify-content:flex-start; flex-wrap:nowrap; }
 .ed-shell .ed-main .term-name { display: flex; align-items: center; gap: 10px; }
 .ed-shell .ed-main .term-name strong { color: var(--forest-dark); font-weight: 700; }
 .ed-shell .ed-main .term-name .cell-subtitle { margin-top: 1px; min-width: 0; }
@@ -1019,3 +1020,15 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
 .ed-shell .ed-main .profile-account-information dt { color:var(--sub); font-size:16px; }
 .ed-shell .ed-main .profile-account-information dd { margin:0; color:var(--ink); font-size:18px; font-weight:600; overflow-wrap:anywhere; }
 @media(max-width:600px) { .ed-shell .ed-main .profile-account-information dl>div { grid-template-columns:minmax(0,1fr); gap:8px; } }
+
+.ed-shell .ed-main .student-type-highlight { display:inline-flex; margin-top:8px; padding:5px 12px; border:1px solid var(--accent-border); border-radius:6px; background:var(--forest-wash); color:var(--forest-dark); font-size:14px; font-weight:600; }
+.ed-shell .ed-main .student-profile-identity-row { display:flex; align-items:center; flex-wrap:wrap; gap:20px; }
+.ed-shell .ed-main .student-profile-identity-row>.student-profile-identity-facts { flex:1 1 500px; min-width:0; }
+.ed-shell .ed-main .student-profile-identity-row>.student-account-toggle { flex:0 0 auto; }
+.ed-shell .ed-main .student-account-toggle.danger { color:#fff; background:#a83a2b; border:1px solid #a83a2b; }
+.ed-shell .ed-main .student-account-toggle.danger:hover { background:#8f2f22; border-color:#8f2f22; }
+
+.admin-modal .popup-form .prerequisite-search { width:100%; max-width:380px; margin-bottom:14px; }
+.ed-shell[data-workspace-role="Coordinator"] .ed-main .filter-toolbar { border-color:transparent; background:none; box-shadow:none; }
+
+.ed-shell[data-workspace-role="Administrator"] .ed-main :is(.student-directory,.schedule-audit-history,.financial-records) .filter-toolbar { border-color:transparent; background:none; box-shadow:none; }

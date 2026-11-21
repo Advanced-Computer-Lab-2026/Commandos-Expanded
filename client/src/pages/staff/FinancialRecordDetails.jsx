@@ -1,10 +1,10 @@
 import { formatMoney, formatDateTime } from '../../utils/presentation';
+import { useAuth } from '../../context/authSession';
 import StatusBadge from '../../components/layout/StatusBadge';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, Check, CircleUserRound, Copy, CreditCard, FileText, History, Hourglass, Undo2, Wallet } from 'lucide-react';
 import { getFinancialRecord, reverseFinancialRecord } from '../../api/staffFinancialRecordsApi';
-import RefreshButton from '../../components/layout/RefreshButton';
 import './financialRecords.css';
 
 const date = formatDateTime;
@@ -56,7 +56,16 @@ function DetailRows({ rows }) {
   </div>)}</dl>;
 }
 
+const detailTabs = [['payment', 'Payment'], ['request', 'Request'], ['student', 'Student'], ['courses', 'Requested Courses'], ['activity', 'Activity']];
+function DetailPanel({ enabled, name, active, tabId, children }) {
+  return enabled ? <div className="financial-tab-panel" role="tabpanel" id={`${tabId}-${name}-panel`} aria-labelledby={`${tabId}-${name}-tab`} hidden={active !== name}>{children}</div> : children;
+}
+
 export function FinancialRecordDetailsPage() {
+  const { user } = useAuth();
+  const usesDetailTabs = ['Administrator', 'Coordinator'].includes(user?.role);
+  const [activeTab, setActiveTab] = useState('payment');
+  const tabId = useId();
   const { id } = useParams();
   const { pathname, search } = useLocation();
   const [result, setResult] = useState(null);
@@ -87,8 +96,23 @@ export function FinancialRecordDetailsPage() {
   const paymentCard = record && <DetailCard icon={CreditCard} title="Payment" index={2}>
     <DetailRows rows={[['Settlement option', record.settlementOption], ['Payment method', record.paymentMethod], ['Transaction reference', record.transactionReference, true], ['Deferred-charge reference', record.deferredChargeReference, true], ['Installment', record.linkedInstallmentTerm], ['Date (Cairo)', date(record.date)]]} />
   </DetailCard>;
+  const reversalControls = record && <>
+              {success?.id === id && <p className="fr-success" role="status"><Check size={16} aria-hidden="true" /> {success.message}</p>}
+              {record.reversalAvailability?.action
+                ? <ReversalForm danger={usesDetailTabs} key={id} record={record} onSuccess={message => {
+                  setSuccess({ id, message });
+                  setResult(null);
+                  setRevision(value => value + 1);
+                }} />
+                : reversalBlocked && <p className="financial-reversal">{record.reversalAvailability.blocked}</p>}
+  </>;
   const requestCard = record && <DetailCard icon={FileText} title="Request" index={3}>
     <DetailRows rows={[['Request ID', record.requestId, true], ['Record ID', record.id, true], ['Request status', record.request?.status], ['Requested hours', record.request?.hours], ['Academic term', record.request?.term && `${record.request.term.name} (${record.request.term.academicYear})`]]} />
+    {usesDetailTabs && <section className="fr-request-reversal" aria-label="Request cancellation and refund">
+      <h3>Cancellation &amp; refund</h3>
+      {reversalControls}
+      {!(success?.id === id || record.reversalAvailability?.action || reversalBlocked) && <p>No cancellation or refund action is available for this record.</p>}
+    </section>}
   </DetailCard>;
   const reversalCard = record?.reversal && <DetailCard icon={Undo2} title="Reversal" index={4} tone="alert">
     <DetailRows rows={[['Reversed by', record.reversal.by], ['Reversal date', date(record.reversal.date)], ['Reason', record.reversal.reason]]} />
@@ -98,11 +122,10 @@ export function FinancialRecordDetailsPage() {
       <div><p className="eyebrow">EXTRA-HOURS FINANCES</p><h1>Financial record details</h1></div>
       <div className="portal-page-actions">
         <Link className="table-action-button" to={{ pathname: pathname.replace(/\/[^/]+\/?$/, ''), search }}><ArrowLeft size={15} aria-hidden="true" /> Back to financial records</Link>
-        <RefreshButton onClick={() => setRevision(value => value + 1)} />
       </div>
     </div>
     {!current ? <div className="resource-state" role="status"><span className="fr-spinner" aria-hidden="true" /> Loading record…</div>
-      : current.error ? <div className="resource-state" role="alert">{current.error}</div>
+      : current.error ? <div className="resource-state" role="alert">{current.error}<button type="button" className="secondary" onClick={() => setRevision(value => value + 1)}>Try again</button></div>
         : <>
           <section className="fr-hero fr-rise" style={{ '--i': 0 }} aria-label="Record summary">
             <span className="fr-hero-icon"><HeroIcon size={26} aria-hidden="true" /></span>
@@ -114,6 +137,22 @@ export function FinancialRecordDetailsPage() {
             <div className="fr-hero-status"><StatusBadge>{record.status}</StatusBadge><small>{date(record.date)}</small></div>
           </section>
 
+          {usesDetailTabs ? <>
+            <div className="financial-view-tabs" role="tablist" aria-label="Financial record details" onKeyDown={event => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+              event.preventDefault();
+              const currentIndex = detailTabs.findIndex(([name]) => name === activeTab);
+              const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? detailTabs.length - 1 : (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + detailTabs.length) % detailTabs.length;
+              const next = detailTabs[nextIndex][0];
+              setActiveTab(next);
+              document.getElementById(`${tabId}-${next}-tab`)?.focus();
+            }}>
+              {detailTabs.map(([name, label]) => <button type="button" role="tab" key={name} id={`${tabId}-${name}-tab`} aria-controls={`${tabId}-${name}-panel`} aria-selected={activeTab === name} tabIndex={activeTab === name ? 0 : -1} onClick={() => setActiveTab(name)}>{label}</button>)}
+            </div>
+            <DetailPanel enabled name="payment" active={activeTab} tabId={tabId}>{paymentCard}</DetailPanel>
+            <DetailPanel enabled name="request" active={activeTab} tabId={tabId}>{requestCard}</DetailPanel>
+            <DetailPanel enabled name="student" active={activeTab} tabId={tabId}>{studentCard}</DetailPanel>
+          </> : <>
           <div className="fr-columns">
             <div className="fr-column">
               {paymentCard}
@@ -125,6 +164,8 @@ export function FinancialRecordDetailsPage() {
             </div>
           </div>
 
+          </>}
+          <DetailPanel enabled={usesDetailTabs} name="courses" active={activeTab} tabId={tabId}>
           {courses.length > 0 && <DetailCard icon={Hourglass} title="Requested courses" index={5} className="fr-card--wide">
             <ul className="fr-courses">{courses.map((course, index) => <li key={`${course.courseCode}-${index}`}>
               <span className="fr-course-code">{course.courseCode}</span>
@@ -134,6 +175,10 @@ export function FinancialRecordDetailsPage() {
             </li>)}</ul>
           </DetailCard>}
 
+          {usesDetailTabs && !courses.length && <DetailCard icon={Hourglass} title="Requested courses" index={5}><p>No requested courses are recorded for this request.</p></DetailCard>}
+          </DetailPanel>
+          <DetailPanel enabled={usesDetailTabs} name="activity" active={activeTab} tabId={tabId}>
+          {usesDetailTabs && reversalCard}
           <DetailCard icon={History} title="Activity" index={6} className="fr-card--wide">
             <ul className="fr-activity">{events.map(event => <li key={event.title} className={event.tone === 'alert' ? 'is-alert' : undefined}>
               <span className="fr-activity-icon">{event.tone === 'alert' ? <Undo2 size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}</span>
@@ -142,22 +187,15 @@ export function FinancialRecordDetailsPage() {
             </li>)}</ul>
           </DetailCard>
 
-          {(success?.id === id || record.reversalAvailability?.action || reversalBlocked) &&
-            <DetailCard icon={Undo2} title="Actions" index={7} className="fr-card--wide">
-              {success?.id === id && <p className="fr-success" role="status"><Check size={16} aria-hidden="true" /> {success.message}</p>}
-              {record.reversalAvailability?.action
-                ? <ReversalForm key={id} record={record} onSuccess={message => {
-                  setSuccess({ id, message });
-                  setResult(null);
-                  setRevision(value => value + 1);
-                }} />
-                : reversalBlocked && <p className="financial-reversal">{record.reversalAvailability.blocked}</p>}
-            </DetailCard>}
+          </DetailPanel>
+          {!usesDetailTabs && (success?.id === id || record.reversalAvailability?.action || reversalBlocked) &&
+            <DetailCard icon={Undo2} title="Actions" index={7} className="fr-card--wide">{reversalControls}</DetailCard>}
+
         </>}
   </div>;
 }
 
-function ReversalForm({ record, onSuccess }) {
+function ReversalForm({ record, onSuccess, danger = false }) {
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -165,7 +203,7 @@ function ReversalForm({ record, onSuccess }) {
   const simulated = record.reversalAvailability.action === 'cancel-sandbox';
   const action = refund ? 'Cancel request and refund' : simulated ? 'Cancel test payment' : 'Cancel deferred charge';
   return <section className="financial-reversal" aria-label="Reverse charge">
-    {!confirming ? <button type="button" className="secondary" onClick={() => setConfirming(true)}>{action}</button> :
+    {!confirming ? <button type="button" className={danger ? 'danger fr-reversal-danger' : 'secondary'} onClick={() => setConfirming(true)}>{action}</button> :
       <form onSubmit={async event => {
         event.preventDefault();
         if (saving) return;
@@ -190,7 +228,7 @@ function ReversalForm({ record, onSuccess }) {
         <label>Reason<textarea name="reason" rows={3} maxLength={500} required disabled={saving} /></label>
         {error && <p className="audit-export-status error" role="alert">{error}</p>}
         <div className="audit-filter-actions">
-          <button type="submit" disabled={saving}>{saving ? 'Saving…' : action}</button>
+          <button type="submit" className={danger ? 'danger fr-reversal-danger' : undefined} disabled={saving}>{saving ? 'Saving…' : action}</button>
           <button type="button" className="secondary" disabled={saving} onClick={() => { setError(''); setConfirming(false); }}>Keep record unchanged</button>
         </div>
       </form>}

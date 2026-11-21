@@ -1,7 +1,5 @@
 import PortalSelect from '../../components/common/PortalSelect';
-import RefreshButton from '../../components/layout/RefreshButton';
-import FilterToolbar from '../../components/layout/FilterToolbar';
-import ToolbarSearch from '../../components/layout/ToolbarSearch';
+import RequestFilterToolbar from '../../components/layout/RequestFilterToolbar';
 import { useEffect, useState } from 'react';
 import { listUserAccounts } from '../../api/userAccountApi';
 import { errorMessage } from '../../api/errorMessage';
@@ -15,8 +13,6 @@ const initials = name => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).
 export default function UserAccountsPage() {
   const { user } = useAuth();
   const [query, setQuery] = useState({ search: '', role: '', accountStatus: '', page: 1, limit: 20 });
-  const [searchText, setSearchText] = useState('');
-  const [draft, setDraft] = useState({ role: '', accountStatus: '' });
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -46,25 +42,16 @@ export default function UserAccountsPage() {
     reload();
   }
   const applySearch = text => setQuery(previous => ({ ...previous, search: text, page: 1 }));
-  const applyFilters = event => { event.preventDefault(); setQuery(previous => ({ ...previous, ...draft, page: 1 })); };
-  const clearFilters = () => { const empty = { role: '', accountStatus: '' }; setDraft(empty); setQuery(previous => ({ ...previous, ...empty, page: 1 })); };
   const showTable = !loading && !error && result?.items.length > 0;
 
   return <>
-    <div className="page-heading"><div><p className="eyebrow">ACCOUNT MANAGEMENT</p><h1>User accounts</h1><p>Manage account access while preserving university records.</p></div><RefreshButton onClick={reload} /></div>
+    <div className="page-heading"><div><p className="eyebrow">ACCOUNT MANAGEMENT</p><h1>User accounts</h1><p>Manage account access while preserving university records.</p></div></div>
     {notice && <p className="success-message" role="status">{notice}</p>}
     <div className="accounts-toolbar">
-      <FilterToolbar filterCount={[query.role, query.accountStatus].filter(Boolean).length}
-        search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={applySearch} active={Boolean(query.search)} loading={loading}
-          label="Search accounts" placeholder="Name, GUC email or student ID" />}>
-        <div className="toolbar-filter-panel">
-          <form className="toolbar-filter-form" onSubmit={applyFilters}>
-            <label>Role<PortalSelect label="Role" value={draft.role} onChange={event => setDraft(d => ({ ...d, role: event.target.value }))}><option value="">All roles</option>{ROLES.map(role => <option key={role}>{role}</option>)}</PortalSelect></label>
-            <label>Account status<PortalSelect label="Account status" value={draft.accountStatus} onChange={event => setDraft(d => ({ ...d, accountStatus: event.target.value }))}><option value="">All statuses</option><option>Active</option><option>Inactive</option></PortalSelect></label>
-            <div className="toolbar-filter-actions"><button type="submit" className="primary">Apply filters</button><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
-          </form>
-        </div>
-      </FilterToolbar>
+      <RequestFilterToolbar value={query.search} onSearch={applySearch} label="Search accounts" placeholder="Name, GUC email or student ID" filterCount={3}>
+        <label>Role<PortalSelect label="Role" value={query.role} onChange={event => setQuery(previous => ({ ...previous, role: event.target.value, page: 1 }))}><option value="">All roles</option>{ROLES.map(role => <option key={role}>{role}</option>)}</PortalSelect></label>
+        <label>Account status<PortalSelect label="Account status" value={query.accountStatus} onChange={event => setQuery(previous => ({ ...previous, accountStatus: event.target.value, page: 1 }))}><option value="">All statuses</option><option>Active</option><option>Inactive</option></PortalSelect></label>
+      </RequestFilterToolbar>
     </div>
     <section className="data-card accounts-card">
       {loading ? <div className="resource-state" role="status">Loading accounts…</div>

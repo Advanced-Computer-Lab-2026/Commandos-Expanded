@@ -1,10 +1,9 @@
 import { formatMoney, formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
 import MultiFilterSelect from '../../components/common/MultiFilterSelect';
-import FilterToolbar from '../../components/layout/FilterToolbar';
-import ToolbarSearch from '../../components/layout/ToolbarSearch';
+import RequestFilterToolbar from '../../components/layout/RequestFilterToolbar';
 import PageNumbers from '../../components/common/PageNumbers';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Download, Wallet } from 'lucide-react';
 import { listFinancialRecords, exportFinancialRecords } from '../../api/staffFinancialRecordsApi';
@@ -31,46 +30,49 @@ export function CoordinatorExtraHoursTabs() {
   </>;
 }
 
-// Search + Filters toolbar: the search and the filter choices are applied only with Search / Apply filters.
+// Search and filters share the URL state and apply automatically.
 function Filters({ params, onApply }) {
-  const appliedDate = params.get('date') || params.get('startDate') || params.get('endDate') || '';
-  const appliedSearch = params.get('search') || '';
-  const appliedFilters = { date: appliedDate, settlementOption: params.getAll('settlementOption'), status: params.getAll('status') };
-  const [searchText, setSearchText] = useState(appliedSearch);
-  const [draft, setDraft] = useState(appliedFilters);
-  const withValues = (search, values) => {
-    const next = new URLSearchParams();
-    if (search) next.set('search', search);
-    if (values.date) next.set('date', values.date);
-    values.settlementOption.forEach(item => next.append('settlementOption', item));
-    values.status.forEach(item => next.append('status', item));
-    return next;
+  const readFilters = source => ({ search: source.get('search') || '', date: source.get('date') || source.get('startDate') || source.get('endDate') || '', settlementOption: source.getAll('settlementOption'), status: source.getAll('status') });
+  const [values, setValues] = useState(() => readFilters(params));
+  const latest = useRef(values);
+  useEffect(() => {
+    const restoreFilters = () => {
+      const source = new URLSearchParams(window.location.search);
+      const next = { search: source.get('search') || '', date: source.get('date') || source.get('startDate') || source.get('endDate') || '', settlementOption: source.getAll('settlementOption'), status: source.getAll('status') };
+      latest.current = next;
+      setValues(next);
+    };
+    window.addEventListener('popstate', restoreFilters);
+    return () => window.removeEventListener('popstate', restoreFilters);
+  }, []);
+  const changeFilter = (key, value) => {
+    const next = { ...latest.current, [key]: value };
+    latest.current = next;
+    setValues(next);
+    const query = new URLSearchParams();
+    if (next.search) query.set('search', next.search);
+    if (next.date) query.set('date', next.date);
+    next.settlementOption.forEach(item => query.append('settlementOption', item));
+    next.status.forEach(item => query.append('status', item));
+    onApply(query);
   };
-  const clearAll = () => { setSearchText(''); setDraft({ date: '', settlementOption: [], status: [] }); onApply(new URLSearchParams()); };
-  const filterCount = [appliedDate, appliedFilters.settlementOption.length, appliedFilters.status.length].filter(Boolean).length;
-  return <FilterToolbar filterCount={filterCount}
-    search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => onApply(withValues(text, appliedFilters))} active={Boolean(appliedSearch)}
-      label="Search financial records" placeholder="Student ID, request ID or reference" maxLength={120} />}>
-    <div className="toolbar-filter-panel">
-      <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); onApply(withValues(appliedSearch, draft)); }}>
-        <label>Date (Cairo)
-          <input name="date" aria-label="Specific date (Cairo)" type="date" value={draft.date} onChange={event => setDraft(current => ({ ...current, date: event.target.value }))} />
-        </label>
-        <MultiFilterSelect label="Settlement option" value={draft.settlementOption} options={options.map(value => ({ value, label: value }))} onChange={value => setDraft(current => ({ ...current, settlementOption: value }))} />
-        <MultiFilterSelect label="Status" value={draft.status} options={statuses.map(value => ({ value, label: value }))} onChange={value => setDraft(current => ({ ...current, status: value }))} />
-        <div className="toolbar-filter-actions">
-          <button type="submit" className="primary">Apply filters</button>
-          <button type="button" className="secondary" onClick={clearAll}>Clear filters</button>
-        </div>
-      </form>
-    </div>
-  </FilterToolbar>;
+  return <RequestFilterToolbar value={values.search} onSearch={text => changeFilter('search', text)}
+    label="Search financial records" placeholder="Student ID, request ID or reference" filterCount={3}>
+    <label>Date (Cairo)<input name="date" aria-label="Specific date (Cairo)" type="date" value={values.date} onChange={event => changeFilter('date', event.target.value)} /></label>
+    <MultiFilterSelect label="Settlement option" value={values.settlementOption} options={options.map(value => ({ value, label: value }))} onChange={value => changeFilter('settlementOption', value)} />
+    <MultiFilterSelect label="Status" value={values.status} options={statuses.map(value => ({ value, label: value }))} onChange={value => changeFilter('status', value)} />
+  </RequestFilterToolbar>;
 }
 
 export default function FinancialRecordsPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const isAdmin = user?.role === 'Administrator';
+  const [activeTab, setActiveTab] = useState(() => hash.startsWith('#financial-reversal-') ? 'reversals' : 'records');
+  const [pendingCount, setPendingCount] = useState();
+  const tabId = useId();
+  const recordsVisible = !isAdmin || activeTab === 'records';
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -126,14 +128,26 @@ export default function FinancialRecordsPage() {
           <h1>Extra-hours financial records</h1>
           <p>Review payments, deferred charges, and reversals.</p>
         </div>
-        <div className="audit-export">
+        {recordsVisible && <div className="audit-export">
           <button type="button" className="secondary audit-export-button" title="Export all financial records matching the applied search and filters" onClick={download} disabled={!data || exporting}>
             <Download size={16} aria-hidden="true" /> {exporting ? 'Preparing CSV…' : 'Export CSV'}
           </button>
           {exportError && <span className="audit-export-status error" role="alert">{exportError}</span>}
-        </div>
+        </div>}
         <RefreshButton onClick={() => setReload(value => value + 1)} />
       </div>
+      {isAdmin && <div className="financial-view-tabs" role="tablist" aria-label="Financial record views" onKeyDown={event => {
+        const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+        if (!keys.includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 'records' : event.key === 'End' ? 'reversals' : activeTab === 'records' ? 'reversals' : 'records';
+        setActiveTab(next);
+        document.getElementById(`${tabId}-${next}-tab`)?.focus();
+      }}>
+        <button type="button" role="tab" id={`${tabId}-records-tab`} aria-controls={`${tabId}-records-panel`} aria-selected={activeTab === 'records'} tabIndex={activeTab === 'records' ? 0 : -1} onClick={() => setActiveTab('records')}>Financial Records</button>
+        <button type="button" role="tab" id={`${tabId}-reversals-tab`} aria-controls={`${tabId}-reversals-panel`} aria-selected={activeTab === 'reversals'} tabIndex={activeTab === 'reversals' ? 0 : -1} onClick={() => setActiveTab('reversals')}>Refunds &amp; Cancellations <span className="financial-pending-count" aria-live="polite">{pendingCount === undefined ? 'Checking pending…' : pendingCount === null ? 'Count unavailable' : `${pendingCount} pending`}</span></button>
+      </div>}
+      <div className="financial-tab-panel" hidden={!recordsVisible} role={isAdmin ? 'tabpanel' : undefined} id={`${tabId}-records-panel`} aria-labelledby={isAdmin ? `${tabId}-records-tab` : undefined}>
       <Filters params={params} onApply={next => { setExportError(''); setParams(next, { replace: true }); }} />
       <section id="financial-record-results" className="data-card audit-card" aria-label="Financial record results">
         {!current ? <PortalState tone="loading" title="Loading financial records" description="Retrieving payments and deferred charges." />
@@ -158,11 +172,14 @@ export default function FinancialRecordsPage() {
                   <td data-label="Details"><Link to={{ pathname: `${pathname.replace(/\/$/, '')}/${record.id}`, search }} className="table-action-button" aria-label={`View details for ${reference(record)}`}>View details <ArrowRight size={15} aria-hidden="true" /></Link></td>
                 </tr>)}</tbody>
               </table>
-            </div> : <PortalState tone={params.size ? 'filtered' : 'empty'} title={params.size ? 'No matching financial records' : 'No financial records yet'} description={params.size ? 'Try a different student ID or reference, or clear the filters to see all records.' : 'Payments and confirmed installment deferrals will appear here after a student settles an approved request.'} actionLabel={params.size ? 'Clear search and filters' : undefined} onAction={params.size ? () => setParams(new URLSearchParams()) : undefined} />}
+            </div> : <PortalState tone={params.size ? 'filtered' : 'empty'} title={params.size ? 'No matching financial records' : 'No financial records yet'} description={params.size ? 'Try a different student ID or reference, or clear the filters to see all records.' : 'Payments and confirmed installment deferrals will appear here after a student settles an approved request.'} />}
             {(data.total > (data.limit || 20) || page > 1) && <PageNumbers page={page} total={data.total} limit={data.limit || 20} noun="records" onPage={changePage} />}
           </>}
       </section>
-      <FinancialReversalRequests staff onDecided={() => setReload(value => value + 1)} />
+      </div>
+      <div className="financial-tab-panel" hidden={isAdmin && activeTab !== 'reversals'} role={isAdmin ? 'tabpanel' : undefined} id={`${tabId}-reversals-panel`} aria-labelledby={isAdmin ? `${tabId}-reversals-tab` : undefined}>
+        <FinancialReversalRequests staff revision={reload} onPendingCount={isAdmin ? setPendingCount : undefined} onDecided={() => setReload(value => value + 1)} />
+      </div>
     </div>
   );
 }

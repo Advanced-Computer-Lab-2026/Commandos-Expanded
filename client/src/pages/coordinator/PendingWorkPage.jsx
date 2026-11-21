@@ -5,8 +5,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import client from '../../api/axiosClient';
-import FilterToolbar from '../../components/layout/FilterToolbar';
-import ToolbarSearch from '../../components/layout/ToolbarSearch';
+import RequestFilterToolbar from '../../components/layout/RequestFilterToolbar';
 import PortalState from '../../components/layout/PortalState';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PageNumbers from '../../components/common/PageNumbers';
@@ -19,7 +18,6 @@ export default function PendingWorkPage() {
   const [query, setQuery] = useSearchParams();
   const [revision, setRevision] = useState(0);
   const [resource, setResource] = useState(null);
-  const [searchText, setSearchText] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
   const params = useMemo(() => Object.fromEntries(query), [query]);
   const page = Math.max(1, Number(query.get('page')) || 1);
   const key = `${query}:${revision}`;
@@ -36,28 +34,17 @@ export default function PendingWorkPage() {
   const search = params.search || '';
   const nonEmpty = values => Object.fromEntries(Object.entries(values).filter(([, value]) => value));
   function applySearch(text) { setQuery(nonEmpty({ ...params, search: text, page: '' })); }
-  function applyFilters(event) {
-    event.preventDefault();
-    setQuery(nonEmpty({ search, ...Object.fromEntries(new FormData(event.currentTarget)) }));
-  }
-  function clearAll() { setSearchText(''); setQuery({}); }
+  function changeFilter(key, value) { setQuery(nonEmpty({ ...params, [key]: value, page: '' })); }
   const groups = data?.groups.filter(group => data.items.some(student => student.groupKeys.includes(group.key))) || [];
   return <div className="advising-content pending-work-page">
     <div className="page-heading"><div><p className="eyebrow">COORDINATION</p><h1>Review queue</h1><p>Recorded workflows, blocking steps and requests for all students.</p></div><RefreshButton label="Refresh" onClick={() => setRevision(value => value + 1)} /></div>
     <div className="pending-filters">
-      <FilterToolbar filterCount={['studentType','advisorId','requestType'].filter(key => params[key]).length}
-        search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={applySearch} active={Boolean(search)} loading={loading}
-          label="Search students" placeholder="Search students by name, ID or email" />}>
-        <div className="toolbar-filter-panel">
-          <form key={query.toString()} className="toolbar-filter-form" onSubmit={applyFilters}>
-            <label>Group by<PortalSelect label="Group by" name="groupBy" defaultValue={params.groupBy || 'studentType'}><option value="studentType">Student type</option><option value="requestType">Request type</option><option value="advisor">Advisor</option></PortalSelect></label>
-            <label>Student type<PortalSelect label="Student type" name="studentType" defaultValue={params.studentType || ''}><option value="">All student types</option><option>Normal Student</option><option>Advising Student</option></PortalSelect></label>
-            <label>Advisor<PortalSelect label="Advisor" name="advisorId" defaultValue={params.advisorId || ''}><option value="">All advisors</option><option value="unassigned">Unassigned</option>{data?.advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.fullName}</option>)}</PortalSelect></label>
-            <label>Request type<PortalSelect label="Request type" name="requestType" defaultValue={params.requestType || ''}><option value="">All request types</option><option>None</option>{data?.requestTypes.map(type => <option key={type}>{type}</option>)}</PortalSelect></label>
-            <div className="toolbar-filter-actions"><button type="submit" className="primary">Apply filters</button><button type="button" className="secondary" onClick={clearAll}>Clear filters</button></div>
-          </form>
-        </div>
-      </FilterToolbar>
+      <RequestFilterToolbar value={search} onSearch={applySearch} label="Search students" placeholder="Search students by name, ID or email" filterCount={4}>
+        <label>Group by<PortalSelect label="Group by" value={params.groupBy || 'studentType'} onChange={event => changeFilter('groupBy', event.target.value)}><option value="studentType">Student type</option><option value="requestType">Request type</option><option value="advisor">Advisor</option></PortalSelect></label>
+        <label>Student type<PortalSelect label="Student type" value={params.studentType || ''} onChange={event => changeFilter('studentType', event.target.value)}><option value="">All student types</option><option>Normal Student</option><option>Advising Student</option></PortalSelect></label>
+        <label>Advisor<PortalSelect label="Advisor" value={params.advisorId || ''} onChange={event => changeFilter('advisorId', event.target.value)}><option value="">All advisors</option><option value="unassigned">Unassigned</option>{data?.advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.fullName}</option>)}</PortalSelect></label>
+        <label>Request type<PortalSelect label="Request type" value={params.requestType || ''} onChange={event => changeFilter('requestType', event.target.value)}><option value="">All request types</option><option>None</option>{data?.requestTypes.map(type => <option key={type}>{type}</option>)}</PortalSelect></label>
+      </RequestFilterToolbar>
     </div>
     {loading ? <PortalState tone="loading" title="Loading pending work" /> : error ? <PortalState tone="error" title="Queue could not be loaded" description={error} actionLabel="Try again" onAction={() => setRevision(value => value + 1)} /> : <>
       <p className="workspace-result-summary">{data?.term?.name || 'No current term'} · {data?.total || 0} matching students</p>

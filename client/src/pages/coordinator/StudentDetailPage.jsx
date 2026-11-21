@@ -109,6 +109,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         student={student}
         collapsibleInformation={collapsibleInformation}
         informationTo={collapsibleInformation ? `${basePath}/${id}?view=information` : undefined}
+        accountAction={user.role === 'Administrator' && <button type="button" className={`student-account-toggle ${student.accountStatus === 'Active' ? 'danger' : 'primary'}`} onClick={() => setChangingStatus(true)}>{student.accountStatus === 'Active' ? 'Deactivate account' : 'Activate account'}</button>}
         canAssignAdvisor={permissions.canAssignAdvisor}
         onAssignAdvisor={() => setAssigning(true)}
         scheduleActions={<>
@@ -128,10 +129,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         </>}
       />
       {notice && <p className="success-message" role="status">{notice}</p>}
-      {user.role === 'Administrator' && <section className="data-card account-access" aria-label="Account access">
-        <div><h2>Account access</h2><p>Current status: {student.accountStatus}. Records and advisor assignments are preserved.</p></div>
-        <button type="button" className={student.accountStatus === 'Active' ? 'danger' : 'primary'} onClick={() => setChangingStatus(true)}>{student.accountStatus === 'Active' ? 'Deactivate account' : 'Activate account'}</button>
-      </section>}
+
 
       {!collapsibleInformation && <StudentAdvisingSummary student={student} />}
 

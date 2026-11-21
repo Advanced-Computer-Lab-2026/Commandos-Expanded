@@ -18,3 +18,16 @@
 .financial-reversal-review { display:grid; gap:12px; margin-top:16px; }
 .financial-reversal-review label { display:grid; gap:6px; }
 .financial-reversal-review textarea { width:100%; max-width:620px; }
+
+.financial-tab-panel[hidden] { display:none!important; }
+.financial-tab-panel { min-width:0; }
+.ed-shell .ed-main .financial-view-tabs { display:flex; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--line); padding-bottom:12px; }
+.ed-shell .ed-main .financial-view-tabs>button { display:inline-flex; align-items:center; gap:10px; padding:10px 16px; border:1px solid var(--line-strong); border-radius:8px; background:var(--paper); color:var(--forest-dark); font-size:14px; font-weight:600; }
+.ed-shell .ed-main .financial-view-tabs>button[aria-selected="true"] { background:var(--forest); border-color:var(--forest); color:#fff; }
+.ed-shell .ed-main .financial-view-tabs>button:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+.financial-pending-count { border-radius:12px; padding:2px 8px; background:var(--forest-wash); color:var(--forest-dark); font-size:12px; white-space:nowrap; }
+
+.ed-shell .ed-main .fr-request-reversal { margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
+.ed-shell .ed-main .fr-details button.fr-reversal-danger { background:#a83a2b; border:1px solid #a83a2b; color:#fff; }
+.ed-shell .ed-main .fr-details button.fr-reversal-danger:hover:not(:disabled) { background:#8f2f22; border-color:#8f2f22; }
+.ed-shell .ed-main .fr-details button.fr-reversal-danger:disabled { opacity:.6; cursor:not-allowed; }

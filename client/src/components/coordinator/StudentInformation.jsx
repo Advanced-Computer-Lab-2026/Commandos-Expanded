@@ -23,7 +23,6 @@ export default function StudentInformation({ student, profilePath, state }) {
       ['Advisor email', student.assignedAdvisor?.email || '—'],
       ['Academic standing', student.academicStanding || 'Not recorded'],
       ['Advising reasons', student.advisingReasons?.length ? student.advisingReasons.join(', ') : 'None recorded'],
-      ['Workflow status', <StatusBadge key="workflow">{student.workflowStatus || 'Not assigned'}</StatusBadge>],
       ['Blocking step', student.blockingStep || 'None'],
     ]],
     ['Credit Hours & Eligibility', [

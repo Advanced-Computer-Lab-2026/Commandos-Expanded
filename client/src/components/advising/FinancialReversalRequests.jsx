@@ -44,7 +44,7 @@ function Review({ request, onDecided }) {
     <button type="button" className="secondary" disabled={busy || !note.trim()} onClick={() => decide('Rejected')}>Reject reversal</button></div>{error && <p role="alert">{error}</p>}</div>;
 }
 
-export default function FinancialReversalRequests({ staff = false, revision = 0, onDecided }) {
+export default function FinancialReversalRequests({ staff = false, revision = 0, onDecided, onPendingCount }) {
   const [refresh, setRefresh] = useState(0), [result, setResult] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -52,6 +52,10 @@ export default function FinancialReversalRequests({ staff = false, revision = 0,
       .catch(failure => { if (!controller.signal.aborted) setResult({ error: failure.response?.data?.message || 'Could not load financial-reversal requests.' }); });
     return () => controller.abort();
   }, [refresh, revision]);
+  useEffect(() => {
+    if (!result || !onPendingCount) return;
+    onPendingCount(result.items ? result.items.filter(request => request.status === 'Pending').length : null);
+  }, [result, onPendingCount]);
   const reload = () => { setResult(null); setRefresh(value => value + 1); };
   useWorkspaceRefresh(reload);
   return <section className="portal-secondary-panel" aria-label="Financial-reversal requests">

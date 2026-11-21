@@ -5,6 +5,7 @@ import { useAuth, profileForRole, homeForRole } from '../../context/authSession'
 import NotificationBell from '../common/NotificationBell';
 import { ROLE_NAV, workspaceNavigation } from './navigationConfig';
 import './appShell.css';
+import './staffSearch.css';
 import { containDialogFocus } from './dialogFocus';
 import { useNotificationTarget } from './useNotificationTarget';
 
@@ -27,7 +28,7 @@ export default function AppShell() {
   const closeMenu = () => { setMenuOpen(false); trigger.current?.focus(); };
   // One square button hides or shows the sidebar. It sits beside the brand name, and moves to the top bar while the sidebar is hidden.
   const sidebarToggle = <button type="button" className="workspace-expand" aria-label={expanded ? 'Show navigation' : 'Hide navigation'} title={expanded ? 'Show navigation' : 'Hide navigation'} aria-expanded={!expanded} aria-controls="workspace-navigation" onClick={() => setExpanded(value => !value)}><Menu size={18} aria-hidden="true" /></button>;
-  return <div className={`admin-shell coordinator-shell ed-shell ${expanded ? 'is-workspace-expanded' : ''}`} onKeyDown={event => { if (event.key === 'Escape' && menuOpen) closeMenu(); }}>
+  return <div className={`admin-shell coordinator-shell ed-shell ${expanded ? 'is-workspace-expanded' : ''}`} data-workspace-role={user.role} onKeyDown={event => { if (event.key === 'Escape' && menuOpen) closeMenu(); }}>
     <a className="ed-skip" href="#main">Skip to main content</a>
     <button ref={trigger} className="ed-mobile-trigger" type="button" aria-label="Open navigation" aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(true)}><Menu /></button>
     {menuOpen && <button className="ed-scrim" aria-label="Close navigation" onClick={closeMenu} />}

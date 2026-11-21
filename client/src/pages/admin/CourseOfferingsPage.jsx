@@ -1,4 +1,4 @@
-import RefreshButton from '../../components/layout/RefreshButton';
+import RequestFilterToolbar from '../../components/layout/RequestFilterToolbar';
 import PortalSelect from '../../components/common/PortalSelect';
 import ActionMenu from '../../components/layout/ActionMenu';
 import ConfirmDialog from '../../components/layout/ConfirmDialog';
@@ -332,7 +332,6 @@ export default function CourseOfferingsPage() {
           </div>
         ) : (
           <div className="offering-page-actions">
-            <RefreshButton label="Refresh" onClick={loadOfferings} disabled={loading || saving || !selectedTerm} />
             <ActionMenu label="Term actions" className="row-menu" popupClassName="row-menu-popup" icon={<ChevronDown size={15} aria-hidden="true" />}>
               <button type="button" onClick={handleBulkPublish} disabled={saving || !hasUnpublished}><Send size={15} aria-hidden="true" />Publish all drafts</button>
               <button type="button" onClick={handleDuplicateOfferings} disabled={loading || saving || !selectedTerm}><Copy size={15} aria-hidden="true" />Duplicate offerings</button>
@@ -348,8 +347,8 @@ export default function CourseOfferingsPage() {
       {outcomes.some(item => !item.success) && <section className="portal-batch-results" aria-label="Failed offering updates"><h2>Updates needing attention</h2><ul>{outcomes.filter(item => !item.success).map(item => <li key={item.id}><strong>{item.label}</strong>: {item.error}</li>)}</ul><button type="button" className="secondary" disabled={saving} onClick={() => retryKind === 'edit' ? setReview(true) : publishRecords(failedPublish)}>Retry failed updates only</button></section>}
       {error && <PortalState tone="error" title="Changes could not be applied" description={error} />}
 
-      <section className="data-card offering-workspace">
-        <div className="toolbar offering-filters">
+      <div className="offering-search-filters">
+        <RequestFilterToolbar value={keyword} onSearch={value => guard.request(() => changeWorkspace({ search: value }))} label="Search offerings" placeholder="Course code or name" filterCount={3}>
           <label>
             Academic Year / Term
             <PortalSelect label="Academic Year / Term" value={selectedTerm} onChange={e => { const value = e.target.value; guard.request(() => { discardDraft(); changeWorkspace({term:value,course:'',offering:''}); }); }} disabled={saving}>
@@ -391,16 +390,15 @@ export default function CourseOfferingsPage() {
               </div>
             )}
           </div>
-        <label className="offering-keyword">Find an offering<input type="search" value={keyword} onChange={event=>{const value=event.target.value;guard.request(()=>changeWorkspace({search:value}));}} placeholder="Course code or name" /></label>
-        </div>
-
+        </RequestFilterToolbar>
+      </div>
+      <section className="data-card offering-workspace">
         {selectedCourseId && matches.length > 1 && <label>Offering record<PortalSelect label="Offering record" value={selectedOfferingId} disabled={saving} onChange={event => { const value = event.target.value; guard.request(() => { discardDraft(); changeWorkspace({offering:value}); }); }}><option value="">All matching offerings — choose a record to edit</option>{matches.map(item => <option key={item._id} value={item._id}>{item.course?.code} · {item.term?.name || item.season} · {item.slots?.length || 0} slots · {item._id}</option>)}</PortalSelect></label>}
         <div className="offering-view-bar">
           <div className="portal-view-switch" role="group" aria-label="Offering view">
             <button type="button" aria-pressed={view === 'list'} disabled={saving} onClick={() => guard.request(() => { discardDraft(); changeWorkspace({view:'list'}); })}>Offering list</button>
             <button type="button" aria-pressed={view === 'plan'} onClick={() => { if(view!=='plan')guard.request(()=>changeWorkspace({view:'plan'})); }}>Weekly plan</button>
           </div>
-          <span>{currentOfferings.filter(o => !selectedCourseId || String(o.course?._id || o.course) === selectedCourseId).length} offerings · {isEditMode ? dirty ? 'Unsaved schedule changes' : 'No changes yet' : 'Select a course to edit its schedule'}</span>
           {!isEditMode && view === 'plan' && <button type="button" className="row-action-button" onClick={handleEditClick} disabled={!selectedOffering || loading}><Pencil size={14} /> Edit schedule</button>}
         </div>
         {loadError ? <PortalState tone="error" title="Offerings could not be loaded" description={loadError} actionLabel="Try again" onAction={selectedTerm ? loadOfferings : loadTerms} /> : termsLoading || loading ? <PortalState tone="loading" title="Loading course offerings" /> : !terms.length ? <PortalState title="No academic terms" description="Create an academic term before adding course offerings." /> : !currentOfferings.length ?

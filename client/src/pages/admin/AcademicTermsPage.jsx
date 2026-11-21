@@ -1,7 +1,5 @@
 import PortalSelect from '../../components/common/PortalSelect';
-import RefreshButton from '../../components/layout/RefreshButton';
-import FilterToolbar from '../../components/layout/FilterToolbar';
-import ToolbarSearch from '../../components/layout/ToolbarSearch';
+import RequestFilterToolbar from '../../components/layout/RequestFilterToolbar';
 import ActionMenu from '../../components/layout/ActionMenu';
 import { useCallback, useState } from 'react';
 import { CalendarDays, ChevronDown, Copy, Plus, Trash2 } from 'lucide-react';
@@ -28,7 +26,6 @@ function Deadline({ value, now }) {
 export default function AcademicTermsPage() {
   const [query, setQuery] = useState({ page: 1, search: '', ...EMPTY_FILTERS });
   const [modal, setModal] = useState(null), [notice, setNotice] = useState(null);
-  const [searchText, setSearchText] = useState(''), [draft, setDraft] = useState(EMPTY_FILTERS);
   const [duplicate, setDuplicate] = useState(null), [deleting, setDeleting] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false), [deleteError, setDeleteError] = useState('');
   const resource = useResource(listTerms, query);
@@ -52,26 +49,18 @@ export default function AcademicTermsPage() {
     finally { setDeleteBusy(false); }
   }
   const applySearch = text => setQuery(q => ({ ...q, search: text, page: 1 }));
-  const applyFilters = event => { event.preventDefault(); setQuery(q => ({ ...q, ...draft, page: 1 })); };
-  const clearFilters = () => { setDraft(EMPTY_FILTERS); setQuery(q => ({ ...q, ...EMPTY_FILTERS, page: 1 })); };
+  const changeFilter = (key, value) => setQuery(previous => ({ ...previous, [key]: value, page: 1 }));
   const items = resource.data?.items || [];
   const showTable = !resource.loading && !resource.error && items.length > 0;
   const years = resource.data?.academicYears || (query.academicYear ? [query.academicYear] : []);
-  return <><div className="page-heading"><div><p className="eyebrow">ACADEMIC MANAGEMENT</p><h1>Academic terms</h1><p>Manage your academic calendar and advising deadlines.</p></div><div className="portal-page-actions"><RefreshButton disabled={resource.loading} onClick={resource.reload} /><button className="primary" onClick={() => setModal('create')}><Plus size={18} />Create term</button></div></div>
+  return <><div className="page-heading"><div><p className="eyebrow">ACADEMIC MANAGEMENT</p><h1>Academic terms</h1><p>Manage your academic calendar and advising deadlines.</p></div><div className="portal-page-actions"><button className="primary" onClick={() => setModal('create')}><Plus size={18} />Create term</button></div></div>
     {notice && <SuccessNotice key={notice.id} title={notice.title} message={notice.message} onDone={dismissNotice} />}
     <div className="terms-toolbar">
-      <FilterToolbar filterCount={['season', 'status', 'academicYear'].filter(key => query[key]).length}
-        search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={applySearch} active={Boolean(query.search)} loading={resource.loading}
-          label="Search terms" placeholder="Search by term name…" />}>
-        <div className="toolbar-filter-panel">
-          <form className="toolbar-filter-form" onSubmit={applyFilters}>
-            <label>Season<PortalSelect label="Season" value={draft.season} onChange={e => setDraft(d => ({ ...d, season: e.target.value }))}><option value="">All seasons</option>{['Winter', 'Spring', 'Summer'].map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
-            <label>Status<PortalSelect label="Term status" value={draft.status} onChange={e => setDraft(d => ({ ...d, status: e.target.value }))}><option value="">All statuses</option>{['Current', 'Upcoming', 'Active', 'Past'].map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
-            <label>Academic year<PortalSelect label="Academic year" value={draft.academicYear} onChange={e => setDraft(d => ({ ...d, academicYear: e.target.value }))}><option value="">All academic years</option>{years.map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
-            <div className="toolbar-filter-actions"><button type="submit" className="primary">Apply filters</button><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
-          </form>
-        </div>
-      </FilterToolbar>
+      <RequestFilterToolbar value={query.search} onSearch={applySearch} label="Search terms" placeholder="Search by term name…" filterCount={3}>
+        <label>Season<PortalSelect label="Season" value={query.season} onChange={event => changeFilter('season', event.target.value)}><option value="">All seasons</option>{['Winter', 'Spring', 'Summer'].map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
+        <label>Status<PortalSelect label="Term status" value={query.status} onChange={event => changeFilter('status', event.target.value)}><option value="">All statuses</option>{['Current', 'Upcoming', 'Active', 'Past'].map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
+        <label>Academic year<PortalSelect label="Academic year" value={query.academicYear} onChange={event => changeFilter('academicYear', event.target.value)}><option value="">All academic years</option>{years.map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
+      </RequestFilterToolbar>
     </div>
     <section className="data-card terms-card">
       <ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No academic terms found." retry={resource.reload} />

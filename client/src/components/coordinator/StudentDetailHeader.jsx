@@ -13,7 +13,7 @@ const badge = {
 };
 
 /* Req 9 — summary header of the student details page. */
-export default function StudentDetailHeader({ student, canAssignAdvisor, onAssignAdvisor, scheduleActions, recordActions, activityActions, collapsibleInformation = false, informationTo }) {
+export default function StudentDetailHeader({ student, canAssignAdvisor, onAssignAdvisor, scheduleActions, recordActions, activityActions, accountAction, collapsibleInformation = false, informationTo }) {
   const isAdvising = student.studentType === 'Advising Student';
   const { state } = useLocation();
 
@@ -23,7 +23,7 @@ export default function StudentDetailHeader({ student, canAssignAdvisor, onAssig
         <div>
           <p className="eyebrow">STUDENT DETAILS</p><h1>{student.fullName}</h1>
           {!collapsibleInformation && <p style={{ margin: '4px 0 12px' }}>{student.email} · ID {student.studentId || '—'}</p>}
-          {collapsibleInformation && <p>Student profile &amp; actions</p>}
+          {collapsibleInformation && <span className="student-type-highlight">{student.studentType || student.role}</span>}
           {!collapsibleInformation && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <span style={badge}>{student.studentType}</span>
             <StatusBadge>{student.workflowStatus}</StatusBadge>
@@ -31,7 +31,6 @@ export default function StudentDetailHeader({ student, canAssignAdvisor, onAssig
             <StatusBadge>{student.academicStanding}</StatusBadge>
           </div>}
         </div>
-        {collapsibleInformation && student.workflowStatus && <StatusBadge>{student.workflowStatus}</StatusBadge>}
         {isAdvising && !collapsibleInformation && (
           <div style={{ minWidth: 220 }}>
             <small>Assigned advisor</small>
@@ -46,11 +45,11 @@ export default function StudentDetailHeader({ student, canAssignAdvisor, onAssig
           </div>
         )}
       </div>
-      {collapsibleInformation && <dl className="student-profile-identity-facts">
+      {collapsibleInformation && <div className="student-profile-identity-row"><dl className="student-profile-identity-facts">
         <div><dt>Student ID</dt><dd>{student.studentId || '—'}</dd></div>
         <div><dt>Current semester</dt><dd>{student.currentSemester ?? '—'}</dd></div>
         <div><dt>Assigned advisor</dt><dd>{student.assignedAdvisor?.fullName || 'Unassigned'}</dd></div>
-      </dl>}
+      </dl>{accountAction}</div>}
       <StudentActionGroups>
         <StudentActionGroup title="Schedule Management">{scheduleActions}</StudentActionGroup>
         {(informationTo || recordActions) && <StudentActionGroup title="Student Records">

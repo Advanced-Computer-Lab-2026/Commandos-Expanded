@@ -45,14 +45,14 @@ export default function TermForm({ term, initialValues, title, save, onClose, on
       event.preventDefault(); if (hasTermEnded(term) || invalid) return;
       submit(() => save({ ...values, ...Object.fromEntries(deadlines.map(([key]) => [key, cairoDeadlineISO(values[key], initial?.[key])])), ...(term ? { updatedAt: term.updatedAt } : {}) }));
     }}>
-      <div className="popup-hero">
+      {term && <div className="popup-hero">
         <span className="popup-hero-badge" aria-hidden="true"><CalendarDays size={22} /></span>
         <div><strong>{values.name.trim() || 'New academic term'}</strong><span>{[values.academicYear.trim(), values.season].filter(Boolean).join(' · ')}</span></div>
         {term?.isCurrent && <span className="term-current-pill">Current</span>}
-      </div>
+      </div>}
       {ended && <p className="form-error" role="alert">This academic term has ended and can no longer be edited.</p>}
       <fieldset disabled={busy || ended} className="popup-fields">
-        <p className="term-form-guidance">All fields are required, including both deadlines for every season. Confirm the day-first dates shown below each field.</p>
+        {term && <p className="term-form-guidance">All fields are required, including both deadlines for every season. Confirm the day-first dates shown below each field.</p>}
         <section className="popup-card"><h3>Term details</h3><div className="form-grid">
           <label className="span-two">Term name<input name="name" value={values.name} onChange={event => change('name', event.target.value)} required maxLength={120} placeholder="Winter 2026" /><small>Suggested from season and term start; you can edit it.</small></label>
           <label>Academic year<input name="academicYear" value={values.academicYear} onChange={event => change('academicYear', event.target.value)} required pattern="[0-9]{4}/[0-9]{4}" placeholder="2026/2027" aria-invalid={!!errors.academicYear} aria-describedby={`${id}-year-help`} /><small id={`${id}-year-help`} className={errors.academicYear ? 'term-field-error' : ''}>{errors.academicYear || 'Academic years start with Winter. Editable.'}</small></label>

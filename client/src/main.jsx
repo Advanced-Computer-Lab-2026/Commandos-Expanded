@@ -21,3 +21,5 @@ import './weekly-schedules.css';
 import './automatic-filters.css';
 import './dashboard.css';
 import './window-system.css';
+import './bounded-workspaces.css';
+import './flat-workspaces.css';

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { ReturnLink } from '../../components/layout/PageHeader';
 import { getMyRegisteredCourses } from '../../api/studentScheduleViewApi';
 import RegisteredCoursesList from '../../components/student/RegisteredCoursesList';
 import CourseSlotDetailModal from '../../components/student/CourseSlotDetailModal';
@@ -27,7 +26,7 @@ export default function RegisteredCoursesPage() {
 
   const data = result.data;
   return <div className="registered-courses-page">
-    <ReturnLink to="/student/dashboard">Return to overview</ReturnLink>
+
     <div className="page-heading">
       <div><p className="eyebrow">STUDENT WORKSPACE</p><h1>My registered courses</h1><p>Review your credit hours and assigned lecture, tutorial and lab details.</p></div>
 

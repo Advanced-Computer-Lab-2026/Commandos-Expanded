@@ -7,7 +7,7 @@ import PageNumbers from '../../components/common/PageNumbers';
 import { formatDateTime } from '../../utils/presentation';
 import PortalSelect from '../../components/common/PortalSelect';
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Clock3, FileClock } from 'lucide-react';
 import { getScheduleAudit } from '../../api/scheduleAuditApi';
 import AuditHistoryFilters from '../../components/coordinator/AuditHistoryFilters';
@@ -102,7 +102,6 @@ export default function ScheduleAuditHistoryPage() {
           <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
           <h1>{studentId ? 'Student processing history' : 'Schedule audit history'}</h1>
           <p>Review recorded schedule activity, who performed it, and when it happened.</p>
-          {studentId && <Link to={`/${user?.role === 'Administrator' ? 'admin' : 'coordinator'}/students/${studentId}`}>Back to student details</Link>}
         </div>
 
       </div>

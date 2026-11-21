@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { Link, useParams, useLocation } from 'react-router-dom';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
@@ -16,11 +15,9 @@ import StudentActivityPanel from '../../components/coordinator/StudentActivityPa
 
 export default function StudentDetailPage({ basePath = '/coordinator/students' }) {
   const { id } = useParams();
-  const navigate = useNavigate();
 
   const {state} = useLocation();
   const returnTo = typeof state?.returnTo === 'string' && (state.returnTo.startsWith(basePath+'?') || (basePath.startsWith('/coordinator/') && state.returnTo.startsWith('/coordinator/pending-work?'))) ? state.returnTo : basePath;
-  const handleBack = () => navigate(returnTo);
 
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -50,10 +47,6 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   if (error) {
     return (
       <div className="resource-state">
-        <button type="button" className="secondary" onClick={handleBack}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back
-        </button>
         <p role="alert" className="form-error">{error}</p>
         <button type="button" className="primary" onClick={() => { setError(''); setReloadKey(value => value + 1); }}>Retry</button>
       </div>
@@ -67,10 +60,6 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   return (
     <div className="student-details student-record-page">
       <div className="student-record-actions">
-        <button type="button" className="secondary student-record-back" onClick={handleBack}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back to results
-        </button>
 
       </div>
       <StudentDetailHeader

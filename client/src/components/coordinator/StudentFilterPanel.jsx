@@ -35,12 +35,12 @@ export default function StudentFilterPanel({ filters = {}, setFilters, advisors 
     >
       {visibleFilters.map(({ key, label, options }) => (
         <div className="filter-group" key={key}>
-          <MultiFilterSelect label={label} value={filters[key] || []} onChange={value => setFilters(key,value)}
+          <MultiFilterSelect label={key === 'semester' ? 'Semester' : label.charAt(0) + label.slice(1).toLowerCase()} value={filters[key] || []} onChange={value => setFilters(key,value)}
             options={options.map(option => typeof option === 'string' ? {value:option,label:option} : option)} />
         </div>
       ))}
       {mode !== 'quick' && <div className="filter-group">
-        <MultiFilterSelect label="ASSIGNED ADVISOR" value={filters.advisor || []} onChange={value => setFilters('advisor',value)}
+        <MultiFilterSelect label="Assigned advisor" value={filters.advisor || []} onChange={value => setFilters('advisor',value)}
           options={[{value:'unassigned',label:'Unassigned'}, ...advisors.map(advisor => ({value:advisor.id || advisor._id,label:advisor.fullName || advisor.name}))]} />
       </div>}
     </div>

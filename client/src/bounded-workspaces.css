@@ -1,0 +1,27 @@
+/* Approved compact bounded workspace: shadcn Card/Breadcrumb and Carbon modals.
+   https://ui.shadcn.com/docs/components/base/card
+   https://ui.shadcn.com/docs/components/base/breadcrumb
+   https://v10.carbondesignsystem.com/components/modal/usage/
+   Existing styles own the palette; this layer changes layout and spacing only. */
+.ed-shell .ed-main > :not(dialog):not(.workspace-toasts) { width: min(1280px, calc(100% - 24px)); max-width: 100%; }
+.ed-shell .ed-main :is(.data-card, .activity-card, .student-summary, .eh-results-card, .fr-card, .profile-view) { max-width: 1280px; }
+.ed-shell .ed-main :is(button, a.primary, a.secondary, a.danger, .portal-row-action):not([role='combobox']):not(.portal-select-trigger):not(.multi-filter-trigger):not([data-row-detail-action]),
+.admin-modal.window-surface :is(button, a.primary, a.secondary, a.danger):not([role='combobox']):not(.portal-select-trigger):not(.multi-filter-trigger) {
+  width: fit-content; max-width: 100%; flex-grow: 0; justify-self: start;
+}
+.ed-shell .ed-main :is(.actions, .portal-form-actions, .portal-page-actions, .student-record-actions),
+.admin-modal.window-surface :is(.actions, .modal-actions, .planner-save-actions) { flex-wrap: wrap; }
+.ed-shell .ed-main .profile-view.profile-compact { width: min(860px, 100%); max-width: 860px; align-self: flex-start; flex: 0 0 auto; }
+.ed-shell .ed-main .profile-compact .profile-hero { padding-bottom: 12px; border-radius: 14px 14px 0 0; border-bottom-width: 0; }
+.ed-shell .ed-main .profile-compact .profile-workspace-context { display: block; padding: 0 20px 16px; border-top: 0; border-bottom-width: 1px; border-radius: 0 0 14px 14px; }
+.ed-shell .ed-main .profile-compact .profile-workspace-context:has(+ .profile-grid) { border-radius: 0; }
+.profile-workspace-context p { max-width: 65ch; margin: 0 0 10px; }
+.profile-workspace-context nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.profile-workspace-context a { text-underline-offset: 3px; }
+.admin-modal.window-surface[role='alertdialog'] { inset: 0; margin: auto; width: min(560px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); }
+.ed-shell .ed-main :is(.action-bar, .student-record-actions, .portal-page-actions):empty { display: none; }
+@media (max-width: 767px) {
+  .ed-shell .ed-main > :not(dialog):not(.workspace-toasts) { width: calc(100% - 8px); }
+  .ed-shell .ed-main .profile-compact .profile-workspace-context { padding: 0 16px 14px; }
+  .admin-modal.window-surface .planner-save-actions > button { flex: 0 1 auto; }
+}

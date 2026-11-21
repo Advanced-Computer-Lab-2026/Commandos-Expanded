@@ -3,7 +3,6 @@ import { formatDate } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
 
 function AdvisorCell({ advisor }) {
   if (!advisor) return 'Unassigned';
@@ -30,7 +29,7 @@ export default function StudentDirectoryTable({
 
   return <div className="table-scroll portal-roster-scroll"><table className="student-directory-table portal-roster">
     <caption className="sr-only">Student directory roster</caption>
-    <thead><tr><th>Student</th><th>Academic profile</th><th>Advisor</th><th>Workflow</th><th><span className="sr-only">Actions</span></th></tr></thead>
+    <thead><tr><th>Student</th><th>Academic profile</th><th>Advisor</th><th>Workflow</th><th>Updated</th><th><span className="sr-only">Actions</span></th></tr></thead>
     <tbody>{students.map(student => <StudentRow key={student._id} student={student} basePath={basePath} showAcademicHistory={showAcademicHistory} />)}</tbody>
   </table></div>;
 }
@@ -49,7 +48,8 @@ function StudentRow({ student, basePath, showAcademicHistory }) {
         <span className="cell-subtitle"><StatusBadge>{student.academicStanding || "Standing unavailable"}</StatusBadge></span>
       </td>
       <td data-label="Advisor"><AdvisorCell advisor={student.assignedAdvisor}/></td>
-      <td data-label="Workflow"><StatusBadge>{student.workflowStatus || "—"}</StatusBadge><span className="cell-subtitle">{student.blockingStep && student.blockingStep !== "None" ? <StatusBadge tone="danger">Blocking Step: {student.blockingStep}</StatusBadge> : "No blocking step"}</span><small className="portal-update">Updated {formatDate(student.lastUpdate || student.updatedAt)}</small></td>
-      <td data-label="Actions">{showAcademicHistory && <Link className="roster-record-link" to={`${basePath}/${student._id}/history`}>Academic history<ArrowRight size={14} aria-hidden="true" /></Link>}</td>
+      <td data-label="Workflow" title={!student.blockingStep || student.blockingStep === 'None' ? 'No blocking step' : undefined}><StatusBadge>{student.workflowStatus || "—"}</StatusBadge>{student.blockingStep && student.blockingStep !== "None" && <span className="cell-subtitle"><StatusBadge tone="danger">Blocking Step: {student.blockingStep}</StatusBadge></span>}</td>
+      <td data-label="Updated" className="roster-updated">{formatDate(student.lastUpdate || student.updatedAt)}</td>
+      <td data-label="Actions">{showAcademicHistory && <Link className="roster-record-link" aria-label={`Academic history for ${student.fullName || 'student'}`} to={`${basePath}/${student._id}/history`}>History</Link>}</td>
     </TableDetailRow>;
 }

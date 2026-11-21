@@ -2,7 +2,6 @@ import { formatDateTime } from '../../utils/presentation';
 import PageNumbers from '../../components/common/PageNumbers';
 import PortalState from '../../components/layout/PortalState';
 import { useEffect, useState } from 'react';
-import { ReturnLink } from '../../components/layout/PageHeader';
 import { useResource } from '../../components/admin/adminHooks';
 import GradPlanTimeline from '../../components/student/GradPlanTimeline';
 import ExitExamStatusCard from '../../components/student/ExitExamStatusCard';
@@ -15,7 +14,7 @@ import Modal from '../../components/admin/Modal';
 const loadPlans = (query, signal) => getMyAcceptedGraduationPlans(query.page, signal);
 const dateLabel = formatDateTime;
 
-export default function AcceptedGradPlanPage({ embedded = false }) {
+export default function AcceptedGradPlanPage() {
   const [page, setPage] = useState(1);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const resource = useResource(loadPlans, { page });
@@ -26,7 +25,7 @@ export default function AcceptedGradPlanPage({ embedded = false }) {
     window.addEventListener('focus', refresh);
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [reload]);
-  return <div className="advising-content student-record-page">{!embedded && <ReturnLink to="/student/dashboard">Return to overview</ReturnLink>}
+  return <div className="advising-content student-record-page">
     <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>My graduation plan</h1>
       <p>View your accepted graduation plans and exit-exam decisions.</p></div>
       </div>

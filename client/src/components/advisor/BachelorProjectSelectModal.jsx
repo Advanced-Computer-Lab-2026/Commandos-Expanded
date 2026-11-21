@@ -5,7 +5,7 @@ import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
 import SearchAndFilterBar from '../layout/SearchAndFilterBar';
 import ToolbarSearch from '../layout/ToolbarSearch';
-import PageHeader, { ReturnLink } from '../layout/PageHeader';
+import PageHeader from '../layout/PageHeader';
 import './draftScheduleWorkspace.css';
 import PortalSelect from '../common/PortalSelect';
 import { useEffect, useRef, useState, useCallback } from 'react';
@@ -243,22 +243,15 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
 export function AdvisingDraftSchedulePage() {
   const [notesOpen, setNotesOpen] = useState(false);
   const { studentId } = useParams();
-  const { user } = useAuth();
-  const location = useLocation();
   const resource = useBachelorProject(studentId);
   const [pickingPhase, setPickingPhase] = useState(null);
   const [expandedCourseId, setExpandedCourseId] = useState(null);
   const [notice, setNotice] = useState('');
   const [workspaceTab, setWorkspaceTab] = useState('schedule');
   const data = resource.data;
-  const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
-  const defaultReturn = base + (user.role === 'Advisor' ? '/advising-students/' : '/students/') + studentId;
-  const allowedReturns = [base + '/students/' + studentId, base + '/advising-students/' + studentId];
-  const returnTo = allowedReturns.includes(location.state?.returnTo) ? location.state.returnTo : defaultReturn;
-  const back = <ReturnLink to={returnTo}>Return to student record</ReturnLink>;
 
-  if (!data) return <div className="page-container" style={{ padding: 24 }}>{back}<ResourceState loading={!resource.loadError} error={resource.loadError} retry={resource.reload} /></div>;
-  if (!data.schedule) return <div className="page-container" style={{ padding: 24 }}>{back}<div className="resource-state">No draft exists for the current term. Create one from the student details page.</div></div>;
+  if (!data) return <div className="page-container" style={{ padding: 24 }}><ResourceState loading={!resource.loadError} error={resource.loadError} retry={resource.reload} /></div>;
+  if (!data.schedule) return <div className="page-container" style={{ padding: 24 }}><div className="resource-state">No draft exists for the current term. Create one from the student details page.</div></div>;
 
   const schedule = data.schedule;
   const canManage = data.permissions?.canManageSchedule === true;
@@ -315,7 +308,6 @@ export function AdvisingDraftSchedulePage() {
   return (
     <div className="page-container advising-draft-workspace">
       <PageHeader eyebrow="ACADEMIC SCHEDULE" title="Student academic schedule"
-        back={back}
         description={<>{data.student.fullName} · {data.term.name} · <StatusBadge>{schedule.status}</StatusBadge></>}
         actions={<>{editable && <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
           busy={resource.busy} disabled={!data.availability.allowed}

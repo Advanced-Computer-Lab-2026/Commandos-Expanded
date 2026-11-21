@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import { viewStudentSchedule } from '../../api/viewStudentScheduleApi';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
-import PageHeader, { ReturnLink } from '../../components/layout/PageHeader';
+import PageHeader from '../../components/layout/PageHeader';
 import PortalState from '../../components/layout/PortalState';
 import PrintScheduleButton from '../../components/student/PrintScheduleButton';
 import './studentSchedules.css';
@@ -27,11 +27,9 @@ const StudentSchedulePage = ({ studentId: suppliedStudentId, embedded = false })
     return () => { cancelled = true; };
   }, [studentId, revision]);
 
-  const base = user?.role === 'Administrator' ? '/admin' : user?.role === 'Advisor' ? '/advisor' : '/coordinator';
   const header = !embedded && (
     <PageHeader eyebrow="ACADEMIC SCHEDULE" title={id ? 'Student academic schedule' : 'My academic schedule'}
         description="Registered courses and time slots for the current term."
-        back={!embedded && id && <ReturnLink to={`${base}/${user?.role === 'Advisor' ? 'advising-students' : 'students'}/${id}`}>Return to student record</ReturnLink>}
         actions={<>
           {user?.role === 'Normal Student' && <Link className="secondary" to="/student/swap">View eligible groups for swap</Link>}
 

@@ -1,0 +1,43 @@
+/* Approved option 1: unified identity and compact sections.
+   Reference: https://v3.shadcn.com/examples/forms
+   Original profile styles continue to supply every surface and text color. */
+.ed-shell .ed-main .profile-page { padding-bottom: 16px; }
+.ed-shell .ed-main .profile-page > .page-heading { margin-bottom: 16px; gap: 8px; }
+.ed-shell .ed-main .profile-page > .page-heading > div:first-child { flex: 1 1 auto; }
+.ed-shell .ed-main .profile-page > .page-heading h1 { margin: 8px 0; }
+.ed-shell .ed-main .profile-view.profile-compact { max-width: none; width: 100%; gap: 0; border-radius: 14px; overflow: hidden; }
+.ed-shell .ed-main .profile-compact .profile-hero { gap: 14px; padding: 16px 20px; border-radius: 14px; }
+.ed-shell .ed-main .profile-compact:has(.profile-grid) .profile-hero { border-radius: 14px 14px 0 0; }
+.ed-shell .ed-main .profile-compact .profile-avatar { width: 44px; height: 44px; font-size: 18px; }
+.ed-shell .ed-main .profile-compact .profile-hero-text { flex: 0 1 auto; }
+.ed-shell .ed-main .profile-compact .profile-hero-text h2 { margin: 0 0 4px; font-size: 22px; }
+.ed-shell .ed-main .profile-compact .profile-hero-text p { font-size: 14px; }
+.ed-shell .ed-main .profile-compact .profile-hero-pills { flex: 0 1 auto; justify-content: flex-start; margin-left: 6px; gap: 8px; }
+.ed-shell .ed-main .profile-compact .profile-pill { padding: 3px 10px; font-size: 14px; }
+.ed-shell .ed-main .profile-compact .profile-grid { gap: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ed-shell .ed-main .profile-compact .profile-card { border-radius: 0; border-top-width: 0; padding: 16px 20px; }
+.ed-shell .ed-main .profile-compact .profile-card:last-child { border-radius: 0 0 14px 14px; }
+.ed-shell .ed-main .profile-compact .profile-card h3 { font-size: 14px; text-transform: none; letter-spacing: normal; margin: 0 0 12px; padding: 0; border-bottom: 0; }
+.ed-shell .ed-main .profile-compact .profile-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; }
+.ed-shell .ed-main .profile-compact .profile-facts > div { min-width: 0; }
+.ed-shell .ed-main .profile-compact .profile-facts dt { font-size: 14px; margin-bottom: 3px; }
+.ed-shell .ed-main .profile-compact .profile-facts dd { font-size: 14px; }
+.ed-shell .ed-main .profile-compact .profile-stats { gap: 12px; }
+.ed-shell .ed-main .profile-compact .profile-stats > div { align-items: flex-start; padding: 10px 12px; text-align: left; gap: 6px; }
+.ed-shell .ed-main .profile-compact .profile-stats dd { font-size: 20px; }
+.ed-shell .ed-main .profile-compact .profile-stats :is(dt, dd small, dd.is-missing) { font-size: 14px; }
+.ed-shell .ed-main .profile-compact .profile-advisor { gap: 10px; }
+.ed-shell .ed-main .profile-compact .profile-advisor-avatar { width: 34px; height: 34px; }
+.ed-shell .ed-main .profile-compact .profile-advisor :is(strong, a) { font-size: 14px; }
+@media (max-width: 760px) {
+  .ed-shell .ed-main .profile-compact .profile-hero { display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 14px 16px; gap: 10px 12px; }
+  .ed-shell .ed-main .profile-compact .profile-hero-pills { grid-column: 2; margin: 0; }
+  .ed-shell .ed-main .profile-compact .profile-hero-text p { align-items: flex-start; }
+  .ed-shell .ed-main .profile-compact .profile-card { padding: 14px 16px; }
+  .ed-shell .ed-main .profile-compact .profile-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ed-shell .ed-main .profile-compact .profile-stats { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ed-shell .ed-main .profile-compact .profile-stats > div { flex-direction: row-reverse; align-items: baseline; justify-content: space-between; }
+}
+@media (max-width: 380px) {
+  .ed-shell .ed-main .profile-compact .profile-facts { grid-template-columns: minmax(0, 1fr); }
+}

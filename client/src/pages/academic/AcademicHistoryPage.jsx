@@ -1,14 +1,12 @@
 import TableDetailRow from '../../components/layout/TableDetailRow';
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { Link, useParams, useLocation } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import { getStudentAcademicHistory } from '../../api/academicHistoryApi';
 import { useResource } from '../../components/admin/adminHooks';
 import ResourceState from '../../components/admin/ResourceState';
-import { homeForRole } from '../../context/authSession';
 import PortalState from '../../components/layout/PortalState';
-import { ReturnLink } from '../../components/layout/PageHeader';
 import './academicHistory.css';
 import StudentRecordSections from '../../components/coordinator/StudentRecordSections';
 
@@ -33,7 +31,6 @@ export default function AcademicHistoryPage({ studentId: suppliedStudentId, embe
   const params = useParams();
   const studentId = suppliedStudentId || params.studentId || 'me';
   const { user } = useAuth();
-  const { state } = useLocation();
   const resource = useResource(loadHistory, { studentId });
   // Completed courses start minimized; the other sections start open.
   const [open, setOpen] = useState({ completed: true, current: true, remaining: true });
@@ -43,9 +40,7 @@ export default function AcademicHistoryPage({ studentId: suppliedStudentId, embe
   const student = history.student;
   const fields = [['Advisor', student.advisor?.fullName || 'Unassigned'], ['Major', student.major || 'Undeclared'], ['GPA', student.gpa ?? '—'], ['Completed hours', student.completedHours], ['Current semester', student.currentSemester ?? '—'], ['Current term', history.currentTerm || 'Not configured']];
   return <div className="academic-history-page">
-    {!embedded && <div style={{ marginBottom: '24px' }}>
-      <ReturnLink state={state} to={studentId !== 'me' && ['Advisor','Coordinator'].includes(user.role) ? user.role === 'Advisor' ? `/advisor/advising-students/${studentId}` : `/coordinator/students/${studentId}` : homeForRole(user.role)}>Return to {studentId === 'me' ? 'workspace' : 'student record'}</ReturnLink>
-    </div>}
+
     <div className="page-heading">
       <div>
         <p className="eyebrow">STUDENT RECORDS</p>

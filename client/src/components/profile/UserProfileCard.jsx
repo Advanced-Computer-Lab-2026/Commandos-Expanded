@@ -1,5 +1,8 @@
-import { Clock, GraduationCap, Mail, UserCheck, UserRound } from 'lucide-react';
+import { Clock, GraduationCap, Mail, UserCheck } from 'lucide-react';
 import StatusBadge from '../layout/StatusBadge';
+import { Link } from 'react-router-dom';
+import { ROLE_NAV } from '../layout/navigationConfig';
+import './compact-profile.css';
 
 const initialsOf = name => (name || 'User').split(/\s+/).filter(Boolean).map(part => part[0].toUpperCase()).slice(0, 2).join('');
 const STAFF_ROLES = ['Advisor', 'Coordinator', 'Administrator'];
@@ -19,7 +22,8 @@ export default function UserProfileCard({ profile }) {
   if (!profile) return null;
   const isStudent = ['Normal Student', 'Advising Student'].includes(profile.role);
   const advisor = profile.assignedAdvisor;
-  return <section className="profile-view" aria-label="Profile details">
+  const workspaceLinks = (ROLE_NAV[profile.role] || []).flatMap(group => group.items).slice(0, 3);
+  return <section className="profile-view profile-compact" aria-label="Profile details">
     <header className="profile-hero">
       <span className="profile-avatar" aria-hidden="true">{initialsOf(profile.fullName)}</span>
       <div className="profile-hero-text">
@@ -31,22 +35,19 @@ export default function UserProfileCard({ profile }) {
         <span className={`profile-pill ${profile.isActive ? 'is-active' : 'is-inactive'}`}>{profile.isActive ? 'Active' : 'Inactive'}</span>
       </div>
     </header>
+    <div className="profile-hero profile-workspace-context"><nav aria-label="Profile workspace links">{workspaceLinks.map(([label, path]) => <Link key={path} to={path}>{label}</Link>)}</nav></div>
 
-    <div className="profile-grid">
-      <Card icon={UserRound} title="Account" wide={!isStudent}>
-        <Facts items={[['Full name', profile.fullName], ['GUC email', profile.email], ['System role', profile.role]]} />
-      </Card>
-
-      {isStudent && <Card icon={GraduationCap} title="Academic details">
+    {isStudent && <div className="profile-grid">
+      <Card icon={GraduationCap} title="Academic details" wide>
         <Facts items={[
           ['Student ID', profile.studentId],
-          ['Student type', profile.studentType],
+          ...(profile.studentType && profile.studentType !== profile.role ? [['Student type', profile.studentType]] : []),
           ['Faculty / major', `${profile.faculty || '—'} / ${profile.major || '—'}`],
           ['Current semester', profile.currentSemester ? `Semester ${profile.currentSemester}` : '—'],
           ['Academic standing', <StatusBadge key="standing">{profile.academicStanding}</StatusBadge>],
           ['Schedule status', <StatusBadge key="schedule">{profile.scheduleStatus}</StatusBadge>],
         ]} />
-      </Card>}
+      </Card>
 
       {profile.role === 'Advising Student' && <Card icon={Clock} title="Advising hours" wide>
         <dl className="profile-stats">
@@ -61,6 +62,6 @@ export default function UserProfileCard({ profile }) {
           ? <div className="profile-advisor"><span className="profile-advisor-avatar" aria-hidden="true">{initialsOf(advisor.fullName)}</span><div><strong>{advisor.fullName}</strong><a href={`mailto:${advisor.email}`}>{advisor.email}</a></div></div>
           : <p className="profile-empty">No advisor assigned</p>}
       </Card>}
-    </div>
+    </div>}
   </section>;
 }

@@ -1,7 +1,7 @@
 import TableDetailRow from '../../components/layout/TableDetailRow';
 import { formatMoney } from "../../utils/presentation";
 import { formatDate } from '../../utils/presentation';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import PortalState from '../../components/layout/PortalState';
 import ResourceState from '../../components/admin/ResourceState';
@@ -28,10 +28,6 @@ export default function AdvisingStudentDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
-  const { state } = useLocation();
-  const rosterPath = `${base}/advising-students`;
-  const returnTo = typeof state?.returnTo === 'string' && (state.returnTo === rosterPath || state.returnTo.startsWith(`${rosterPath}?`))
-    ? state.returnTo : rosterPath;
 
   const resource = useAdvisingResource(`/advising/students/${id}`, { keepPrevious: true });
   const student = resource.data?.student;
@@ -102,7 +98,6 @@ export default function AdvisingStudentDetailPage() {
 
   return (
     <div className="advising-content student-details student-details-page student-record-page student-advising-record">
-      <Link className="text-button academic-back-link" to={returnTo}>← Advising students</Link>
 
       <ResourceState {...resource} retry={resource.reload} />
 

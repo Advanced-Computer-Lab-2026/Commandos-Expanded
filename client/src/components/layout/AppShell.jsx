@@ -13,7 +13,7 @@ const ICONS = { House, Inbox, Users, CalendarDays, Layers, UserRoundCheck, Walle
 
 export default function AppShell() {
   const { user, logout } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search, state } = useLocation();
   const [params] = useSearchParams();
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -31,6 +31,18 @@ export default function AppShell() {
   const groups = ROLE_NAV[user.role] ?? [];
   const navigation = workspaceNavigation(user.role, pathname);
   if (pathname === '/advisor/graduation-plans/drafts' && params.get('draft')) navigation.crumbs = [{ label: 'Graduation plans', to: '/advisor/graduation-plans/drafts' }, { label: 'Edit plan' }];
+  if (/^\/(admin|coordinator)\/schedule-audit$/.test(pathname) && params.get('studentId')) {
+    const roster = `/${user.role === 'Administrator' ? 'admin' : 'coordinator'}/students`;
+    navigation.crumbs = [{ label: 'Students', to: roster }, { label: 'Student record', to: `${roster}/${encodeURIComponent(params.get('studentId'))}` }, { label: 'Schedule audit' }];
+  }
+  const home = homeForRole(user.role);
+  const crumbs = navigation.crumbs[0]?.to === home ? navigation.crumbs : [{ label: 'Workspace', to: home }, ...navigation.crumbs];
+  const crumbTarget = crumb => {
+    if (typeof state?.returnTo === 'string' && (state.returnTo === crumb.to || state.returnTo.startsWith(`${crumb.to}?`))) return state.returnTo;
+    if (crumb.to?.endsWith('/financial-records')) return { pathname: crumb.to, search };
+    if (crumb.to === '/coordinator/students' && typeof state?.returnTo === 'string' && state.returnTo.startsWith('/coordinator/pending-work?')) return state.returnTo;
+    return crumb.to;
+  };
   const name = user.fullName || user.role;
   const initials = name.split(' ').filter(Boolean).slice(0, 2).map(word => word[0]).join('');
   const closeMenu = () => { setMenuOpen(false); trigger.current?.focus(); };
@@ -51,7 +63,7 @@ export default function AppShell() {
       <div className="ed-user"><Link className="ed-identity" to={profileForRole(user.role)} aria-label={`View profile of ${name}`}><span className="ed-avatar">{initials}</span><span className="ed-identity-text"><strong>{name}</strong><small>{user.role}</small></span><ChevronRight className="ed-identity-chevron" size={16} aria-hidden="true" /></Link><button type="button" className="ed-signout" onClick={() => { const event = new CustomEvent('workspace:leave',{cancelable:true,detail:()=>logout()}); if(window.dispatchEvent(event))logout(); }}><LogOut size={15} aria-hidden="true" /> Sign out</button></div>
     </aside>
     <div className="ed-content">
-      <header className="ed-topbar"><div className="ed-topbar-start">{expanded && sidebarToggle}{navigation.crumbs.some(crumb => crumb.to) ? <nav className="ed-breadcrumb" aria-label="Breadcrumb"><Link to={homeForRole(user.role)}>Workspace</Link><span>/</span>{navigation.crumbs.map((crumb,index) => <span className="ed-crumb" key={`${crumb.label}-${index}`}>{index > 0 && <span aria-hidden="true">/</span>}{crumb.to ? <Link to={crumb.to}>{crumb.label}</Link> : <strong aria-current="page">{crumb.label}</strong>}</span>)}</nav> : <strong className="ed-section-title">{navigation.crumbs.at(-1)?.label || 'Workspace'}</strong>}</div><div className="ed-top-actions"><NotificationBell /><Link className="ed-avatar" aria-label="View profile" to={profileForRole(user.role)}>{initials}</Link></div></header>
+      <header className="ed-topbar"><div className="ed-topbar-start">{expanded && sidebarToggle}{navigation.crumbs.some(crumb => crumb.to) ? <nav className="ed-breadcrumb" aria-label="Breadcrumb">{crumbs.map((crumb,index) => <span className="ed-crumb" key={`${crumb.label}-${index}`}>{index > 0 && <span aria-hidden="true">/</span>}{crumb.to ? <Link to={crumbTarget(crumb)} state={state}>{crumb.label}</Link> : <strong aria-current="page">{crumb.label}</strong>}</span>)}</nav> : <strong className="ed-section-title">{navigation.crumbs.at(-1)?.label || 'Workspace'}</strong>}</div><div className="ed-top-actions"><NotificationBell /><Link className="ed-avatar" aria-label="View profile" to={profileForRole(user.role)}>{initials}</Link></div></header>
       <main id="main" className="ed-main" tabIndex={-1}><Outlet context={{user}} /></main>
     </div>
     <WorkspaceToasts />

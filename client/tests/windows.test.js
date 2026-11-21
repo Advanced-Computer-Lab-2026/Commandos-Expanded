@@ -4,14 +4,24 @@ import { createElement as h } from 'react';
 import { renderToString } from 'react-dom/server';
 import { createServer } from 'vite';
 
-let server, Modal, ConfirmDialog, PlanTermDetails;
+let server, Modal, ConfirmDialog, PlanTermDetails, UnsavedChangesDialog;
 before(async () => {
   server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' });
   Modal = (await server.ssrLoadModule('/src/components/admin/Modal.jsx')).default;
   ConfirmDialog = (await server.ssrLoadModule('/src/components/layout/ConfirmDialog.jsx')).default;
   PlanTermDetails = (await server.ssrLoadModule('/src/components/coordinator/PlanTermDetails.jsx')).default;
+  UnsavedChangesDialog = (await server.ssrLoadModule('/src/components/layout/UnsavedChangesDialog.jsx')).default;
 });
 after(async () => { await server?.close(); });
+
+test('unsaved changes use a centered confirmation with all existing actions protected while busy', () => {
+  const guard = { open: true, stay() {}, discard() {} };
+  const html = renderToString(h(UnsavedChangesDialog, { guard, busy: true, onReview() {} }));
+  assert.match(html, /data-window="dialog"[^>]*role="alertdialog"/);
+  assert.equal((html.match(/disabled=""/g) || []).length, 4);
+  for (const label of ['Keep editing', 'Discard changes', 'Review &amp; save']) assert.ok(html.includes(label));
+  assert.equal(renderToString(h(UnsavedChangesDialog, { guard: { ...guard, open: false } })), '');
+});
 
 test('each window type preserves native dialog semantics and a labelled title', () => {
   for (const variant of ['dialog', 'sheet', 'workspace']) {

@@ -1,18 +1,10 @@
 import { useEffect, useState } from 'react';
-import PageHeader, { ReturnLink } from '../../components/layout/PageHeader';
+import PageHeader from '../../components/layout/PageHeader';
 import PortalState from '../../components/layout/PortalState';
-import { useAuth, homeForRole } from '../../context/authSession';
+import { useAuth } from '../../context/authSession';
 import { getMyProfile } from '../../api/profileApi.js';
 import UserProfileCard from '../../components/profile/UserProfileCard.jsx';
 import StudentAcademicWorkspace from '../../components/coordinator/StudentAcademicWorkspace';
-
-const returnLabels = {
-  Administrator: 'Return to academic terms',
-  Coordinator: 'Return to students',
-  Advisor: 'Return to overview',
-  'Normal Student': 'Return to dashboard',
-  'Advising Student': 'Return to dashboard',
-};
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
@@ -64,7 +56,6 @@ export default function ProfilePage() {
   return (
     <div className="profile-page">
       <PageHeader eyebrow="ACCOUNT" title="My profile" description="Your university account and academic contact details."
-        back={<ReturnLink to={homeForRole(user.role)}>{returnLabels[user.role] || 'Return to workspace'}</ReturnLink>}
          />
 
       {loading && <PortalState tone="loading" title="Loading profile details…" />}

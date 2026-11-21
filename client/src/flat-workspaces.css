@@ -1,0 +1,67 @@
+/* Approved option 3: flat, table-focused workspaces.
+   https://v10.carbondesignsystem.com/components/data-table/usage/#placement
+   https://atlassian.design/foundations/spacing/
+   Spacing follows 8/12/16/24px steps. Original styles retain all colors. */
+.ed-shell .ed-main { padding: 16px 24px; }
+.ed-shell .ed-main > :not(dialog):not(.workspace-toasts) { width: calc(100% - 8px); max-width: none; }
+.ed-shell .ed-main :is(.data-card, .activity-card, .student-summary, .eh-results-card, .fr-card) { max-width: none; border-radius: 0; box-shadow: none; }
+.ed-shell .ed-main :is(.data-card, .eh-results-card):has(table) { border-width: 1px 0 0; padding: 0; }
+.ed-shell .ed-main :is(.table-scroll, .portal-roster-scroll, .eh-table-scroll, .audit-table-scroll, .offering-list-scroll) { border-radius: 0; box-shadow: none; }
+.ed-shell .ed-main :is(.page-heading, .eh-page-heading) { margin-bottom: 12px; gap: 8px; }
+.ed-shell .ed-main :is(.page-heading, .eh-page-heading) > div:first-child { flex-basis: auto; }
+.ed-shell .ed-main .page-heading h1 { margin: 0 0 4px; }
+.ed-shell .ed-main .page-heading p { margin: 0; }
+.ed-shell .ed-main .staff-directory-layout > div { gap: 8px !important; }
+.ed-shell .ed-main .automatic-filter-toolbar { margin: 0 0 4px; padding: 0; border-radius: 0; box-shadow: none; }
+.ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-row { gap: 12px; align-items: flex-end; }
+.ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-quick { flex: 0 1 42%; gap: 8px; }
+.ed-shell .ed-main .automatic-filter-toolbar .multi-filter-select > summary { text-transform: none; letter-spacing: normal; }
+.ed-shell .ed-main table :is(th, td) { padding: 8px 12px; vertical-align: middle; }
+.ed-shell .ed-main table th { font-weight: 600; }
+.ed-shell .ed-main :is(.portal-roster, .advising-roster-table) { width: 100%; min-width: 0; table-layout: fixed; }
+.ed-shell .ed-main :is(.portal-roster, .advising-roster-table) th:nth-child(1) { width: 21%; }
+.ed-shell .ed-main :is(.portal-roster, .advising-roster-table) th:nth-child(2) { width: 20%; }
+.ed-shell .ed-main :is(.portal-roster, .advising-roster-table) th:nth-child(3) { width: 15%; }
+.ed-shell .ed-main :is(.portal-roster, .advising-roster-table) th:nth-child(4) { width: 25%; }
+.ed-shell .ed-main :is(.portal-roster, .advising-roster-table) th:nth-child(5) { width: 12%; }
+.ed-shell .ed-main :is(.portal-roster, .advising-roster-table) th:last-child { width: 7%; }
+.ed-shell .ed-main :is(.portal-roster, .advising-roster-table) td { padding: 8px 12px; }
+.ed-shell .ed-main :is(.portal-roster, .advising-roster-table) .cell-subtitle { margin-top: 2px; }
+.ed-shell .ed-main :is(.portal-roster, .advising-roster-table) .roster-updated { font-variant-numeric: tabular-nums; }
+.ed-shell .ed-main a.roster-record-link { padding: 2px 4px; border: 0; border-radius: 0; white-space: nowrap; box-shadow: none; }
+.ed-shell .ed-main :is(.portal-pagination, .page-numbers, .pagination) { padding: 8px 12px; margin-top: 8px; border-radius: 0; box-shadow: none; }
+.ed-shell .ed-main :is(.academic-workflow-facts, .academic-history-section, .fr-hero, .offering-list-scroll, .notification-inbox) { border-radius: 0; box-shadow: none; }
+.ed-shell .ed-main .academic-workflow-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; padding: 12px 16px; margin: 12px 0; border-width: 1px 0; }
+.ed-shell .ed-main .academic-workflow-facts dd { margin-top: 4px; }
+.ed-shell .ed-main .academic-history-section .academic-history-toggle { padding: 12px 16px; }
+.ed-shell .ed-main .profile-page > .page-heading { margin-bottom: 12px; }
+.ed-shell .ed-main .profile-view.profile-compact { width: min(1040px, 100%); max-width: 1040px; border-radius: 0; overflow: visible; }
+.ed-shell .ed-main .profile-compact .profile-hero,
+.ed-shell .ed-main .profile-compact:has(.profile-grid) .profile-hero,
+.ed-shell .ed-main .profile-compact .profile-workspace-context { border-radius: 0; border-left-width: 0; border-right-width: 0; box-shadow: none; }
+.ed-shell .ed-main .profile-compact .profile-hero { padding: 12px 16px; gap: 12px; }
+.ed-shell .ed-main .profile-compact .profile-workspace-context { padding: 0 16px 12px; }
+.ed-shell .ed-main .profile-compact .profile-card,
+.ed-shell .ed-main .profile-compact .profile-card:last-child { border-radius: 0; border-left: 0; border-right: 0; padding: 12px 16px; box-shadow: none; }
+.ed-shell .ed-main .profile-compact .profile-facts { gap: 12px 24px; }
+.ed-shell .ed-main .profile-compact .profile-stats > div { border-radius: 0; border-width: 0 0 1px; padding: 8px 12px; }
+.ed-shell .ed-main .student-record-tabs > button { padding-top: 8px; padding-bottom: 8px; }
+.ed-shell .ed-main .student-record-tabpanel { padding-top: 12px; }
+@media (max-width: 1000px) and (min-width: 761px) {
+  .ed-shell .ed-main :is(.portal-roster, .advising-roster-table) { min-width: 880px; }
+}
+@media (max-width: 760px) {
+  .ed-shell .ed-main { padding: 16px; }
+  .ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-row { flex-wrap: wrap; }
+  .ed-shell .ed-main .automatic-filter-toolbar .filter-toolbar-quick { flex: 1 1 100%; }
+  .ed-shell .ed-main :is(.portal-roster, .advising-roster-table) td { padding: 4px 0; }
+  .ed-shell .ed-main .portal-roster td::before { font-size: 14px; line-height: 1.5; }
+  .ed-shell .ed-main .portal-roster td:is(:first-child, :nth-child(2), :last-child)::before { display: none; }
+  .ed-shell .ed-main .portal-roster td:is(:first-child, :nth-child(2)) { display: block; }
+  .ed-shell .ed-main .portal-roster td:last-child { display: flex; align-items: center; gap: 8px; }
+  .ed-shell .ed-main .portal-roster td:last-child a { justify-self: start; }
+  .ed-shell .ed-main .academic-workflow-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; }
+  .ed-shell .ed-main .profile-compact .profile-hero { padding: 12px; }
+  .ed-shell .ed-main .profile-compact .profile-workspace-context { display: block; padding: 0 12px 12px; }
+  .ed-shell .ed-main .profile-compact .profile-card { padding: 12px; }
+}

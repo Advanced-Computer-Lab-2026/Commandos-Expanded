@@ -106,7 +106,7 @@ export default function GraduationPlanBuilderPage() {
       {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
       {resource.data && <><div className="portal-form-actions"><button type="button" className="primary" disabled={busy} onClick={() => setAssigningTerms(true)}>Edit term assignments</button></div>
         {editing?.coordinatorNote && <p>Coordinator feedback: {editing.coordinatorNote}</p>}
-        {assigningTerms && <Modal title="Graduation term assignments" busy={busy} onClose={() => setAssigningTerms(false)}><div className="modal-body"><SavePrivateDraftButton busy={busy} onSave={save} /><PlanTermAssignmentGrid key={draftId || studentId} context={resource.data} termsPlan={terms} onChange={setTerms} disabled={busy} />{resource.error && <p role="alert" className="form-error">{resource.error}</p>}</div></Modal>}</>}
+        {assigningTerms && <Modal variant="workspace" title="Graduation term assignments" busy={busy} onClose={() => setAssigningTerms(false)}><div className="modal-body"><SavePrivateDraftButton busy={busy} onSave={save} /><PlanTermAssignmentGrid key={draftId || studentId} context={resource.data} termsPlan={terms} onChange={setTerms} disabled={busy} />{resource.error && <p role="alert" className="form-error">{resource.error}</p>}</div></Modal>}</>}
     </section> },
     { id: 'drafts', label: 'Private drafts', content:
     <section className="private-plans-section"><h2>My private drafts</h2>

@@ -135,7 +135,7 @@ export default function ResubmitGraduationPlanModal({ plan, onClose, onSuccess }
   }
 
   return (
-    <Modal
+    <Modal variant="workspace"
       title="Correct and resubmit graduation plan"
       subtitle="Update the plan using courses from the active course catalogue, then send it back to the Coordinator."
       onClose={onClose}

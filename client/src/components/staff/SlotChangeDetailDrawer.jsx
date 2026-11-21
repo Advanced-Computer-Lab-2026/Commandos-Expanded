@@ -48,7 +48,7 @@ export default function SlotChangeDetailDrawer({ requestId, onClose, onChanged }
   const comparison = comparisonResult.requestId === requestId ? comparisonResult.data : null;
   const afterDecision = () => { setSelectedSlotId(''); setRevision(value => value + 1); onChanged?.(); };
 
-  return <Modal title="Slot-change request" onClose={onClose} showClose={false}>
+  return <Modal variant="sheet" title="Slot-change request" onClose={onClose} showClose={false}>
     <div className="removal-dialog slot-dialog" aria-busy={loading}>
       {loading && <p role="status">Loading request…</p>}
       {!loading && result.error && <div role="alert" className="slot-dialog-error">

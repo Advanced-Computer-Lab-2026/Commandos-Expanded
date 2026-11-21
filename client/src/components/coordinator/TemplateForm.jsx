@@ -106,7 +106,7 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
     }));
   }
 
-  return <Modal title={title} subtitle="Select lectures and tutorial/lab options belonging to this group number. Student assignment selects the matching tutorial number." onClose={onClose} busy={busy} showClose={!template}>
+  return <Modal variant="workspace" title={title} subtitle="Select lectures and tutorial/lab options belonging to this group number. Student assignment selects the matching tutorial number." onClose={onClose} busy={busy} showClose={!template}>
     <form onSubmit={handleSubmit} className="schedule-template-form">
       <fieldset className="form-grid" disabled={busy}>
         <label className="span-two">Academic term<PortalSelect label="Academic term" data-autofocus value={values.term} required onChange={event => change('term', event.target.value)} disabled={options.loading || Boolean(options.error)}>

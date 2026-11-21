@@ -20,3 +20,4 @@ import './student-record.css';
 import './weekly-schedules.css';
 import './automatic-filters.css';
 import './dashboard.css';
+import './window-system.css';

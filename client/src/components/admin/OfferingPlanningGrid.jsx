@@ -59,7 +59,7 @@ export default function OfferingPlanningGrid({ offerings, ...actions }) {
           </td>;
         })}</TableDetailRow>)}</tbody></table>
     </div>
-    {cellView && <Modal title={`${cellView.day} · ${OFFERING_PERIODS[cellView.index].label}`} subtitle="All sessions in this period" onClose={() => setCellView(null)} showClose={false}>
+    {cellView && <Modal variant="sheet" title={`${cellView.day} · ${OFFERING_PERIODS[cellView.index].label}`} subtitle="All sessions in this period" onClose={() => setCellView(null)} showClose={false}>
       <div className="popup-form">
         <div className="popup-hero">
           <span className="popup-hero-badge" aria-hidden="true"><CalendarClock size={22} /></span>
@@ -72,7 +72,7 @@ export default function OfferingPlanningGrid({ offerings, ...actions }) {
         <footer className="modal-actions"><button type="button" className="secondary" onClick={() => setCellView(null)}>Close</button></footer>
       </div>
     </Modal>}
-    {selected && <Modal title={`${selected.offering.course?.code} · ${typeLabel(selected.slot.componentType)}`} subtitle={selected.offering.course?.name} onClose={() => setInspected(null)} showClose={false}>
+    {selected && <Modal variant="sheet" title={`${selected.offering.course?.code} · ${typeLabel(selected.slot.componentType)}`} subtitle={selected.offering.course?.name} onClose={() => setInspected(null)} showClose={false}>
       <div className="popup-form">
         <div className="popup-hero">
           <span className="popup-hero-badge" aria-hidden="true"><CalendarClock size={22} /></span>

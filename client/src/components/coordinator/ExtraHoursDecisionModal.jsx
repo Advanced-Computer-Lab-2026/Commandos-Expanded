@@ -4,7 +4,7 @@ import StatusBadge from '../layout/StatusBadge';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock3, CreditCard, X } from 'lucide-react';
 import ExtraHoursHistory from '../advising/ExtraHoursHistory';
-import { containDialogFocus } from '../layout/dialogFocus';
+import Modal from '../admin/Modal';
 import ConfirmDialog from '../layout/ConfirmDialog';
 
 const formatDate = formatDateTime;
@@ -17,10 +17,11 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
   const [confirming, setConfirming] = useState(false);
   const closeButton = useRef(null);
   useEffect(() => {
+    if (!inline) return undefined;
     const opener = document.activeElement;
     closeButton.current?.focus();
     return () => opener?.focus();
-  }, []);
+  }, [inline]);
   const courses = request.requestedCourses ?? [];
   const canAdjudicate = request.coordinatorDecision === 'Pending';
   const eligibility = request.eligibility;
@@ -49,10 +50,9 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
     }
   };
 
-  return (
-    <div className={inline ? "eh-review-inspector" : "eh-modal-backdrop"} onMouseDown={event => event.target === event.currentTarget && !loading && onClose()}>
-      <section className="eh-decision-modal" role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-labelledby="eh-modal-title" aria-describedby="eh-modal-description" onKeyDown={event => { if (!inline) containDialogFocus(event); if (event.key === 'Escape' && !loading) onClose(); }}>
-        <header className="eh-modal-header">
+  const content = (
+      <section className="eh-decision-modal" role="region" aria-label="Extra-hours request review">
+        {inline && <header className="eh-modal-header">
           <div>
             <p className="eh-eyebrow">COORDINATOR REVIEW</p>
             <h2 id="eh-modal-title">{canAdjudicate ? 'Review extra-hours request' : 'Extra-hours request details'}</h2>
@@ -61,7 +61,7 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
           <button ref={closeButton} type="button" className="eh-icon-button" onClick={onClose} disabled={loading} aria-label="Close review">
             <X size={19} />
           </button>
-        </header>
+        </header>}
 
         <div className="eh-modal-content">
           <section aria-label="Extra-hours eligibility checks" className="eh-eligibility">
@@ -171,9 +171,11 @@ const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false })
           </> : <button type="button" className="eh-button eh-button-primary" onClick={onClose}>Done</button>}
         </footer>
       </section>
-      {confirming && <ConfirmDialog title={decision === 'Approved' ? 'Approve extra hours?' : 'Reject extra hours?'} description={`Record this decision for ${request.student?.fullName || 'the student'}? Approval still requires payment or confirmed deferral before courses activate.`} confirmLabel="Confirm decision" destructive={decision === 'Rejected'} busy={loading} onConfirm={saveDecision} onClose={() => setConfirming(false)}><p>{note.trim()}</p>{error && <p role="alert">{error}</p>}</ConfirmDialog>}
-    </div>
   );
+  return <>
+    {inline ? <div className="eh-review-inspector">{content}</div> : <Modal variant="sheet" title={canAdjudicate ? 'Review extra-hours request' : 'Extra-hours request details'} subtitle="Review eligibility, course charges and the recorded outcome." busy={loading} onClose={onClose}>{content}</Modal>}
+      {confirming && <ConfirmDialog title={decision === 'Approved' ? 'Approve extra hours?' : 'Reject extra hours?'} description={`Record this decision for ${request.student?.fullName || 'the student'}? Approval still requires payment or confirmed deferral before courses activate.`} confirmLabel="Confirm decision" destructive={decision === 'Rejected'} busy={loading} onConfirm={saveDecision} onClose={() => setConfirming(false)}><p>{note.trim()}</p>{error && <p role="alert">{error}</p>}</ConfirmDialog>}
+  </>;
 };
 
 export default ExtraHoursDecisionModal;

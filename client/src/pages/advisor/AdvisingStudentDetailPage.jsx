@@ -218,7 +218,7 @@ export default function AdvisingStudentDetailPage() {
 
         </div>
       )}
-      {historyRequest && <Modal title="Extra-hours request history" onClose={() => setHistoryRequest(null)}>
+      {historyRequest && <Modal variant="sheet" title="Extra-hours request history" onClose={() => setHistoryRequest(null)}>
         <div style={{ padding: 20 }}><ExtraHoursHistory history={historyRequest.history} /><button type="button" className="secondary" onClick={() => setHistoryRequest(null)}>Close history</button></div>
       </Modal>}
       {submittedRequestStudentId === id && <Modal title="Request submitted successfully" onClose={() => setSubmittedRequestStudentId(null)}>

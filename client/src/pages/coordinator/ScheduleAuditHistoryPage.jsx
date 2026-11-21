@@ -173,7 +173,7 @@ export default function ScheduleAuditHistoryPage() {
           </>
         )}
       </section>
-      {selectedRecord && <Modal title="Activity record" onClose={()=>setSelectedRecord(null)} showClose={false}>
+      {selectedRecord && <Modal variant="sheet" title="Activity record" onClose={()=>setSelectedRecord(null)} showClose={false}>
         <div className="removal-dialog audit-dialog">
           <div className="removal-dialog-summary">
             <div>

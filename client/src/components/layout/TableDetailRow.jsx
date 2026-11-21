@@ -47,7 +47,7 @@ export default function TableDetailRow({ children, className = '', onOpen, onCli
         onKeyDown?.(event);
         if (!event.defaultPrevented && event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); open(); }
       }}>{cells}</tr>
-    {details && createPortal(<Modal title="Record details" onClose={() => setDetails(null)}>
+    {details && createPortal(<Modal variant="sheet" title="Record details" onClose={() => setDetails(null)}>
       <dl className="table-record-details">{details.fields.map((field, index) => <div key={`${field.label}-${index}`}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
       <div className="modal-actions"><button type="button" className="secondary" onClick={() => setDetails(null)}>Close</button></div>
     </Modal>, details.target)}

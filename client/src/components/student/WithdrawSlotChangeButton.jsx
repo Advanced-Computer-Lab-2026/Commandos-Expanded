@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { withdrawSlotChangeRequest } from '../../api/slotChangeAdjudicationApi';
 import { errorMessage } from '../../api/errorMessage';
+import ConfirmDialog from '../layout/ConfirmDialog';
 
 /*
  * Req 42: lets an advising student withdraw their own Pending slot-change request. Renders nothing for any other status.
@@ -33,13 +34,7 @@ export default function WithdrawSlotChangeButton({ request, onWithdrawn }) {
 
   return <div className="withdraw-slot-change">
     {!confirming && <button type="button" className="secondary" onClick={() => setConfirming(true)}>Withdraw request</button>}
-    {confirming && <div role="alertdialog" aria-label="Confirm withdrawal">
-      <p>Withdraw this request? Your schedule stays as it is, and you can submit a new request later.</p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" className="danger" disabled={busy} onClick={withdraw}>{busy ? 'Withdrawing…' : 'Yes, withdraw'}</button>
-        <button type="button" className="secondary" disabled={busy} onClick={() => setConfirming(false)}>Keep request</button>
-      </div>
-    </div>}
+    {confirming && <ConfirmDialog title="Withdraw this request?" description="Your schedule stays as it is, and you can submit a new request later." confirmLabel="Yes, withdraw" destructive busy={busy} onConfirm={withdraw} onClose={() => setConfirming(false)} />}
     {error && <p className="form-error" role="alert">{error}</p>}
   </div>;
 }

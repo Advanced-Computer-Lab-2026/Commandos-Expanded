@@ -24,7 +24,7 @@ export default function CourseSlotDetailModal({ course, onClose }) {
     setReloadKey(key => key + 1);
   }
 
-  return <Modal title={`${course.courseCode} assigned slots`} subtitle={course.courseName} onClose={onClose}>
+  return <Modal variant="sheet" title={`${course.courseCode} assigned slots`} subtitle={course.courseName} onClose={onClose}>
     <div className="slot-detail-content">
       {result.loading && <p role="status">Loading assigned lecture, tutorial and lab details...</p>}
       {result.error && <div role="alert"><p className="form-error">{result.error}</p><button type="button" className="secondary" onClick={retry}>Retry</button></div>}

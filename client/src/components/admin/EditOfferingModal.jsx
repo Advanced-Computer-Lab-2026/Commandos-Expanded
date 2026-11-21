@@ -204,7 +204,7 @@ export default function EditOfferingModal() {
   if (initialLoading) return <div style={{ padding: '2rem' }}>Loading course offering...</div>;
 
   return (
-    <Modal title="Edit course offering" busy={saving} onClose={() => guard.request(() => navigate(returnTo))}><div className="admin-main">
+    <Modal variant="workspace" title="Edit course offering" busy={saving} onClose={() => guard.request(() => navigate(returnTo))}><div className="admin-main">
       <UnsavedChangesDialog guard={guard} busy={saving} />
       {confirmation && <ConfirmDialog destructive={confirmation.destructive} title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label} onClose={()=>setConfirmation(null)} onConfirm={confirmation.action} busy={saving}>{error && <p role="alert">{error}</p>}</ConfirmDialog>}
       <div className="page-heading">

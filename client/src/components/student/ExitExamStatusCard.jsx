@@ -32,7 +32,7 @@ export default function ExitExamStatusCard() {
       <button type="button" className="secondary" onClick={reload}>Retry</button></div>}
     {resource.data?.items.length === 0 && <PortalState title="No exit-exam requests yet" description="Requests and coordinator decisions will appear here when your advisor submits them." />}
     {!!resource.data?.items.length && <div className="table-scroll"><table><thead><tr><th>Course</th><th>Advisor</th><th>Submitted (Cairo)</th><th>Status</th><th>Coordinator response</th></tr></thead><tbody>{resource.data.items.map(request => <TableDetailRow key={request._id} onOpen={() => setSelectedId(request._id)}><td>{request.course?.code || 'Unavailable course'}</td><td>{request.advisor?.fullName || 'Unavailable'}</td><td>{displayDate(request.createdAt)}</td><td><StatusBadge>{request.status}</StatusBadge></td><td>{request.coordinatorResponseNote || 'No response yet'}</td></TableDetailRow>)}</tbody></table></div>}
-    {resource.data?.items.filter(request => request._id === selectedId).map(request => <Modal key={request._id} title="Exit-exam request" onClose={() => setSelectedId(null)}><article className="modal-body">
+    {resource.data?.items.filter(request => request._id === selectedId).map(request => <Modal variant="sheet" key={request._id} title="Exit-exam request" onClose={() => setSelectedId(null)}><article className="modal-body">
       <h3>{request.course?.code || 'Unavailable course'}{request.course?.name ? ` - ${request.course.name}` : ''}</h3>
       <p><strong>Status: {request.status}</strong></p>
       <p>Requesting advisor: {request.advisor?.fullName || 'Unavailable'}</p>

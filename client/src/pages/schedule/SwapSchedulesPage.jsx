@@ -112,7 +112,7 @@ const SwapSchedulesPage = () => {
       {activeRequest && incoming.length > 0 && <p>Completing another student's swap withdraws your open request because your current group will change.</p>}
       {!!incoming.length && <div className="table-scroll"><table><thead><tr><th>Current group</th><th>Requested groups</th><th>Registered courses</th></tr></thead><tbody>{incoming.map(request => <TableDetailRow key={request.id} onOpen={() => setSelectedIncomingId(request.id)}><td>{request.requesterGroup}</td><td>{request.desiredGroups.join(', ')}</td><td>{request.schedule.selectedCourses.map(course => course.courseCode).join(', ')}</td></TableDetailRow>)}</tbody></table></div>}
       {!incoming.length ? <p>No open requests match your current group and registered courses.</p> : <>
-        {incoming.filter(request => request.id === selectedIncomingId).map(request => <Modal key={request.id} title={`Review swap to group ${request.requesterGroup}`} busy={!!busyId} onClose={() => setSelectedIncomingId(null)}><article className="modal-body">
+        {incoming.filter(request => request.id === selectedIncomingId).map(request => <Modal variant="workspace" key={request.id} title={`Review swap to group ${request.requesterGroup}`} busy={!!busyId} onClose={() => setSelectedIncomingId(null)}><article className="modal-body">
           <h3>Current group {request.requesterGroup} · wants {request.desiredGroups.join(', ')}</h3>
           <p>Registered courses: {request.schedule.selectedCourses.map(course => course.courseCode).join(', ')}</p>
           <TimetableGrid slots={request.schedule.assignedSlots} />

@@ -59,7 +59,7 @@ export default function TimetableGrid({ slots = [], showCourseName = true, showD
         <h3>Outside the five standard slots</h3>
         <div>{outside.map((slot, index) => <div key={slot._id || slot.slotId || index}><strong>{slot.day}</strong>{sessionButton(slot)}</div>)}</div>
       </section>}
-      {selectedSlot && <Modal title={selectedSlot.courseName || selectedSlot.course?.name || 'Course details'} subtitle={selectedSlot.courseCode || selectedSlot.course?.code} onClose={()=>setSelectedSlot(null)}><div className="slot-detail">
+      {selectedSlot && <Modal variant="sheet" title={selectedSlot.courseName || selectedSlot.course?.name || 'Course details'} subtitle={selectedSlot.courseCode || selectedSlot.course?.code} onClose={()=>setSelectedSlot(null)}><div className="slot-detail">
           <span className={`slot-detail-badge slot-detail-badge--${selectedSlot.componentType}`}>{COMPONENT_LABELS[selectedSlot.componentType] || 'Session'}</span>
           <dl className="slot-detail-list">
             <div><dt><CalendarDays size={16} aria-hidden="true" />Day</dt><dd>{selectedSlot.day || 'Not set'}</dd></div>

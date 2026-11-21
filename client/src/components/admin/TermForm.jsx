@@ -40,7 +40,7 @@ export default function TermForm({ term, initialValues, title, save, onClose, on
     <small className="term-date-confirmation" id={`${id}-${key}-confirmation`} aria-live="polite">{confirmTermDate(values[key]) || 'Choose a date; a day-first confirmation appears here.'}</small>
     {errors[key] && <small className="term-field-error" id={`${id}-${key}-error`} role="status">{errors[key]}</small>}
   </>;
-  return <Modal title={title} subtitle={initialValues ? 'Dates have been moved forward one year. Review all values before saving.' : 'Define the academic calendar and registration deadlines.'} onClose={onClose} busy={busy} showClose={!term}>
+  return <Modal variant="workspace" title={title} subtitle={initialValues ? 'Dates have been moved forward one year. Review all values before saving.' : 'Define the academic calendar and registration deadlines.'} onClose={onClose} busy={busy} showClose={!term}>
     <form className="popup-form academic-term-form" onSubmit={event => {
       event.preventDefault(); if (hasTermEnded(term) || invalid) return;
       submit(() => save({ ...values, ...Object.fromEntries(deadlines.map(([key]) => [key, cairoDeadlineISO(values[key], initial?.[key])])), ...(term ? { updatedAt: term.updatedAt } : {}) }));

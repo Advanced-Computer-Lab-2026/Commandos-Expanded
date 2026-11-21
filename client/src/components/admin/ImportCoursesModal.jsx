@@ -30,7 +30,7 @@ export default function ImportCoursesModal({ onClose, onSuccess }) {
   }
 
   return (
-    <Modal title="Import courses" subtitle="Upload a CSV file to import courses" onClose={loading ? () => {} : onClose}>
+    <Modal variant="workspace" title="Import courses" subtitle="Upload a CSV file to import courses" busy={loading} onClose={loading ? () => {} : onClose}>
       <form onSubmit={submit}>
         <div className="modal-body">
           <label style={{ display: 'block', marginBottom: '1rem' }}>

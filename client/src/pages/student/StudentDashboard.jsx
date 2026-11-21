@@ -161,7 +161,7 @@ export function StudentDashboard() {
             <PortalState title="No approved extra-hours requests" description="When a coordinator approves your request, its charges and settlement options will appear here." />
           )}
           {!!extraHoursRequests.length && <div className="table-scroll"><table><thead><tr><th>Approved hours</th><th>Cost</th><th>Submitted (Cairo)</th><th>Settlement status</th></tr></thead><tbody>{extraHoursRequests.map(request => <TableDetailRow key={request._id} onOpen={() => setSelectedRequestId(request._id)}><td>{request.totalRequestedHours}</td><td>{formatMoney(request.totalCost)}</td><td>{formatDateTime(request.createdAt)}</td><td><StatusBadge>{request.settlementStatus}</StatusBadge></td></TableDetailRow>)}</tbody></table></div>}
-            {extraHoursRequests.filter(request => request._id === selectedRequestId).map(request => <Modal key={request._id} title="Approved extra-hours request" busy={!!settlingRequestId} onClose={() => setSelectedRequestId(null)}><div className="modal-body">
+            {extraHoursRequests.filter(request => request._id === selectedRequestId).map(request => <Modal variant="sheet" key={request._id} title="Approved extra-hours request" busy={!!settlingRequestId} onClose={() => setSelectedRequestId(null)}><div className="modal-body">
               <ApprovedExtraHoursCostCard
                 key={request._id}
                 request={request}

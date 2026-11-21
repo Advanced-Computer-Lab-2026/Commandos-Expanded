@@ -142,7 +142,7 @@ export default function ExtraHoursSettlementPage() {
         const pendingGateway = request.attempts?.some(attempt => attempt.status === 'Pending');
         const canPay = waitingChoice && request.paymentChoice === 'Pay Now' && !pendingGateway;
         const canRetry = request.settlementStatus === 'Failed' && request.paymentChoice === 'Pay Now' && request.settlementOption === 'Payment Gateway' && !pendingGateway;
-        return <Modal key={id} title="Extra-hours settlement" busy={!!busy} onClose={() => setSelectedRequestId(null)}><section id={requests[0] === request ? 'extra-hours-requests' : undefined} className="data-card eh-request-card" key={id}>
+        return <Modal variant="workspace" key={id} title="Extra-hours settlement" busy={!!busy} onClose={() => setSelectedRequestId(null)}><section id={requests[0] === request ? 'extra-hours-requests' : undefined} className="data-card eh-request-card" key={id}>
           <div className="eh-request-header">
             <div><p className="eh-kicker">EXTRA HOURS REQUEST</p><h2 className="eh-request-title">{request.coordinatorDecision === 'Approved' ? 'Payment request' : 'Request decision'}</h2>
               <p className="eh-summary">{request.term?.name || 'Academic term'} <span>·</span> {money(request.totalCost)} <span>·</span> {request.totalRequestedHours} extra hours</p></div>

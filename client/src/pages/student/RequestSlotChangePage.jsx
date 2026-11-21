@@ -49,7 +49,7 @@ export default function RequestSlotChangePage() {
         {result.data.term?.advisingDeadline && <p>Advising deadline: {formatDateTime(result.data.term.advisingDeadline)}</p>}
       </div>
       <div className="actions"><button type="button" className="primary" onClick={() => setRequestOpen(true)}>Request a slot change</button></div>
-      {requestOpen && <Modal title="Request a slot change" onClose={() => setRequestOpen(false)}><div className="modal-body"><SlotChangeRequestForm key={revision} data={result.data} onSubmitted={() => { setHistoryRevision(value => value + 1); setRequestOpen(false); }} /></div></Modal>}
+      {requestOpen && <Modal variant="workspace" title="Request a slot change" onClose={() => setRequestOpen(false)}><div className="modal-body"><SlotChangeRequestForm key={revision} data={result.data} onSubmitted={() => { setHistoryRevision(value => value + 1); setRequestOpen(false); }} /></div></Modal>}
     </>}
     <MySlotChangeRequestsList key={historyRevision} refreshKey={revision} />
   </div>;

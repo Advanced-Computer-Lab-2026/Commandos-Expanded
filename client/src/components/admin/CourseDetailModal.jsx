@@ -4,7 +4,7 @@ import { courseTypeLabel } from './courseTypes';
 export default function CourseDetailModal({ course, onClose, onEdit }) {
   const facts = [['Course type', courseTypeLabel(course.courseType)], ['Credit hours', course.creditHours], ['Faculty', course.faculty], ['Major', course.major], ['Recommended semester', course.recommendedSemester ?? 'Not specified'], ['Offering season', course.offeringSeason]];
   const hours = [['Lecture', course.lectureHours], ['Tutorial', course.tutorialHours], ['Lab', course.labHours]];
-  return <Modal title={course.code} subtitle={course.name} onClose={onClose} showClose={false}>
+  return <Modal variant="sheet" title={course.code} subtitle={course.name} onClose={onClose} showClose={false}>
     <div className="popup-form">
       <div className="popup-hero">
         <span className="popup-hero-badge" aria-hidden="true"><BookOpen size={22} /></span>

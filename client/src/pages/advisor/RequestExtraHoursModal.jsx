@@ -83,7 +83,7 @@ const RequestExtraHoursModal = ({ studentId, universityId, termId, standardAllow
   };
 
   return (
-    <Modal title="Request extra credit hours" subtitle="Select courses and review the calculated allowance and charges."
+    <Modal variant="workspace" title="Request extra credit hours" subtitle="Select courses and review the calculated allowance and charges."
       onClose={onClose} busy={loading}>
       <div className="extra-hours-request-content">
         <p>Student ID: {universityId || 'Not recorded'}</p>

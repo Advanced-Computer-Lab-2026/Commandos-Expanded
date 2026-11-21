@@ -82,7 +82,7 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
     {data && <>
       {!data.items.length && <p role="status">You have no {status.toLowerCase()} slot-change requests.</p>}
       {!!data.items.length && <div className="table-scroll"><table><thead><tr><th>Course</th><th>Session</th><th>Term</th><th>Submitted (Cairo)</th><th>Status</th></tr></thead><tbody>{data.items.map(request => <TableDetailRow key={request.id} onOpen={() => setSelectedId(request.id)}><td>{request.course.code}<small>{request.course.name}</small></td><td>{labels[request.componentType] || request.componentType}</td><td>{request.term?.name || 'Unavailable'}</td><td>{dateLabel(request.createdAt)}</td><td><StatusBadge>{request.status}</StatusBadge></td></TableDetailRow>)}</tbody></table></div>}
-      {data.items.filter(request => request.id === selectedId).map(request => <Modal key={request.id} title="Slot-change request details" onClose={() => setSelectedId(null)}><article className="modal-body">
+      {data.items.filter(request => request.id === selectedId).map(request => <Modal variant="sheet" key={request.id} title="Slot-change request details" onClose={() => setSelectedId(null)}><article className="modal-body">
         <h3>{request.course.code}{request.course.name ? ` - ${request.course.name}` : ''}</h3>
         <p><strong>Status: {request.status}</strong> | {labels[request.componentType] || request.componentType}</p>
         <p>{request.term ? `${request.term.name} ${request.term.academicYear}` : 'Term unavailable'}</p>

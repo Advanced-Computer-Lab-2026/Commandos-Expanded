@@ -20,7 +20,7 @@ function SchedulePanel({ studentId, setup }) {
   return <>
     {setup && <div className="student-record-subtabs"><button type="button" className="primary" onClick={() => setManaging(true)}>Manage courses & draft</button></div>}
     <StudentSchedulePage studentId={studentId} embedded />
-    {managing && <Modal title="Course selection & draft schedule" onClose={() => setManaging(false)}><div className="modal-body">{setup}</div></Modal>}
+    {managing && <Modal variant="workspace" title="Course selection & draft schedule" onClose={() => setManaging(false)}><div className="modal-body">{setup}</div></Modal>}
   </>;
 }
 

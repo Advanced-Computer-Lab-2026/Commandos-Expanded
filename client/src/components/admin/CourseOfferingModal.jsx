@@ -116,7 +116,7 @@ export default function CourseOfferingModal({ offering, termId, onClose, onSucce
   const subtitle = 'Schedule a catalogue course for the selected term and manage its slots.';
 
   return (
-    <Modal title={title} subtitle={subtitle} onClose={onClose} busy={loading}>
+    <Modal variant="workspace" title={title} subtitle={subtitle} onClose={onClose} busy={loading}>
       <form onSubmit={handleSubmit}>
         <fieldset disabled={loading} className="form-grid" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
           <label className="span-two">

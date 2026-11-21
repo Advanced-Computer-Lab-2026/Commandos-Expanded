@@ -99,7 +99,7 @@ function PreferenceForm({ data }) {
 function PreferenceWorkspace({ data }) {
   const [open, setOpen] = useState(false);
   return <section className="data-card preference-workspace"><h2>{data.preference ? 'Saved scheduling preferences' : 'Set your scheduling preferences'}</h2><p>Choose preferred days, time ranges and groups, then rank their priority.</p><button type="button" className="primary" onClick={() => setOpen(true)}>{data.preference ? 'Review & edit preferences' : 'Set preferences'}</button>
-    {open && <Modal title="Scheduling preferences" onClose={() => setOpen(false)}><div className="modal-body"><PreferenceForm data={data} /></div></Modal>}
+    {open && <Modal variant="workspace" title="Scheduling preferences" onClose={() => setOpen(false)}><div className="modal-body"><PreferenceForm data={data} /></div></Modal>}
   </section>;
 }
 

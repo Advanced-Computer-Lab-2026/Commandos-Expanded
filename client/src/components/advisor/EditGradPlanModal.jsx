@@ -33,7 +33,7 @@ export default function EditGradPlanModal({ plan, onClose, onSuccess, onDirtyCha
     } catch (error) { setResource(previous => ({ ...previous, error: error.response?.data?.message || 'Could not save the draft.' })); }
     finally { inFlight.current = false; setBusy(false); }
   }
-  return <><Modal title="Edit private graduation plan" onClose={handleClose} busy={busy}>
+  return <><Modal variant="workspace" title="Edit private graduation plan" onClose={handleClose} busy={busy}>
     {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
     {!resource.data && !resource.error && <p role="status">Loading draft...</p>}
     {resource.data && <><p>{resource.data.context.student.fullName}</p>

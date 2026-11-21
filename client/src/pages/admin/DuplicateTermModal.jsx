@@ -121,7 +121,7 @@ export default function DuplicateTermModal({ onClose, onSuccess }) {
   }[action] ?? action);
 
   return (
-    <Modal
+    <Modal variant="workspace"
       title="Duplicate course offerings to another term"
       subtitle="Review the source and target terms, then preview all copies and conflicts before confirming."
       busy={busy}

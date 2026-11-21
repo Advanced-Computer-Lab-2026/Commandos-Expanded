@@ -4,15 +4,12 @@ import Modal from '../admin/Modal';
 import { decideGraduationPlan } from '../../api/gradPlanGovernanceApi';
 import { errorMessage } from '../../api/errorMessage';
 import { displayDate } from '../admin/adminHooks';
-
-function termTitle(term) {
-  return `${term.termSeason ?? 'Term'} ${term.academicYear ?? ''}`.trim();
-}
+import StatusBadge from '../layout/StatusBadge';
+import StudentRecordSections from './StudentRecordSections';
+import PlanTermDetails from './PlanTermDetails';
 
 export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
   const readOnly = plan.status !== 'Submitted';
-  const exitExams = (plan.termsPlan || []).flatMap(term => term.courses || []).filter(course => course.isExitExam);
-  const taughtTerms = (plan.termsPlan || []).map(term => ({ ...term, courses: (term.courses || []).filter(course => !course.isExitExam) })).filter(term => term.courses.length);
   const [decision, setDecision] = useState('Accepted');
   const [note, setNote] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -44,68 +41,28 @@ export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
     }
   };
 
-  return (
-    <Modal
-      title={readOnly ? "Graduation plan details" : "Graduation plan decision"}
-      subtitle={readOnly ? "Recorded submission and Coordinator response. Private draft changes are not shown." : "Review the submitted plan and provide a response note for the Advisor."}
-      onClose={onClose}
-      busy={busy}
-    >
-      <form className="plan-decision-form" onSubmit={readOnly ? event => event.preventDefault() : review}>
-        <section className="plan-decision-student" aria-label="Student and advisor">
-          <div>
-            <span>Student</span>
-            <strong>{plan.student?.fullName ?? 'Unknown student'}</strong>
-            <small>{plan.student?.studentId ?? 'Student ID unavailable'}</small>
-          </div>
-          <div>
-            <span>Advisor</span>
-            <strong>{plan.advisor?.fullName ?? 'Unknown advisor'}</strong>
-            <small>{plan.advisor?.email ?? ''}</small>
-          </div>
-          <div>
-            <span>Submitted</span>
-            <strong>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Date unavailable'}</strong>
-          </div>
-        </section>
-
-        <section className="plan-decision-terms" aria-label="Graduation plan terms">
-          {exitExams.length > 0 && <div className="plan-approved-exams"><h3>Approved exit exam</h3><ul>{exitExams.map((course, index) => <li key={index}>{course.courseCode} · {course.creditHours} credits · No semester placement required</li>)}</ul></div>}
-          <h3>Planned terms</h3>
-          {plan.snapshotUnavailable ? <p>The earlier submission details were not recorded. The advisor’s current private draft remains private.</p> : !taughtTerms.length ? (
-            <p>{exitExams.length ? 'No taught courses require a semester placement.' : 'No planned terms are listed.'}</p>
-          ) : (
-            <ol>
-              {taughtTerms.map((term, index) => (
-                <li key={term._id ?? `${term.academicYear}-${term.termSeason}-${index}`}>
-                  <div className="plan-decision-term-heading">
-                    <strong>{termTitle(term)}</strong>
-                    <span>{term.courses.reduce((sum, course) => sum + (course.creditHours || 0), 0)} taught credits</span>
-                  </div>
-                  {term.courses?.length > 0 ? (
-                    <ul>
-                      {term.courses.map((course, courseIndex) => (
-                        <li key={course._id ?? course.course ?? `${course.courseCode}-${courseIndex}`}>
-                          {course.courseCode ?? 'Course'}{course.creditHours != null ? ` · ${course.creditHours} credits` : ''}
-                          {course.isExitExam ? ' · Exit exam' : ''}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : <p>No courses listed.</p>}
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-
-        {readOnly ? <>
-          <section className="plan-recorded-decision" aria-label="Recorded decision">
-            <h3>{plan.status}</h3>
-            <p>{plan.coordinatorNote || 'No response note recorded.'}</p>
-            <p>{plan.reviewedBy?.fullName || 'Coordinator'}{plan.reviewedAt ? ` · ${displayDate(plan.reviewedAt)}` : ''}</p>
-          </section>
-          <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button></footer>
-        </> : <>
+  const history = plan.decisionHistory?.length ? plan.decisionHistory : plan.coordinatorNote || plan.reviewedAt ? [{ decision: plan.status, note: plan.coordinatorNote, reviewedBy: plan.reviewedBy, reviewedAt: plan.reviewedAt }] : [];
+  return <Modal variant="sheet"
+    title={readOnly ? 'Graduation plan details' : 'Graduation plan review'}
+    subtitle={readOnly ? 'Recorded submission and Coordinator response. Private draft changes are not shown.' : 'Review the submitted plan and provide a response for the Advisor.'}
+    onClose={onClose} busy={busy}
+    footer={readOnly ? <button type="button" className="secondary" onClick={onClose}>Close</button> : undefined}>
+    <div className="window-detail-meta"><strong>{plan.student?.fullName || 'Unknown student'}</strong><StatusBadge>{plan.status}</StatusBadge></div>
+    <StudentRecordSections label="Graduation plan sections" sections={[
+      { id: 'overview', label: 'Overview', content: <dl className="window-detail-facts">
+        <div><dt>Student</dt><dd>{plan.student?.fullName || 'Unknown student'}<small>{plan.student?.studentId || 'Student ID unavailable'}</small></dd></div>
+        <div><dt>Advisor</dt><dd>{plan.advisor?.fullName || 'Unknown advisor'}<small>{plan.advisor?.email || 'Email not recorded'}</small></dd></div>
+        <div><dt>Submitted</dt><dd>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Date unavailable'}</dd></div>
+        <div><dt>Review date</dt><dd>{plan.reviewedAt ? displayDate(plan.reviewedAt) : 'Awaiting review'}</dd></div>
+      </dl> },
+      { id: 'terms', label: 'Planned Terms', content: <PlanTermDetails plan={plan} /> },
+      { id: 'history', label: 'Decision History', content: <>
+        <h3>Coordinator responses</h3>
+        {!history.length ? <p>No Coordinator decision has been recorded yet.</p> : <ol className="plan-decision-history">{history.map((entry, index) => <li key={entry._id || index}>
+          <strong>{entry.decision || 'Decision recorded'}</strong><p>{entry.note || 'No response note recorded.'}</p><small>{entry.reviewedBy?.fullName || (String(entry.reviewedAt) === String(plan.reviewedAt) ? plan.reviewedBy?.fullName : '') || 'Coordinator'}{entry.reviewedAt ? ` · ${displayDate(entry.reviewedAt)}` : ''}</small>
+        </li>)}</ol>}
+      </> },
+      ...(!readOnly ? [{ id: 'review', label: 'Review Decision', content: <form className="plan-review-form" onSubmit={review}>
         <fieldset className="plan-decision-options" disabled={busy || confirming}>
           <legend>Decision</legend>
           <label className={decision === 'Accepted' ? 'selected accept' : ''}>
@@ -187,8 +144,7 @@ export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
             </button>
           )}
         </footer>
-        </>}
-      </form>
-    </Modal>
-  );
+      </form> }] : []),
+    ]} />
+  </Modal>;
 }

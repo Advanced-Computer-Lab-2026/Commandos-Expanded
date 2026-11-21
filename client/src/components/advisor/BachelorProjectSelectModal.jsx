@@ -400,7 +400,7 @@ export function AdvisingDraftSchedulePage() {
 
       {/* Preferences remain available alongside both workspace views. */}
       <button type="button" className="secondary draft-preferences-trigger" onClick={() => setNotesOpen(true)}>Student preferences & advising notes</button>
-      {notesOpen && <Modal title="Student preferences & advising notes" onClose={() => setNotesOpen(false)}><div className="modal-body">
+      {notesOpen && <Modal variant="sheet" title="Student preferences & advising notes" onClose={() => setNotesOpen(false)}><div className="modal-body">
           <StudentPreferencesPanel key={studentId + ':' + data.term.id} studentId={studentId} termId={data.term.id} />
       </div></Modal>}
 
@@ -933,7 +933,7 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
   const subtitle = isOther ? 'Register eligible term courses for this draft schedule.' : 'Register mandatory courses for this draft schedule.';
   const submitLabel = isOther ? (busy ? 'Saving…' : 'Add selected courses') : (busy ? 'Saving…' : 'Add selected mandatory courses');
 
-  return <Modal title={title} subtitle={subtitle} onClose={onClose} busy={busy}>
+  return <Modal variant="workspace" title={title} subtitle={subtitle} onClose={onClose} busy={busy}>
     <form className="modal-body" style={{ padding: 24 }} onSubmit={save}>
       <CreditHoursSummary budget={options.budget} consumed={consumed} />
       <h3>{isOther ? 'Eligible non-mandatory courses' : 'Failed and unattended courses'}</h3>
@@ -1110,7 +1110,7 @@ function RemovalRequestDialog({ selected, busy, error, note, onNote, onClose, on
     ['Academic term', selected.termName || '—'],
     ['Submitted', formatDateTime(selected.createdAt)],
   ];
-  return <Modal title="Mandatory course removal request" onClose={onClose} busy={busy} showClose={false}>
+  return <Modal variant="sheet" title="Mandatory course removal request" onClose={onClose} busy={busy} showClose={false}>
     <div className="removal-dialog">
       <div className="removal-dialog-summary">
         <div><h3>{selected.studentName}</h3><p>Student ID {selected.universityId || 'Not recorded'}</p></div>

@@ -33,7 +33,7 @@ export default function AccountStatusDialog({ account, onClose, onSuccess, onRel
 
   const effect = activating ? 'This user will be able to sign in again. They must use a fresh login; previous sessions remain invalid.'
     : 'This user will be unable to sign in or continue using existing sessions. Pending password reset codes will be cancelled.';
-  return <Modal title={`${action} account?`} subtitle={activating ? 'Restore access to this account.' : 'Block access to this account.'} onClose={onClose} busy={busy} showClose={false}>
+  return <Modal title={`${action} account?`} subtitle={activating ? 'Restore access to this account.' : 'Block access to this account.'} onClose={onClose} busy={busy}>
     <div className="popup-form">
       <div className={`popup-hero${activating ? '' : ' is-danger'}`}>
         <span className={`popup-hero-badge${activating ? '' : ' is-danger'}`} aria-hidden="true">{activating ? <UserCheck size={22} /> : <UserX size={22} />}</span>
@@ -55,7 +55,7 @@ export default function AccountStatusDialog({ account, onClose, onSuccess, onRel
       <footer className="modal-actions">
         <button type="button" className="secondary" disabled={busy} onClick={onClose} data-autofocus>Cancel</button>
         {stale ? <button type="button" className="primary" onClick={onReload}>Reload account</button>
-          : <button type="button" className={activating ? 'primary' : 'danger'} disabled={busy} onClick={confirm}>{busy ? 'Saving…' : `${action} account`}</button>}
+          : <button type="button" className={activating ? 'primary' : 'danger is-deactivate'} disabled={busy} onClick={confirm}>{busy ? 'Saving…' : `${action} account`}</button>}
       </footer>
     </div>
   </Modal>;

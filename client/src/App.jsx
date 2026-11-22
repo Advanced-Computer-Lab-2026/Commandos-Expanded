@@ -45,7 +45,6 @@ import AcceptedGradPlanPage from './pages/student/AcceptedGradPlanPage';
 import WalletPage from './pages/student/WalletPage';
 import ExtraHoursSettlementPage from './pages/student/ExtraHoursSettlementPage';
 import CalendarConnectionPage from './pages/student/CalendarConnectionPage';
-import PendingWorkPage from './pages/coordinator/PendingWorkPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPage';
 import SlotChangeAdjudicationPage from './pages/staff/SlotChangeAdjudicationPage';
@@ -116,7 +115,6 @@ const router = createBrowserRouter(createRoutesFromElements(
                     <Route path="financial-records" element={<FinancialRecordsPage />} />
                     <Route path="financial-records/:id" element={<FinancialRecordDetailsPage />} />
                   </Route>
-                  <Route path="pending-work" element={<PendingWorkPage />} />
                   <Route path="mandatory-removal-requests" element={<MandatoryRemovalRequestsPage />} />
                   <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                   <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />

@@ -58,7 +58,7 @@ export default function OfferingPlanningGrid({ offerings, ...actions }) {
           </td>;
         })}</tr>)}</tbody></table>
     </div>
-    {cellView && <Modal title={`${cellView.day} · ${OFFERING_PERIODS[cellView.index].label}`} subtitle="All sessions in this period" onClose={() => setCellView(null)} showClose={false}>
+    {cellView && <Modal title={`${cellView.day} · ${OFFERING_PERIODS[cellView.index].label}`} subtitle="All sessions in this period" onClose={() => setCellView(null)}>
       <div className="popup-form">
         <div className="popup-hero">
           <span className="popup-hero-badge" aria-hidden="true"><CalendarClock size={22} /></span>
@@ -68,10 +68,9 @@ export default function OfferingPlanningGrid({ offerings, ...actions }) {
         <div className="popup-fields"><section className="popup-card"><h3>Sessions</h3>
           <div className="planning-slot-list">{cellItems.map(item => <SlotSummary key={`${item.offering._id}-${item.slotIdx}`} item={item} {...actions} onInspect={value => { setInspected(value); setCellView(null); }} />)}</div>
         </section></div>
-        <footer className="modal-actions"><button type="button" className="secondary" onClick={() => setCellView(null)}>Close</button></footer>
       </div>
     </Modal>}
-    {selected && <Modal title={`${selected.offering.course?.code} · ${typeLabel(selected.slot.componentType)}`} subtitle={selected.offering.course?.name} onClose={() => setInspected(null)} showClose={false}>
+    {selected && <Modal title={`${selected.offering.course?.code} · ${typeLabel(selected.slot.componentType)}`} subtitle={selected.offering.course?.name} onClose={() => setInspected(null)}>
       <div className="popup-form">
         <div className="popup-hero">
           <span className="popup-hero-badge" aria-hidden="true"><CalendarClock size={22} /></span>
@@ -103,8 +102,7 @@ export default function OfferingPlanningGrid({ offerings, ...actions }) {
             </dl>
           </section>
         </div>
-        <footer className="modal-actions"><button type="button" className="secondary" onClick={() => setInspected(null)}>Close</button>
-          {actions.isEditMode && <button type="button" className="primary" onClick={() => { actions.onEdit(selected.offering._id, selected.slotIdx, selected.slot); setInspected(null); }}>Edit this slot</button>}</footer>
+        {actions.isEditMode && <footer className="modal-actions"><button type="button" className="primary" onClick={() => { actions.onEdit(selected.offering._id, selected.slotIdx, selected.slot); setInspected(null); }}>Edit this slot</button></footer>}
       </div>
     </Modal>}
   </>;

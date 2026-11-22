@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useDeadline } from '../../hooks/useDeadline';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
 import { completeSwapRequest, getEligibleSwapRequests, getEligibleSwaps, getMySwapRequests, submitSwapRequest, withdrawSwapRequest } from '../../api/viewStudentScheduleApi';
+import './swapSchedules.css';
 
 const SwapSchedulesPage = () => {
   const [revision, setRevision] = useState(0);
@@ -72,8 +73,9 @@ const SwapSchedulesPage = () => {
 
   return <div className="swap-workspace">
     <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." />
-    {data?.term && <p className="info-strip">Swap deadline · {formatDateTime(data.term.normalStudentSwapDeadline)} · Cairo</p>}
-    {closed && <p role="status">The swap deadline has passed. Open requests are expired and swaps are closed.</p>}
+    {closed ? <p className="swap-deadline-closed" role="status">
+      <strong>Swaps are closed.</strong> Open requests have expired{data?.term?.normalStudentSwapDeadline ? `; the deadline was ${formatDateTime(data.term.normalStudentSwapDeadline)} (Cairo).` : '.'}
+    </p> : data?.term && <p className="swap-deadline-open">Swap deadline · {formatDateTime(data.term.normalStudentSwapDeadline)} · Cairo</p>}
     {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
 
     <section aria-labelledby="new-swap-request-heading" >

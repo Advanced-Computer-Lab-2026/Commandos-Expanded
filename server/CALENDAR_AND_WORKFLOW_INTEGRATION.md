@@ -1,19 +1,19 @@
-# Requirements 116, 117, 122 and 123
+# Calendar, notifications and schedule history
 
 ## Implementation and ownership
 
 - **116:** Google OAuth authorization-code flow, offline consent, PKCE, one-time browser-bound state, encrypted tokens, a separate app-created Google calendar and recurring teaching-period events. Students can connect, request a resync and disconnect from Calendar synchronization. A persistent connection record tracks automatic reconciliation/retries.
 - **117:** Working triggers notify the owner of an open group swap, both owners of a completed swap, and the student receiving a slot-change, graduation-plan, exit-exam or extra-hours decision. Successful wallet and Stripe-confirmed test payments create payment confirmations; deferrals create amount-due notices, not paid receipts. Failed/cancelled payments and choosing Pay Now do not create success notices. Student type and recipient account status are checked server-side. Notifications share the business transaction; failed persistence rolls back the action.
-- **122:** The Coordinator's Pending work dashboard derives status/blockers from current schedules, swaps, approvals, settlement fields and requests. It never trusts manually stored User workflowStatus/blockingStep. Group by student type, request type or Advisor; search/filter and pagination apply before displaying groups. Open and completed normal swaps are included. Without a current term there are no current schedules/swaps to infer; students remain visible with an explicit initial state.
+- Student records derive workflow status and blockers from current schedules, swaps, approvals, settlement fields and requests, rather than trusting manually stored User workflowStatus/blockingStep.
 - **123:** Global processing/reopening history defaults to advising students only, with an optional selected-student filter, explicit schedule version and reopening reason, staff name/email/role and timestamps. Student details link to that student's history. The broader All recorded activity mode, search and CSV export remain available for existing audit requirements. These endpoints are read-only and limited to Coordinator/Administrator.
 
-**Current integration status (2026-11-10):** the real 80–82 lifecycle endpoints and direct 102 reversal action are integrated with notifications/history. This bugfix mounts validation, corrects reopened visibility, preserves seat ownership and resolves completed settlement blockers. The student-owned pending reversal flow now notifies coordinators, appears in Pending work and blocks processing until decided; see [ownership and interfaces](NOTIFICATION_WORKFLOWS.md#120-coordinator-action-notifications). Extra-hours card payments now use Stripe-hosted test Checkout and signed webhooks; see [payment setup](PAYMENT_SANDBOX_SETUP.md). Live Google consent and real SMTP remain external configuration checks; 118 also needs authoritative semester-tagged probation data.
+**Current integration status (2026-11-10):** the real 80–82 lifecycle endpoints and direct 102 reversal action are integrated with notifications/history. This bugfix mounts validation, corrects reopened visibility, preserves seat ownership and resolves completed settlement blockers. The student-owned pending reversal flow now notifies coordinators and blocks processing until decided; see [ownership and interfaces](NOTIFICATION_WORKFLOWS.md#120-coordinator-action-notifications). Extra-hours card payments now use Stripe-hosted test Checkout and signed webhooks; see [payment setup](PAYMENT_SANDBOX_SETUP.md). Live Google consent and real SMTP remain external configuration checks; 118 also needs authoritative semester-tagged probation data.
 
 ### Historical dependency integration (2026-11-09)
 
 The branch starts from `origin/main` at `1d072d2`, including payment/deferral requirements 90–92 (`e2be857`). It cherry-picks teammate commits `28d9c57` (server extra-hours workflows for 83/87), `13994de` (API client) and `56c0427` (coordinator queue) from `origin/Advising-Features`. These are dependency commits, retaining their original authorship; they are not a merge into main or a claim that the teammate's entire branch is complete.
 
-Extra-hours submission now notifies active Coordinators with a link to `/coordinator/extra-hours-requests`, also used by Pending work. Approval/rejection notifies only the owning student. Payment/deferral notices open the existing `/student/extra-hours-payment` page. Pay Now is shown as awaiting payment completion in the derived dashboard blocker. Duplicate decisions, repeated settlements and callback retries do not create another committed success notice. Notification persistence is part of each request, decision or settlement transaction.
+Extra-hours submission now notifies active Coordinators with a link to `/coordinator/extra-hours-requests`. Approval/rejection notifies only the owning student. Payment/deferral notices open the existing `/student/extra-hours-payment` page. Pay Now is shown as awaiting payment completion in the derived student workflow status. Duplicate decisions, repeated settlements and callback retries do not create another committed success notice. Notification persistence is part of each request, decision or settlement transaction.
 
 The imported older settlement endpoint delegates to the existing financial service for Wallet and Deferred Installment. Only the owning Advising Student can settle; staff cannot pay on behalf of another account. Gateway settlement requires the verified hosted checkout flow. The callback normalizes its stored request ObjectId before the existing string ID validation. These integration changes prevent a parallel settlement path from bypassing course activation, receipts and notifications.
 
@@ -23,10 +23,10 @@ The following earlier blockers have now been resolved on main:
 
 | Dependency | Current connection |
 | --- | --- |
-| 80: mark an advising schedule ready for review | Real review-ready notification (117), student visibility and dashboard state (122). |
+| 80: mark an advising schedule ready for review | Real review-ready notification (117), student visibility and derived student record status. |
 | 81: process an advising schedule | Real processing notice (117), automatic history (123), calendar export (116) and exclusion from reminders (121). |
-| 82: reopen an advising schedule | Reopening notice (117), automatic history/reason (123), calendar removal (116), hidden student details and a derived Reopened state (122). |
-| 102: financial reversal | Student refund notice (117), deferred cancellation without wallet credit, and removal of completed settlement blockers (122). A separate pending request for 120 is unspecified. |
+| 82: reopen an advising schedule | Reopening notice (117), automatic history/reason (123), calendar removal (116), hidden student details and a derived Reopened state. |
+| 102: financial reversal | Student refund notice (117), deferred cancellation without wallet credit, and removal of completed settlement blockers. A separate pending request for 120 is unspecified. |
 
 The previously imported submission UI and other advising screens are now also present on main. The initial cherry-pick history above explains the dependency commits; it does not describe the current feature gaps.
 
@@ -49,7 +49,7 @@ await notifyStudent({ studentId: request.student, event: 'payment',
   sourceId: record._id, revision: '1', message: 'Your payment was confirmed.', session });
 ```
 
-Supported financial events are `extraHours`, `payment`, `deferred`, and `refund`, all restricted to active Advising Students and integrated into their business transactions, including 102. `sourceId` plus `revision` identifies one committed event; reuse it for retries and change it only for a genuine new decision/transaction. Never call from a read/list handler, accept an untrusted recipient, or notify before the transaction succeeds. Normal-student swap notices reveal no other student's identity. A separate pending financial-reversal request still needs defined ownership before its notification or dashboard row can be added.
+Supported financial events are `extraHours`, `payment`, `deferred`, and `refund`, all restricted to active Advising Students and integrated into their business transactions, including 102. `sourceId` plus `revision` identifies one committed event; reuse it for retries and change it only for a genuine new decision/transaction. Never call from a read/list handler, accept an untrusted recipient, or notify before the transaction succeeds. Normal-student swap notices reveal no other student's identity. A separate pending financial-reversal request still needs defined ownership before its notification can be added.
 
 Requirements 91 and 102 explicitly combine a sandbox gateway with paid refunds to the student's wallet. Stripe test mode supplies the external sandbox gateway: only its verified success webhook marks the extra-hours request paid, activates courses and creates a receipt. Eligible Stripe test receipts follow the one-time refund rules and are refunded to the student's wallet. The former local card simulator and its development-only reset endpoint are removed. A closed refund/cancellation with inactive hours no longer blocks processing or appears as an unresolved payment; inconsistent activation still blocks it.
 
@@ -92,12 +92,11 @@ Disconnect erases local credentials and attempts Google token revocation; previo
 - `GET /api/calendar`: safe connection status (students only).
 - `POST /api/calendar/google/connect`: browser-bound consent URL; callback is `GET /api/calendar/google/callback`.
 - `POST /api/calendar/sync`: queues a refresh; `DELETE /api/calendar`: disconnects the authenticated student's connection.
-- `GET /api/workflow-dashboard`: Coordinator only, grouped summaries/rows and search/type/request/Advisor filters.
 - `GET /api/schedule-audit?historyType=processing&studentId=<database-id>`: optional advising-student scope; the same filters apply to CSV export.
 
 Run `npm run test:calendar-workflows --prefix server` for the isolated Google adapter, OAuth, calendar reconciliation, workflow derivation, recipient ownership, transactional decision/swap, and scoped history checks. Provider requests are mocked and MongoDB uses temporary replica sets. No real calendars or shared academic data are changed by these suites.
 
-For a browser test without Google credentials, use an isolated database and replace the exported Google provider adapter **only in a temporary QA process**. Exercise a local consent fixture through the real OAuth callback and cookie flow, then inspect the captured recurring events. Production code has no mock-provider environment switch or fake consent endpoint. Verify the student calendar page, Coordinator grouping/filtering and student history link, student notification read state, and every working decision/swap flow. Missing owning workflows remain documented limitations.
+For a browser test without Google credentials, use an isolated database and replace the exported Google provider adapter **only in a temporary QA process**. Exercise a local consent fixture through the real OAuth callback and cookie flow, then inspect the captured recurring events. Production code has no mock-provider environment switch or fake consent endpoint. Verify the student calendar page, student directory workflow status and history link, student notification read state, and every working decision/swap flow. Missing owning workflows remain documented limitations.
 
 Google references: [web-server OAuth](https://developers.google.com/identity/protocols/oauth2/web-server), [Calendar scopes](https://developers.google.com/workspace/calendar/api/auth), [recurring events](https://developers.google.com/workspace/calendar/api/guides/recurringevents), [event resources](https://developers.google.com/workspace/calendar/api/v3/reference/events).
 
@@ -109,8 +108,8 @@ Confirmed and corrected issues:
 
 - The client called `/api/schedule-validation`, but the existing router was not mounted in the application. Validation and mark-ready requests could return 404. It is now mounted with its existing authentication and role checks.
 - A reopened Draft exposed registered courses before the next ready-for-review transition. Reopened records (including legacy Reopened status and Draft records with processing/reopening metadata) now remain hidden through student course and timetable APIs; initial draft course registration visibility is preserved.
-- Pending work lost the Reopened display state because 82 correctly persists Draft. The display is now derived from Draft plus the recorded reopening reason, including the student directory projection.
-- Closed approved refunds/cancellations were aggregated differently by the dashboard and processing action. Both now share settlement-blocker rules: inactive closed settlements are resolved; inconsistent activation still blocks processing.
+- Reopened schedules persist as Draft; the student directory derives the Reopened display state from Draft plus the recorded reopening reason.
+- Student workflow projections and processing actions share settlement-blocker rules: inactive closed settlements are resolved; inconsistent activation still blocks processing.
 - The former local-simulator reset endpoint is no longer part of the payment flow. Evaluation accounts use separate unpaid requests, so Stripe test outcomes remain attributable to their real provider attempts.
 
 `calendarWorkflows.test.js` now drives the real 80–82 HTTP endpoints through ready, process, reopen, ready and process again. It checks student visibility, recipient-only notifications, scoped/global history versions and staff snapshots, stable calendar event export/removal/recreation, unchanged seat counts and reminders only while open. Separate failure-injection tests prove that each of the three transitions rolls back schedule, student workflow, history and notices if notification persistence fails.

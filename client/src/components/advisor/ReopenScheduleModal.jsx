@@ -51,10 +51,10 @@ function ReopenForm({ studentId, schedule, busy = false, disabled = false, avail
         {failure && <p className="form-error" role="alert">{failure}</p>}
         {reopened && <p className="success-message" role="status">Schedule returned to Draft. It is hidden from student review until marked ready again.</p>}
       </div>
-      <footer className="modal-actions">
-        <button type="button" className="secondary" disabled={busy || pending} onClick={onClose}>{reopened ? 'Close' : 'Cancel'}</button>
+      {!reopened && <footer className="modal-actions">
+        <button type="button" className="secondary" disabled={busy || pending} onClick={onClose}>Cancel</button>
         <button type="submit" className="primary" disabled={!canReopen} aria-busy={pending}>{pending ? 'Reopening schedule...' : 'Reopen schedule'}</button>
-      </footer>
+      </footer>}
     </form>
   </Modal>;
 }

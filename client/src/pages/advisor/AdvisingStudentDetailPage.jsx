@@ -16,6 +16,7 @@ import { fetchExtraHoursRequests, fetchRequestDetails } from '../../api/extraHou
 import ExtraHoursHistory from '../../components/advising/ExtraHoursHistory';
 import Modal from '../../components/admin/Modal';
 import WithdrawExtraHoursButton from '../../components/advisor/WithdrawExtraHoursButton';
+import { openTableRow } from '../../utils/tableRowAction';
 import { useState, useEffect } from 'react';
 import '../../components/advising/advising.css';
 
@@ -185,12 +186,11 @@ export default function AdvisingStudentDetailPage() {
                       const decision = wasWithdrawn ? 'Withdrawn' : request.coordinatorDecision;
                       const canWithdraw = request.coordinatorDecision === 'Pending' && request.settlementStatus === 'Awaiting Coordinator Approval';
                       return (
-                        <tr key={request._id}>
+                        <tr key={request._id} className="table-row-openable" tabIndex={historyBusy ? -1 : 0} aria-label={`View extra-hours request history for ${(request.requestedCourses || []).map(course => course.courseCode).filter(Boolean).join(', ') || 'this request'}`} onClick={event => openTableRow(event, () => { if (!historyBusy) openHistory(request._id); })} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); if (!historyBusy) openHistory(request._id); } }}>
                           <td><strong>{(request.requestedCourses || []).map(course => course.courseCode).filter(Boolean).join(', ') || '—'}</strong><small>{request.createdAt ? formatDate(request.createdAt) : '—'}</small></td>
                           <td>{request.totalRequestedHours} hours<small>{formatMoney(request.totalCost || 0)}</small></td>
                           <td><span className={`advisor-extra-hours-status ${decision.toLowerCase()}`}>{decision}</span><small>{request.settlementStatus}</small></td>
-                          <td><button type="button" className="text-button" disabled={!!historyBusy} onClick={() => openHistory(request._id)}>{historyBusy === request._id ? 'Loading history…' : 'View history'}</button>
-                            {canWithdraw ? <WithdrawExtraHoursButton requestId={request._id} onWithdrawSuccess={() => setExtraHoursReloadKey(value => value + 1)} /> : !wasWithdrawn && <span className="advisor-extra-hours-locked">Not withdrawable</span>}</td>
+                          <td>{canWithdraw ? <WithdrawExtraHoursButton requestId={request._id} onWithdrawSuccess={() => setExtraHoursReloadKey(value => value + 1)} /> : !wasWithdrawn && <span className="advisor-extra-hours-locked">Not withdrawable</span>}</td>
                         </tr>
                       );
                     })}</tbody>
@@ -227,7 +227,7 @@ export default function AdvisingStudentDetailPage() {
         </div>
       )}
       {historyRequest && <Modal title="Extra-hours request history" onClose={() => setHistoryRequest(null)}>
-        <div style={{ padding: 20 }}><ExtraHoursHistory history={historyRequest.history} /><button type="button" className="secondary" onClick={() => setHistoryRequest(null)}>Close history</button></div>
+        <div style={{ padding: 20 }}><ExtraHoursHistory history={historyRequest.history} /></div>
       </Modal>}
       {submittedRequestStudentId === id && <Modal title="Request submitted successfully" onClose={() => setSubmittedRequestStudentId(null)}>
         <div className="modal-body extra-hours-submission-success" role="status">

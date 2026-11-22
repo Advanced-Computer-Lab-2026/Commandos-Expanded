@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { loadModels } from './seedSupport.js';
 import { readCurriculum } from './curriculumData.js';
 import { BachelorProjectSelection, bachelorEligibility, creditAllowance } from '../services/bachelorProjectService.js';
-import { deriveWorkflow, listWorkflowDashboard } from '../services/workflowDashboardService.js';
+import { deriveWorkflow } from '../utils/studentWorkflowRules.js';
 import { withStudentWorkflows } from '../services/studentWorkflow.js';
 import { inspectDraft } from '../services/scheduleValidationService.js';
 
@@ -384,9 +384,10 @@ try {
       }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
       const liveAdvisors = await db.collection(models.User.collection.name).find({ role: 'Advisor' }).sort({ _id: 1 }).toArray();
       assert.equal(hash(liveAdvisors), hash([...advisors].sort((a, b) => ref(a).localeCompare(ref(b)))));
-      const dashboard = await listWorkflowDashboard({ studentType: 'Advising Student', limit: 100 });
-      assert.equal(dashboard.total, 20);
-      for (const spec of advisingSpecs) assert.equal(dashboard.items.find(item => item.email === spec.user.email)?.workflowStatus, spec.desiredStatus);
+      const advisingUsers = await models.User.find({ role: 'Advising Student' }).lean();
+      assert.equal(advisingUsers.length, 20);
+      const advisingWorkflows = await withStudentWorkflows(advisingUsers);
+      for (const spec of advisingSpecs) assert.equal(advisingWorkflows.find(item => item.email === spec.user.email)?.workflowStatus, spec.desiredStatus);
       for (const c of expectedCounts) assert.equal(await db.collection(c.name).countDocuments(), c.after, `Unexpected count ${c.name}`);
       const normals = await models.User.find({ role: 'Normal Student' }).lean();
       assert.ok((await withStudentWorkflows(normals)).every(u => !u.workflowStatus && u.blockingStep === 'Awaiting Schedule Processing'));
@@ -410,11 +411,11 @@ try {
         'Existing retained passwords are unchanged. Normal students have no assigned schedule or workflow status and await schedule processing.',
         'Advising histories follow curriculum progression; semester-1 students have no past results. Every workflow state has two examples backed by schedules/requests where needed. Synthetic paid/deferred receipts represent evaluation data only.',
         'The saved MET/DMET worksheet extraction was used because the OneDrive workbook currently denies content access. English and German hours are entirely tutorial hours, as previously requested.',
-        'Workflow warning: the Pending Work dashboard derives all ten statuses from schedules and requests. Some existing Students-page projections read only the schedule state and may show Draft/Ready for Student Review for request-driven states. No application code was changed.',
+        'Student workflow statuses are derived from schedules and requests. All ten advising statuses are verified from current records.',
         '', `Full pre-reset backup: ${backupPath}`, '',
         '| Name | Role | Email | Verified test password | Student ID | Major | Semester | Stored workflow | Advising reason | Advisor |',
         '|---|---|---|---|---|---|---|---|---|---|', ...rows, '',
-        '## Reset verification', '', 'All counts, retained advisor before-images, semester distributions, curriculum references, capacities, original retained password hashes and all ten dashboard statuses were checked.', '',
+        '## Reset verification', '', 'All counts, retained advisor before-images, semester distributions, curriculum references, capacities, original retained password hashes and all ten advising workflow statuses were checked.', '',
       ].join('\n');
       const reportPath = fileURLToPath(new URL('./EVALUATION_RESET_2026-11-13.md', import.meta.url));
       await writeFile(reportPath, report);

@@ -76,7 +76,7 @@ export default function PrintScheduleButton({ canExport = false, unavailableReas
 
   return <div>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-      <button type="button" className="secondary" disabled={!canExport || Boolean(busy)} onClick={() => exportSchedule('download')}><Download size={16} aria-hidden="true" />{busy === 'download' ? 'Downloading...' : 'Download PDF'}</button>
+      <button type="button" className="primary" disabled={!canExport || Boolean(busy)} onClick={() => exportSchedule('download')}><Download size={16} aria-hidden="true" />{busy === 'download' ? 'Downloading...' : 'Download PDF'}</button>
       <button type="button" className="secondary" disabled={!canExport || Boolean(busy)} onClick={() => exportSchedule('print')}><Printer size={16} aria-hidden="true" />{busy === 'print' ? 'Preparing print...' : 'Print schedule'}</button>
     </div>
     {!canExport && <p className="help" style={{ marginTop: 8 }}>{unavailableReason}</p>}

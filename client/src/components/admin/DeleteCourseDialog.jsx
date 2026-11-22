@@ -4,7 +4,7 @@ import { useSubmission } from './adminHooks';
 import { deleteCourse } from '../../api/courseCatalogueApi';
 export default function DeleteCourseDialog({ course, onClose, onSuccess }) {
   const { busy, error, submit } = useSubmission(onSuccess);
-  return <Modal title="Delete course?" subtitle="This permanently removes the course from the catalogue." onClose={onClose} busy={busy} showClose={false}>
+  return <Modal title="Delete course?" subtitle="This permanently removes the course from the catalogue." onClose={onClose} busy={busy}>
     <div className="popup-form">
       <div className="popup-hero is-danger">
         <span className="popup-hero-badge is-danger" aria-hidden="true"><Trash2 size={22} /></span>

@@ -7,6 +7,8 @@ import { changedOfferings, proposedMove, offeringUpdateBody, settleOfferingUpdat
 import SlotEditDialog from '../../components/admin/SlotEditDialog';
 import OfferingPlanningGrid from '../../components/admin/OfferingPlanningGrid';
 import PortalState from '../../components/layout/PortalState';
+import FilterToolbar from '../../components/layout/FilterToolbar';
+import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import { defaultSlotMajor } from '../../utils/slotMajor';
 import { offeringSlotConflictError } from '../../utils/offeringConflicts';
 import { offeringSlotDetailsError } from '../../utils/offeringValidation';
@@ -30,6 +32,7 @@ export default function CourseOfferingsPage() {
   const [selectedCourseId, setSelectedCourseId] = useState(query.get('course') || '');
   const [selectedOfferingId, setSelectedOfferingId] = useState(query.get('offering') || '');
   const [keyword,setKeyword] = useState(query.get('search') || '');
+  const [searchText, setSearchText] = useState(query.get('search') || '');
   const [review, setReview] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
   const [outcomes, setOutcomes] = useState([]);
@@ -61,7 +64,7 @@ export default function CourseOfferingsPage() {
     queueMicrotask(() => { if(active) {
       if(query.has('term'))setSelectedTerm(query.get('term'));
       setSelectedCourseId(query.get('course') || ''); setSelectedOfferingId(query.get('offering') || '');
-      setView(query.get('view') === 'plan' ? 'plan' : 'list'); setKeyword(query.get('search') || '');
+      setView(query.get('view') === 'plan' ? 'plan' : 'list'); setKeyword(query.get('search') || ''); setSearchText(query.get('search') || '');
     } });
     return () => { active = false; };
   },[query]);
@@ -347,51 +350,29 @@ export default function CourseOfferingsPage() {
       {outcomes.some(item => !item.success) && <section className="portal-batch-results" aria-label="Failed offering updates"><h2>Updates needing attention</h2><ul>{outcomes.filter(item => !item.success).map(item => <li key={item.id}><strong>{item.label}</strong>: {item.error}</li>)}</ul><button type="button" className="secondary" disabled={saving} onClick={() => retryKind === 'edit' ? setReview(true) : publishRecords(failedPublish)}>Retry failed updates only</button></section>}
       {error && <PortalState tone="error" title="Changes could not be applied" description={error} />}
 
-      <section className="data-card offering-workspace">
-        <div className="toolbar offering-filters">
-          <label>
-            Academic Year / Term
-            <PortalSelect label="Academic Year / Term" value={selectedTerm} onChange={e => { const value = e.target.value; guard.request(() => { discardDraft(); changeWorkspace({term:value,course:'',offering:''}); }); }} disabled={saving}>
-              {terms.map(t => (
-                <option key={t._id} value={t._id}>{t.academicYear} - {t.season} ({t.name})</option>
-              ))}
-            </PortalSelect>
-          </label>
+      <div className="offering-search-toolbar">
+          <FilterToolbar filterCount={selectedCourseId ? 1 : 0}
+            search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={value => guard.request(() => changeWorkspace({search:value}))} label="Search course offerings" placeholder="Search by course code or name" loading={saving} />}>
+            <div className="toolbar-filter-panel">
+              <form className="toolbar-filter-form" onSubmit={event => event.preventDefault()}>
+                <label>Academic Year / Term
+                  <PortalSelect label="Academic Year / Term" value={selectedTerm} onChange={event => { const value = event.target.value; guard.request(() => { discardDraft(); changeWorkspace({term:value,course:'',offering:''}); }); }} disabled={saving}>
+                    {terms.map(term => <option key={term._id} value={term._id}>{term.academicYear} - {term.season} ({term.name})</option>)}
+                  </PortalSelect>
+                </label>
+                <label>Filter by Course
+                  <PortalSelect label="Filter by Course" value={selectedCourseId} onChange={event => { const value = event.target.value; guard.request(() => { discardDraft(); changeWorkspace({course:value,offering:''}); }); }} disabled={saving}>
+                    <option value="">All Courses</option>
+                    {uniqueCourses.map(course => <option key={course._id} value={course._id}>{course.code} - {course.name}</option>)}
+                  </PortalSelect>
+                </label>
+                <div className="toolbar-filter-actions"><button type="submit" className="secondary">Done</button></div>
+              </form>
+            </div>
+          </FilterToolbar>
+      </div>
 
-          <div className="offering-course-filter">
-            <label>
-              Filter by Course
-              <PortalSelect label="Filter by Course" value={selectedCourseId} onChange={e => { const value = e.target.value; guard.request(() => { discardDraft(); changeWorkspace({course:value,offering:''}); }); }} disabled={saving}>
-                <option value="">All Courses</option>
-                {uniqueCourses.map(c => (
-                  <option key={c._id} value={c._id}>{c.code} - {c.name}</option>
-                ))}
-              </PortalSelect>
-            </label>
-            {selectedOffering && !isEditMode && (
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button 
-                  className="secondary icon-button" 
-                  onClick={() => navigate(`/admin/course-offerings/edit/${selectedOffering._id}`)}
-                  title="Edit Course Offering Details" aria-label="Edit course offering details"
-                  style={{ padding: '10px' }}
-                >
-                  <Pencil size={18} />
-                </button>
-                <button 
-                  className={selectedOffering.isPublished ? "danger" : "primary"}
-                  onClick={() => {
-                    togglePublish(selectedOffering._id);
-                  }}
-                  style={{ padding: '8px 16px', fontWeight: 'bold' }}
-                >
-                  {selectedOffering.isPublished ? 'Unpublish' : 'Publish'}
-                </button>
-              </div>
-            )}
-          </div>
-        <label className="offering-keyword">Find an offering<input type="search" value={keyword} onChange={event=>{const value=event.target.value;guard.request(()=>changeWorkspace({search:value}));}} placeholder="Course code or name" /></label>
-        </div>
+      <section className="data-card offering-workspace">
 
         {selectedCourseId && matches.length > 1 && <label>Offering record<PortalSelect label="Offering record" value={selectedOfferingId} disabled={saving} onChange={event => { const value = event.target.value; guard.request(() => { discardDraft(); changeWorkspace({offering:value}); }); }}><option value="">All matching offerings — choose a record to edit</option>{matches.map(item => <option key={item._id} value={item._id}>{item.course?.code} · {item.term?.name || item.season} · {item.slots?.length || 0} slots · {item._id}</option>)}</PortalSelect></label>}
         <div className="offering-view-bar">
@@ -399,8 +380,14 @@ export default function CourseOfferingsPage() {
             <button type="button" aria-pressed={view === 'list'} disabled={saving} onClick={() => guard.request(() => { discardDraft(); changeWorkspace({view:'list'}); })}>Offering list</button>
             <button type="button" aria-pressed={view === 'plan'} onClick={() => { if(view!=='plan')guard.request(()=>changeWorkspace({view:'plan'})); }}>Weekly plan</button>
           </div>
-          <span>{currentOfferings.filter(o => !selectedCourseId || String(o.course?._id || o.course) === selectedCourseId).length} offerings · {isEditMode ? dirty ? 'Unsaved schedule changes' : 'No changes yet' : 'Select a course to edit its schedule'}</span>
-          {!isEditMode && view === 'plan' && <button type="button" className="row-action-button" onClick={handleEditClick} disabled={!selectedOffering || loading}><Pencil size={14} /> Edit schedule</button>}
+          <span><strong>{terms.find(term => term._id === selectedTerm)?.name || 'Select a term'}</strong>{selectedCourseId && ` · ${uniqueCourses.find(course => course._id === selectedCourseId)?.code || 'Selected course'}`} · {currentOfferings.filter(o => !selectedCourseId || String(o.course?._id || o.course) === selectedCourseId).length} offerings · {isEditMode ? dirty ? 'Unsaved schedule changes' : 'No changes yet' : 'Select a course to edit its schedule'}</span>
+          <div className="offering-view-actions">
+            {selectedOffering && !isEditMode && <>
+              <button type="button" className="secondary icon-button" onClick={() => navigate(`/admin/course-offerings/edit/${selectedOffering._id}`)} title="Edit Course Offering Details" aria-label="Edit course offering details"><Pencil size={18} /></button>
+              <button type="button" className={selectedOffering.isPublished ? 'danger' : 'primary'} onClick={() => togglePublish(selectedOffering._id)}>{selectedOffering.isPublished ? 'Unpublish' : 'Publish'}</button>
+            </>}
+            {!isEditMode && view === 'plan' && <button type="button" className="row-action-button" onClick={handleEditClick} disabled={!selectedOffering || loading}><Pencil size={14} /> Edit schedule</button>}
+          </div>
         </div>
         {loadError ? <PortalState tone="error" title="Offerings could not be loaded" description={loadError} actionLabel="Try again" onAction={selectedTerm ? loadOfferings : loadTerms} /> : termsLoading || loading ? <PortalState tone="loading" title="Loading course offerings" /> : !terms.length ? <PortalState title="No academic terms" description="Create an academic term before adding course offerings." /> : !currentOfferings.length ?
           <PortalState title="No offerings in this term" description="Add a course offering or duplicate offerings from another term to begin planning." /> : !visibleOfferings.length ? <PortalState tone="filtered" title="No matching offerings" description="Try another course code or name, or clear the course filter." /> : view === 'list' ?

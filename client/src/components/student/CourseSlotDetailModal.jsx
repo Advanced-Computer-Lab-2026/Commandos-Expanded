@@ -39,6 +39,5 @@ export default function CourseSlotDetailModal({ course, onClose }) {
         })}
       </>}
     </div>
-    <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button></footer>
   </Modal>;
 }

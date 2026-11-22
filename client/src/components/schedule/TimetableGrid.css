@@ -1,5 +1,5 @@
 .timetable-scroll { overflow-x: auto; }
-.timetable { min-width: 780px; width: 100%; border: 1px solid var(--line-strong, #cbd3cb); border-radius: 8px; background: var(--paper, #fff); color: var(--ink, #1d2928); overflow: clip; }
+.timetable { min-width: 780px; width: 100%; border: 1px solid var(--line-strong, #cbd3cb); border-radius: 12px; background: var(--paper, #fff); color: var(--ink, #1d2928); overflow: clip; }
 .timetable-header, .timetable-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); }
 .timetable-header { background: var(--forest-wash, #edf4ef); }
 .timetable-corner, .timetable-day-label { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; padding: 10px 12px; border-right: 1px solid var(--line-strong, #cbd3cb); font-weight: 700; }

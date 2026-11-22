@@ -15,7 +15,7 @@ import Notification from '../models/Notification.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
 import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import { seedSlotChange } from './helpers/slotChangeApp.js';
-import { deriveWorkflow, listWorkflowDashboard } from '../services/workflowDashboardService.js';
+import { deriveWorkflow } from '../utils/studentWorkflowRules.js';
 
 let database, server, base, advisor, otherAdvisor, coordinator, student, otherStudent, term, course, schedule;
 const id = value => String(value?._id ?? value);
@@ -276,13 +276,11 @@ async function assertUnsettled(request) {
   assert.equal((await ExtraHoursRequest.findById(request._id)).isHoursActivated, false);
   assert.equal(await FinancialRecord.countDocuments(), 0); assert.equal(await Notification.countDocuments(), 0);
 }
-test('83 creates coordinator notice and dashboard action; duplicate and unauthorized submissions do not notify', async () => {
+test('83 creates coordinator notice; duplicate and unauthorized submissions do not notify', async () => {
   const response = await submit(); assert.equal(response.status, 201, JSON.stringify(response.body));
   const notice = await Notification.findOne(); assert.equal(id(notice.recipientId), id(coordinator));
   assert.equal(notice.category, 'Extra Hours'); assert.equal(notice.actionLink, '/coordinator/extra-hours-requests');
   assert.match(notice.message, /Student \(64-1234\)/);
-  const dashboard = await listWorkflowDashboard();
-  assert.equal(dashboard.items.find(item => item.id === id(student)).requests[0].link, notice.actionLink);
   assert.equal((await submit()).status, 409); assert.equal((await submit(otherAdvisor)).status, 403);
   assert.equal((await submit(student)).status, 403); assert.equal(await Notification.countDocuments(), 1);
 });
@@ -420,18 +418,17 @@ test('119 unassigned or inactive advisors receive no slot notices', async () => 
   assert.equal(await Notification.countDocuments(), 0);
 });
 
-test('6/59/122 directory, details, overview and profile agree on settlement and reversal workflow', async () => {
+test('directory, details, overview and profile agree on settlement and reversal workflow', async () => {
   const request = await approved();
   const assertWorkflow = async expected => {
     const directory = await http(coordinator, '/api/student-details?search=64-1234');
-    const dashboard = await http(coordinator, '/api/workflow-dashboard?search=64-1234');
     const detail = await http(coordinator, '/api/student-details/'+id(student));
     const overview = await http(advisor, '/api/advising-overview/student/'+id(student)+'/overview');
     const profile = await http(student, '/api/profile/me');
-    for (const response of [directory, dashboard, detail, overview, profile]) assert.equal(response.status, 200, JSON.stringify(response.body));
-    for (const row of [directory.body.items[0], dashboard.body.items[0], detail.body.student, overview.body]) {
+    for (const response of [directory, detail, overview, profile]) assert.equal(response.status, 200, JSON.stringify(response.body));
+    for (const row of [directory.body.items[0], detail.body.student, overview.body]) {
       assert.equal(row.workflowStatus, expected);
-      assert.equal(row.blockingStep || 'None', dashboard.body.items[0].blockingStep);
+      assert.equal(row.blockingStep || 'None', detail.body.student.blockingStep || 'None');
     }
     assert.equal(profile.body.data.scheduleStatus, expected);
   };

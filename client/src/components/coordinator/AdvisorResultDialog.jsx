@@ -9,7 +9,7 @@ export default function AdvisorResultDialog({ kind, advisor, student, previousAd
   const title = assigned ? (previousAdvisor ? 'Advisor reassigned' : 'Advisor assigned') : added ? 'Advisor added' : 'Advisor removed';
   const emailState = emailSent ? 'sent' : emailPending ? 'pending' : 'failed';
   const students = unassignedStudents === 1 ? '1 student was' : `${unassignedStudents} students were`;
-  return <Modal title={title} onClose={onClose} role="alertdialog" showClose={false} bare>
+  return <Modal title={title} onClose={onClose} role="alertdialog" bare>
     <div className="advisor-result">
       <svg className="advisor-result-mark" width="88" height="88" viewBox="0 0 88 88" fill="none" aria-hidden="true">
         <circle className="advisor-result-ring" cx="44" cy="44" r="40" />

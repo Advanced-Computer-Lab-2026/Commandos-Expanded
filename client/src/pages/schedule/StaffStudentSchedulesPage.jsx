@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, CalendarDays, ChevronDown } from 'lucide-react';
+import { ArrowRight, CalendarDays } from 'lucide-react';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
+import PageNumbers from '../../components/common/PageNumbers';
 import client from '../../api/axiosClient';
 import { useAuth } from '../../context/authSession';
 import './staffStudentSchedules.css';
@@ -19,16 +20,15 @@ export default function StaffStudentSchedulesPage() {
   const [total, setTotal] = useState(0);
   const [term, setTerm] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const base = user?.role === 'Administrator' ? '/admin' : user?.role === 'Advisor' ? '/advisor' : '/coordinator';
 
-  const load = useCallback(async (nextPage, append = false) => {
-    append ? setLoadingMore(true) : setLoading(true);
+  const load = useCallback(async (nextPage) => {
+    setLoading(true);
     setError('');
     try {
       const { data } = await client.get('/student-schedule-view/all', { params: { page: nextPage, limit: PAGE_SIZE } });
-      setItems(current => append ? [...current, ...data.items] : data.items);
+      setItems(data.items);
       setPage(data.page);
       setTotal(data.total);
       setTerm(data.term);
@@ -36,7 +36,6 @@ export default function StaffStudentSchedulesPage() {
       setError(err.response?.data?.message || 'Unable to load student schedules.');
     } finally {
       setLoading(false);
-      setLoadingMore(false);
     }
   }, []);
 
@@ -60,7 +59,7 @@ export default function StaffStudentSchedulesPage() {
         <PortalState title="No schedules available" description="Student schedules will appear here once they are created for the current term." />
       ) : <>
         <section className="data-card staff-schedules-card">
-          <div className="staff-schedules-count">Showing <strong>{items.length}</strong> of <strong>{total}</strong> schedules</div>
+          <div className="staff-schedules-count">Showing <strong>{(page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + items.length}</strong> of <strong>{total}</strong> schedules</div>
           <div className="table-scroll"><table className="portal-roster-table staff-schedules-table"><caption className="sr-only">Current-term student schedules</caption>
             <thead><tr><th>Student</th><th>Student type</th><th>Group / tutorial</th><th>Status</th></tr></thead>
             <tbody>{items.map((item, index) => <tr key={item.id} className="table-row-openable" style={{ '--row-index': index % PAGE_SIZE }} onClick={event => openTableRow(event, () => navigate(`${base}/students/${item.student?.id}/schedule`))}>
@@ -70,12 +69,7 @@ export default function StaffStudentSchedulesPage() {
               <td><StatusBadge>{item.status}</StatusBadge></td>
             </tr>)}</tbody></table></div>
         </section>
-        {items.length < total && <div className="staff-schedules-more-wrap">
-          <button type="button" className="staff-schedules-more" disabled={loadingMore} onClick={() => load(page + 1, true)}>
-            <ChevronDown size={16} aria-hidden="true" />{loadingMore ? 'Loading…' : 'Load more schedules'}
-          </button>
-          <span className="staff-schedules-more-hint">{total - items.length} more {total - items.length === 1 ? 'schedule' : 'schedules'} to show</span>
-        </div>}
+        {total > PAGE_SIZE && <PageNumbers page={page} total={total} limit={PAGE_SIZE} noun="schedules" disabled={loading || !!error} onPage={load} />}
       </>}
     </div>
   );

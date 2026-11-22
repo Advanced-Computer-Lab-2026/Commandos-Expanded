@@ -18,7 +18,7 @@ export default function AssignStudentGroupModal({ template, onClose, onAssigned 
   function filter(value) { setQuery(previous => ({ ...previous, search: value, page: 1 })); setSelectedId(''); }
   function reloadStudents() { setSelectedId(''); students.reload(); }
 
-  return <Modal title="Assign student to standard group" subtitle={`${template.major} / Semester ${template.semester} / ${template.studyGroup}`} onClose={onClose} busy={busy} showClose={false}>
+  return <Modal title="Assign student to standard group" subtitle={`${template.major} / Semester ${template.semester} / ${template.studyGroup}`} onClose={onClose} busy={busy}>
     <form onSubmit={event => { event.preventDefault(); if (canSubmit) submit(() => assignStudentGroup(template._id, selected._id, { updatedAt: template.updatedAt, expectedGroup: selected.studyGroup ?? null, expectedVersion: selected.scheduleVersion, tutorialNumber: tutorialNumber.trim() })); }}>
       <div className="modal-body template-student-picker">
         <p><strong>{template.term?.name || 'Selected term'}</strong></p><p className="help">Select an active normal student in this major and semester. Enter a tutorial number. Their schedule includes this group’s lectures and only the matching tutorial/lab meetings from its published template. Reassignment replaces their schedule for this term.</p>

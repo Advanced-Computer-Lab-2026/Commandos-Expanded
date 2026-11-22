@@ -1,5 +1,6 @@
 import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import ResourceState from '../../components/admin/ResourceState';
 import { useAdvisingResource } from '../../components/advising/useAdvisingResource';
@@ -14,11 +15,13 @@ const dayKeys = ['preferredDays', 'avoidedDays', 'desiredDaysOff'];
 const labels = { preferredDays: 'Preferred days', avoidedDays: 'Avoided days', preferredTimeRanges: 'Preferred time ranges',
   avoidedTimeRanges: 'Avoided time ranges', preferredGroups: 'Preferred groups', desiredDaysOff: 'Desired days off', optionalNote: 'Optional note' };
 function PreferenceForm({ data }) {
+  const navigate = useNavigate();
   // A Friday saved before it stopped being an option is dropped, so it cannot stay selected out of sight.
-  const initial = key => { const value = data.preference?.[key] ?? (key === 'optionalNote' ? '' : []); return dayKeys.includes(key) ? value.filter(day => days.includes(day)) : value; };
+  const initial = (key, preference = data.preference) => { const value = preference?.[key] ?? (key === 'optionalNote' ? '' : []); return dayKeys.includes(key) ? value.filter(day => days.includes(day)) : value; };
   const [form, setForm] = useState(() => Object.fromEntries(Object.keys(labels).map(key => [key, initial(key)])));
   const [order, setOrder] = useState(() => data.priorityOrder || Object.keys(labels));
   const [groupsText, setGroupsText] = useState(() => (data.preference?.preferredGroups || []).join(', '));
+  const [saved, setSaved] = useState(() => ({ preference: data.preference, priorityOrder: data.priorityOrder || Object.keys(labels) }));
   const [submitted, setSubmitted] = useState(Boolean(data.preference));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -35,6 +38,14 @@ function PreferenceForm({ data }) {
     [updated[index], updated[destination]] = [updated[destination], updated[index]];
     setOrder(updated);
   }
+  function cancel() {
+    if (!saved.preference) { navigate('/student/dashboard'); return; }
+    setForm(Object.fromEntries(Object.keys(labels).map(key => [key, initial(key, saved.preference)])));
+    setOrder(saved.priorityOrder);
+    setGroupsText((saved.preference.preferredGroups || []).join(', '));
+    setError('');
+    setEditing(false);
+  }
   async function submit(event) {
     event.preventDefault();
     if (closed) { setError('The advising deadline has passed.'); return; }
@@ -44,6 +55,7 @@ function PreferenceForm({ data }) {
       for (const key of ['preferredTimeRanges', 'avoidedTimeRanges']) body[key] = form[key].map(({ startTime, endTime }) => ({ startTime, endTime }));
       const result = await saveMySchedulingPreferences(body);
       setSubmitted(true);
+      setSaved({ preference: result.preference, priorityOrder: active });
       setSavedAt(result.preference.updatedAt);
       setEditing(false);
     } catch (failure) { setError(failure.response?.data?.message || 'Could not save preferences.'); }
@@ -88,8 +100,8 @@ function PreferenceForm({ data }) {
         </span>
         <span className="ranking-position" aria-hidden="true">{index + 1}.</span><span className="ranking-label">{labels[key]}</span>
       </li>)}</ol>}
-      <div className="actions"><button className="primary" type="submit">{busy ? 'Saving…' : submitted ? 'Update preferences' : 'Submit preferences'}</button></div>
     </fieldset>
+    <div className="actions preferences-form-actions"><button className="primary" type="submit" disabled={busy || closed}>{busy ? 'Saving…' : submitted ? 'Update preferences' : 'Submit preferences'}</button><button className="preferences-cancel" type="button" disabled={busy} onClick={cancel}>Cancel</button></div>
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="info-strip" style={{ marginTop: 18 }}><p>{data.notice}</p></div>
   </form>;

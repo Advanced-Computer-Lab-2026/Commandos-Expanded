@@ -35,7 +35,6 @@ import notificationRoutes from './routes/notification.routes.js';
 import eligibleSwapRoutes from './routes/eligibleSwapRoutes.js';
 import termReplicationRoutes from './routes/termReplicationRoutes.js';
 import scheduleAuditRoutes from './routes/scheduleAuditRoutes.js';
-import workflowDashboardRoutes from './routes/workflowDashboardRoutes.js';
 import studentSlotChangeRoutes from './routes/studentSlotChangeRoutes.js';
 import slotChangeAdjudicationRoutes from './routes/slotChangeAdjudicationRoutes.js';
 import graduationPlanRoutes from './routes/graduationPlanRoutes.js';
@@ -94,7 +93,6 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/eligible-swaps', eligibleSwapRoutes);
 app.use('/api/term-replication', termReplicationRoutes);
 app.use('/api/schedule-audit', scheduleAuditRoutes);
-app.use('/api/workflow-dashboard', workflowDashboardRoutes);
 app.use('/api/calendar', calendarRoutes);
 
 /* Yassin Sprint 1 */

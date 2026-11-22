@@ -1,0 +1,60 @@
+.ed-shell .slot-change-page { gap: 16px; }
+.ed-shell .slot-change-page > .page-heading { align-items: end; }
+.ed-shell .slot-change-page > .page-heading .actions { margin: 0; }
+.ed-shell .slot-change-page .slot-change-courses-link { display: inline-flex; align-items: center; gap: 5px; padding: 7px 0; color: var(--forest-dark); font-weight: 750; text-decoration: underline; text-underline-offset: 4px; }
+.ed-shell .slot-change-page .slot-change-courses-link:hover { color: var(--forest); }
+.ed-shell .slot-change-page .slot-change-courses-link:focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
+
+.ed-shell .ed-main .slot-change-page .slot-change-context { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin: 0; padding: 9px 0 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.ed-shell .ed-main .slot-change-page .slot-change-context p { margin: 0; color: var(--sub); }
+.ed-shell .slot-change-page .slot-change-context strong { color: var(--forest-dark); }
+
+.ed-shell .ed-main .slot-change-page .slot-change-form { width: 100%; padding: 20px 24px; }
+.ed-shell .slot-change-form legend h2 { margin: 0; }
+.ed-shell .slot-change-form .form-grid { gap: 12px 20px; padding: 14px 0 8px; }
+.ed-shell .slot-change-form .form-grid > label { min-width: 0; }
+.ed-shell .slot-change-form .form-grid > label:first-child { grid-column: 1 / -1; }
+.ed-shell .ed-main .slot-change-form .slot-change-selection { display: block; grid-column: 1 / -1; margin: 0; padding: 8px 0 8px 12px; border: 0; border-left: 3px solid var(--forest); border-radius: 0; background: transparent; }
+.ed-shell .slot-change-form .slot-change-selection p { margin: 2px 0; }
+.ed-shell .slot-change-form .form-grid > label:has(textarea) { grid-column: 1 / -1; }
+.ed-shell .slot-change-form .form-grid > .muted { grid-column: 1 / -1; margin: 0; }
+.ed-shell .slot-change-form .slot-change-submit { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ed-shell .slot-change-form .slot-change-submit p { flex: 1; max-width: 650px; margin: 0; color: var(--sub); }
+.ed-shell .slot-change-form .slot-change-submit button { flex: none; }
+
+.ed-shell .slot-change-page .my-slot-change-requests { min-width: 0; margin-top: 4px; }
+.ed-shell .slot-change-page .my-slot-change-requests > .page-heading { margin-bottom: 6px; }
+.ed-shell .slot-change-page .my-slot-change-requests > .page-heading h2 { margin: 0; }
+.ed-shell .slot-change-page .my-slot-change-requests > .page-heading p { margin: 3px 0 0; }
+.ed-shell .slot-change-page .request-status-buttons { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
+.ed-shell .ed-main .slot-change-page .request-status-buttons button { min-width: 0; min-height: 40px; padding: 7px 4px 9px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: var(--sub); box-shadow: none; }
+.ed-shell .ed-main .slot-change-page .request-status-buttons button:hover:not(:disabled) { background: var(--forest-wash); color: var(--forest-dark); }
+.ed-shell .ed-main .slot-change-page .request-status-buttons button[aria-pressed="true"] { border-bottom-color: var(--forest); background: transparent; color: var(--forest-dark); }
+.ed-shell .ed-main .slot-change-page .request-status-buttons button:focus-visible { outline: 2px solid var(--forest); outline-offset: -2px; }
+
+.ed-shell .slot-change-page .slot-change-record-list { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.ed-shell .slot-change-page .slot-change-record + .slot-change-record { border-top: 1px solid var(--line); }
+.ed-shell .slot-change-page .slot-change-record { padding: 18px 22px; }
+.ed-shell .slot-change-page .slot-change-record-heading { display: flex; align-items: start; justify-content: space-between; gap: 14px; }
+.ed-shell .slot-change-page .slot-change-record-heading h3 { margin: 0; font-size: 17px; }
+.ed-shell .slot-change-page .slot-change-record-heading p { margin: 3px 0 0; color: var(--sub); }
+.ed-shell .slot-change-page .slot-change-record-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; margin-top: 12px; }
+.ed-shell .slot-change-page .slot-change-record-details h4 { margin: 0 0 4px; color: var(--forest-dark); font-size: 13px; }
+.ed-shell .slot-change-page .slot-change-record-details p { margin: 3px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.ed-shell .slot-change-page .slot-change-record-details h4:not(:first-child) { margin-top: 10px; }
+.ed-shell .slot-change-page .slot-change-status { flex: none; padding: 4px 10px; border-radius: 999px; background: #f9f0df; color: #78531d; font-size: 12px; }
+.ed-shell .slot-change-page .slot-change-status--approved { background: #e4f2e8; color: #235b3c; }
+.ed-shell .slot-change-page .slot-change-status--rejected { background: #fae8e9; color: #8a3843; }
+.ed-shell .slot-change-page .slot-change-status--withdrawn { background: #ecefed; color: #52605a; }
+.ed-shell .slot-change-page .withdraw-slot-change { margin-top: 12px; }
+.ed-shell .ed-main .slot-change-page button.slot-change-withdraw { border-color: #cf9ca3; background: #fff9f9; color: #873945; }
+.ed-shell .ed-main .slot-change-page button.slot-change-withdraw:hover:not(:disabled) { border-color: #b56c78; background: #fbecef; color: #692b35; }
+.ed-shell .slot-change-page .withdraw-slot-change [role="alertdialog"] { max-width: 540px; padding: 12px 14px; border-left: 3px solid #b56c78; background: #fff9f9; }
+.ed-shell .slot-change-page .withdraw-slot-change [role="alertdialog"] p { margin: 0 0 10px; }
+
+@media (max-width: 680px) {
+  .ed-shell .slot-change-page > .page-heading { align-items: start; }
+  .ed-shell .slot-change-form .slot-change-submit { align-items: stretch; flex-direction: column; }
+  .ed-shell .slot-change-form .slot-change-submit button { align-self: start; }
+  .ed-shell .slot-change-page .slot-change-record-details { grid-template-columns: 1fr; }
+}

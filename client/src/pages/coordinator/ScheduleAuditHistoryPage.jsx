@@ -179,7 +179,7 @@ export default function ScheduleAuditHistoryPage() {
           </>
         )}
       </section>
-      {selectedRecord && <Modal title="Activity record" onClose={()=>setSelectedRecord(null)} showClose={false}>
+      {selectedRecord && <Modal title="Activity record" onClose={()=>setSelectedRecord(null)}>
         <div className="removal-dialog audit-dialog">
           <div className="removal-dialog-summary">
             <div>
@@ -197,7 +197,6 @@ export default function ScheduleAuditHistoryPage() {
           <section className="removal-dialog-block" aria-label="Description"><h3>Description</h3><p className="removal-dialog-text">{selectedRecord.description || '—'}</p></section>
           {selectedRecord.reopeningReason && <section className="removal-dialog-block" aria-label="Reopening reason"><h3>Reopening reason</h3><p className="removal-dialog-text">{selectedRecord.reopeningReason}</p></section>}
         </div>
-        <div className="modal-actions"><button type="button" className="secondary" onClick={()=>setSelectedRecord(null)}>Close</button></div>
       </Modal>}
     </div>
   );

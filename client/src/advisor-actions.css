@@ -69,7 +69,7 @@
 .ed-shell .ed-main .student-info-container .academic-record-navigation > a:hover { background: var(--forest-wash); border-color: var(--forest); text-decoration: none; }
 .ed-shell .ed-main .student-info-container .academic-record-navigation > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* Review queue (coordinator): search + Filters button, one-row filter fields, student link, status badges */
+/* Shared search field and student links */
 .ed-shell .ed-main .filter-toolbar-search { display: flex; align-items: center; gap: 10px; color: var(--sub); }
 .ed-shell .ed-main .filter-toolbar-search input { flex: 1; min-width: 0; width: 100%; padding: 12px 0; border: 0; background: transparent; box-shadow: none; outline: none; color: var(--ink); }
 
@@ -81,28 +81,7 @@
 .ed-shell .ed-main .student-link:is(:hover, :focus-visible) .student-link-avatar { background: var(--forest); border-color: var(--forest); color: #fff; }
 .ed-shell .ed-main .student-link:is(:hover, :focus-visible) .student-link-arrow { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .ed-shell .ed-main :is(.student-link, .student-link-avatar, .student-link-arrow) { transition: none; } }
-.ed-shell .ed-main .pending-work-table td > .student-link + small { margin-top: 8px; }
-.ed-shell .ed-main .pending-request + .pending-request { margin-top: 10px; }
-.ed-shell .ed-main .pending-request .portal-status, .ed-shell .ed-main .pending-work-table td > .portal-status { display: block; margin-top: 5px; }
-/* "Requests 3" dropdown: same button as Records, with a count badge; the request list opens beneath it */
-.ed-shell .ed-main .portal-row-options.requests-menu { width: fit-content; max-width: 100%; }
-.ed-shell .ed-main .portal-row-options.requests-menu > summary { width: auto; gap: 6px; padding: 5px 7px; }
-.ed-shell .ed-main .portal-row-options.requests-menu > div { width: 124px; max-width: 100%; }
-.ed-shell .ed-main .requests-menu-label { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; }
-.ed-shell .ed-main .requests-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--forest-wash); border: 1px solid #d3e2d8; color: var(--forest-dark); font-size: 11px; font-weight: 700; line-height: 1; }
-.ed-shell .ed-main .portal-row-options.requests-menu[open] > summary .requests-count { background: var(--forest); border-color: var(--forest); color: #fff; }
-.ed-shell .ed-main .portal-row-options.requests-menu > div { gap: 0; padding: 4px; }
-.ed-shell .ed-main .requests-menu > div .pending-request { display: grid; gap: 4px; padding: 7px 6px; border-radius: 6px; }
-.ed-shell .ed-main .requests-menu > div .pending-request + .pending-request { margin-top: 0; border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; }
-.ed-shell .ed-main .requests-menu > div .pending-request > :is(a, span):first-child { padding: 0; font-size: 12px; font-weight: 600; color: var(--forest-dark); }
-.ed-shell .ed-main .requests-menu > div .pending-request > a:hover { background: transparent; text-decoration: underline; }
-.ed-shell .ed-main .requests-menu > div .pending-request .portal-status { margin-top: 0; justify-self: start; box-sizing: border-box; max-width: 100%; white-space: normal; line-height: 1.3; }
-/* No requests: the same pill, shown as inactive and not expandable */
-.ed-shell .ed-main .requests-menu-empty { display: flex; box-sizing: border-box; align-items: center; width: fit-content; padding: 5px 7px; border: 1px dashed var(--line-strong); border-radius: 8px; color: var(--sub); font-size: 12px; font-weight: 600; line-height: 1.3; }
-.ed-shell .ed-main .requests-menu-empty .requests-count { background: transparent; border-color: var(--line-strong); color: var(--sub); }
-.ed-shell .ed-main .pending-filters { margin: 20px 0 8px; }
 .ed-shell .ed-main label.filter-toolbar-search { flex-direction: row; }
-.ed-shell .ed-main .pending-work-table td > .student-link + small { margin-left: 32px; margin-top: 4px; }
 
 /* Students page: a clear "Details" toggle, and quieter link buttons inside the expanded row */
 .ed-shell .ed-main .roster-details-button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--forest-dark); font-size: 13px; font-weight: 700; line-height: 1.3; cursor: pointer; box-shadow: 0 1px 2px rgba(22, 47, 38, .08); transition: background-color .15s, border-color .15s, color .15s; }
@@ -175,11 +154,6 @@
 .ed-shell .ed-main .student-record-page .activity-list li + li { border-top: 1px solid var(--line); }
 .ed-shell .ed-main .student-record-page .activity-list strong { color: var(--ink); font-size: 14px; font-weight: 600; }
 .ed-shell .ed-main .student-record-page .activity-list span { color: var(--sub); font-size: 13px; }
-
-/* Review queue: each group (Advising / Normal students) opens with a soft green band, and groups are separated by a gap */
-.ed-shell .ed-main .pending-work-table .workspace-group-heading th { padding: 10px 16px; border-top: 1px solid #b9d0c3; border-bottom: 1px solid #b9d0c3; background: #dcebe1; color: var(--forest-dark); font-size: 13px; font-weight: 700; letter-spacing: .01em; text-align: left; }
-.ed-shell .ed-main .pending-work-table .workspace-group-heading small { display: inline-block; margin-left: 10px; padding: 2px 9px; border: 1px solid #b9d0c3; border-radius: 999px; background: var(--paper); color: var(--sub); font-size: 11px; font-weight: 500; }
-.ed-shell .ed-main .pending-work-table tbody > tr:not(:first-child).workspace-group-heading th { border-top: 16px solid var(--canvas); box-shadow: inset 0 1px 0 #b9d0c3; }
 
 /* Graduation plans (coordinator): search + Filters toolbar, tidy spacing */
 .ed-shell .ed-main .graduation-plans-page { display: grid; gap: 20px; }
@@ -949,7 +923,7 @@
 .ed-shell .admin-modal .popup-stats.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ed-shell .admin-modal .popup-facts .is-wide { grid-column: 1 / -1; }
 
-/* Sidebar account cluster: clickable profile card + light-red Sign out */
+/* Sidebar account cluster: clickable profile card + distinct Sign out action */
 .ed-shell .ed-sidebar .ed-user { display: grid; gap: 10px; margin: 0; padding: 14px 16px 18px; border-top: 1px solid var(--line); }
 .ed-shell .ed-sidebar .ed-user .ed-identity { position: relative; gap: 12px; padding: 11px 12px; border: 1px solid #d3e2d8; border-radius: 12px; background: #fff; color: inherit; text-decoration: none; box-shadow: 0 1px 2px rgba(22, 68, 56, 0.06); transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease; }
 .ed-shell .ed-sidebar .ed-user .ed-identity:hover { border-color: #9fc1ae; background: var(--forest-wash); box-shadow: 0 2px 8px rgba(22, 68, 56, 0.1); }
@@ -963,9 +937,9 @@
 .ed-shell .ed-sidebar .ed-user .ed-identity:hover .ed-avatar { box-shadow: 0 0 0 3px #c5d9cd; }
 .ed-shell .ed-sidebar .ed-user .ed-identity-chevron { flex-shrink: 0; color: #7a978a; transition: transform 0.18s ease, color 0.18s ease; }
 .ed-shell .ed-sidebar .ed-user .ed-identity:hover .ed-identity-chevron { color: var(--forest); transform: translateX(3px); }
-.ed-shell .ed-sidebar .ed-user button.ed-signout { display: flex; align-items: center; justify-content: center; gap: 7px; width: auto; justify-self: start; margin: 0; padding: 6px 12px; border: 1px solid #ebd5cd; border-radius: 8px; background: #faeeea; color: #a83a2b; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease; }
-.ed-shell .ed-sidebar .ed-user button.ed-signout:hover { background: #f5e0d9; border-color: #e3b9ae; color: #8f2f22; }
-.ed-shell .ed-sidebar .ed-user button.ed-signout:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(168, 58, 43, 0.2); }
+.ed-shell .ed-sidebar .ed-user button.ed-signout { display: flex; align-items: center; justify-content: center; gap: 7px; width: auto; justify-self: start; margin: 0; padding: 6px 12px; border: 1px solid #fa003f; border-radius: 5px; background: #fa003f; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; cursor: pointer; transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease; }
+.ed-shell .ed-sidebar .ed-user button.ed-signout:hover { background: #de0038; border-color: #de0038; color: #fff; }
+.ed-shell .ed-sidebar .ed-user button.ed-signout:focus-visible { outline: 2px solid #c20031; outline-offset: 2px; }
 .ed-shell .ed-sidebar .ed-user button.ed-signout svg { width: 14px; height: 14px; transition: transform 0.18s ease; }
 .ed-shell .ed-sidebar .ed-user button.ed-signout:hover svg { transform: translateX(2px); }
 @media (prefers-reduced-motion: reduce) {

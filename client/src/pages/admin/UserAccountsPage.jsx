@@ -77,7 +77,7 @@ export default function UserAccountsPage() {
           <td className="account-email">{account.email}</td>
           <td><span className={`schedule-type-pill${STAFF_ROLES.includes(account.role) ? ' is-advising' : ''}`}>{account.role}</span></td>
           <td><span className={`account-state-pill ${account.isActive ? 'is-active' : 'is-inactive'}`}>{account.isActive ? 'Active' : 'Inactive'}</span></td>
-          <td>{account._id === user._id ? <span className="help">Your account</span> : <button type="button" className={`row-action-button${account.isActive ? ' is-danger' : ''}`} aria-label={`${account.isActive ? 'Deactivate' : 'Activate'} ${account.fullName}`} onClick={() => setSelected(account)}>{account.isActive ? 'Deactivate' : 'Activate'}</button>}</td>
+          <td>{account._id === user._id ? <span className="help">Your account</span> : <button type="button" className={`row-action-button${account.isActive ? ' is-deactivate' : ''}`} aria-label={`${account.isActive ? 'Deactivate' : 'Activate'} ${account.fullName}`} onClick={() => setSelected(account)}>{account.isActive ? 'Deactivate' : 'Activate'}</button>}</td>
         </tr>)}
       </tbody></table></div>}
       {!loading && !error && result && <Pagination noun="accounts" data={result} page={query.page} onPage={page => setQuery(previous => ({ ...previous, page }))} />}

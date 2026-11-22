@@ -23,7 +23,7 @@ import { calendarEvents, calendarScope, encryptCalendarSecret, decryptCalendarSe
 import { googleCalendarProvider as provider, CalendarProviderError } from '../services/googleCalendarProvider.js';
 import { notifyStudent } from '../services/studentNotificationService.js';
 import { recordScheduleLifecycle } from '../services/scheduleLifecycleEvents.js';
-import { deriveWorkflow } from '../services/workflowDashboardService.js';
+import { deriveWorkflow } from '../utils/studentWorkflowRules.js';
 import { runDeadlineReminders } from '../services/notificationJobsService.js';
 
 let database, server, base, student, advising, coordinator, advisor, admin, term, course, offering, schedule, writes, deletes;
@@ -142,7 +142,7 @@ test('116 provider adapter recovers PUT-not-found and insert conflicts with the 
   assert.ok(calls.every(c=>c.url.startsWith('https://www.googleapis.com/calendar/v3/calendars/calendar%40example.com/events')));
   assert.equal(JSON.parse(calls[1].options.body).id,'abc123');
 });
-test('117 swap open and completion notifications are atomic, owner-scoped and shown in workflow dashboard',async()=>{
+test('117 swap open and completion notifications are atomic, owner-scoped and reflected in student records',async()=>{
   await User.updateOne({_id:student._id},{$set:{major:'CS',currentSemester:5}});
   await Schedule.updateOne({_id:schedule._id},{$set:{studyGroup:'1','assignedSlots.0.groupNumber':'1'}});
   const partner=await makeUser('Partner','Normal Student',{major:'CS',currentSemester:5});
@@ -188,7 +188,7 @@ test('117 swap open and completion notifications are atomic, owner-scoped and sh
     assert.equal(String(saved.assignedSlots[0].slotId),String(offering.slots[Number(to)-1]._id));
     assert.equal(saved.selectedCourses[0].courseCode,course.code);
   }
-  const dashboard=await http(coordinator,'/api/workflow-dashboard?requestType=Group%20Swap');assert.equal(dashboard.body.total,2);assert.ok(dashboard.body.items.every(s=>s.workflowStatus==='Swap Completed'));
+  const directory=await http(coordinator,'/api/student-details?status=Swap%20Completed');assert.equal(directory.body.total,2);
   const expiring=await http(partner,path,'POST',{desiredGroups:['2']});
   assert.equal(expiring.status,201,JSON.stringify(expiring.body));
   await AcademicTerm.updateOne({_id:term._id},{$set:{normalStudentSwapDeadline:new Date(Date.now()-1000)}});
@@ -202,18 +202,6 @@ test('117 recipient event contracts enforce student type, active account and ded
   }
   assert.equal(await Notification.countDocuments({recipientId:student._id}),0);assert.equal(await Notification.countDocuments({recipientId:advising._id}),8);
   await notifyStudent({studentId:advising._id,event:'slotDecision',sourceId:course._id,message:'Repeated'});assert.equal(await Notification.countDocuments(),8);
-});
-test('122 dashboard derives status from records rather than editable User status, supports all groupings and role gates',async()=>{
-  let response=await http(coordinator,'/api/workflow-dashboard');assert.equal(response.status,200);assert.equal(response.body.total,2);
-  assert.equal(response.body.items.find(s=>s.id===id(advising)).workflowStatus,'Not Started');
-  assert.equal((await http(advisor,'/api/workflow-dashboard')).status,403);assert.equal((await http(admin,'/api/workflow-dashboard')).status,403);
-  assert.equal((await http(student,'/api/workflow-dashboard')).status,403);
-  await Schedule.create({student:advising._id,term:term._id,scheduleType:'Advising',status:'Ready for Student Review',allowedCreditHours:34});
-  await SlotChangeRequest.create({student:advising._id,advisor:advisor._id,term:term._id,schedule:schedule._id,course:course._id,componentType:'lecture',status:'Pending'});
-  response=await http(coordinator,'/api/workflow-dashboard?groupBy=advisor&requestType=Slot%20Change');assert.equal(response.body.total,1);assert.equal(response.body.items[0].workflowStatus,'Change Request Pending');
-  assert.equal(response.body.groups[0].label,'Advisor');assert.equal(response.body.items[0].requests[0].awaitingAction,true);
-  assert.equal((await http(coordinator,'/api/workflow-dashboard?groupBy=requestType')).status,200);
-  assert.equal((await http(coordinator,'/api/workflow-dashboard?groupBy=invalid')).status,400);
 });
 test('122 approval and settlement blockers derive from request states',()=>{
   const s={role:'Advising Student',workflowStatus:'Processed'},draft={status:'Ready for Student Review'};
@@ -318,8 +306,8 @@ test('80–82 drive 116/117/121/122/123 through actual endpoints, including repr
   await runCalendarSyncJobs(new Date(+now + 122000));
   assert.equal(deletes.length, 1);
   assert.equal(deletes[0][2], eventId);
-  const dashboard = await http(coordinator, '/api/workflow-dashboard');
-  assert.equal(dashboard.body.items.find(s => s.id === id(advising)).workflowStatus, 'Reopened');
+  const detail = await http(coordinator, '/api/student-details/' + id(advising));
+  assert.equal(detail.body.student.workflowStatus, 'Reopened');
   await runDeadlineReminders(now);
   assert.equal(await Notification.countDocuments({ category: 'Deadline Reminder' }), 4);
 

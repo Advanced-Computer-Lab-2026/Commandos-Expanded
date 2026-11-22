@@ -38,7 +38,7 @@ export default function SlotChangeRequestForm({ data, onSubmitted }) {
     }
   }
 
-  return <form onSubmit={submit} className="data-card" style={{ padding: 24 }} aria-busy={busy}>
+  return <form onSubmit={submit} className="data-card slot-change-form" aria-busy={busy}>
     {closed && <p role="status" className="form-error">{data.availability?.reason || 'The advising deadline has passed.'}</p>}
     <fieldset disabled={disabled} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       <legend><h2>Request a change to one assigned slot</h2></legend>
@@ -52,7 +52,7 @@ export default function SlotChangeRequestForm({ data, onSubmitted }) {
             </option>)}
           </PortalSelect>
         </label>
-        {slot && !submitted && <div className="info-strip">
+        {slot && !submitted && <div className="info-strip slot-change-selection">
           <strong>{slot.courseCode} - {slot.courseName}</strong>
           <p>{componentLabels[slot.componentType]} | Current group: {slot.groupNumber}</p>
           <p>{slot.day}, {slot.startTime}-{slot.endTime} | Room: {slot.room}</p>
@@ -64,8 +64,10 @@ export default function SlotChangeRequestForm({ data, onSubmitted }) {
         </label>
         <p id="slot-change-note-help" className="muted">You may suggest a preferred group or day. {note.length}/2000 characters.</p>
       </div>
-      <p>Your advisor or coordinator will review the request. Submitting it keeps your current assigned slot until a change is approved.</p>
-      <button type="submit" className="primary" disabled={disabled || !slot}>{busy ? 'Submitting...' : 'Submit slot-change request'}</button>
+      <div className="slot-change-submit">
+        <p>Your advisor or coordinator will review the request. Your current slot stays assigned until a change is approved.</p>
+        <button type="submit" className="primary" disabled={disabled || !slot}>{busy ? 'Submitting...' : 'Submit slot-change request'}</button>
+      </div>
     </fieldset>
     {error && <p className="form-error" role="alert">{error}</p>}
     {submitted && <div role="status" className="info-strip" style={{ marginTop: 16 }}>

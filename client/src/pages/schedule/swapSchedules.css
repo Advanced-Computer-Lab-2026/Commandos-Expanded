@@ -1,0 +1,13 @@
+.swap-workspace .swap-deadline-closed {
+  margin: 0 0 18px;
+  padding: 13px 16px;
+  border: 1px solid #dfc68e;
+  border-left: 4px solid #a87925;
+  border-radius: 9px;
+  background: #fff4dc;
+  color: #604514;
+  line-height: 1.5;
+}
+
+.swap-workspace .swap-deadline-closed strong { margin-right: 4px; }
+.swap-workspace .swap-deadline-open { margin: 0 0 18px; color: var(--ink-muted, #526159); }

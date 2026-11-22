@@ -2,7 +2,7 @@ import { AlertTriangle, Trash2 } from 'lucide-react';
 import Modal from './Modal';
 export default function DeleteOfferingDialog({ offering, busy, error, onConfirm, onClose }) {
   const assigned = offering.slots?.some(slot => slot.assignedStudentCount > 0);
-  return <Modal title="Delete course offering" subtitle={offering.course?.code + ' · ' + offering.course?.name} busy={busy} onClose={onClose} showClose={false}>
+  return <Modal title="Delete course offering" subtitle={offering.course?.code + ' · ' + offering.course?.name} busy={busy} onClose={onClose}>
     <div className="popup-form">
       <div className="popup-hero is-danger">
         <span className="popup-hero-badge is-danger" aria-hidden="true"><Trash2 size={22} /></span>

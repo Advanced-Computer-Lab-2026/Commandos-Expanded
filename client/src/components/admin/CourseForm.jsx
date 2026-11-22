@@ -24,7 +24,7 @@ export default function CourseForm({ course, title, save, onClose, onSuccess }) 
     && !activeOptions.some(option => option._id === prerequisite._id));
   const prerequisiteChoices = [...activeOptions, ...retainedPrerequisites];
   const hoursMismatch = values.creditHours !== '' && Number(values.creditHours) !== total;
-  return <Modal title={title} subtitle="Manage core courses, electives and humanities in one catalogue." onClose={onClose} busy={busy} showClose={false}>
+  return <Modal title={title} subtitle="Manage core courses, electives and humanities in one catalogue." onClose={onClose} busy={busy}>
     <form className="popup-form" onSubmit={event => { event.preventDefault(); if (hoursMismatch) return; submit(() => save({ ...values, ...Object.fromEntries(numeric.map(key => [key, Number(values[key])])), totalHours: total, ...(course ? { updatedAt: course.updatedAt } : {}) })); }}>
       <div className="popup-hero">
         <span className="popup-hero-badge" aria-hidden="true"><BookOpen size={22} /></span>

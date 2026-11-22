@@ -80,9 +80,8 @@ export default function RequestExitExamModal({ studentId, onClose, onSuccess, in
         <p>Coordinator response: {request.coordinatorResponseNote || 'Awaiting response.'}</p>
       </article>)}</section>}
     </div>
-    <footer className="modal-actions">
-      <button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button>
-      {resource.data && <button type="submit" form="exit-exam-form" className="primary" disabled={!canSend}>{busy ? 'Submitting...' : 'Send exit-exam request'}</button>}
-    </footer>
+    {resource.data && <footer className="modal-actions">
+      <button type="submit" form="exit-exam-form" className="primary" disabled={!canSend}>{busy ? 'Submitting...' : 'Send exit-exam request'}</button>
+    </footer>}
   </Modal>;
 }

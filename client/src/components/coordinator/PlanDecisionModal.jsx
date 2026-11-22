@@ -104,7 +104,6 @@ export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
             <p>{plan.coordinatorNote || 'No response note recorded.'}</p>
             <p>{plan.reviewedBy?.fullName || 'Coordinator'}{plan.reviewedAt ? ` · ${displayDate(plan.reviewedAt)}` : ''}</p>
           </section>
-          <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button></footer>
         </> : <>
         <fieldset className="plan-decision-options" disabled={busy || confirming}>
           <legend>Decision</legend>

@@ -15,7 +15,6 @@
 .schedule-status-pill.ready { background: var(--forest-wash); color: var(--forest); }
 .staff-schedule-link { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 4px; color: var(--forest); text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; }
 .staff-schedule-link:hover { color: var(--forest-dark); }
-.staff-schedules-more-wrap { display: flex; justify-content: center; padding: 24px 0; }
 .staff-schedules-error { color: #a53636; background: #fff1f1; border: 1px solid #f1d1d1; border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; }
 .staff-schedules-error .text-button { margin-left: 12px; }
 @media (max-width: 540px) { .staff-schedules-list { grid-template-columns: 1fr; } .staff-schedule-card { grid-template-columns: 1fr; } .staff-schedule-meta { grid-column: 1; } .staff-schedule-link { grid-column: 1; grid-row: auto; padding-left: 54px; } }

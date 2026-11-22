@@ -288,36 +288,22 @@
   line-height: 1.45;
 }
 
-.extra-hours-settlement-page .eh-attempt-history {
-  margin-top: 17px;
-  padding-top: 13px;
-  border-top: 1px solid var(--line);
-  color: var(--sub);
-  font-size: 12px;
-}
-
-.extra-hours-settlement-page .eh-attempt-history summary {
-  width: fit-content;
-  color: var(--forest);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.extra-hours-settlement-page .eh-attempt-history ul {
+.extra-hours-settlement-page .eh-payment-panel .eh-attempt-list {
   display: grid;
   gap: 7px;
-  max-height: 190px;
-  overflow: auto;
-  margin: 10px 0 0;
-  padding-left: 18px;
+  margin: 0;
+  padding-left: 22px;
+  color: var(--sub);
+  font-size: 13px;
 }
 
-.extra-hours-settlement-page .eh-attempt-history li {
+.extra-hours-settlement-page .eh-payment-panel h3 { margin: 4px 0 0; font-size: 14px; }
+.extra-hours-settlement-page .eh-attempt-list li {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
-.extra-hours-settlement-page .eh-attempt-history li strong { color: var(--text); }
+.extra-hours-settlement-page .eh-attempt-list li strong { color: var(--text); }
 
 .extra-hours-settlement-page .eh-documents {
   margin-top: 18px;

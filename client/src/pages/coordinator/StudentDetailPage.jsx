@@ -21,7 +21,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   const navigate = useNavigate();
 
   const {state} = useLocation();
-  const returnTo = typeof state?.returnTo === 'string' && (state.returnTo.startsWith(basePath+'?') || (basePath.startsWith('/coordinator/') && state.returnTo.startsWith('/coordinator/pending-work?'))) ? state.returnTo : basePath;
+  const returnTo = typeof state?.returnTo === 'string' && state.returnTo.startsWith(basePath+'?') ? state.returnTo : basePath;
   const handleBack = () => navigate(returnTo);
 
   const [data, setData] = useState(null);
@@ -74,15 +74,15 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
       </dl>
       {user.role === 'Administrator' && <section className="data-card account-access" aria-label="Account access">
         <div><h2>Account access</h2><p>Records and advisor assignments are preserved.</p></div>
-        <button type="button" className={student.accountStatus === 'Active' ? 'danger' : 'primary'} onClick={() => setChangingStatus(true)}>{student.accountStatus === 'Active' ? 'Deactivate account' : 'Activate account'}</button>
+        <button type="button" className={student.accountStatus === 'Active' ? 'danger is-deactivate' : 'primary'} onClick={() => setChangingStatus(true)}>{student.accountStatus === 'Active' ? 'Deactivate account' : 'Activate account'}</button>
       </section>}
       <StudentAdvisingSummary student={student} showCreditHours={!isAdvising} />
     </> },
     ...(isAdvising ? [{ id: 'credits', label: 'Credit hours', content: <StudentCreditHoursSummary student={student} /> }] : []),
     ...(canViewAcademic ? [
+      { id: 'planning', label: 'Schedule planning', content: <BachelorProjectSelectModal studentId={id} onDraftChanged={() => setReloadKey(key => key + 1)} /> },
       { id: 'history', label: 'Academic history', content: <AcademicHistoryPage embedded studentId={id} /> },
       { id: 'transcript', label: 'Transcript', content: <TranscriptPanel studentId={id} /> },
-      { id: 'planning', label: 'Schedule planning', content: <BachelorProjectSelectModal studentId={id} onDraftChanged={() => setReloadKey(key => key + 1)} /> },
     ] : []),
     { id: 'activity', label: `Recent activity (${student.recentActivity.length})`, content: student.recentActivity.length === 0
       ? <p>No activity recorded yet.</p>

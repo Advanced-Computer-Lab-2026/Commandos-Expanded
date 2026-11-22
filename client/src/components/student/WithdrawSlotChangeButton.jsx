@@ -32,7 +32,7 @@ export default function WithdrawSlotChangeButton({ request, onWithdrawn }) {
   }
 
   return <div className="withdraw-slot-change">
-    {!confirming && <button type="button" className="secondary" onClick={() => setConfirming(true)}>Withdraw request</button>}
+    {!confirming && <button type="button" className="secondary slot-change-withdraw" onClick={() => setConfirming(true)}>Withdraw request</button>}
     {confirming && <div role="alertdialog" aria-label="Confirm withdrawal">
       <p>Withdraw this request? Your schedule stays as it is, and you can submit a new request later.</p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

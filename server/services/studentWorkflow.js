@@ -18,7 +18,7 @@ export const blockingStatuses = [
   'Awaiting Schedule Processing',
 ];
 // Retain the directory API's null representation for no status/no blocker.
-// Workflow decisions themselves are shared with the coordinator dashboard.
+// Workflow decisions are shared by student-facing and staff-facing records.
 export function workflowFor(student, schedule, swap, requests = []) {
   const workflow = deriveWorkflow({ ...student, role: student.role || student.studentType }, schedule, requests, swap);
   const lastUpdate = [student.updatedAt, schedule?.updatedAt, schedule?.createdAt,

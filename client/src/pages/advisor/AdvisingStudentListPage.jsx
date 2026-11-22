@@ -2,10 +2,9 @@ import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getAdvisorStudents } from '../../api/advisorStudentDirectoryApi';
 import AdvisingStudentTable from '../../components/advisor/AdvisingStudentTable';
-import StudentSearchBar from '../../components/common/StudentSearchBar';
 import { useAuth } from '../../context/authSession';
-import Modal from '../../components/admin/Modal';
-import { SlidersHorizontal } from 'lucide-react';
+import FilterToolbar from '../../components/layout/FilterToolbar';
+import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PortalState from '../../components/layout/PortalState';
 import StudentFilters from '../../components/common/StudentFilters';
 import PageNumbers from '../../components/common/PageNumbers';
@@ -20,6 +19,7 @@ export default function AdvisingStudentListPage() {
   const [error, setError] = useState(null);
   const [query, setQuery] = useSearchParams();
   const search = useMemo(() => ({ text: query.get('search') || '' }), [query]);
+  const [searchText, setSearchText] = useState(search.text);
   const [filterDraft, setFilterDraft] = useState(null);
   const filters = useMemo(() => Object.fromEntries(Object.keys(emptyFilters).map(key => [key, query.getAll(key).filter(value => value && value !== 'all')])), [query]);
   const activeFilterCount = Object.values(filters).filter(values => values.length > 0).length;
@@ -30,6 +30,12 @@ export default function AdvisingStudentListPage() {
 
   const [total, setTotal] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    // URL navigation can restore a different search than the current draft.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSearchText(search.text);
+  }, [search.text]);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,26 +105,21 @@ export default function AdvisingStudentListPage() {
 
       <div className="advisor-roster-layout">
         <div>
-          <div className="advising-search-toolbar">
-            <StudentSearchBar combined value={search.text} onChange={changeSearch} />
-            <StudentFilters filters={filters} setFilters={changeFilters} showSemesterFilter={false} showPendingRequestFilter showAdditionalFilters={false} showMyStudents={user.role === 'Advisor'} />
-            <div className="advising-all-filters-control">
-              <span>FILTERS</span>
-              <button type="button" aria-haspopup="dialog" onClick={() => setFilterDraft({ ...filters })}>
-                <SlidersHorizontal size={15} aria-hidden="true" /> All filters
-                {activeFilterCount > 0 && <span className="portal-filter-count">{activeFilterCount}</span>}
-              </button>
-            </div>
-          </div>
-          {filterDraft && <Modal title="All filters" subtitle="5 filters" onClose={() => setFilterDraft(null)}>
-            <div className="advising-all-filters-panel">
-              <StudentFilters filters={filterDraft} setFilters={setFilterDraft} showSemesterFilter={false} showPendingRequestFilter showMyStudents={user.role === 'Advisor'} />
-              <div className="advising-all-filters-footer">
-                <button type="button" className="text-button" onClick={() => setFilterDraft({ ...emptyFilters })}>Clear all</button>
-                <button type="button" className="primary" onClick={() => { changeFilters(filterDraft); setFilterDraft(null); }}>Show students</button>
+          <div className="advisor-students-toolbar">
+            <FilterToolbar filterCount={activeFilterCount} onOpen={() => setFilterDraft({ ...filters })}
+              search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => changeSearch({ text })} loading={loading}
+                label="Search advising students" placeholder="Search by name, ID or email" />}>
+              <div className="toolbar-filter-panel">
+                <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); changeFilters(filterDraft || filters); }}>
+                  <StudentFilters filters={filterDraft || filters} setFilters={setFilterDraft} showSemesterFilter={false} showPendingRequestFilter showMyStudents={user.role === 'Advisor'} />
+                  <div className="toolbar-filter-actions">
+                    <button type="submit" className="primary">Apply filters</button>
+                    <button type="button" className="secondary" onClick={() => { setFilterDraft({ ...emptyFilters }); changeFilters(emptyFilters); }}>Clear filters</button>
+                  </div>
+                </form>
               </div>
-            </div>
-          </Modal>}
+            </FilterToolbar>
+          </div>
           {(filters.workflowStatus.length > 0 || filters.advisingReason.length > 0) && <div className="advising-active-filters" aria-label="Additional active filters">
             {filters.workflowStatus.length > 0 && <span>Workflow: {filters.workflowStatus.join(', ')}</span>}
             {filters.advisingReason.length > 0 && <span>Advising reason: {filters.advisingReason.join(', ')}</span>}

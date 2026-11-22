@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, useRef } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
-import { House, Inbox, Users, CalendarDays, Layers, UserRoundCheck, Wallet, BookOpen, ArrowLeftRight, User, FileClock, FileText, Menu, X, LogOut, ChevronRight } from 'lucide-react';
+import { House, Users, CalendarDays, Layers, UserRoundCheck, Wallet, BookOpen, ArrowLeftRight, User, FileClock, FileText, Menu, X, LogOut, ChevronRight, Landmark } from 'lucide-react';
 import { useAuth, profileForRole, homeForRole } from '../../context/authSession';
 import NotificationBell from '../common/NotificationBell';
 import { ROLE_NAV, workspaceNavigation } from './navigationConfig';
@@ -8,7 +8,7 @@ import './appShell.css';
 import { containDialogFocus } from './dialogFocus';
 import { useNotificationTarget } from './useNotificationTarget';
 
-const ICONS = { House, Inbox, Users, CalendarDays, Layers, UserRoundCheck, Wallet, BookOpen, ArrowLeftRight, User, FileClock, FileText };
+const ICONS = { House, Users, CalendarDays, Layers, UserRoundCheck, Wallet, BookOpen, ArrowLeftRight, User, FileClock, FileText };
 
 export default function AppShell() {
   const { user, logout } = useAuth();
@@ -41,8 +41,8 @@ export default function AppShell() {
     <button ref={trigger} className="ed-mobile-trigger" type="button" aria-label="Open navigation" aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(true)}><Menu /></button>
     {menuOpen && <button className="ed-scrim" aria-label="Close navigation" onClick={closeMenu} />}
     <aside id="workspace-navigation" className={`ed-sidebar ${menuOpen ? 'is-open' : ''}`} aria-label="Primary navigation" onKeyDown={event => { if (menuOpen) containDialogFocus(event); }}>
-      <div className="ed-brand"><Link to="/" className="ed-brand-link"><span className="ed-mark">C.</span><span><b>Commandos</b><small>Academic workspace</small></span></Link>{sidebarToggle()}<button ref={closeButton} className="ed-close" aria-label="Close navigation" onClick={closeMenu}><X /></button></div>
-      <p className="ed-campus">— &nbsp; University portal</p>
+      <div className="ed-brand"><Link to="/" className="ed-brand-link"><span className="ed-mark">C.</span><span><b>Commandos</b></span></Link>{sidebarToggle()}<button ref={closeButton} className="ed-close" aria-label="Close navigation" onClick={closeMenu}><X /></button></div>
+      <p className="ed-campus"><Landmark size={16} aria-hidden="true" /> University portal</p>
       <nav className="ed-navigation" aria-label={`${user.role} navigation`}>
         {groups.map(group => { const GroupIcon = ICONS[group.items[0]?.[2]] || Layers; return <section key={group.group} className="ed-nav-group"><button type="button" className="ed-group-label" aria-label={`${group.group} navigation`} aria-expanded={openGroup === group.group} onClick={() => { const collapsing = openGroup === group.group; setOpenGroup(collapsing ? null : group.group); if (collapsing) { if (window.matchMedia('(max-width: 760px)').matches) closeMenu(); else setExpanded(true); } }}><GroupIcon className="ed-group-icon" size={19} aria-hidden="true" /><span className="ed-group-name">{group.group}</span><span className="ed-group-indicator" aria-hidden="true">{openGroup === group.group ? '−' : '+'}</span></button>
           {openGroup === group.group && <div className="ed-nav-group-items">{group.items.map(([label, path, iconName]) => { const Icon = ICONS[iconName]; return <NavLink key={path} to={path} onClick={() => setMenuOpen(false)} className={({isActive}) => `ed-nav-link ${isActive || navigation.sectionPath === path ? 'is-active' : ''}`}><Icon size={17} aria-hidden="true" /><span>{label}</span></NavLink>; })}</div>}

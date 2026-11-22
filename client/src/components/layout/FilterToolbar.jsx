@@ -2,14 +2,14 @@ import { useId, useRef, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 
 // The filter dialog stays mounted while closed so chosen draft values survive.
-export default function FilterToolbar({ search, filterCount = 0, children }) {
+export default function FilterToolbar({ search, filterCount = 0, children, onOpen }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef(null);
   const panelId = useId();
   const headingId = useId();
   const toggle = () => {
     if (dialogRef.current?.open) dialogRef.current.close();
-    else { dialogRef.current?.showModal(); setOpen(true); }
+    else { onOpen?.(); dialogRef.current?.showModal(); setOpen(true); }
   };
   return <div className={`filter-toolbar${open ? ' is-open' : ''}`}>
     <div className="filter-toolbar-row">

@@ -66,7 +66,7 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
   }
 
   const data = result.data;
-  return <section className="my-slot-change-requests" aria-labelledby="my-slot-change-requests-heading" style={{ marginTop: 28 }}>
+  return <section className="my-slot-change-requests" aria-labelledby="my-slot-change-requests-heading">
     <div className="page-heading">
       <div><h2 id="my-slot-change-requests-heading">My slot-change requests</h2>
         <p>View requests from all academic terms and the advisor or coordinator response.</p></div>
@@ -77,21 +77,27 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
       <button type="button" className="secondary" onClick={refresh}>Retry</button></div>}
     {data && <>
       {!data.items.length && <p role="status">You have no {status.toLowerCase()} slot-change requests.</p>}
-      {data.items.map(request => <article key={request.id} className="data-card" style={{ padding: 20, marginBottom: 16 }}>
-        <h3>{request.course.code}{request.course.name ? ` - ${request.course.name}` : ''}</h3>
-        <p><strong>Status: {request.status}</strong> | {labels[request.componentType] || request.componentType}</p>
-        <p>{request.term ? `${request.term.name} ${request.term.academicYear}` : 'Term unavailable'}</p>
-        <p className="muted">Submitted: {dateLabel(request.createdAt)}</p>
-        <h4>Slot at submission</h4><SlotDetails slot={request.currentSlot} />
-        {request.preferenceNote && <p>Preference: {request.preferenceNote}</p>}
-        <h4>Advisor or coordinator response</h4>
-        <p>{request.responseNote || (request.status === 'Pending' ? 'Awaiting staff review.'
-          : request.status === 'Withdrawn' ? 'This request was withdrawn.' : 'No response note recorded.')}</p>
-        {request.resolvedBy && <p>{request.resolvedBy.fullName}{request.resolvedBy.role ? ` (${request.resolvedBy.role})` : ''}</p>}
-        {request.resolvedAt && <p>Decision date: {dateLabel(request.resolvedAt)}</p>}
-        {request.status === 'Approved' && <><h4>Approved replacement slot</h4><SlotDetails slot={request.approvedReplacementSlot} /></>}
-        <WithdrawSlotChangeButton request={request} onWithdrawn={refresh} />
-      </article>)}
+      {!!data.items.length && <div className="slot-change-record-list">
+        {data.items.map(request => <article key={request.id} className="slot-change-record">
+          <div className="slot-change-record-heading">
+            <div><h3>{request.course.code}{request.course.name ? ` - ${request.course.name}` : ''}</h3>
+              <p>{labels[request.componentType] || request.componentType} · {request.term ? `${request.term.name} ${request.term.academicYear}` : 'Term unavailable'} · Submitted {dateLabel(request.createdAt)}</p></div>
+            <strong className={`slot-change-status slot-change-status--${request.status.toLowerCase()}`}>{request.status}</strong>
+          </div>
+          <div className="slot-change-record-details">
+            <div><h4>Slot at submission</h4><SlotDetails slot={request.currentSlot} />
+              {request.preferenceNote && <p><strong>Preference:</strong> {request.preferenceNote}</p>}</div>
+            <div><h4>Advisor or coordinator response</h4>
+              <p>{request.responseNote || (request.status === 'Pending' ? 'Awaiting staff review.'
+                : request.status === 'Withdrawn' ? 'This request was withdrawn.' : 'No response note recorded.')}</p>
+              {request.resolvedBy && <p>{request.resolvedBy.fullName}{request.resolvedBy.role ? ` (${request.resolvedBy.role})` : ''}</p>}
+              {request.resolvedAt && <p>Decision date: {dateLabel(request.resolvedAt)}</p>}
+              {request.status === 'Approved' && <><h4>Approved replacement slot</h4><SlotDetails slot={request.approvedReplacementSlot} /></>}
+            </div>
+          </div>
+          <WithdrawSlotChangeButton request={request} onWithdrawn={refresh} />
+        </article>)}
+      </div>}
       {data.total > data.limit && <PageNumbers page={data.page} total={data.total} limit={data.limit} noun="requests" disabled={result.loading} onPage={changePage} />}
     </>}
   </section>;

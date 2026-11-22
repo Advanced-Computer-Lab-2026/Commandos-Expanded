@@ -77,7 +77,7 @@ input::file-selector-button { font-family: var(--button-font) !important; }
 .ed-shell .ed-brand small { font-size: 13px; }
 .ed-shell .ed-sidebar { --sidebar: var(--forest-wash); background: var(--sidebar); border-right-color: var(--line-strong); }
 .ed-shell .ed-sidebar .ed-mark { background: #00684a; color: #fff; }
-.ed-shell .ed-campus { font-size: 12px; color: var(--forest-dark); font-weight: 700; }
+.ed-shell .ed-campus { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--forest-dark); font-weight: 700; }
 .ed-shell .ed-navigation { flex: 0 1 auto; min-height: 0; overflow: visible; }
 .ed-shell .ed-sidebar { height: 100dvh; max-height: 100dvh; align-self: start; }
 .ed-shell .ed-sidebar .ed-group-label { width: 100%; margin: 4px 0; padding: 12px; border-left: 3px solid transparent; border-radius: 0; color: var(--forest-dark); font-size: 14px; font-weight: 750; letter-spacing: .08em; }
@@ -109,21 +109,43 @@ input::file-selector-button { font-family: var(--button-font) !important; }
 .ed-shell .ed-main tr.table-row-openable { cursor: pointer; }
 .ed-shell .ed-main tr.table-row-openable:hover > :is(td, th),
 .ed-shell .ed-main tr.table-row-openable:focus-within > :is(td, th) { background: var(--forest-wash); }
-.ed-shell :is(.ed-main, .admin-modal) :is(.table-scroll, .audit-table-wrap, .planning-grid-scroll, .eh-table-scroll):has(> table) {
+/* Keep table outlines complete and round the outer record surface at every workspace size. */
+.ed-shell :is(.ed-main, .admin-modal) :is(.table-scroll, .audit-table-wrap, .planning-grid-scroll, .eh-table-scroll, .eh-course-table-wrap, .approved-extra-hours-table-wrap):has(> table) {
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--paper);
 }
-.ed-shell :is(.ed-main, .admin-modal) :not(.table-scroll):not(.audit-table-wrap):not(.planning-grid-scroll):not(.eh-table-scroll) > table {
+.ed-shell :is(.ed-main, .admin-modal) :not(.table-scroll):not(.audit-table-wrap):not(.planning-grid-scroll):not(.eh-table-scroll):not(.eh-course-table-wrap):not(.approved-extra-hours-table-wrap):not(.data-card):not(.portal-secondary-panel):not(.record-tabs) > table {
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
 }
 .ed-shell :is(.ed-main, .admin-modal) :is(.data-card, .portal-secondary-panel, .record-tabs):has(table) {
   border-color: var(--line-strong);
+  border-radius: 12px;
 }
 .ed-shell .ed-main .student-details-page .advisor-extra-hours-requests .table-scroll:has(> table),
-.ed-shell .ed-main .student-details-page .mandatory-courses-content .table-scroll:has(> table) { border: 1px solid var(--line-strong); border-radius: 10px; }
-.ed-shell .ed-main .record-tabs { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--paper); }
+.ed-shell .ed-main .student-details-page .mandatory-courses-content .table-scroll:has(> table) { border: 1px solid var(--line-strong); border-radius: 12px; }
+.ed-shell .ed-main .student-details-page .advisor-extra-hours-requests tr.table-row-openable td:first-child strong { color: var(--forest-dark); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Keep every modal's close control visible as its contents scroll. */
+.admin-modal > .modal-heading,
+.filter-toolbar-dialog > .filter-toolbar-dialog-heading,
+.eh-decision-modal > .eh-modal-header { position: sticky; top: 0; z-index: 5; align-items: center; background: var(--paper, #fff); }
+.admin-modal[open] > .modal-heading button.modal-close-button.icon-button,
+.filter-toolbar-dialog > .filter-toolbar-dialog-heading .icon-button,
+.eh-decision-modal > .eh-modal-header .eh-icon-button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 1px solid #8e9994; border-radius: 8px; background: #f7f8f7; color: #303a36; }
+.admin-modal[open] > .modal-heading button.modal-close-button { margin-left: auto; }
+.admin-modal[open] > .modal-heading button.modal-close-button.icon-button:hover:not(:disabled),
+.filter-toolbar-dialog > .filter-toolbar-dialog-heading .icon-button:hover:not(:disabled),
+.eh-decision-modal > .eh-modal-header .eh-icon-button:hover:not(:disabled) { border-color: #53615b; background: #e5e9e7; color: #19241f; }
+.withdraw-confirm-dialog { max-height: calc(100dvh - 40px); overflow: auto; }
+.withdraw-confirm-dialog > .withdraw-confirm-header { position: sticky; top: 0; z-index: 5; padding: 8px 0; background: var(--paper, #fff); }
+.withdraw-confirm-dialog > .withdraw-confirm-header .withdraw-confirm-close { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid #8e9994; border-radius: 8px; background: #f7f8f7; color: #303a36; }
+.withdraw-confirm-dialog > .withdraw-confirm-header .withdraw-confirm-close:hover:not(:disabled) { border-color: #53615b; background: #e5e9e7; color: #19241f; }
+.ed-shell .ed-main .record-tabs { border: 1px solid var(--line-strong); border-radius: 12px; background: var(--paper); }
 .ed-shell .ed-main .record-tabs-list { padding-inline: 16px; }
 .ed-shell .ed-main .record-tabs-panel { padding: 16px; }
 .ed-shell .ed-main .student-record-page .record-tabs-panel { background: var(--paper); cursor: default; }
@@ -204,10 +226,6 @@ input::file-selector-button { font-family: var(--button-font) !important; }
 .ed-shell .ed-main .filter-toolbar-dialog-body { padding: 18px; }
 .ed-shell .ed-main .filter-toolbar-dialog-body .toolbar-filter-panel { padding: 0; border: 0; }
 
-/* The advisor roster keeps three quick filters beside a wider search field. */
-.ed-shell .advising-search-toolbar { grid-template-columns: minmax(300px, 2.6fr) repeat(3, minmax(120px, .85fr)) minmax(125px, .75fr); }
-.ed-shell .advising-search-toolbar input[type=search] { font-size: 14px; }
-
 /* One restrained information accent, separate from green success and amber warnings. */
 .ed-shell .ed-main .info-strip[role="status"] {
   padding: 12px 16px;
@@ -221,7 +239,6 @@ input::file-selector-button { font-family: var(--button-font) !important; }
 }
 
 .ed-shell .extra-hours-settlement-page { gap: 12px; }
-.ed-shell .extra-hours-settlement-page .eh-attempt-history ul { max-height: none; overflow: visible; }
 
 /* Student records use compact sections inside tabs, with readable labels and no stack of cards. */
 .ed-shell .ed-main .student-record-page { max-width: none; gap: 12px; }
@@ -294,7 +311,7 @@ input::file-selector-button { font-family: var(--button-font) !important; }
 .ed-shell .ed-main .portal-state .portal-state-copy p { font-size: 14px; }
 .ed-shell .ed-main .portal-pagination { font-size: 14px; }
 .ed-shell .ed-main :is(
-  .portal-update, .portal-record-facts dt, .pending-work-table small, .planning-slot-meta,
+  .portal-update, .portal-record-facts dt, .planning-slot-meta,
   .portal-profile-facts dt, .eh-secondary-cell, .workspace-result-summary,
   .academic-eligibility-details, .plan-rules, .portal-summary-strip
 ) { font-size: 13px; }
@@ -337,11 +354,6 @@ input::file-selector-button { font-family: var(--button-font) !important; }
   .ed-shell .ed-main { padding: 20px 22px; }
 }
 
-@media (max-width: 1200px) {
-  .ed-shell .advising-search-toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .ed-shell .advising-search-toolbar .student-search-bar { max-width: none; }
-}
-
 @media (max-width: 760px) {
   .ed-shell .ed-main { padding: 18px 16px; }
   .ed-shell .ed-main h1 { font-size: 28px; }
@@ -379,12 +391,17 @@ input::file-selector-button { font-family: var(--button-font) !important; }
 .ed-shell :is(.ed-main, .admin-modal) :is(button.secondary, button.secondary-btn, button.secondary-button, button.eh-button-secondary, button.approved-extra-hours-defer, button.row-action-button, a.secondary):hover:not(:disabled) { border-color: var(--forest-dark); background: #d4ecdc; color: var(--forest-dark); }
 .ed-shell :is(.ed-main, .admin-modal) :is(button.danger, button.row-action-button.is-danger, a.danger) { border-color: #a83a2b; background: var(--paper); color: #a83a2b; }
 .ed-shell :is(.ed-main, .admin-modal) :is(button.danger, button.row-action-button.is-danger, a.danger):hover:not(:disabled) { border-color: #8f2f22; background: #faeeea; color: #8f2f22; }
-.ed-shell .ed-main .student-record-page .account-access button.danger:hover:not(:disabled) { border-color: #a83a2b; background: #a83a2b; color: #fff; }
+/* Account deactivation preserves records, so it uses a softer warning style than Delete. */
+.ed-shell .ed-main button.row-action-button.is-deactivate,
+.ed-shell .ed-main .student-record-page .account-access button.is-deactivate,
+.ed-shell .admin-modal .popup-form button.danger.is-deactivate { border-color: #d5838d; background: #fbe8ea; color: #842d3b; }
+.ed-shell .ed-main button.row-action-button.is-deactivate:hover:not(:disabled),
+.ed-shell .ed-main .student-record-page .account-access button.is-deactivate:hover:not(:disabled),
+.ed-shell .admin-modal .popup-form button.danger.is-deactivate:hover:not(:disabled) { border-color: #b75c6b; background: #f5d5da; color: #6e2734; }
 .ed-shell :is(.ed-main, .admin-modal) :is(button.primary, button.secondary, button.danger, button.row-action-button, button.record-action-button, button.eh-button, button.primary-btn, button.secondary-btn, button.secondary-button, button.approved-extra-hours-pay, button.approved-extra-hours-defer, button.calendar-status-button):disabled { opacity: .55; cursor: not-allowed; }
 .ed-shell .ed-main .calendar-status-button--connected { border-color: #a83a2b; background: var(--paper); color: #a83a2b; }
 .ed-shell .ed-main .calendar-status-button--connected:hover:not(:disabled) { border-color: #8f2f22; background: #faeeea; color: #8f2f22; }
-.ed-shell .ed-sidebar .ed-user button.ed-signout { min-height: 38px; padding: 7px 12px; border-color: #a83a2b; border-radius: 8px; background: var(--paper); color: #a83a2b; font-size: 14px; }
-.ed-shell .ed-sidebar .ed-user button.ed-signout:hover { border-color: #8f2f22; background: #faeeea; color: #8f2f22; }
+.ed-shell .ed-sidebar .ed-user button.ed-signout { min-height: 38px; padding: 7px 12px; font-size: 14px; }
 
 /* The course-offering header uses the same button dimensions for its menu and primary action. */
 .ed-shell .ed-main .offering-page-actions > button.primary,
@@ -400,7 +417,6 @@ input::file-selector-button { font-family: var(--button-font) !important; }
 
 @media (max-width: 640px) {
   .ed-shell .ed-main .filter-toolbar-row > .toolbar-search-group { flex-basis: 100%; width: 100%; }
-  .ed-shell .advising-search-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-height: 720px) {

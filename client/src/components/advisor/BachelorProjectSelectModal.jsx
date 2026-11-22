@@ -22,6 +22,7 @@ import SaveDraftScheduleButton from './SaveDraftScheduleButton';
 import { ScheduleLifecycleControls } from './ProcessScheduleButton';
 import DraftValidationErrorsAlert from './DraftValidationErrorsAlert';
 import { errorMessage } from '../../api/errorMessage';
+import { openTableRow } from '../../utils/tableRowAction';
 import { removeBachelorProjectFromDraft } from '../../api/bachelorProjectApi';
 import './mandatoryRemovalRequests.css';
 import './scheduleCourseSelection.css';
@@ -967,7 +968,6 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
       {message && <p className="success-message" role="status">{message}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 12, marginTop: 20 }}>
-        <button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button>
         <button type="submit" className="primary" disabled={busy || !canEdit || !pending.length || (isOther && !options.mandatoryComplete) || consumed > options.budget.allowedHours}>
           {submitLabel}
         </button>
@@ -1061,6 +1061,7 @@ export function MandatoryRemovalRequestsPage() {
   });
   function applyFilters(event) { event.preventDefault(); if (invalidDates) return; setAdvisorId(draft.advisorId); setStatus(draft.status); setDateFrom(draft.dateFrom); setDateTo(draft.dateTo); }
   function clearFilters() { setSearch(''); setSearchText(''); setAdvisorId(''); setStatus(''); setDateFrom(''); setDateTo(''); setDraft({ advisorId: '', status: '', dateFrom: '', dateTo: '' }); }
+  function openRequest(id) { if (!busy) { setSelectedId(id); setNote(''); setError(''); } }
   async function decide(decision) {
     if (!selected || busy || !note.trim()) return;
     setBusy(true); setError(''); setNotice('');
@@ -1095,8 +1096,8 @@ export function MandatoryRemovalRequestsPage() {
       </FilterToolbar>
     </div>
     {!requests ? <ResourceState loading={!error} error={error} retry={() => setRevision(r => r + 1)} /> : <section id="mandatory-removal-requests" className="data-card">
-      {filteredRequests.length ? <div className="table-scroll"><table><thead><tr><th>Student</th><th>Course</th><th>Advisor</th><th>Academic term</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{filteredRequests.map(r => <tr key={r.id}>
-        <td>{r.studentName}<p className="muted">{r.universityId || 'No student ID'}</p></td><td>{r.courseCode}<p>{r.courseName}</p></td><td>{r.advisorName}<p className="muted">{r.advisorEmail}</p></td><td>{r.termName}</td><td>{formatDateTime(r.createdAt)}</td><td><StatusBadge>{r.status}</StatusBadge></td><td><button type="button" className={`row-action-button${r.status === 'Pending' ? ' is-review' : ''}`} disabled={busy} onClick={() => { setSelectedId(r.id); setNote(''); setError(''); }}>{r.status === 'Pending' ? 'Review' : 'Details'}</button></td>
+      {filteredRequests.length ? <div className="table-scroll"><table><thead><tr><th>Student</th><th>Course</th><th>Advisor</th><th>Academic term</th><th>Submitted</th><th>Status</th></tr></thead><tbody>{filteredRequests.map(r => <tr key={r.id} className="table-row-openable" tabIndex={busy ? -1 : 0} aria-label={`${r.status === 'Pending' ? 'Review' : 'View'} ${r.courseCode} removal request for ${r.studentName}`} onClick={event => openTableRow(event, () => openRequest(r.id))} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openRequest(r.id); } }}>
+        <td>{r.studentName}<p className="muted">{r.universityId || 'No student ID'}</p></td><td>{r.courseCode}<p>{r.courseName}</p></td><td>{r.advisorName}<p className="muted">{r.advisorEmail}</p></td><td>{r.termName}</td><td>{formatDateTime(r.createdAt)}</td><td><StatusBadge>{r.status}</StatusBadge></td>
       </tr>)}</tbody></table></div> : <PortalState tone={requests.length ? 'filtered' : 'empty'} title={requests.length ? 'No matching removal requests' : 'No removal requests'} description={requests.length ? 'Try another search or clear the filters.' : 'Requests will appear here when advisors submit them.'} actionLabel={requests.length ? 'Clear filters' : undefined} onAction={requests.length ? clearFilters : undefined} />}
     </section>}
     {selected && <RemovalRequestDialog selected={selected} busy={busy} error={error} note={note} onNote={setNote} onClose={() => setSelectedId(null)} onDecision={decide} />}
@@ -1112,7 +1113,7 @@ function RemovalRequestDialog({ selected, busy, error, note, onNote, onClose, on
     ['Academic term', selected.termName || '—'],
     ['Submitted', formatDateTime(selected.createdAt)],
   ];
-  return <Modal title="Mandatory course removal request" onClose={onClose} busy={busy} showClose={false}>
+  return <Modal title="Mandatory course removal request" onClose={onClose} busy={busy}>
     <div className="removal-dialog">
       <div className="removal-dialog-summary">
         <div><h3>{selected.studentName}</h3><p>Student ID {selected.universityId || 'Not recorded'}</p></div>
@@ -1138,7 +1139,6 @@ function RemovalRequestDialog({ selected, busy, error, note, onNote, onClose, on
       {error && <p className="form-error" role="alert">{error}</p>}
     </div>
     <div className="modal-actions">
-      <button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button>
       {pending && <>
         <button type="button" className="secondary" disabled={busy || !note.trim()} onClick={() => onDecision('Rejected')}>Reject request</button>
         <button type="button" className="primary" disabled={busy || !note.trim()} onClick={() => onDecision('Approved')}>Approve removal</button>

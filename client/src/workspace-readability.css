@@ -202,9 +202,10 @@ input::file-selector-button { font-family: var(--button-font) !important; }
   text-transform: uppercase;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
-.ed-shell .ed-main .filter-toolbar-row .toolbar-search-actions button.toolbar-search-submit:hover:not(:disabled) {
-  border-color: #3d4341 !important;
-  background-color: #3d4341 !important;
+.ed-shell .ed-main .filter-toolbar-row .toolbar-search-actions button.toolbar-search-submit:hover:not(:disabled),
+.ed-shell :is(.ed-main, .admin-modal) button.toolbar-search-submit:hover:not(:disabled) {
+  border-color: #55585c !important;
+  background-color: #55585c !important;
   background-image: none !important;
   color: #fff !important;
   filter: none !important;

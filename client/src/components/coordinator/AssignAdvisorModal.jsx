@@ -38,7 +38,7 @@ export default function AssignAdvisorModal({ student, onClose, onAssigned }) {
   };
 
   return (
-    <ModalShell title={currentId ? 'Reassign advisor' : 'Assign advisor'} onClose={onClose} busy={submitting}>
+    <ModalShell title={currentId ? 'Reassign advisor' : 'Assign advisor'} subtitle="Select an advisor for this student." onClose={onClose} busy={submitting}>
       <form onSubmit={handleSubmit}>
         <p style={{ margin: '0 0 12px' }}>
           Student: <strong style={{ color: 'var(--text-h)' }}>{student.fullName}</strong>
@@ -58,9 +58,9 @@ export default function AssignAdvisorModal({ student, onClose, onAssigned }) {
           ))}
         </div>
         {error && <p style={s.errorText}>{error}</p>}
-        <div style={s.actions}>
-          <button type="button" style={s.button} onClick={onClose} disabled={submitting}>Cancel</button>
-          <button type="submit" style={{ ...s.primaryButton, opacity: canSubmit ? 1 : 0.5 }} disabled={!canSubmit}>
+        <div className="modal-actions assign-advisor-actions">
+          <button type="button" className="secondary" onClick={onClose} disabled={submitting}>Cancel</button>
+          <button type="submit" className="primary" disabled={!canSubmit}>
             {submitting ? 'Saving…' : currentId ? 'Reassign' : 'Assign'}
           </button>
         </div>

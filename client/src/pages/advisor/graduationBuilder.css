@@ -1,0 +1,72 @@
+/* The builder is a sequence of decisions, with natural page scrolling and no floating save bar. */
+.ed-shell .ed-main .graduation-builder { gap: 18px; }
+.ed-shell .ed-main .graduation-builder .plan-context { padding-top: 18px; }
+.ed-shell .ed-main .graduation-builder .plan-context > h2,
+.ed-shell .ed-main .graduation-builder .plan-builder-step { margin: 0 0 10px; font-size: 19px; }
+.ed-shell .ed-main .graduation-builder .plan-builder-step { margin-top: 22px; }
+.ed-shell .ed-main .graduation-builder .plan-context > p.muted { margin: 4px 0 0; font-size: 13px; }
+.ed-shell .ed-main .graduation-builder .plan-feedback { margin-top: 12px; padding: 10px 14px; border-left: 3px solid var(--forest); background: var(--forest-wash); }
+
+.ed-shell .ed-main .graduation-builder .plan-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; margin: 8px 0 0; padding: 0; border: 0; }
+.ed-shell .ed-main .graduation-builder .plan-workspace > section { min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.ed-shell .ed-main .graduation-builder .plan-readiness { display: grid; gap: 10px; padding: 12px 0 !important; border-top: 1px solid var(--line-strong) !important; border-bottom: 1px solid var(--line-strong) !important; }
+.ed-shell .ed-main .graduation-builder .plan-readiness h3 { margin: 0; font-size: 16px; }
+.ed-shell .ed-main .graduation-builder .plan-readiness .portal-summary-list { display: flex; flex-wrap: wrap; gap: 12px 30px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.ed-shell .ed-main .graduation-builder .plan-readiness .portal-summary-list > div { display: flex; align-items: baseline; gap: 7px; padding: 0; border: 0; }
+.ed-shell .ed-main .graduation-builder .plan-readiness dt { color: var(--sub); font-size: 13px; }
+.ed-shell .ed-main .graduation-builder .plan-readiness dd { margin: 0; color: var(--ink); font-size: 16px; font-weight: 750; }
+.ed-shell .ed-main .graduation-builder .plan-readiness .plan-rules { margin: 0; font-size: 13px; }
+.ed-shell .ed-main .graduation-builder .plan-rules summary { width: fit-content; color: var(--forest-dark); font-weight: 700; }
+.ed-shell .ed-main .graduation-builder .plan-rules p { max-width: 850px; margin: 8px 0 0; }
+.ed-shell .ed-main .graduation-builder .plan-readiness .plan-warning { margin: 0; }
+
+.ed-shell .ed-main .graduation-builder .plan-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ed-shell .ed-main .graduation-builder .plan-section-heading h3,
+.ed-shell .ed-main .graduation-builder .plan-terms > h3 { margin: 0; font-size: 18px; }
+.ed-shell .ed-main .graduation-builder .plan-section-heading h3 small { margin-left: 5px; color: var(--sub); font-size: 14px; }
+.ed-shell .ed-main .graduation-builder .plan-catalogue > p { margin: 6px 0 14px; color: var(--sub); font-size: 13px; }
+.ed-shell .ed-main .graduation-builder .plan-catalogue > label { display: grid; gap: 5px; max-width: 360px; margin: 0 0 10px; font-size: 13px; }
+.ed-shell .ed-main .graduation-builder .plan-course-list { display: block; }
+.ed-shell .ed-main .graduation-builder .plan-course { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 235px); align-items: center; gap: 12px 18px; padding: 12px 0; border-top: 0; border-bottom: 1px solid var(--line); background: transparent; font-size: 14px; }
+.ed-shell .ed-main .graduation-builder .plan-course-summary { min-width: 0; }
+.ed-shell .ed-main .graduation-builder .plan-course-summary strong { color: var(--forest-dark); font-size: 15px; }
+.ed-shell .ed-main .graduation-builder .plan-course-summary strong span { color: var(--ink); font-weight: 600; }
+.ed-shell .ed-main .graduation-builder .plan-course-summary p { margin: 3px 0 0; color: var(--sub); font-size: 13px; }
+.ed-shell .ed-main .graduation-builder .plan-course-summary .plan-warning { display: inline-block; margin-top: 6px; padding: 4px 7px; font-size: 12px; }
+.ed-shell .ed-main .graduation-builder .plan-course-controls { display: grid; gap: 5px; }
+.ed-shell .ed-main .graduation-builder .plan-course-controls > label { min-width: 0; color: var(--sub); font-size: 13px; }
+.ed-shell .ed-main .graduation-builder .plan-course-controls .portal-select-wrap { display: block; width: 100%; margin-top: 3px; }
+.ed-shell .ed-main .graduation-builder .plan-exam { color: var(--ink) !important; font-size: 13px !important; }
+.ed-shell .ed-main .graduation-builder .plan-catalogue [role="status"] { margin: 10px 0; padding: 9px 12px; border-left: 3px solid var(--forest); background: var(--forest-wash); font-size: 13px; }
+
+.ed-shell .ed-main .graduation-builder .plan-terms { padding-top: 18px !important; border-top: 1px solid var(--line-strong) !important; }
+.ed-shell .ed-main .graduation-builder .plan-term-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 14px; }
+.ed-shell .ed-main .graduation-builder .plan-term { min-width: 0; padding-top: 10px; border-top: 3px solid var(--forest); }
+.ed-shell .ed-main .graduation-builder .plan-term h4 { display: grid; gap: 2px; margin: 0 0 8px; color: var(--ink); font-size: 16px; }
+.ed-shell .ed-main .graduation-builder .plan-term h4 span { color: var(--sub); font-size: 13px; font-weight: 500; }
+.ed-shell .ed-main .graduation-builder .plan-term .plan-course { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.ed-shell .ed-main .graduation-builder .plan-term > p { font-size: 13px; }
+.ed-shell .ed-main .graduation-builder .plan-approved-exams { margin: 0 0 18px; padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); }
+.ed-shell .ed-main .graduation-builder .plan-approved-exams h3 { margin: 0 0 6px; font-size: 16px; }
+.ed-shell .ed-main .graduation-builder .plan-approved-exams article { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 0; font-size: 13px; }
+.ed-shell .ed-main .graduation-builder .plan-approved-exams article span { color: var(--sub); }
+
+.ed-shell .ed-main .graduation-builder .plan-save-section { position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-top: 20px; padding: 16px 0 0; border-top: 1px solid var(--line-strong); background: transparent; }
+.ed-shell .ed-main .graduation-builder .plan-save-section p { color: var(--sub); font-size: 13px; }
+.ed-shell .ed-main .graduation-builder .plan-save-section .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.ed-shell .ed-main .graduation-builder .private-plans-section { margin-top: 4px; padding-top: 18px; }
+.ed-shell .ed-main .graduation-builder .plan-section-intro { margin: 0 0 8px; color: var(--sub); font-size: 13px; }
+.ed-shell .ed-main .graduation-builder .private-plan-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: center; padding: 12px 0; }
+.ed-shell .ed-main .graduation-builder .private-plan-row > p { grid-column: 1; margin: 0; }
+.ed-shell .ed-main .graduation-builder .private-plan-row > .actions { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+
+@media (max-width: 900px) {
+  .ed-shell .ed-main .graduation-builder .plan-term-columns { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .ed-shell .ed-main .graduation-builder .plan-term .plan-course { grid-template-columns: minmax(0, 1fr) minmax(190px, 235px); }
+}
+@media (max-width: 650px) {
+  .ed-shell .ed-main .graduation-builder .plan-course,
+  .ed-shell .ed-main .graduation-builder .plan-term .plan-course { grid-template-columns: minmax(0, 1fr); }
+  .ed-shell .ed-main .graduation-builder .private-plan-row { grid-template-columns: minmax(0, 1fr); }
+  .ed-shell .ed-main .graduation-builder .private-plan-row > .actions { grid-column: 1; grid-row: auto; margin-top: 8px; }
+}

@@ -4,7 +4,7 @@ import { sameOfferingGroup } from '../../utils/offeringTracks';
 import { offeringSlotsForTemplateGroup, groupTemplateSlots, selectedTemplateReferences, templateMeetingError, templateSelectionKey as selectionKey } from '../../utils/templateSlots';
 import { semesterSeasonError } from '../../api/semesterSeason';
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import Modal from '../admin/Modal';
 import ResourceState from '../admin/ResourceState';
 import { useResource, useSubmission } from '../admin/adminHooks';
@@ -106,7 +106,7 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
     }));
   }
 
-  return <Modal title={title} subtitle="Select lectures and tutorial/lab options belonging to this group number. Student assignment selects the matching tutorial number." onClose={onClose} busy={busy}>
+  return <Modal title={title} subtitle="Choose courses and slots for this study group." onClose={onClose} busy={busy}>
     <form onSubmit={handleSubmit} className="schedule-template-form">
       <fieldset className="form-grid" disabled={busy}>
         <label className="span-two">Academic term<PortalSelect label="Academic term" data-autofocus value={values.term} required onChange={event => change('term', event.target.value)} disabled={options.loading || Boolean(options.error)}>
@@ -121,7 +121,14 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
       </fieldset>
       <ResourceState loading={options.loading} error={options.error} retry={options.reload} />
       <div className="template-course-section">
-        <h3>Courses and timetable</h3><p className="help">Select a course from its published offering. For each lecture, tutorial or lab, choose a day and add one or more existing slots from the eligible course offering. Changing the day keeps the slots already added. Lecture groups can be shared across majors. Each tutorial/lab number is reserved for one template per course offering, major and group. Slots eligible for both majors can be shared by MET and DMET templates. Different tutorial options may run in parallel. Define days, timings and rooms on the Course offerings page before selecting them here. Drafts can be saved before all slots are selected.</p>
+        <h3>Courses and timetable</h3>
+        <p className="help template-step-help">Select a course, then choose a day and add its slots.</p>
+        <details className="template-guidance"><summary>How template slots work</summary><ul>
+          <li>Set days, times and rooms in Course offerings first. You can save a draft before every slot is selected.</li>
+          <li>Changing the day filters the choices; it does not remove slots already added.</li>
+          <li>Lectures and slots eligible for both majors can be shared across templates. Tutorial and lab numbers are reserved per offering, major and study group; different options can run in parallel.</li>
+          <li>When a student is assigned, their schedule uses the matching tutorial number.</li>
+        </ul></details>
         {!values.term && <p className="help">Select an academic term to load its published offerings.</p>}
         {values.term && !values.studyGroup.trim() && <p className="help">Enter a group number to load only that group’s lecture, tutorial and lab timings.</p>}
         <ResourceState loading={offerings.loading} error={offerings.error} retry={offerings.reload} />
@@ -141,13 +148,13 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
                 return <div className={`template-slot template-slot--${component}`} key={component}>
                   <strong className="component-name">{component}{course[component + 'Hours'] > 0 ? '' : ' (no longer required)'}</strong>
                   <div className="template-slot-picker">
-                  <label>{course.code} {component} day<PortalSelect label="day" value={selectedDay} disabled={!slots.length} onChange={event => selectDay(courseId, component, event.target.value)}>
+                  <label>Day<PortalSelect label={`${course.code} ${component} day`} value={selectedDay} disabled={!slots.length} onChange={event => selectDay(courseId, component, event.target.value)}>
                     <option value="">Choose a day</option>
                     {selectedDay && !dayOptions.includes(selectedDay) && <option value={selectedDay}>{selectedDay} (unavailable)</option>}
                     {dayOptions.map(day => <option key={day} value={day}>{day}</option>)}
                   </PortalSelect></label>
-                  <label>{course.code} {component} slot<PortalSelect label="slot" value="" disabled={!selectedDay || !offering} onChange={event => selectSlot(courseId, component, offering, event.target.value)}>
-                    <option value="">Add an existing {component} slot</option>
+                  <label>Add slot<PortalSelect label={`Add ${course.code} ${component} slot`} value="" disabled={!selectedDay || !offering} onChange={event => selectSlot(courseId, component, offering, event.target.value)}>
+                    <option value="">Choose a slot to add</option>
                     {slots.filter(slot => slot.day === selectedDay).map(slot => <option key={slot._id} value={slot._id} disabled={slot.reservedByOtherTemplate || references.some(reference => reference.slotId === slot._id)}>{slotLabel(slot)}{slot.reservedByOtherTemplate ? ' (used by another template)' : references.some(reference => reference.slotId === slot._id) ? ' (selected)' : ''}</option>)}
                   </PortalSelect></label>
                   </div>
@@ -155,9 +162,12 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
                     {references.map(reference => {
                       const slot = slots.find(item => item._id === reference.slotId && reference.courseOffering === offering?._id);
                       const original = template?.slots?.find(item => refId(item.slotId) === reference.slotId && sameOfferingGroup(item.groupNumber, values.studyGroup) && slotAllowsMajor(item, values.major));
+                      const shown = slot || original;
                       return <li key={reference.courseOffering + ':' + reference.slotId} className="template-selected-slot">
-                        <span>{slot ? slotLabel(slot) : 'Unavailable selection' + (original ? ': ' + slotLabel(original) : '')}</span>
-                        <button type="button" className="template-remove-button" onClick={() => removeSlot(key, reference.slotId)} aria-label={'Remove ' + course.code + ' ' + component + ' ' + reference.slotId}><Trash2 size={13} aria-hidden="true" />Remove</button>
+                        <span className="template-selected-slot-details">
+                          {shown ? <><strong>Group {shown.groupNumber}{component !== 'lecture' ? ` · Tutorial ${shown.tutorialNumber}` : ''}</strong><span>{shown.day} · {shown.startTime}–{shown.endTime}</span><small>{shown.room || 'Room not set'}{shown.instructor ? ` · ${shown.instructor}` : ''}</small></> : <strong>Unavailable slot</strong>}
+                        </span>
+                        <button type="button" className="template-remove-button" onClick={() => removeSlot(key, reference.slotId)} aria-label={`Remove ${course.code} ${component} slot ${shown ? `${shown.day} ${shown.startTime} to ${shown.endTime}` : reference.slotId}`} title="Remove slot"><X size={18} aria-hidden="true" /></button>
                         {!slot && <small className="template-warning">Remove this unavailable selection before saving.</small>}
                       </li>;
                     })}
@@ -172,7 +182,12 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
       </div>
       <fieldset className="template-publish" disabled={busy}>
         <label className="check-label"><input type="checkbox" checked={values.isPublished} onChange={event => change('isPublished', event.target.checked)} /><span>Publish this template for student assignments</span></label>
-        <p className="help">A published template needs at least one selection for each course component with available slots, without timetable clashes. Components with no slots in an eligible offering may be left empty. Editing a template applies to future assignments; existing student schedules keep their assigned timetable. Academic term, major, semester and study group can be changed after processed assignments are moved or removed.</p>
+        <p className="help">Publishing needs a clash-free slot for each course component with available slots.</p>
+        <details className="template-guidance"><summary>What changes after saving?</summary><ul>
+          <li>Components without eligible slots can remain empty.</li>
+          <li>Edits affect future assignments. Existing student schedules keep their assigned timetable.</li>
+          <li>Move or remove processed assignments before changing the term, major, semester or study group.</li>
+        </ul></details>
       </fieldset>
       {(formError || error) && <p className="form-error" role="alert">{formError || error}</p>}
       <footer className="modal-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={busy || options.loading || Boolean(options.error) || offerings.loading || Boolean(offerings.error)}>{busy ? 'Saving...' : 'Save template'}</button></footer>

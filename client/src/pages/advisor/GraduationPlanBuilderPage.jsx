@@ -14,6 +14,7 @@ import SubmittedGraduationPlans from '../../components/advisor/SubmittedGraduati
 import { createGraduationDraft, getGraduationDraft, getGraduationPlanContext, listGraduationDrafts, updateGraduationDraft } from '../../api/graduationPlanApi';
 import { getMySubmittedPlans } from '../../api/gradPlanGovernanceApi';
 import '../../components/advising/advising.css';
+import './graduationBuilder.css';
 
 const loadDrafts = (_query, signal) => listGraduationDrafts(signal);
 const loadSubmitted = (_query, signal) => getMySubmittedPlans(signal).then(data => ({ plans: data.plans.filter(plan => plan.status !== 'Private Draft' || plan.submittedAt || plan.coordinatorDecision || plan.decisionHistory?.length) }));
@@ -75,21 +76,24 @@ export default function GraduationPlanBuilderPage() {
   }
   return <div className="advising-content graduation-builder">
     <div className="page-heading"><div><h1 tabIndex={-1}>{draftId ? 'Edit graduation plan' : 'Graduation plan builder'}</h1>
-      <p>Create a plan for the next Winter, Spring and Summer terms. Drafts are private to your advisor account.</p></div>
+      <p>Plan the next three terms. Drafts stay private until you submit them.</p></div>
       </div>
     {notice && <p role="status" className="info-strip">{notice}</p>}
-    <section className="plan-context"><h2>Student & planning context</h2>
+    <section className="plan-context"><h2>1. Choose a student</h2>
       <GraduationStudentSelect value={resource.data?.student.id || studentId} student={resource.data?.student || (chosenStudent?._id === studentId ? chosenStudent : null)} disabled={busy || !!draftId}
         onChange={student => guard.request(() => { setChosenStudent(student); selectStudent(student?._id || ''); })} />
-      <p className="muted">{draftId ? 'Editing this student’s saved private draft.' : 'Search by name, student ID or email, then select a student.'}</p>
+      {!studentId && !draftId && <p className="muted">Search by name, student ID or email.</p>}
       {draftId && <button type="button" className="secondary" disabled={busy} onClick={() => guard.request(() => selectStudent(''))}>Cancel editing</button>}
       {(studentId || draftId) && !resource.data && !resource.error && <p role="status">Loading remaining courses and planning limits...</p>}
       {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
-      {resource.data && <><div className="portal-form-actions"><SavePrivateDraftButton busy={busy} onSave={save} /></div>
-        {editing?.coordinatorNote && <p>Coordinator feedback: {editing.coordinatorNote}</p>}
-        <PlanTermAssignmentGrid key={draftId || studentId} context={resource.data} termsPlan={terms} onChange={setTerms} disabled={busy} /></>}
+      {resource.data && <>
+        {editing?.coordinatorNote && <p className="plan-feedback"><strong>Coordinator feedback:</strong> {editing.coordinatorNote}</p>}
+        <h2 className="plan-builder-step">2. Assign courses</h2>
+        <PlanTermAssignmentGrid key={draftId || studentId} context={resource.data} termsPlan={terms} onChange={setTerms} disabled={busy} />
+        <div className="plan-save-section"><p>Save privately now; submit from My private drafts when ready.</p><SavePrivateDraftButton compact busy={busy} onSave={save} /></div>
+      </>}
     </section>
-    <section className="private-plans-section"><h2>My private drafts</h2>
+    <section className="private-plans-section"><h2>My private drafts</h2><p className="plan-section-intro">Edit, delete or submit a saved plan.</p>
 
       {drafts.loading && <p role="status">Loading drafts...</p>}
       {drafts.error && <p role="alert" className="form-error">{drafts.error}</p>}

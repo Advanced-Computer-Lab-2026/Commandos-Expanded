@@ -449,14 +449,12 @@
 .ed-shell .ed-main .advisor-assignments-card .table-scroll { border: 0; border-radius: 0; }
 .ed-shell .ed-main .advisor-assignments-table { width: 100%; table-layout: fixed; }
 .ed-shell .ed-main .advisor-assignments-table :is(th, td) { padding: 14px 22px; vertical-align: middle; }
-.ed-shell .ed-main .advisor-assignments-table th:nth-child(1) { width: 38%; }
-.ed-shell .ed-main .advisor-assignments-table th:nth-child(2) { width: 18%; }
-.ed-shell .ed-main .advisor-assignments-table th:nth-child(3) { width: 24%; }
-.ed-shell .ed-main .advisor-assignments-table th:nth-child(4) { width: 20%; }
-.ed-shell .ed-main .advisor-assignments-table :is(th, td):last-child { text-align: right; }
+.ed-shell .ed-main .advisor-assignments-table th:nth-child(1) { width: 46%; }
+.ed-shell .ed-main .advisor-assignments-table th:nth-child(2) { width: 20%; }
+.ed-shell .ed-main .advisor-assignments-table th:nth-child(3) { width: 34%; }
+.ed-shell .ed-main .advisor-assignments-table tbody tr.table-row-openable:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .ed-shell .ed-main .advisor-assignments-table td small { display: block; margin-top: 4px; color: var(--sub); }
-.ed-shell .ed-main .advisor-assignments-table td:last-child button { padding: 7px 16px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--forest-dark); font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 2px rgba(22, 47, 38, .08); cursor: pointer; transition: background-color .15s, border-color .15s; }
-.ed-shell .ed-main .advisor-assignments-table td:last-child button:hover { background: var(--forest-wash); border-color: var(--forest); }
+.ed-shell .admin-modal .assign-advisor-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
 .ed-shell .ed-main .advisor-assignments-card .pagination, .ed-shell .ed-main .advisor-assignments-card > nav { padding: 14px 22px; border-top: 1px solid var(--line); }
 
 /* Schedule templates: timetable-slots expansion, grouped by weekday */
@@ -492,6 +490,13 @@
 .ed-shell .admin-modal .template-student-option small { color: var(--sub); }
 .ed-shell .admin-modal .template-name-preview { padding: 12px 16px; border: 1px solid #d3e2d8; border-radius: 10px; background: var(--forest-wash); color: var(--forest-dark); font-weight: 700; }
 .ed-shell .admin-modal .template-course-section h3 { margin: 0 0 6px; color: var(--forest-dark); font-size: 17px; }
+.ed-shell .admin-modal .template-step-help { margin: 0 0 6px; color: var(--sub); }
+.ed-shell .admin-modal .template-guidance { margin: 6px 0 12px; color: var(--text); font-size: 13px; }
+.ed-shell .admin-modal .template-guidance > summary { width: fit-content; color: var(--forest-dark); font-size: 13px; font-weight: 700; cursor: pointer; }
+.ed-shell .admin-modal .template-guidance > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ed-shell .admin-modal .template-guidance > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ed-shell .admin-modal .template-guidance ul { margin: 8px 0 0; padding: 8px 12px 8px 28px; border-left: 2px solid var(--line-strong); line-height: 1.5; }
+.ed-shell .admin-modal .template-guidance li + li { margin-top: 5px; }
 .ed-shell .admin-modal .template-course { padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .ed-shell .admin-modal .template-course.is-selected { border-color: #b9d0c3; }
 .ed-shell .admin-modal .template-slot { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -505,8 +510,14 @@
 .ed-shell .admin-modal .template-selected-slot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 8px 8px 12px; border: 1px solid var(--lecture-border); border-radius: 8px; background: var(--lecture-bg); font-size: 13px; }
 .ed-shell .admin-modal .template-slot--tutorial .template-selected-slot { background: var(--tutorial-bg); border-color: var(--tutorial-border); }
 .ed-shell .admin-modal .template-slot--lab .template-selected-slot { background: var(--lab-bg); border-color: var(--lab-border); }
-.ed-shell .admin-modal button.template-remove-button { display: inline-flex; flex: none; align-items: center; gap: 5px; min-height: 0; padding: 4px 10px; border: 1px solid #ebd5cd; border-radius: 7px; background: #faeeea; color: #a83a2b; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color .15s, border-color .15s; }
-.ed-shell .admin-modal button.template-remove-button:hover:not(:disabled) { background: #f6e1da; border-color: #e3b9ae; color: #8f2f22; }
+.ed-shell .admin-modal .template-selected-slot-details { display: grid; gap: 1px; line-height: 1.35; }
+.ed-shell .admin-modal .template-selected-slot-details strong { font-size: 13px; }
+.ed-shell .admin-modal .template-selected-slot-details small { font-size: 12px; color: inherit; opacity: .85; }
+.ed-shell .admin-modal .template-slot--lecture { --template-slot-ink: var(--lecture-text); }
+.ed-shell .admin-modal .template-slot--tutorial { --template-slot-ink: var(--tutorial-text); }
+.ed-shell .admin-modal .template-slot--lab { --template-slot-ink: var(--lab-text); }
+.ed-shell .admin-modal button.template-remove-button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--template-slot-ink); cursor: pointer; transition: background-color .15s, border-color .15s; }
+.ed-shell .admin-modal button.template-remove-button:hover:not(:disabled) { border-color: var(--template-slot-ink); background: #ffffffa8; color: var(--template-slot-ink); }
 .ed-shell .admin-modal button.template-remove-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Student schedules table */

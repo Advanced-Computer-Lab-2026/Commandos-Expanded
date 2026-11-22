@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="350" viewBox="0 0 1100 350" role="img" aria-labelledby="title desc">
+  <title id="title">Pastel schedule slot color options</title>
+  <desc id="desc">Three palettes showing lecture, tutorial, and lab slot colors for comparison.</desc>
+  <rect width="1100" height="350" rx="16" fill="#f7faf7"/>
+  <text x="28" y="38" fill="#1d2928" font-family="Arial,sans-serif" font-size="22" font-weight="700">Schedule slot color options</text>
+  <text x="264" y="68" fill="#59665e" font-family="Arial,sans-serif" font-size="13" font-weight="700">LECTURE</text>
+  <text x="546" y="68" fill="#59665e" font-family="Arial,sans-serif" font-size="13" font-weight="700">TUTORIAL</text>
+  <text x="828" y="68" fill="#59665e" font-family="Arial,sans-serif" font-size="13" font-weight="700">LAB</text>
+
+  <text x="28" y="121" fill="#164438" font-family="Arial,sans-serif" font-size="17" font-weight="700">A · Garden</text>
+  <text x="28" y="143" fill="#59665e" font-family="Arial,sans-serif" font-size="13">Soft and close to the site green</text>
+  <rect x="264" y="86" width="250" height="70" rx="5" fill="#DCEFE4" stroke="#3F7659" stroke-width="2"/>
+  <rect x="264" y="86" width="5" height="70" fill="#3F7659"/>
+  <text x="281" y="116" fill="#1C4B38" font-family="Arial,sans-serif" font-size="16" font-weight="700">Lecture · CSEN 701</text>
+  <text x="281" y="139" fill="#1C4B38" font-family="Arial,sans-serif" font-size="13">#DCEFE4</text>
+  <rect x="546" y="86" width="250" height="70" rx="5" fill="#F8E7D9" stroke="#A45D3D" stroke-width="2"/>
+  <rect x="546" y="86" width="5" height="70" fill="#A45D3D"/>
+  <text x="563" y="116" fill="#683924" font-family="Arial,sans-serif" font-size="16" font-weight="700">Tutorial · CSEN 701</text>
+  <text x="563" y="139" fill="#683924" font-family="Arial,sans-serif" font-size="13">#F8E7D9</text>
+  <rect x="828" y="86" width="244" height="70" rx="5" fill="#EBE7F6" stroke="#73619B" stroke-width="2"/>
+  <rect x="828" y="86" width="5" height="70" fill="#73619B"/>
+  <text x="845" y="116" fill="#43366B" font-family="Arial,sans-serif" font-size="16" font-weight="700">Lab · CSEN 701</text>
+  <text x="845" y="139" fill="#43366B" font-family="Arial,sans-serif" font-size="13">#EBE7F6</text>
+
+  <text x="28" y="213" fill="#164438" font-family="Arial,sans-serif" font-size="17" font-weight="700">B · Cool campus</text>
+  <text x="28" y="235" fill="#59665e" font-family="Arial,sans-serif" font-size="13">Calm teal and blue</text>
+  <rect x="264" y="178" width="250" height="70" rx="5" fill="#D8EFE9" stroke="#2F766F" stroke-width="2"/>
+  <rect x="264" y="178" width="5" height="70" fill="#2F766F"/>
+  <text x="281" y="208" fill="#22594F" font-family="Arial,sans-serif" font-size="16" font-weight="700">Lecture · CSEN 701</text>
+  <text x="281" y="231" fill="#22594F" font-family="Arial,sans-serif" font-size="13">#D8EFE9</text>
+  <rect x="546" y="178" width="250" height="70" rx="5" fill="#E3EDF9" stroke="#446C9B" stroke-width="2"/>
+  <rect x="546" y="178" width="5" height="70" fill="#446C9B"/>
+  <text x="563" y="208" fill="#2C4E75" font-family="Arial,sans-serif" font-size="16" font-weight="700">Tutorial · CSEN 701</text>
+  <text x="563" y="231" fill="#2C4E75" font-family="Arial,sans-serif" font-size="13">#E3EDF9</text>
+  <rect x="828" y="178" width="244" height="70" rx="5" fill="#EEE6F4" stroke="#825A99" stroke-width="2"/>
+  <rect x="828" y="178" width="5" height="70" fill="#825A99"/>
+  <text x="845" y="208" fill="#563A6A" font-family="Arial,sans-serif" font-size="16" font-weight="700">Lab · CSEN 701</text>
+  <text x="845" y="231" fill="#563A6A" font-family="Arial,sans-serif" font-size="13">#EEE6F4</text>
+
+  <text x="28" y="305" fill="#164438" font-family="Arial,sans-serif" font-size="17" font-weight="700">C · Fresh contrast</text>
+  <text x="28" y="327" fill="#59665e" font-family="Arial,sans-serif" font-size="13">Brighter without harsh fills</text>
+  <rect x="264" y="270" width="250" height="70" rx="5" fill="#DAF1ED" stroke="#377F78" stroke-width="2"/>
+  <rect x="264" y="270" width="5" height="70" fill="#377F78"/>
+  <text x="281" y="300" fill="#215650" font-family="Arial,sans-serif" font-size="16" font-weight="700">Lecture · CSEN 701</text>
+  <text x="281" y="323" fill="#215650" font-family="Arial,sans-serif" font-size="13">#DAF1ED</text>
+  <rect x="546" y="270" width="250" height="70" rx="5" fill="#FBE7CC" stroke="#AA6F2B" stroke-width="2"/>
+  <rect x="546" y="270" width="5" height="70" fill="#AA6F2B"/>
+  <text x="563" y="300" fill="#684316" font-family="Arial,sans-serif" font-size="16" font-weight="700">Tutorial · CSEN 701</text>
+  <text x="563" y="323" fill="#684316" font-family="Arial,sans-serif" font-size="13">#FBE7CC</text>
+  <rect x="828" y="270" width="244" height="70" rx="5" fill="#F6E4E9" stroke="#9C5D70" stroke-width="2"/>
+  <rect x="828" y="270" width="5" height="70" fill="#9C5D70"/>
+  <text x="845" y="300" fill="#693746" font-family="Arial,sans-serif" font-size="16" font-weight="700">Lab · CSEN 701</text>
+  <text x="845" y="323" fill="#693746" font-family="Arial,sans-serif" font-size="13">#F6E4E9</text>
+</svg>

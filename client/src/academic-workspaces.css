@@ -173,9 +173,9 @@
 .ed-shell .planning-grid th:first-child { width:90px; }
 .ed-shell .planning-grid tbody th { font-size:12px; font-weight:600; background:#f6f7f2; }
 .ed-shell .planning-grid td { height:92px; background:white; }
-.planning-slot { margin-bottom:6px; padding:8px; border:1px solid #d6dfd6; border-radius:3px; background:#f5f8f2; }
-.planning-slot-tutorial { background:#faf7ef; border-color:#e5ddc9; }
-.planning-slot-lab { background:#f5f3f8; border-color:#e0dae7; }
+.planning-slot { margin-bottom:6px; padding:8px; border:1px solid var(--lecture-border); border-radius:3px; background:var(--lecture-bg); }
+.planning-slot-tutorial { background:var(--tutorial-bg); border-color:var(--tutorial-border); }
+.planning-slot-lab { background:var(--lab-bg); border-color:var(--lab-border); }
 .ed-shell .planning-slot-summary { display:grid; gap:4px; width:100%; padding:0; border:0; text-align:left; background:transparent; color:#293d31; font-size:12px; white-space:normal; line-height:1.45; }
 .planning-slot-summary strong { font-size:13px; }
 .planning-slot-seats { display:flex; flex-wrap:wrap; gap:6px; color:#59665e; }
@@ -418,8 +418,8 @@
 .plan-readiness .portal-summary-list>div { grid-template-columns:1fr auto; }
 .ed-shell .offering-list th:last-child,.ed-shell .offering-list td:last-child { min-width:145px; width:145px; }
 .ed-shell .offering-row-actions { flex-wrap:nowrap; align-items:center; gap:8px; }
-.ed-shell .timetable-slot { font-size:10px; line-height:13px; padding:4px; }
-.ed-shell .timetable-slot>strong { line-height:14px; }
+.ed-shell .timetable-slot { font-size:12px; line-height:1.15; padding:4px 5px; }
+.ed-shell .timetable-slot>strong { line-height:1.15; }
 .ed-shell .timetable-slot-time { font-weight:600; }
 .ed-shell :is(.grad-plan-search-input,.audit-search-input-wrap) { border:1px solid var(--line-strong); border-radius:4px; }
 .ed-shell .ed-main :is(.grad-plan-search-input,.audit-search-input-wrap) input { border:0; background:transparent; box-shadow:none; outline:0; }

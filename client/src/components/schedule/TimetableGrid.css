@@ -13,13 +13,13 @@
 .timetable-hour-grid { position: absolute; inset: 0; pointer-events: none; }
 .timetable-hour-grid span { border-right: 1px solid var(--line, #e1e5df); }
 .timetable-hour-grid span:last-child { border-right: 0; }
-.timetable-slot { position: absolute; min-width: 0; padding: 4px 5px; box-sizing: border-box; border-left: 3px solid #94a3b8; border-radius: 4px; background: #f1f5f9; font-size: 11px; overflow: hidden; }
+.timetable-slot { position: absolute; min-width: 0; padding: 4px 5px; box-sizing: border-box; border: 1px solid #94a3b8; border-left-width: 4px; border-radius: 2px; background: #f1f5f9; font-size: 12px; line-height: 1.15; overflow: hidden; }
 .timetable-slot > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.timetable-slot-lecture { background: var(--lecture-bg); border-color: var(--lecture-border); }
-.timetable-slot-tutorial { background: var(--tutorial-bg); border-color: var(--tutorial-border); }
-.timetable-slot-lab { background: var(--lab-bg); border-color: var(--lab-border); }
-.timetable-slot-interactive { cursor: pointer; transition: box-shadow 120ms ease, filter 120ms ease; }
-.timetable-slot-interactive:hover { filter: brightness(.97); box-shadow: 0 2px 8px #233c6825; z-index: 2; }
+.timetable-slot-lecture { background: var(--lecture-bg); border-color: var(--lecture-border); color: var(--lecture-text); }
+.timetable-slot-tutorial { background: var(--tutorial-bg); border-color: var(--tutorial-border); color: var(--tutorial-text); }
+.timetable-slot-lab { background: var(--lab-bg); border-color: var(--lab-border); color: var(--lab-text); }
+.timetable-slot-interactive { cursor: pointer; transition: filter 120ms ease; }
+.timetable-slot-interactive:hover { filter: brightness(.95); z-index: 2; }
 .timetable-slot-interactive:focus-visible { outline: 2px solid #315f9f; outline-offset: 1px; z-index: 3; }
 .timetable-detail-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: #17263a55; }
 .timetable-detail { position: relative; width: min(100%, 430px); box-sizing: border-box; padding: 26px; border: 1px solid #e1e7ef; border-radius: 12px; background: #fff; color: #334155; box-shadow: 0 18px 55px #13223835; }
@@ -48,8 +48,8 @@
 .slot-detail-list dt svg { flex: none; color: var(--forest); }
 .slot-detail-list dd { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 /* The tag takes the same colours as that slot type on the timetable (see editorial.css). */
-.ed-shell .slot-detail-badge--lecture { background: #e1ece5; border-color: #4e7b66; color: #24584c; }
-.ed-shell .slot-detail-badge--tutorial { background: #f5edda; border-color: #b39357; color: #6b5522; }
-.ed-shell .slot-detail-badge--lab { background: #e8e7ee; border-color: #9087a4; color: #4f4770; }
+.ed-shell .slot-detail-badge--lecture { background: var(--lecture-bg); border-color: var(--lecture-border); color: var(--lecture-text); }
+.ed-shell .slot-detail-badge--tutorial { background: var(--tutorial-bg); border-color: var(--tutorial-border); color: var(--tutorial-text); }
+.ed-shell .slot-detail-badge--lab { background: var(--lab-bg); border-color: var(--lab-border); color: var(--lab-text); }
 @media (max-width: 480px) { .slot-detail { padding: 18px 18px 22px; } .slot-detail-list > div { grid-template-columns: 1fr; gap: 4px; } }
 .timetable-day-off { position: absolute; top: 50%; left: 12px; color: var(--sub); font-size: 12px; font-weight: 600; transform: translateY(-50%); }

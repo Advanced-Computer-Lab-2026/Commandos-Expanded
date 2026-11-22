@@ -502,9 +502,9 @@
 .ed-shell .ed-main .template-slot-chip strong { font-size: 12px; font-weight: 700; }
 .ed-shell .ed-main .template-slot-chip em { margin-left: 6px; font-size: 11px; font-style: normal; text-transform: capitalize; opacity: .85; }
 .ed-shell .ed-main .template-slot-chip span { display: block; font-size: 11px; opacity: .85; }
-.ed-shell .ed-main .template-slot-chip--lecture { background: #e9f1ec; border-color: #c5d9cd; color: #24584c; }
-.ed-shell .ed-main .template-slot-chip--tutorial { background: #f8f1e1; border-color: #e6d3a8; color: #6b5522; }
-.ed-shell .ed-main .template-slot-chip--lab { background: #efedf4; border-color: #d4cfe0; color: #4f4770; }
+.ed-shell .ed-main .template-slot-chip--lecture { background: var(--lecture-bg); border-color: var(--lecture-border); color: var(--lecture-text); }
+.ed-shell .ed-main .template-slot-chip--tutorial { background: var(--tutorial-bg); border-color: var(--tutorial-border); color: var(--tutorial-text); }
+.ed-shell .ed-main .template-slot-chip--lab { background: var(--lab-bg); border-color: var(--lab-border); color: var(--lab-text); }
 .ed-shell .ed-main .template-timetable-empty { margin: 8px 0 0; color: var(--sub); }
 @keyframes template-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ed-shell .ed-main .template-days { animation: none; } .ed-shell .ed-main .template-timetable-chevron { transition: none; } }
@@ -522,15 +522,15 @@
 .ed-shell .admin-modal .template-course.is-selected { border-color: #b9d0c3; }
 .ed-shell .admin-modal .template-slot { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
 .ed-shell .admin-modal .template-slot > .component-name { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--forest-dark); }
-.ed-shell .admin-modal .template-slot > .component-name::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--forest); }
-.ed-shell .admin-modal .template-slot--tutorial > .component-name::before { background: #b39357; }
-.ed-shell .admin-modal .template-slot--lab > .component-name::before { background: #9087a4; }
+.ed-shell .admin-modal .template-slot > .component-name::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--lecture-border); }
+.ed-shell .admin-modal .template-slot--tutorial > .component-name::before { background: var(--tutorial-border); }
+.ed-shell .admin-modal .template-slot--lab > .component-name::before { background: var(--lab-border); }
 .ed-shell .admin-modal .template-slot ul { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
 .ed-shell .admin-modal .template-selected-slot .template-warning { flex: 1 0 100%; margin: 0; }
 .ed-shell .admin-modal .template-selected-slot > span:first-child { flex: 1 1 0; min-width: 0; }
-.ed-shell .admin-modal .template-selected-slot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 8px 8px 12px; border: 1px solid #d3e2d8; border-radius: 8px; background: var(--forest-wash); font-size: 13px; }
-.ed-shell .admin-modal .template-slot--tutorial .template-selected-slot { background: #f8f1e1; border-color: #e6d3a8; }
-.ed-shell .admin-modal .template-slot--lab .template-selected-slot { background: #efedf4; border-color: #d4cfe0; }
+.ed-shell .admin-modal .template-selected-slot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 8px 8px 12px; border: 1px solid var(--lecture-border); border-radius: 8px; background: var(--lecture-bg); font-size: 13px; }
+.ed-shell .admin-modal .template-slot--tutorial .template-selected-slot { background: var(--tutorial-bg); border-color: var(--tutorial-border); }
+.ed-shell .admin-modal .template-slot--lab .template-selected-slot { background: var(--lab-bg); border-color: var(--lab-border); }
 .ed-shell .admin-modal button.template-remove-button { display: inline-flex; flex: none; align-items: center; gap: 5px; min-height: 0; padding: 4px 10px; border: 1px solid #ebd5cd; border-radius: 7px; background: #faeeea; color: #a83a2b; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color .15s, border-color .15s; }
 .ed-shell .admin-modal button.template-remove-button:hover:not(:disabled) { background: #f6e1da; border-color: #e3b9ae; color: #8f2f22; }
 .ed-shell .admin-modal button.template-remove-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -662,13 +662,13 @@
 
 /* Pop up fix, slot list (offering details) */
 .ed-shell .admin-modal .popup-slots { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.ed-shell .admin-modal .popup-slot { display: grid; gap: 6px; margin: 0; padding: 10px 12px; border: 1px solid #c5d9cd; border-radius: 10px; background: #e9f1ec; }
-.ed-shell .admin-modal .popup-slot--tutorial { border-color: #e6d3a8; background: #f8f1e1; }
-.ed-shell .admin-modal .popup-slot--lab { border-color: #d4cfe0; background: #efedf4; }
+.ed-shell .admin-modal .popup-slot { display: grid; gap: 6px; margin: 0; padding: 10px 12px; border: 1px solid var(--lecture-border); border-radius: 10px; background: var(--lecture-bg); }
+.ed-shell .admin-modal .popup-slot--tutorial { border-color: var(--tutorial-border); background: var(--tutorial-bg); }
+.ed-shell .admin-modal .popup-slot--lab { border-color: var(--lab-border); background: var(--lab-bg); }
 .ed-shell .admin-modal .popup-slot-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.ed-shell .admin-modal .popup-slot-head strong { color: #24584c; font-size: 14px; font-weight: 700; }
-.ed-shell .admin-modal .popup-slot--tutorial .popup-slot-head strong { color: #6b5522; }
-.ed-shell .admin-modal .popup-slot--lab .popup-slot-head strong { color: #4f4770; }
+.ed-shell .admin-modal .popup-slot-head strong { color: var(--lecture-text); font-size: 14px; font-weight: 700; }
+.ed-shell .admin-modal .popup-slot--tutorial .popup-slot-head strong { color: var(--tutorial-text); }
+.ed-shell .admin-modal .popup-slot--lab .popup-slot-head strong { color: var(--lab-text); }
 .ed-shell .admin-modal .popup-slot-capacity { flex: none; padding: 2px 9px; border: 1px solid rgba(22, 47, 38, .15); border-radius: 999px; background: rgba(255, 255, 255, .65); color: var(--ink); font-size: 12px; font-weight: 700; }
 .ed-shell .admin-modal .popup-slot-lines { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--ink); font-size: 13px; font-weight: 600; }
 .ed-shell .admin-modal .popup-slot-lines > span { display: inline-flex; align-items: center; gap: 6px; }
@@ -893,9 +893,9 @@
 .ed-shell .ed-main .planning-help { margin: 4px 0 12px; color: var(--sub); font-size: 13px; line-height: 1.55; }
 .planning-legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 12px; color: var(--sub); font-size: 12px; font-weight: 600; }
 .planning-legend > span { display: inline-flex; align-items: center; gap: 7px; }
-.planning-legend > span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--forest); }
-.planning-legend > .is-tutorial::before { background: #b39357; }
-.planning-legend > .is-lab::before { background: #9087a4; }
+.planning-legend > span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--lecture-border); }
+.planning-legend > .is-tutorial::before { background: var(--tutorial-border); }
+.planning-legend > .is-lab::before { background: var(--lab-border); }
 .ed-shell .ed-main .planning-grid-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .ed-shell .ed-main .planning-grid { width: 100%; min-width: 0; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .ed-shell .ed-main .planning-grid thead th { padding: 11px 10px; border: 0; border-bottom: 1px solid #d3e2d8; background: var(--forest-wash); color: var(--forest); text-align: left; text-transform: none; letter-spacing: 0; }
@@ -908,18 +908,18 @@
 .ed-shell .ed-main .planning-grid tbody tr:last-child :is(th, td) { border-bottom: 0; }
 .ed-shell .ed-main .planning-grid td.is-droppable:hover { background: #f8fbf9; }
 .ed-shell .ed-main .planning-grid td.is-drop-target { background: var(--forest-wash); box-shadow: inset 0 0 0 2px #9fc1ae; }
-.ed-shell .ed-main .planning-slot { margin: 0; padding: 8px 9px; border: 1px solid #c5d9cd; border-radius: 10px; background: #e9f1ec; box-shadow: 0 1px 2px rgba(22, 47, 38, .06); transition: border-color .15s, box-shadow .15s; }
+.ed-shell .ed-main .planning-slot { margin: 0; padding: 8px 9px; border: 1px solid var(--lecture-border); border-radius: 10px; background: var(--lecture-bg); box-shadow: 0 1px 2px rgba(22, 47, 38, .06); transition: border-color .15s, box-shadow .15s; }
 .ed-shell .ed-main .planning-slot + .planning-slot { margin-top: 6px; }
-.ed-shell .ed-main .planning-slot-tutorial { border-color: #e6d3a8; background: #f8f1e1; }
-.ed-shell .ed-main .planning-slot-lab { border-color: #d4cfe0; background: #efedf4; }
+.ed-shell .ed-main .planning-slot-tutorial { border-color: var(--tutorial-border); background: var(--tutorial-bg); }
+.ed-shell .ed-main .planning-slot-lab { border-color: var(--lab-border); background: var(--lab-bg); }
 .ed-shell .ed-main .planning-slot:hover { box-shadow: 0 2px 6px rgba(22, 47, 38, .14); }
 .ed-shell .ed-main .planning-slot.is-selected { outline: 2px solid var(--forest); outline-offset: 1px; }
 .ed-shell .ed-main .planning-slot[draggable="true"] { cursor: grab; }
 .ed-shell .ed-main .planning-slot-summary { display: grid; gap: 4px; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; white-space: normal; cursor: inherit; }
 .ed-shell .ed-main .planning-slot-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1px 8px; }
-.ed-shell .ed-main .planning-slot-head strong { color: #24584c; font-size: 13px; font-weight: 700; }
-.ed-shell .ed-main .planning-slot-tutorial .planning-slot-head strong { color: #6b5522; }
-.ed-shell .ed-main .planning-slot-lab .planning-slot-head strong { color: #4f4770; }
+.ed-shell .ed-main .planning-slot-head strong { color: var(--lecture-text); font-size: 13px; font-weight: 700; }
+.ed-shell .ed-main .planning-slot-tutorial .planning-slot-head strong { color: var(--tutorial-text); }
+.ed-shell .ed-main .planning-slot-lab .planning-slot-head strong { color: var(--lab-text); }
 .ed-shell .ed-main .planning-slot-type { color: var(--sub); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .ed-shell .ed-main .planning-slot-location { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; color: var(--ink); font-size: 12px; font-weight: 600; }
 .ed-shell .ed-main .planning-slot-location > small { margin: 0; color: var(--sub); font-size: 11px; font-weight: 500; }
@@ -935,9 +935,9 @@
 .ed-shell .ed-main button.planning-more:hover { border-color: var(--forest); background: #e1eee6; }
 .ed-shell .admin-modal .planning-slot-list { display: grid; gap: 8px; }
 .ed-shell .admin-modal .planning-slot-list .planning-slot { margin: 0; }
-.ed-shell .admin-modal .planning-slot { padding: 10px 12px; border: 1px solid #c5d9cd; border-radius: 10px; background: #e9f1ec; }
-.ed-shell .admin-modal .planning-slot-tutorial { border-color: #e6d3a8; background: #f8f1e1; }
-.ed-shell .admin-modal .planning-slot-lab { border-color: #d4cfe0; background: #efedf4; }
+.ed-shell .admin-modal .planning-slot { padding: 10px 12px; border: 1px solid var(--lecture-border); border-radius: 10px; background: var(--lecture-bg); }
+.ed-shell .admin-modal .planning-slot-tutorial { border-color: var(--tutorial-border); background: var(--tutorial-bg); }
+.ed-shell .admin-modal .planning-slot-lab { border-color: var(--lab-border); background: var(--lab-bg); }
 .ed-shell .admin-modal .planning-slot-summary { display: grid; gap: 4px; width: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 .ed-shell .admin-modal .planning-slot-head { display: flex; justify-content: space-between; gap: 8px; }
 .ed-shell .admin-modal .planning-slot-head strong { color: var(--forest-dark); font-size: 14px; }

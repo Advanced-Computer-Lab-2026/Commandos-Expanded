@@ -42,13 +42,13 @@ export default function TimetableGrid({ slots = [], showCourseName = true, showD
         <div className="timetable-body">
           {dayLayouts.map(({ day, sessions, lanes }) => <div className="timetable-row" key={day}>
             <div className="timetable-day-label">{day}</div>
-            <div className="timetable-day-track" style={{ height: lanes * 70 + 8, '--hour-count': hours.length }}>
+            <div className="timetable-day-track" style={{ height: lanes * 68, '--hour-count': hours.length }}>
               <div className="timetable-hour-grid" aria-hidden="true">{hours.map(hour => <span key={hour} />)}</div>
               {showDaysOff && sessions.length === 0 && <span className="timetable-day-off">Day off</span>}
               {sessions.map(({ slot, lane }, index) => <div
               key={slot._id || slot.slotId || index}
               className={`timetable-slot timetable-slot-${slot.componentType} timetable-slot-interactive`}
-              style={{ left: `${(minutes(slot.startTime) - start) / totalMinutes * 100}%`, width: `calc(${(minutes(slot.endTime) - minutes(slot.startTime)) / totalMinutes * 100}% - 4px)`, top: lane * 70 + 4, height: 64 }}
+              style={{ left: `calc(${(minutes(slot.startTime) - start) / totalMinutes * 100}% + 1px)`, width: `calc(${(minutes(slot.endTime) - minutes(slot.startTime)) / totalMinutes * 100}% - 2px)`, top: lane * 68 + 1, height: 66 }}
               title={`${slot.courseCode || slot.course?.code || 'Course'} · ${COMPONENT_LABELS[slot.componentType] || 'Session'} · ${slot.room || 'Room pending'} · ${slot.startTime}–${slot.endTime}`}
               role="button"
               aria-haspopup="dialog"

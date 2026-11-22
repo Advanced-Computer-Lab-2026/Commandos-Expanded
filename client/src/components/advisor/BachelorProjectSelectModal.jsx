@@ -95,7 +95,7 @@ export function OpenAdvisingScheduleAction({ studentId, grouped = false }) {
         : 'Create a new draft for the current academic term.';
     const create = async () => {
       const result = await resource.run(() => createOpenDraft(studentId));
-      if (result) navigate(`${base}/students/${studentId}/draft`, { state: { returnTo: location.pathname } });
+      if (result) navigate(`${base}/students/${studentId}/draft`, { state: { returnTo: location.pathname, studentAction: { recordPath: location.pathname, label: 'Create Draft Schedule' } } });
     };
     const title = resource.busy ? 'Creating Draft Schedule…' : 'Create Draft Schedule';
     return <>
@@ -261,7 +261,11 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
       </section>
     </div>
     <div className="schedule-course-tab-panel" role="tabpanel" id={`${tabId}-project-panel`} aria-labelledby={`${tabId}-project-tab`} hidden={activeTab !== 'project'} tabIndex={0}>
-    <section className="schedule-selection-card"><header className="schedule-selection-heading"><h2>Bachelor Project</h2><StatusBadge>{registered ? 'Registered' : data.eligibility?.eligible ? 'Eligible' : 'Not eligible'}</StatusBadge></header><div className="schedule-project-body"><div className="academic-project-controls">
+    <section className="schedule-selection-card"><header className="schedule-selection-heading"><h2>Bachelor Project</h2><StatusBadge>{registered ? 'Registered' : data.eligibility?.eligible ? 'Eligible' : 'Not eligible'}</StatusBadge></header><div className="schedule-project-body">
+      <details className="academic-eligibility-details schedule-project-eligibility-rules"><summary>Bachelor Project eligibility rules</summary>
+        <ul><li>The student must have a declared CS or DMET major.</li><li>All English courses, including RPW, must be completed.</li><li>All courses from semesters 1–6 must be completed. An exception allows one or two outstanding failed courses; missing or unattended courses do not qualify for this exception.</li></ul>
+      </details>
+      <div className="academic-project-controls">
       <label>Bachelor Project season
         <PortalSelect aria-label="Bachelor Project season" value={data.selection.season || ''}
           disabled={resource.busy || !data.availability.allowed || !editable || registered || !data.eligibility?.eligible}

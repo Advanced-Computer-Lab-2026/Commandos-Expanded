@@ -13,7 +13,7 @@ const ICONS = { House, Inbox, Users, CalendarDays, Layers, UserRoundCheck, Walle
 
 export default function AppShell() {
   const { user, logout } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search, state } = useLocation();
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const trigger = useRef(null);
@@ -22,7 +22,8 @@ export default function AppShell() {
   useNotificationTarget();
   if (!user) return null;
   const groups = ROLE_NAV[user.role] ?? [];
-  const navigation = workspaceNavigation(user.role, pathname);
+  const navigation = workspaceNavigation(user.role, pathname, search, state);
+  const crumbs = user.role === 'Advising Student' && pathname === homeForRole(user.role) ? [] : navigation.crumbs;
   const name = user.fullName || user.role;
   const initials = name.split(' ').filter(Boolean).slice(0, 2).map(word => word[0]).join('');
   const closeMenu = () => { setMenuOpen(false); trigger.current?.focus(); };
@@ -42,7 +43,7 @@ export default function AppShell() {
       <div className="ed-user"><div className="ed-identity"><span className="ed-avatar">{initials}</span><span className="ed-identity-text"><strong>{name}</strong><small>{user.role}</small></span></div><button type="button" className="ed-signout" onClick={() => { const event = new CustomEvent('workspace:leave',{cancelable:true,detail:()=>logout()}); if(window.dispatchEvent(event))logout(); }}><LogOut size={15} aria-hidden="true" /> Sign out</button></div>
     </aside>
     <div className="ed-content">
-      <header className="ed-topbar"><div className="ed-topbar-start">{expanded && sidebarToggle}<nav className="ed-breadcrumb" aria-label="Breadcrumb"><Link to={homeForRole(user.role)}>Workspace</Link><span>/</span>{navigation.crumbs.map((crumb,index) => <span className="ed-crumb" key={`${crumb.label}-${index}`}>{index > 0 && <span aria-hidden="true">/</span>}{crumb.to ? <Link to={crumb.to}>{crumb.label}</Link> : <strong aria-current="page">{crumb.label}</strong>}</span>)}</nav></div><div className="ed-top-actions"><NotificationBell /><Link className="ed-avatar" aria-label="View profile" to={profileForRole(user.role)}>{initials}</Link></div></header>
+      <header className="ed-topbar"><div className="ed-topbar-start">{expanded && sidebarToggle}<nav className="ed-breadcrumb" aria-label="Breadcrumb"><Link to={homeForRole(user.role)}>{user.role === 'Advising Student' ? 'Overview' : 'Workspace'}</Link>{crumbs.length > 0 && <span>/</span>}{crumbs.map((crumb,index) => <span className="ed-crumb" key={`${crumb.label}-${index}`}>{index > 0 && <span aria-hidden="true">/</span>}{crumb.to ? <Link to={crumb.to}>{crumb.label}</Link> : <strong aria-current="page">{crumb.label}</strong>}</span>)}</nav></div><div className="ed-top-actions"><NotificationBell /><Link className="ed-avatar" aria-label="View profile" to={profileForRole(user.role)}>{initials}</Link></div></header>
       <main id="main" className="ed-main" tabIndex={-1}><Outlet context={{user}} /></main>
     </div>
   </div>;

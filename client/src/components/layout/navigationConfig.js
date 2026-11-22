@@ -14,10 +14,10 @@ export const ROLE_NAV = {
     { group: 'Planning & records', items: [['Advisors', '/coordinator/advisors', 'Users'], ['Advisor assignments', '/coordinator/student-advisors', 'UserRoundCheck'], ['Schedule templates', '/coordinator/schedule-templates', 'CalendarDays'], ['Schedule audit', '/coordinator/schedule-audit', 'FileClock']] },
   ],
   Advisor: [
-    { group: 'Workspace', items: [['Overview', '/advisor/dashboard', 'House'], ['Advising students', '/advisor/advising-students', 'Users'], ['Slot changes', '/advisor/slot-changes', 'ArrowLeftRight']] },
+    { group: 'Workspace', items: [['Advising students', '/advisor/advising-students', 'Users'], ['Slot changes', '/advisor/slot-changes', 'ArrowLeftRight']] },
     { group: 'Academic planning', items: [['Graduation plans', '/advisor/graduation-plans/drafts', 'Layers'], ['Exit-exam request', '/advisor/exit-exams', 'FileText']] },
   ],
-  'Normal Student': [{ group: 'My academics', items: [...studentAcademics, ['Course swaps', '/student/swap', 'ArrowLeftRight'], ['Calendar connection', '/student/calendar', 'CalendarDays']] }],
+  'Normal Student': [{ group: 'My academics', items: [...studentAcademics, ['Schedule swaps', '/student/swap', 'ArrowLeftRight'], ['Calendar connection', '/student/calendar', 'CalendarDays']] }],
   'Advising Student': [
     { group: 'My academics', items: [...studentAcademics, ['Scheduling preferences', '/student/preferences', 'FileText'], ['Slot change request', '/student/request-slot-change', 'ArrowLeftRight'], ['Calendar connection', '/student/calendar', 'CalendarDays']] },
     { group: 'My progress', items: [['Graduation plan & exit exams', '/student/graduation-plan', 'Layers'], ['Academic history', '/student/history', 'FileClock'], ['Transcript', '/student/transcript', 'FileText'], ['Wallet', '/student/wallet', 'Wallet'], ['Extra-hours payment', '/student/extra-hours-payment', 'Wallet']] },
@@ -25,17 +25,31 @@ export const ROLE_NAV = {
 };
 
 // Alternate student routes and nested workspaces share explicit navigation parents.
-export function workspaceNavigation(role, pathname) {
+export function workspaceNavigation(role, pathname, search = '', state = null) {
   const items = (ROLE_NAV[role] || []).flatMap(group => group.items);
+  if (role === 'Advising Student' && pathname === '/student/transcript') return {sectionPath:'/student/transcript', crumbs:[{label:'Academic history',to:'/student/history'},{label:'Transcript'}]};
   if (pathname === '/notifications') return { sectionPath:null, crumbs:[{label:'Notifications'}] };
   if (/^\/(admin|coordinator|advisor|student)\/profile$/.test(pathname)) return { sectionPath:null, crumbs:[{label:'Profile'}] };
+  const query = new URLSearchParams(search);
+  const actionContext = state?.studentAction;
+  if (['Advisor', 'Coordinator', 'Administrator'].includes(role) && actionContext?.recordPath) {
+    const sectionPath = role === 'Advisor' ? '/advisor/advising-students' : role === 'Administrator' ? '/admin/students' : '/coordinator/students';
+    return { sectionPath, crumbs: [{ label: role === 'Advisor' ? 'Advising students' : 'Students', to: sectionPath },
+      { label: 'Student record', to: actionContext.recordPath }, { label: actionContext.label }] };
+  }
+  if (role === 'Coordinator' && pathname === '/coordinator/schedule-audit' && query.get('studentId')) {
+    return {sectionPath:'/coordinator/students', crumbs:[{label:'Students',to:'/coordinator/students'},
+      {label:'Student record',to:`/coordinator/students/${query.get('studentId')}`},{label:'Schedule Processing History'}]};
+  }
   const student = pathname.match(/^\/(admin|coordinator|advisor)\/(?:advising-students|students)\/([^/]+)(?:\/(history|transcript|schedule|draft))?$/);
   if (student) {
     const [, prefix, id, leaf] = student;
     const sectionPath = prefix === 'advisor' ? '/advisor/advising-students' : `/${prefix}/students`;
     const recordPath = `${sectionPath}/${id}`;
     const crumbs = [{label:prefix === 'advisor' ? 'Advising students' : 'Students',to:sectionPath}];
-    if (leaf) crumbs.push({label:'Student record',to:recordPath},{label:({history:'Academic history',transcript:'Transcript',schedule:'Schedule',draft:'Draft schedule'})[leaf]});
+    const viewLabel = ({information:'View Student Information',courses:'Select Schedule Courses',activity:'View Recent Activity','extra-hours':'View Extra-Hours Requests'})[query.get('view')];
+    if (!leaf && viewLabel) crumbs.push({label:'Student record',to:recordPath},{label:viewLabel});
+    else if (leaf) crumbs.push({label:'Student record',to:recordPath},{label:({history:'View Academic History',transcript:'View Transcript',schedule:'View Schedule',draft:'Open Draft Schedule'})[leaf]});
     else crumbs.push({label:'Student record'});
     return {sectionPath,crumbs};
   }

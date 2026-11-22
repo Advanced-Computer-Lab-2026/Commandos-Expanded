@@ -68,11 +68,11 @@ export default function FinancialRecordsPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const { pathname, search, hash } = useLocation();
-  const isAdmin = user?.role === 'Administrator';
+  const usesFinancialTabs = ['Administrator', 'Coordinator'].includes(user?.role);
   const [activeTab, setActiveTab] = useState(() => hash.startsWith('#financial-reversal-') ? 'reversals' : 'records');
   const [pendingCount, setPendingCount] = useState();
   const tabId = useId();
-  const recordsVisible = !isAdmin || activeTab === 'records';
+  const recordsVisible = !usesFinancialTabs || activeTab === 'records';
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -136,7 +136,7 @@ export default function FinancialRecordsPage() {
         </div>}
         <RefreshButton onClick={() => setReload(value => value + 1)} />
       </div>
-      {isAdmin && <div className="financial-view-tabs" role="tablist" aria-label="Financial record views" onKeyDown={event => {
+      {usesFinancialTabs && <div className="financial-view-tabs" role="tablist" aria-label="Financial record views" onKeyDown={event => {
         const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
         if (!keys.includes(event.key)) return;
         event.preventDefault();
@@ -147,7 +147,7 @@ export default function FinancialRecordsPage() {
         <button type="button" role="tab" id={`${tabId}-records-tab`} aria-controls={`${tabId}-records-panel`} aria-selected={activeTab === 'records'} tabIndex={activeTab === 'records' ? 0 : -1} onClick={() => setActiveTab('records')}>Financial Records</button>
         <button type="button" role="tab" id={`${tabId}-reversals-tab`} aria-controls={`${tabId}-reversals-panel`} aria-selected={activeTab === 'reversals'} tabIndex={activeTab === 'reversals' ? 0 : -1} onClick={() => setActiveTab('reversals')}>Refunds &amp; Cancellations <span className="financial-pending-count" aria-live="polite">{pendingCount === undefined ? 'Checking pending…' : pendingCount === null ? 'Count unavailable' : `${pendingCount} pending`}</span></button>
       </div>}
-      <div className="financial-tab-panel" hidden={!recordsVisible} role={isAdmin ? 'tabpanel' : undefined} id={`${tabId}-records-panel`} aria-labelledby={isAdmin ? `${tabId}-records-tab` : undefined}>
+      <div className="financial-tab-panel" hidden={!recordsVisible} role={usesFinancialTabs ? 'tabpanel' : undefined} id={`${tabId}-records-panel`} aria-labelledby={usesFinancialTabs ? `${tabId}-records-tab` : undefined}>
       <Filters params={params} onApply={next => { setExportError(''); setParams(next, { replace: true }); }} />
       <section id="financial-record-results" className="data-card audit-card" aria-label="Financial record results">
         {!current ? <PortalState tone="loading" title="Loading financial records" description="Retrieving payments and deferred charges." />
@@ -177,8 +177,8 @@ export default function FinancialRecordsPage() {
           </>}
       </section>
       </div>
-      <div className="financial-tab-panel" hidden={isAdmin && activeTab !== 'reversals'} role={isAdmin ? 'tabpanel' : undefined} id={`${tabId}-reversals-panel`} aria-labelledby={isAdmin ? `${tabId}-reversals-tab` : undefined}>
-        <FinancialReversalRequests staff revision={reload} onPendingCount={isAdmin ? setPendingCount : undefined} onDecided={() => setReload(value => value + 1)} />
+      <div className="financial-tab-panel" hidden={usesFinancialTabs && activeTab !== 'reversals'} role={usesFinancialTabs ? 'tabpanel' : undefined} id={`${tabId}-reversals-panel`} aria-labelledby={usesFinancialTabs ? `${tabId}-reversals-tab` : undefined}>
+        <FinancialReversalRequests staff revision={reload} onPendingCount={usesFinancialTabs ? setPendingCount : undefined} onDecided={() => setReload(value => value + 1)} />
       </div>
     </div>
   );

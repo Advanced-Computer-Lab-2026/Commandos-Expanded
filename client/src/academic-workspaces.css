@@ -508,3 +508,26 @@
 .student-information-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; }
 .student-information-facts dt { color:var(--sub); font-size:12px; }
 .student-information-facts dd { margin:6px 0 0; overflow-wrap:anywhere; }
+
+/* Requirement 6: wrap all roster information without horizontal scrolling. */
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table { width:100%; min-width:0; table-layout:fixed; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table :is(th,td) { min-width:0; white-space:normal; overflow-wrap:anywhere; padding-left:10px; padding-right:10px; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table th:nth-child(1) { width:20%; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table th:nth-child(2) { width:9%; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table th:nth-child(3) { width:11%; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table th:nth-child(4) { width:10%; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table th:nth-child(5) { width:12%; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table th:nth-child(6) { width:12%; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table th:nth-child(7) { width:13%; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table th:nth-child(8) { width:13%; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table td:last-child { width:auto; min-width:0; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table .cell-subtitle { display:block; margin-top:5px; font-size:14px; line-height:1.5; font-weight:400; overflow-wrap:anywhere; }
+.ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table .portal-status { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:1000px) {
+ .ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+ .ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table :is(tbody,tr) { display:block; width:100%; }
+ .ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table tr { padding:12px 0; border-bottom:1px solid var(--line); }
+ .ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table td { display:grid; grid-template-columns:minmax(110px,.8fr) minmax(0,1.5fr); gap:4px 12px; padding:8px 12px; border:0; }
+ .ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table td::before { content:attr(data-label); grid-column:1; grid-row:1 / span 2; color:var(--sub); font-size:12px; }
+ .ed-shell .ed-main .coordinator-student-directory .student-directory-workflow-table td>* { grid-column:2; }
+}

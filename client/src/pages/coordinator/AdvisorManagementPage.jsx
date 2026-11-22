@@ -6,7 +6,7 @@ import RemoveAdvisorDialog from '../../components/coordinator/RemoveAdvisorDialo
 import AdvisorResultDialog from '../../components/coordinator/AdvisorResultDialog';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import '../../components/layout/requestFilterToolbar.css';
-import { Plus, Trash2, UserRoundPlus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 
 const cell = {};
 
@@ -50,7 +50,7 @@ export default function AdvisorManagementPage() {
         <div className="filter-toolbar-row">
           <ToolbarSearch hideActions value={search} onChange={setSearch} onSearch={setSearch} active={Boolean(search)}
             label="Search advisors" placeholder="Search advisors by name or GUC email" />
-          <button type="button" className="secondary advisor-add-button" onClick={() => setAdding({ email: '' })}><UserRoundPlus size={20} aria-hidden="true" />Add advisor</button>
+          <button type="button" className="primary advisor-create-button" onClick={() => setAdding({ email: '' })}><Plus size={18} aria-hidden="true" />Add advisor</button>
         </div>
       </div>
 

@@ -9,7 +9,7 @@ import UserProfileCard from '../../components/profile/UserProfileCard.jsx';
 const returnLabels = {
   Administrator: 'Return to academic terms',
   Coordinator: 'Return to students',
-  Advisor: 'Return to overview',
+  Advisor: 'Return to advising students',
   'Normal Student': 'Return to dashboard',
   'Advising Student': 'Return to dashboard',
 };

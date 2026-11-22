@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import { viewStudentSchedule } from '../../api/viewStudentScheduleApi';
 import { getStudentDetail } from '../../api/studentDetailApi';
@@ -18,6 +18,7 @@ const StudentSchedulePage = () => {
   const studentId = id || user?._id;
   const [schedule, setSchedule] = useState(null);
   const [error, setError] = useState(null);
+  const [exportError, setExportError] = useState('');
   const [assignmentStudent, setAssignmentStudent] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -46,14 +47,20 @@ const StudentSchedulePage = () => {
   }, [studentId, id, user?.role, navigate, reloadKey]);
 
   const base = user?.role === 'Administrator' ? '/admin' : user?.role === 'Advisor' ? '/advisor' : '/coordinator';
+  const selfSchedule = !id && ['Normal Student', 'Advising Student'].includes(user?.role);
+  const unavailableReason = error || (schedule ? `Your schedule is ${schedule.status}. Downloading and printing are available only after it is processed.` : 'No processed schedule is available to download or print.');
   const header = (
-    <PageHeader eyebrow="ACADEMIC SCHEDULE" title={id ? 'Student academic schedule' : 'My academic schedule'}
+    <><PageHeader eyebrow="ACADEMIC SCHEDULE" title={id ? 'Student academic schedule' : 'My academic schedule'}
         description="Registered courses and time slots for the current term."
         back={id && <StudentRecordReturnLink to={`${base}/${user?.role === 'Advisor' ? 'advising-students' : 'students'}/${id}`} />}
         actions={<>
-          {user?.role === 'Normal Student' && <Link className="secondary" to="/student/swap">View eligible groups for swap</Link>}
-          <RefreshButton onClick={() => setReloadKey(key => key + 1)} />
+          {!id && ['Normal Student', 'Advising Student'].includes(user?.role)
+            ? <PrintScheduleButton showUnavailableReason={false} showInlineError={false} onFeedback={setExportError} canExport={schedule?.status === 'Processed' && !error} />
+            : <RefreshButton onClick={() => setReloadKey(key => key + 1)} />}
         </>} />
+      {selfSchedule && user?.role === 'Advising Student' && (schedule?.status !== 'Processed' || error) && <p className="schedule-export-unavailable">{unavailableReason}</p>}
+      {selfSchedule && exportError && <p className="form-error" role="alert">{exportError}</p>}
+    </>
   );
   if (assignmentStudent && !schedule) return <div className="page-container ed-schedule-page">{header}
     <PortalState title="No schedule assigned" description="Assign a published schedule template to give this student a schedule for the current term."
@@ -65,23 +72,8 @@ const StudentSchedulePage = () => {
   return (
     <div className="page-container ed-schedule-page">
       {header}
-      {!id && ['Normal Student', 'Advising Student'].includes(user?.role) &&
-        <PrintScheduleButton canExport={schedule.status === 'Processed'} />}
       <p className="ed-schedule-group">Group: {schedule.studyGroup || 'See meeting details'}{schedule.tutorialNumber && ` · Tutorial/Lab: ${schedule.tutorialNumber}`}</p>
       <div id="schedule-timetable" style={{ marginTop: '24px' }}>
-        {user?.role === 'Advising Student' && schedule.scheduleType === 'Advising' && (
-          <section className="data-card student-schedule-courses-card" style={{ marginBottom: 20 }} aria-labelledby="registered-schedule-courses">
-            <h2 id="registered-schedule-courses">Courses in this advising schedule</h2>
-            {!schedule.selectedCourses?.length ? <p>No courses are listed in this schedule yet.</p> : <div className="table-scroll"><table>
-              <thead><tr><th>Course</th><th>Name</th><th>Credit hours</th></tr></thead>
-              <tbody>{schedule.selectedCourses.map((course, index) => <tr key={`${course.courseCode || course.course}-${index}`}>
-                <td>{course.courseCode || course.course?.code || 'Course'}</td>
-                <td>{course.courseName || course.course?.name || 'Name unavailable'}</td>
-                <td>{course.creditHours ?? course.course?.creditHours ?? '—'}</td>
-              </tr>)}</tbody>
-            </table></div>}
-          </section>
-        )}
         <TimetableGrid
           slots={schedule.assignedSlots}
           showCourseName

@@ -1,3 +1,4 @@
+import SubmittedPlanModal from '../../components/advisor/SubmittedPlanModal';
 import PageNumbers from '../../components/common/PageNumbers';
 import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
@@ -22,6 +23,7 @@ function termCount(plan) {
 export default function GradPlanReviewListPage() {
   const [filters, setFilters] = useState({});
   const [searchText, setSearchText] = useState('');
+  const [viewingPlan, setViewingPlan] = useState(null);
   const [decisionPlan, setDecisionPlan] = useState(null);
   const [notice, setNotice] = useState('');
   const plansResource = useResource(loadSubmittedPlans, filters);
@@ -122,6 +124,7 @@ export default function GradPlanReviewListPage() {
                     <td>{plan.snapshotUnavailable ? 'Earlier plan details not recorded' : termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
                     <td>
+                      <button type="button" className="text-button portal-row-action" aria-label={`View plan for ${plan.student?.fullName || 'student'}`} onClick={() => setViewingPlan(plan)}>View Plan</button>
                         <button
                           className="text-button portal-row-action"
                           type="button"
@@ -130,7 +133,7 @@ export default function GradPlanReviewListPage() {
                             setDecisionPlan(plan);
                           }}
                         >
-                          {plan.status === 'Submitted' ? 'Review' : 'Details'}
+                          {plan.status === 'Submitted' ? 'Review' : 'Response'}
                         </button>
                     </td>
                   </tr>
@@ -141,6 +144,7 @@ export default function GradPlanReviewListPage() {
         )}
       </section>
       {!plansResource.loading && !plansResource.error && <PageNumbers page={1} total={plans.length} limit={Math.max(1, plans.length)} noun="requests" />}
+      {viewingPlan && <SubmittedPlanModal plan={viewingPlan} onClose={() => setViewingPlan(null)} />}
       {decisionPlan && (
         <PlanDecisionModal
           plan={decisionPlan}

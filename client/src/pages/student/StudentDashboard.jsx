@@ -1,8 +1,6 @@
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { getMyProfile } from '../../api/profileApi';
-import { AlertTriangle, CheckCircle2, User, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/authSession';
 import { fetchExtraHoursRequests, settleExtraHoursRequest } from '../../api/extraHoursWorkflowApi';
 import ApprovedExtraHoursCostCard from '../../components/student/ApprovedExtraHoursCostCard';
@@ -115,12 +113,7 @@ export function StudentDashboard() {
           <h1>Welcome, {profile.fullName}</h1>
           <p>{user.role === 'Advising Student' ? 'Semester overview, advising status, and registered courses.' : 'Semester overview and registered courses.'}</p>
         </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <Link to="/student/profile" className="secondary" style={{ textDecoration: 'none' }}>
-            <User size={16} /> View profile
-          </Link>
-          <RefreshButton label="Refresh records" onClick={reload} disabled={loading} />
-        </div>
+
       </div>
 
       <div className={`info-strip ed-standing ${isProbation ? "ed-standing--probation" : ""}`}>

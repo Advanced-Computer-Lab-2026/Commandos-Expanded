@@ -2,8 +2,8 @@ import { formatMoney, formatDateTime } from '../../utils/presentation';
 import { useAuth } from '../../context/authSession';
 import StatusBadge from '../../components/layout/StatusBadge';
 import { useEffect, useId, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, Check, CircleUserRound, Copy, CreditCard, FileText, History, Hourglass, Undo2, Wallet } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { CalendarClock, Check, CircleUserRound, Copy, CreditCard, FileText, History, Hourglass, Undo2, Wallet } from 'lucide-react';
 import { getFinancialRecord, reverseFinancialRecord } from '../../api/staffFinancialRecordsApi';
 import './financialRecords.css';
 
@@ -67,7 +67,6 @@ export function FinancialRecordDetailsPage() {
   const [activeTab, setActiveTab] = useState('payment');
   const tabId = useId();
   const { id } = useParams();
-  const { pathname, search } = useLocation();
   const [result, setResult] = useState(null);
   const [revision, setRevision] = useState(0);
   const [success, setSuccess] = useState(null);
@@ -120,9 +119,7 @@ export function FinancialRecordDetailsPage() {
   return <div className="financial-records fr-details">
     <div className="fr-head">
       <div><p className="eyebrow">EXTRA-HOURS FINANCES</p><h1>Financial record details</h1></div>
-      <div className="portal-page-actions">
-        <Link className="table-action-button" to={{ pathname: pathname.replace(/\/[^/]+\/?$/, ''), search }}><ArrowLeft size={15} aria-hidden="true" /> Back to financial records</Link>
-      </div>
+
     </div>
     {!current ? <div className="resource-state" role="status"><span className="fr-spinner" aria-hidden="true" /> Loading record…</div>
       : current.error ? <div className="resource-state" role="alert">{current.error}<button type="button" className="secondary" onClick={() => setRevision(value => value + 1)}>Try again</button></div>

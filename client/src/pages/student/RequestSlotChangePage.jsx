@@ -1,7 +1,6 @@
+import StudentPageTabs, { StudentTabPanel } from '../../components/student/StudentPageTabs';
 import { formatDateTime } from '../../utils/presentation';
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import SlotChangeRequestForm from '../../components/student/SlotChangeRequestForm';
 import MySlotChangeRequestsList from '../../components/student/MySlotChangeRequestsList';
 import { getSlotChangeContext } from '../../api/studentSlotChangeApi';
@@ -31,24 +30,19 @@ export default function RequestSlotChangePage() {
 
   return <div className="advising-content">
     <div className="page-heading">
-      <div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Request a slot change</h1>
-        <p>Choose one assigned lecture, tutorial or lab from your completed schedule for staff review.</p></div>
-      <div className="actions">
-        <Link className="secondary" to="/student/registered-courses">My registered courses</Link>
-        <RefreshButton label="Refresh" onClick={refresh} disabled={result.loading} />
-      </div>
+      <div><p className="eyebrow">STUDENT WORKSPACE</p><h1>Slot change requests</h1></div>
     </div>
+    {result.data?.term?.advisingDeadline && <p className="info-strip">Advising deadline · {formatDateTime(result.data.term.advisingDeadline)} · Cairo</p>}
+    <StudentPageTabs label="Slot change sections">
+      <StudentTabPanel name="request" label="Request">
     {result.loading && <div className="resource-state" role="status">Loading your assigned slots...</div>}
     {result.error && <div className="resource-state" role="alert"><p className="form-error">{result.error}</p>
       <button type="button" className="secondary" onClick={refresh}>Retry</button></div>}
     {result.data && <>
-      <div className="info-strip">
-        <strong>{result.data.term?.name || 'No current academic term'}</strong>
-        {result.data.schedule && <p>Schedule status: {result.data.schedule.status}</p>}
-        {result.data.term?.advisingDeadline && <p>Advising deadline: {formatDateTime(result.data.term.advisingDeadline)}</p>}
-      </div>
       <SlotChangeRequestForm key={revision} data={result.data} onSubmitted={() => setHistoryRevision(value => value + 1)} />
     </>}
-    <MySlotChangeRequestsList key={historyRevision} refreshKey={revision} />
+      </StudentTabPanel>
+      <StudentTabPanel name="history" label="My Slot Requests"><MySlotChangeRequestsList key={historyRevision} refreshKey={revision} /></StudentTabPanel>
+    </StudentPageTabs>
   </div>;
 }

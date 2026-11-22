@@ -66,11 +66,7 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
   }
 
   const data = result.data;
-  return <section className="my-slot-change-requests" aria-labelledby="my-slot-change-requests-heading" style={{ marginTop: 28 }}>
-    <div className="page-heading">
-      <div><h2 id="my-slot-change-requests-heading">My slot-change requests</h2>
-        <p>View requests from all academic terms and the advisor or coordinator response.</p></div>
-    </div>
+  return <section className="my-slot-change-requests" aria-label="My slot-change requests">
     <RequestStatusButtons statuses={['Pending', 'Approved', 'Rejected', 'Withdrawn']} selected={status} onSelect={changeStatus} label="My slot-change request status" />
     {result.loading && <p role="status">Loading requests...</p>}
     {result.error && <div role="alert"><p className="form-error">{result.error}</p>

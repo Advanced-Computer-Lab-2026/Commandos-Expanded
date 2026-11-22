@@ -13,7 +13,7 @@ const badge = {
 };
 
 /* Req 9 — summary header of the student details page. */
-export default function StudentDetailHeader({ student, canAssignAdvisor, onAssignAdvisor, scheduleActions, recordActions, activityActions, accountAction, collapsibleInformation = false, informationTo }) {
+export default function StudentDetailHeader({ student, canAssignAdvisor, onAssignAdvisor, scheduleActions, recordActions, activityActions, additionalActions, accountAction, collapsibleInformation = false, informationTo }) {
   const isAdvising = student.studentType === 'Advising Student';
   const { state } = useLocation();
 
@@ -59,6 +59,7 @@ export default function StudentDetailHeader({ student, canAssignAdvisor, onAssig
         {isAdvising && canAssignAdvisor && <StudentActionGroup title="Advisor Assignment">
           <StudentAction title={student.assignedAdvisor ? 'Reassign Advisor' : 'Assign Advisor'} description="Change the advisor while preserving student records." icon={<Users aria-hidden="true" />} onClick={onAssignAdvisor} />
         </StudentActionGroup>}
+        {additionalActions}
         {activityActions && <StudentActionGroup title="Activity & History">{activityActions}</StudentActionGroup>}
       </StudentActionGroups>
     </header>

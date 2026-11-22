@@ -1,13 +1,16 @@
 import PageHeader from '../../components/layout/PageHeader';
-import RefreshButton from '../../components/layout/RefreshButton';
 import RequestStatusButtons from '../../components/student/RequestStatusButtons';
 import { formatDateTime } from '../../utils/presentation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useDeadline } from '../../hooks/useDeadline';
 import TimetableGrid from '../../components/schedule/TimetableGrid';
 import { completeSwapRequest, getEligibleSwapRequests, getEligibleSwaps, getMySwapRequests, submitSwapRequest, withdrawSwapRequest } from '../../api/viewStudentScheduleApi';
 
+const swapTabs = [['request', 'Request a different group'], ['preview', 'Preview eligible schedule'], ['current', 'Your current processed schedule'], ['mine', 'My Swap Requests'], ['complete', 'Requests you can complete']];
 const SwapSchedulesPage = () => {
+  const [activeTab, setActiveTab] = useState('request');
+  const tabId = useId();
+  const panelProps = key => ({role:'tabpanel', id:`${tabId}-${key}-panel`, 'aria-labelledby':`${tabId}-${key}-tab`, hidden:activeTab !== key});
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState(null);
   const [eligibleGroups, setEligibleGroups] = useState([]);
@@ -67,18 +70,25 @@ const SwapSchedulesPage = () => {
 
   if (loading) return <div className="resource-state">Loading whole-schedule swap requests...</div>;
   if (error && !data) return <div className="swap-workspace">
-    <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." actions={<RefreshButton onClick={refresh} />} />
+    <PageHeader eyebrow="STUDENT WORKSPACE" title="Schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." />
     <div className="resource-state" role="alert">{error}</div>
   </div>;
 
   return <div className="swap-workspace">
-    <PageHeader eyebrow="STUDENT WORKSPACE" title="Whole-schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." actions={<RefreshButton onClick={refresh} disabled={!!busyId} />} />
+    <PageHeader eyebrow="STUDENT WORKSPACE" title="Schedule swaps" description="Request another group or complete an anonymous request matching your registered courses." />
     {data?.term && <p className="info-strip">Swap deadline · {formatDateTime(data.term.normalStudentSwapDeadline)} · Cairo</p>}
     {closed && <p role="status">The swap deadline has passed. Open requests are expired and swaps are closed.</p>}
     {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
 
-    <section aria-labelledby="new-swap-request-heading" >
-      <h2 id="new-swap-request-heading">Request a different group</h2>
+    <div className="student-swap-tabs" role="tablist" aria-label="Course swap sections" onKeyDown={event => {
+      if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+      event.preventDefault();
+      const index = swapTabs.findIndex(([key]) => key === activeTab);
+      const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? swapTabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + swapTabs.length) % swapTabs.length;
+      const next = swapTabs[nextIndex][0]; setActiveTab(next); document.getElementById(`${tabId}-${next}-tab`)?.focus();
+    }}>{swapTabs.map(([key,label]) => <button type="button" role="tab" key={key} id={`${tabId}-${key}-tab`} aria-controls={`${tabId}-${key}-panel`} aria-selected={activeTab === key} tabIndex={activeTab === key ? 0 : -1} onClick={() => setActiveTab(key)}>{label}</button>)}</div>
+    <div className="student-swap-panel" {...panelProps('request')}>
+    <section aria-label="Request a different group" >
       <p>Your current group is {data?.currentSchedule?.studyGroup || 'shown in your processed schedule'}. Choose one or more destination groups you would accept; your timetable stays unchanged until a swap is completed.</p>
       {activeRequest && <p role="status">You have an open request for groups {activeRequest.desiredGroups.join(', ')}. Withdraw it before submitting another.</p>}
       {!groupNumbers.length ? <p>No eligible destination groups are available for your registered courses.</p> : <div className="swap-group-choices">
@@ -97,10 +107,11 @@ const SwapSchedulesPage = () => {
       </button>
     </section>
 
-    <section aria-labelledby="eligible-groups-heading" className="swap-preview">
+    </div>
+    <div className="student-swap-panel" {...panelProps('preview')}>
+    <section aria-label="Preview eligible schedules" className="swap-preview">
       <div>
-        <h2 id="eligible-groups-heading">Preview eligible schedules</h2>
-        <p>Previewing does not change your schedule or submit a request.</p>
+          <p>Previewing does not change your schedule or submit a request.</p>
         {!eligibleGroups.length ? <p>No eligible schedules found.</p> : <div className="swap-preview-options">
           {eligibleGroups.map(item => <button type="button" key={item._id} className="secondary" onClick={() => setSelectedSchedule(item)}>
             Group {item.studyGroup}{item.tutorialNumber ? ` · Tutorial/Lab ${item.tutorialNumber}` : ''}
@@ -110,14 +121,18 @@ const SwapSchedulesPage = () => {
       <div>{selectedSchedule ? <><h3>Group {selectedSchedule.studyGroup}{selectedSchedule.tutorialNumber ? ` · Tutorial/Lab ${selectedSchedule.tutorialNumber}` : ''}</h3><TimetableGrid slots={selectedSchedule.assignedSlots} showDaysOff /></>
         : <p>Select an eligible schedule to preview its weekly timetable.</p>}</div>
     </section>
-    {data?.currentSchedule && <section aria-labelledby="current-schedule-heading" >
-      <h2 id="current-schedule-heading">Your current processed schedule · Group {data.currentSchedule.studyGroup}</h2>
+    </div>
+    <div className="student-swap-panel" {...panelProps('current')}>
+    {!data?.currentSchedule && <p>No processed schedule is available.</p>}
+    {data?.currentSchedule && <section aria-label="Your current processed schedule" >
+      <p><strong>Group {data.currentSchedule.studyGroup}</strong></p>
       <p>This group and schedule are loaded from your processed record and cannot be edited here.</p>
       <TimetableGrid slots={data.currentSchedule.assignedSlots} showDaysOff />
     </section>}
 
-    <section aria-labelledby="open-swap-requests-heading" >
-      <h2 id="open-swap-requests-heading">Requests you can complete</h2>
+    </div>
+    <div className="student-swap-panel" {...panelProps('complete')}>
+    <section aria-label="Requests you can complete" >
       <p>Requesters are anonymous. Each request includes their full processed schedule and the groups they would accept.</p>
       {activeRequest && incoming.length > 0 && <p>Completing another student's swap withdraws your open request because your current group will change.</p>}
       {!incoming.length ? <p>No open requests match your current group and registered courses.</p> : <div style={{ display: 'grid', gap: 16 }}>
@@ -132,8 +147,9 @@ const SwapSchedulesPage = () => {
       </div>}
     </section>
 
-    <section aria-labelledby="my-swap-requests-heading" >
-      <h2 id="my-swap-requests-heading">My swap requests</h2>
+    </div>
+    <div className="student-swap-panel" {...panelProps('mine')}>
+    <section aria-label="My swap requests" >
       <RequestStatusButtons statuses={['Open', 'Completed', 'Withdrawn', 'Expired']} selected={historyStatus} onSelect={setHistoryStatus} label="My swap request status" />
       {!visibleRequests.length ? <p>{!mine.length ? 'You have no swap requests for the current term.' : `You have no ${historyStatus.toLowerCase()} swap requests for the current term.`}</p> : <div style={{ display: 'grid', gap: 12 }}>
         {visibleRequests.map(request => <article key={request.id} style={{ borderTop: '1px solid #e5eaf0', paddingTop: 12 }}>
@@ -149,8 +165,7 @@ const SwapSchedulesPage = () => {
         </article>)}
       </div>}
     </section>
-
-
+    </div>
   </div>;
 };
 

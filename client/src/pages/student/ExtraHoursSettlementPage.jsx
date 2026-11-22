@@ -1,24 +1,25 @@
+import PaymentDocuments from '../../components/student/PaymentDocuments';
+import StudentPageTabs, { StudentTabPanel } from '../../components/student/StudentPageTabs';
 import { formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
-import RefreshButton from '../../components/layout/RefreshButton';
 import PortalState from '../../components/layout/PortalState';
 import { formatMoney } from '../../utils/presentation';
 import { useCallback, useEffect, useState } from 'react';
-import { downloadFinancialDocument, getMyExtraHoursSettlements, getMyFinancialHistory, chooseExtraHoursSettlement, payExtraHoursRequest, retryExtraHoursPayment, getStripeAttemptStatus, cancelStripeAttempt } from '../../api/advisingApi';
+import { getMyExtraHoursSettlements, getMyFinancialHistory, chooseExtraHoursSettlement, payExtraHoursRequest, retryExtraHoursPayment, getStripeAttemptStatus, cancelStripeAttempt } from '../../api/advisingApi';
 import '../../components/advising/advising.css';
 import './ExtraHoursSettlementPage.css';
-import FinancialReversalRequests, { ReversalRequestForm } from '../../components/advising/FinancialReversalRequests';
+import FinancialReversalRequests from '../../components/advising/FinancialReversalRequests';
 import ConfirmInstallmentDialog from '../../components/student/ConfirmInstallmentDialog';
 
 const money = formatMoney;
 
 export default function ExtraHoursSettlementPage() {
+  const [activeTab, setActiveTab] = useState('request');
   const [requests, setRequests] = useState([]);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
-  const [openDocument, setOpenDocument] = useState('');
   const [reversalRevision, setReversalRevision] = useState(0);
   const [stripeAvailable, setStripeAvailable] = useState(false);
   const [stripeNotice, setStripeNotice] = useState('');
@@ -114,11 +115,12 @@ export default function ExtraHoursSettlementPage() {
   return <div className="advising-content extra-hours-settlement-page">
     <div className="page-heading eh-page-heading"><div><p className="eyebrow">STUDENT WORKSPACE</p><h1>Extra-hours payment</h1>
       <p>Choose when and how to settle an approved extra-hours request.</p></div>
-      <RefreshButton label="Refresh" onClick={() => reload()} disabled={loading} />
     </div>
     {import.meta.env.DEV && stripeAvailable && <p className="info-strip"><strong>Stripe test mode</strong> · Card details are entered on Stripe; the app marks a request paid only after Stripe confirms it.</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {stripeNotice && <p className="info-strip" role="status">{stripeNotice}</p>}
+    <StudentPageTabs label="Extra-hours payment sections" selectedTab={activeTab} onTabChange={setActiveTab}>
+    <StudentTabPanel name="request" label="Payment Request and Document">
     {loading ? <p role="status">Loading approved requests…</p> : requests.length === 0 ? <PortalState title="No payments due" description="Approved extra-hours requests will appear here when they are ready for settlement." /> : <div style={{ display: 'grid', gap: 16 }}>
       {requests.map(request => {
         const id = request.id;
@@ -154,7 +156,7 @@ export default function ExtraHoursSettlementPage() {
             {!stripeAvailable && <p className="eh-card-availability">Card payment is unavailable because Stripe test checkout is not configured on the API.</p>}
             <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
           </div>}
-          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Use Refresh at the top of the page to see the result.</p></div>}
+          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Reload this page to check the result.</p></div>}
           {canRetry && <div className="eh-payment-panel eh-payment-methods">
             <p role="status">The previous card payment was declined or cancelled. You can retry with Stripe.</p>
             <div className="eh-retry-actions">
@@ -163,30 +165,15 @@ export default function ExtraHoursSettlementPage() {
             </div>
           </div>}
           {request.attempts?.length > 0 && <details className="eh-attempt-history"><summary>Payment attempts ({request.attempts.length})</summary><ul>{request.attempts.map(attempt => <li key={attempt.id}><strong>{attempt.provider}</strong> · {attempt.status === 'Completed' ? 'Approved' : attempt.status === 'Failed' ? 'Declined' : attempt.status}{attempt.transactionReference ? ` · ${attempt.transactionReference}` : ''}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul></details>}
-          {request.records?.length > 0 && <div className="eh-documents"><h3>Payment documents</h3><ul>{request.records.map(record => ['Refunded', 'Cancelled'].includes(record.status)
-            ? <li key={record.id}>{record.recordType} · {record.status} · {money(record.amount)} · {record.transactionReference || record.deferredChargeReference || '—'}</li>
-            : <li key={record.id}>
-            <span>{record.recordType === 'Payment Receipt' ? 'Paid receipt' : record.recordType === 'Deferred-Payment Confirmation' ? `Deferred payment confirmation · installment ${record.linkedInstallmentTerm} · amount due ${money(record.amount)}` : record.recordType}</span>
-            {' · '}<button type="button" className="eh-button eh-button-secondary" aria-expanded={openDocument === record.id}
-              onClick={() => setOpenDocument(current => current === record.id ? '' : record.id)}>View</button>
-            {' · '}<button type="button" className="eh-button eh-button-secondary" onClick={() => run(record.id, () => downloadFinancialDocument(record.id))}>Download PDF</button>
-            {openDocument === record.id && <dl className="detail-grid" style={{ marginTop: 10 }}>
-              <div><dt>Document</dt><dd>{record.recordType === 'Payment Receipt' ? 'Paid receipt' : 'Deferred-payment confirmation'}</dd></div>
-              <div><dt>Amount</dt><dd>{money(record.amount)}</dd></div>
-              <div><dt>Confirmation date</dt><dd>{formatDateTime(record.confirmationDate || record.createdAt)}</dd></div>
-              {record.recordType === 'Payment Receipt'
-                ? <><div><dt>Payment method</dt><dd>{record.paymentMethod || record.settlementOption}</dd></div><div><dt>Transaction reference</dt><dd>{record.transactionReference}</dd></div></>
-                : <><div><dt>Related installment</dt><dd>{record.linkedInstallmentTerm}</dd></div><div><dt>Amount due</dt><dd>{money(record.amount)}</dd></div><div><dt>Deferred charge</dt><dd>{record.deferredChargeReference}</dd></div></>}
-            </dl>}
-            <ReversalRequestForm key={`${record.id}:${record.pendingReversal?.id || 'none'}`} record={record}
-              onSubmitted={() => { setReversalRevision(value => value + 1); return reload(); }} />
-          </li>)}</ul></div>}
+          {request.records?.length > 0 && <PaymentDocuments records={request.records} onViewReversal={() => setActiveTab('refunds')}
+            onReversalSubmitted={() => { setReversalRevision(value => value + 1); return reload(); }} />}
+
         </section>;
       })}
     </div>}
-    <FinancialReversalRequests revision={reversalRevision} />
-    {deferRequest && <ConfirmInstallmentDialog amount={deferRequest.totalCost} busy={!!busy} error={deferError}
-      onCancel={() => { if (!busy) setDeferRequest(null); }} onConfirm={confirmDeferral} />}
+    </StudentTabPanel>
+    <StudentTabPanel name="refunds" label="Refunds & cancellations"><FinancialReversalRequests revision={reversalRevision} /></StudentTabPanel>
+    <StudentTabPanel name="history" label="Payment and deferred-charge history">
     {!loading && <section className="data-card eh-history-card" aria-labelledby="financial-history-heading">
       <h2 className="section-title" id="financial-history-heading">Payment and deferred-charge history</h2>
       {!history.length ? <PortalState title="No payment history yet" description="Receipts and deferred charges will appear here after a settlement is recorded." /> : <div className="table-scroll"><table>
@@ -203,5 +190,9 @@ export default function ExtraHoursSettlementPage() {
         </tr>)}</tbody>
       </table></div>}
     </section>}
+    </StudentTabPanel>
+    </StudentPageTabs>
+    {deferRequest && <ConfirmInstallmentDialog amount={deferRequest.totalCost} busy={!!busy} error={deferError}
+      onCancel={() => { if (!busy) setDeferRequest(null); }} onConfirm={confirmDeferral} />}
   </div>;
 }

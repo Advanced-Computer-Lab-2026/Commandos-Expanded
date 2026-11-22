@@ -1,17 +1,17 @@
 /* Keep the input outline while leaving the surrounding filter area unboxed. */
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .filter-toolbar {
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .filter-toolbar {
   border:0;
   background:none;
   box-shadow:none;
   padding:0;
 }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .filter-toolbar .filter-toolbar-row {
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .filter-toolbar .filter-toolbar-row {
   padding:0;
 }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .filter-toolbar .toolbar-search-group {
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .filter-toolbar .toolbar-search-group {
   padding:0;
 }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .filter-toolbar .filter-toolbar-search {
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .filter-toolbar .filter-toolbar-search {
   display:flex;
   align-items:center;
   gap:10px;
@@ -24,11 +24,11 @@
   background:var(--canvas);
   box-sizing:border-box;
 }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .filter-toolbar .filter-toolbar-search>svg {
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .filter-toolbar .filter-toolbar-search>svg {
   flex-shrink:0;
   color:var(--sub);
 }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .filter-toolbar .filter-toolbar-search>input {
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .filter-toolbar .filter-toolbar-search>input {
   width:100%;
   min-width:0;
   height:auto;
@@ -39,34 +39,34 @@
   box-shadow:none;
   font-size:14px;
 }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .filter-toolbar .filter-toolbar-search:focus-within {
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .filter-toolbar .filter-toolbar-search:focus-within {
   border-color:var(--forest);
   outline:2px solid var(--focus);
   outline-offset:2px;
 }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .filter-toolbar :is(.portal-select-trigger,input[type="date"]) {
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .filter-toolbar :is(.portal-select-trigger,input[type="date"]) {
   min-height:50px;
 }
 
 /* Shared heading-to-toolbar spacing and desktop row alignment. */
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main :is(.page-heading,.eh-page-heading) { margin-bottom:16px; }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main :is(.page-heading,.eh-page-heading)>div>p:last-child { margin-bottom:0; }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main :is(.terms-toolbar,.catalogue-toolbar,.accounts-toolbar,.advisor-toolbar,.offering-search-filters,.pending-filters) { margin-top:0; }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main :is(.graduation-plans-page,.financial-records) { row-gap:16px; }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main :is(.graduation-plans-page,.financial-records)>.page-heading { margin-bottom:0; }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .filter-toolbar :is(.multi-filter-select>summary,.filter-toolbar-toggle) { height:50px; min-height:50px; box-sizing:border-box; }
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main :is(.page-heading,.eh-page-heading) { margin-bottom:16px; }
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main :is(.page-heading,.eh-page-heading)>div>p:last-child { margin-bottom:0; }
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main :is(.terms-toolbar,.catalogue-toolbar,.accounts-toolbar,.advisor-toolbar,.offering-search-filters,.pending-filters) { margin-top:0; }
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main :is(.graduation-plans-page,.financial-records) { row-gap:16px; }
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main :is(.graduation-plans-page,.financial-records)>.page-heading { margin-bottom:0; }
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .filter-toolbar :is(.multi-filter-select>summary,.filter-toolbar-toggle) { height:50px; min-height:50px; box-sizing:border-box; }
 @media(min-width:1000px) {
- .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .request-filter-toolbar { grid-template-columns:minmax(220px,2.4fr) repeat(var(--request-filter-count),minmax(0,1fr)); }
- .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .offering-search-filters>.request-filter-toolbar { grid-template-columns:minmax(220px,2.4fr) minmax(0,2fr) minmax(0,1fr); }
- .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .request-filter-toolbar>.toolbar-search-group { grid-column:auto; max-width:none; }
- .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .coordinator-student-directory .filter-toolbar-row { grid-template-columns:minmax(220px,2.4fr) repeat(4,minmax(0,1fr)) auto; }
- .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .coordinator-student-directory .toolbar-search-group { grid-column:auto; max-width:none; }
- .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .student-audit-toolbar { grid-template-columns:minmax(220px,2.4fr) repeat(3,minmax(0,1fr)); }
- .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .student-audit-toolbar>.toolbar-search-group { grid-column:auto; max-width:none; }
- .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .slot-change-filter-layout>.filter-toolbar>.filter-toolbar-row { grid-template-columns:minmax(220px,2.4fr) repeat(3,minmax(0,1fr)) auto; }
- .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .slot-change-filter-layout .toolbar-search-group { grid-column:auto; max-width:none; }
+ .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .request-filter-toolbar { grid-template-columns:minmax(220px,2.4fr) repeat(var(--request-filter-count),minmax(0,1fr)); }
+ .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .offering-search-filters>.request-filter-toolbar { grid-template-columns:minmax(220px,2.4fr) minmax(0,2fr) minmax(0,1fr); }
+ .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .request-filter-toolbar>.toolbar-search-group { grid-column:auto; max-width:none; }
+ .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .coordinator-student-directory .filter-toolbar-row { grid-template-columns:minmax(220px,2.4fr) repeat(4,minmax(0,1fr)) auto; }
+ .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .coordinator-student-directory .toolbar-search-group { grid-column:auto; max-width:none; }
+ .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .student-audit-toolbar { grid-template-columns:minmax(220px,2.4fr) repeat(3,minmax(0,1fr)); }
+ .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .student-audit-toolbar>.toolbar-search-group { grid-column:auto; max-width:none; }
+ .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .slot-change-filter-layout>.filter-toolbar>.filter-toolbar-row { grid-template-columns:minmax(220px,2.4fr) repeat(3,minmax(0,1fr)) auto; }
+ .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .slot-change-filter-layout .toolbar-search-group { grid-column:auto; max-width:none; }
 }
 
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main :is(.sc-page,.eh-requests-page,.pending-work-page) { row-gap:16px; }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main :is(.sc-page,.eh-requests-page,.pending-work-page)>:is(.page-heading,.eh-page-heading) { margin-bottom:0; }
-.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"]) .ed-main .pending-work-page { display:grid; }
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main :is(.sc-page,.eh-requests-page,.pending-work-page) { row-gap:16px; }
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main :is(.sc-page,.eh-requests-page,.pending-work-page)>:is(.page-heading,.eh-page-heading) { margin-bottom:0; }
+.ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .pending-work-page { display:grid; }

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, Printer } from 'lucide-react';
 import { downloadMyProcessedSchedule } from '../../api/studentScheduleViewApi';
 
-export default function PrintScheduleButton({ canExport = false, unavailableReason = 'Download and print are available after your schedule is processed.' }) {
+export default function PrintScheduleButton({ canExport = false, onFeedback, showInlineError = true, showUnavailableReason = true, unavailableReasonTone = 'muted', unavailableReason = 'Download and print are available after your schedule is processed.' }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const resources = useRef({ controller: null, frame: null, url: null, timer: null });
+  useEffect(() => { onFeedback?.(error); }, [error, onFeedback]);
 
   useEffect(() => {
     const owned = resources.current;
@@ -79,7 +80,7 @@ export default function PrintScheduleButton({ canExport = false, unavailableReas
       <button type="button" className="secondary" disabled={!canExport || Boolean(busy)} onClick={() => exportSchedule('download')}><Download size={16} aria-hidden="true" />{busy === 'download' ? 'Downloading...' : 'Download PDF'}</button>
       <button type="button" className="secondary" disabled={!canExport || Boolean(busy)} onClick={() => exportSchedule('print')}><Printer size={16} aria-hidden="true" />{busy === 'print' ? 'Preparing print...' : 'Print schedule'}</button>
     </div>
-    {!canExport && <p className="help" style={{ marginTop: 8 }}>{unavailableReason}</p>}
-    {error && <p className="form-error" role="alert" style={{ marginTop: 8 }}>{error}</p>}
+    {!canExport && showUnavailableReason && <p className={unavailableReasonTone === 'error' ? 'schedule-export-unavailable' : 'help'} style={{ marginTop: 8 }}>{unavailableReason}</p>}
+    {error && showInlineError && <p className="form-error" role="alert" style={{ marginTop: 8 }}>{error}</p>}
   </div>;
 }

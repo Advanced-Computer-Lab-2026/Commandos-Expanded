@@ -1,6 +1,4 @@
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
-import { ReturnLink } from '../../components/layout/PageHeader';
 import { getMyRegisteredCourses } from '../../api/studentScheduleViewApi';
 import RegisteredCoursesList from '../../components/student/RegisteredCoursesList';
 import CourseSlotDetailModal from '../../components/student/CourseSlotDetailModal';
@@ -28,21 +26,9 @@ export default function RegisteredCoursesPage() {
 
   const data = result.data;
   return <div className="registered-courses-page">
-    <ReturnLink to="/student/dashboard">Return to overview</ReturnLink>
-    <div className="page-heading">
-      <div><p className="eyebrow">STUDENT WORKSPACE</p><h1>My registered courses</h1><p>Review your credit hours and assigned lecture, tutorial and lab details.</p></div>
-      <div className="portal-page-actions"><RefreshButton disabled={result.loading} onClick={reload} /></div>
-    </div>
     {result.loading && <div className="resource-state" role="status"><p>Loading your registered courses...</p></div>}
     {result.error && <div className="resource-state" role="alert"><p className="form-error">{result.error}</p><button type="button" className="secondary" onClick={reload}>Retry</button></div>}
-    {data && <>
-      <div className="rc-term">
-        <strong>{data.term?.name || 'No current academic term'}</strong>
-        <p>{data.schedule ? `Status: ${data.schedule.status}${data.schedule.studyGroup ? ` | Group: ${data.schedule.studyGroup}` : ''}${data.schedule.tutorialNumber ? ` | Tutorial: ${data.schedule.tutorialNumber}` : ''}` : 'No schedule is assigned for the current term.'}</p>
-      </div>
-      <div className="portal-summary-strip"><span>Registered courses<strong>{data.courses.length}</strong></span><span>Total credit hours<strong>{data.totalRegisteredHours}</strong></span></div>
-      <RegisteredCoursesList courses={data.courses} totalRegisteredHours={data.totalRegisteredHours} onSelectCourse={setSelectedCourse} />
-    </>}
+    {data && <RegisteredCoursesList courses={data.courses} totalRegisteredHours={data.totalRegisteredHours} onSelectCourse={setSelectedCourse} />}
     {selectedCourse && <CourseSlotDetailModal key={selectedCourse.id} course={selectedCourse} onClose={() => setSelectedCourse(null)} />}
   </div>;
 }

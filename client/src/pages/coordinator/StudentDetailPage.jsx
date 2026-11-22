@@ -1,8 +1,7 @@
 import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Layers, BookOpen, FileText, Clock, ListChecks } from 'lucide-react';
-import RefreshButton from '../../components/layout/RefreshButton';
+import { useParams, useLocation } from 'react-router-dom';
+import { CalendarDays, Layers, BookOpen, FileText, Clock, ListChecks } from 'lucide-react';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
@@ -20,11 +19,9 @@ const fmt = (d) => (d ? formatDateTime(d) : '—');
 
 export default function StudentDetailPage({ basePath = '/coordinator/students' }) {
   const { id } = useParams();
-  const navigate = useNavigate();
 
   const {state, search} = useLocation();
   const returnTo = typeof state?.returnTo === 'string' && (state.returnTo.startsWith(basePath+'?') || (basePath.startsWith('/coordinator/') && state.returnTo.startsWith('/coordinator/pending-work?'))) ? state.returnTo : basePath;
-  const handleBack = () => navigate(returnTo);
 
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -54,10 +51,7 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   if (error) {
     return (
       <div className="resource-state">
-        <button type="button" className="secondary" onClick={handleBack}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back
-        </button>
+
         <p role="alert" className="form-error">{error}</p>
       </div>
     );
@@ -95,15 +89,6 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
 
   return (
     <div className="student-details student-record-page">
-      <div className="student-record-actions">
-        <button type="button" className="secondary student-record-back" onClick={handleBack}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back to results
-        </button>
-        {!['Administrator', 'Coordinator'].includes(user.role) && <div className="student-record-links">
-          <RefreshButton onClick={() => setReloadKey(key => key + 1)} />
-        </div>}
-      </div>
       <StudentDetailHeader
         key={id}
         student={student}

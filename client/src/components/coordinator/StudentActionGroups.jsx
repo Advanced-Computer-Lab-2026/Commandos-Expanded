@@ -1,11 +1,14 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import './studentActionGroups.css';
 
 export function StudentAction({ title, description, icon, primary = false, to, state, onClick, disabled, ariaDescribedby }) {
+  const { pathname } = useLocation();
+  const recordPath = /^\/(advisor|coordinator|admin)\/(advising-students|students)\/[^/]+$/.test(pathname) ? pathname : null;
+  const actionState = recordPath ? { ...state, studentAction: { recordPath, label: title } } : state;
   const content = <>{icon}<span className="student-action-copy"><strong>{title}</strong><span>{description}</span></span><ChevronRight size={18} className="student-action-arrow" aria-hidden="true" /></>;
   const className = `student-action-row${primary ? ' student-action-row--primary' : ''}`;
-  return to ? <Link className={className} to={to} state={state}>{content}</Link>
+  return to ? <Link className={className} to={to} state={actionState}>{content}</Link>
     : <button type="button" className={className} onClick={onClick} disabled={disabled} aria-describedby={ariaDescribedby}>{content}</button>;
 }
 

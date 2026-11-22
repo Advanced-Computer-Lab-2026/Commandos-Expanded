@@ -1,9 +1,8 @@
+import StudentPageTabs, { StudentTabPanel } from '../../components/student/StudentPageTabs';
 import { formatDateTime } from '../../utils/presentation';
 import PageNumbers from '../../components/common/PageNumbers';
 import PortalState from '../../components/layout/PortalState';
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
-import { ReturnLink } from '../../components/layout/PageHeader';
 import { useResource } from '../../components/admin/adminHooks';
 import GradPlanTimeline from '../../components/student/GradPlanTimeline';
 import ExitExamStatusCard from '../../components/student/ExitExamStatusCard';
@@ -23,13 +22,15 @@ export default function AcceptedGradPlanPage() {
     window.addEventListener('focus', refresh);
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [reload]);
-  return <div className="advising-content"><ReturnLink to="/student/dashboard">Return to overview</ReturnLink>
-    <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>My graduation plan</h1>
+  return <div className="advising-content">
+    <div className="page-heading"><div><h1>My graduation plan</h1>
       <p>View your accepted graduation plans and exit-exam decisions.</p></div>
       </div>
+    <StudentPageTabs label="Graduation plan sections">
+    <StudentTabPanel name="plan" label="Accepted Graduation Plan">
     <section aria-labelledby="accepted-plans-heading">
       <div className="page-heading"><h2 id="accepted-plans-heading">Accepted graduation plans</h2>
-        <RefreshButton label="Refresh accepted plans" disabled={resource.loading} onClick={reload} /></div>
+</div>
       {resource.loading && <p role="status">Loading accepted graduation plans...</p>}
       {resource.error && <div role="alert"><p className="form-error">{resource.error}</p>
         <button type="button" className="secondary" onClick={reload}>Retry</button></div>}
@@ -43,6 +44,8 @@ export default function AcceptedGradPlanPage() {
       </article>)}
       {resource.data && resource.data.total > resource.data.limit && <PageNumbers page={resource.data.page} total={resource.data.total} limit={resource.data.limit} noun="plans" disabled={resource.loading} onPage={setPage} />}
     </section>
-    <ExitExamStatusCard />
+    </StudentTabPanel>
+    <StudentTabPanel name="exams" label="My Exit Exam Requests"><ExitExamStatusCard /></StudentTabPanel>
+    </StudentPageTabs>
   </div>;
 }

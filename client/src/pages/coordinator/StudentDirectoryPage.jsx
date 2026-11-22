@@ -64,7 +64,7 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
         </div>
       </FilterToolbar>
       <section id="student-directory-results" className="data-card">
-        <StudentDirectoryTable compact={compact} students={resource.data?.items || []} loading={resource.loading} error={resource.error} onRetry={resource.reload} basePath={basePath} showAcademicHistory={user?.role === 'Coordinator'} />
+        <StudentDirectoryTable compact={compact} showWorkflowDetails={compact} students={resource.data?.items || []} loading={resource.loading} error={resource.error} onRetry={resource.reload} basePath={basePath} showAcademicHistory={user?.role === 'Coordinator'} />
         {!resource.loading && !resource.error && resource.data && <Pagination noun="students" data={resource.data} page={query.page} onPage={page => updateQuery({ page })} />}
       </section>
     </div></div>

@@ -1,4 +1,4 @@
-import { formatDate } from '../../utils/presentation';
+import { formatDate, formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
 import { Fragment, useState } from 'react';
 import PortalState from '../layout/PortalState';
@@ -24,19 +24,20 @@ export default function StudentDirectoryTable({
   basePath = '/coordinator/students',
   showAcademicHistory = false,
   compact = false,
+  showWorkflowDetails = false,
 }) {
   if (loading) return <PortalState tone="loading" title="Loading students" description="Retrieving the student directory." />;
   if (error) return <PortalState tone="error" title="Student directory couldn’t be loaded" description={typeof error === "string" ? error : error.message || "Please try again."} actionLabel="Try again" onAction={onRetry} />;
   if (!students.length) return <PortalState tone="filtered" title="No matching students" description="Try another name, email or student ID, or adjust the student filters." />;
 
-  return <div className="table-scroll portal-roster-scroll"><table className="student-directory-table portal-roster">
+  return <div className="table-scroll portal-roster-scroll"><table className={`student-directory-table portal-roster${showWorkflowDetails ? ' student-directory-workflow-table' : ''}`}>
     <caption className="sr-only">Student directory roster</caption>
-    <thead>{compact ? <tr><th>Student name</th><th>Student ID</th><th>Assigned advisor</th><th>Current semester</th></tr> : <tr><th>Student</th><th>Academic profile</th><th>Advisor</th><th>Workflow</th><th><span className="sr-only">Actions</span></th></tr>}</thead>
-    <tbody>{students.map(student => compact ? <CompactStudentRow key={student._id} student={student} basePath={basePath} /> : <StudentRow key={student._id} student={student} basePath={basePath} showAcademicHistory={showAcademicHistory} />)}</tbody>
+    <thead>{compact && showWorkflowDetails ? <tr><th>Student name / GUC email</th><th>Student ID</th><th>Student type</th><th>Major / current semester</th><th>Assigned advisor</th><th>Workflow status</th><th>Blocking step</th><th>Last updated</th></tr> : compact ? <tr><th>Student name</th><th>Student ID</th><th>Assigned advisor</th><th>Current semester</th></tr> : <tr><th>Student</th><th>Academic profile</th><th>Advisor</th><th>Workflow</th><th><span className="sr-only">Actions</span></th></tr>}</thead>
+    <tbody>{students.map(student => compact ? <CompactStudentRow key={student._id} student={student} basePath={basePath} showWorkflowDetails={showWorkflowDetails} /> : <StudentRow key={student._id} student={student} basePath={basePath} showAcademicHistory={showAcademicHistory} />)}</tbody>
   </table></div>;
 }
 
-function CompactStudentRow({ student, basePath }) {
+function CompactStudentRow({ student, basePath, showWorkflowDetails }) {
   const location = useLocation();
   const navigate = useNavigate();
   const to = `${basePath}/${student._id}`;
@@ -45,10 +46,18 @@ function CompactStudentRow({ student, basePath }) {
     if (event.target.closest('a')) return;
     if (!window.getSelection()?.toString()) navigate(to, { state });
   }}>
-    <td data-label="Student name"><Link to={to} state={state} aria-label={`View profile and actions for ${student.fullName || 'student'}`}>{student.fullName || '—'}</Link></td>
+    <td data-label="Student name"><Link to={to} state={state} aria-label={`View profile and actions for ${student.fullName || 'student'}`}>{student.fullName || '—'}</Link>{showWorkflowDetails && <span className="cell-subtitle">{student.email || '—'}</span>}</td>
     <td data-label="Student ID">{student.studentId || '—'}</td>
+    {showWorkflowDetails && <>
+      <td data-label="Student type">{student.studentType || student.role || '—'}</td>
+      <td data-label="Major / current semester">{student.major || 'Undeclared'}<span className="cell-subtitle">Semester {student.currentSemester ?? '—'}</span></td>
+    </>}
     <td data-label="Assigned advisor"><AdvisorCell advisor={student.assignedAdvisor} /></td>
-    <td data-label="Current semester">{student.currentSemester ?? '—'}</td>
+    {showWorkflowDetails ? <>
+      <td data-label="Workflow status"><StatusBadge>{student.workflowStatus || 'Not assigned'}</StatusBadge></td>
+      <td data-label="Blocking step">{student.blockingStep || 'None'}</td>
+      <td data-label="Last updated">{student.lastUpdate || student.updatedAt ? formatDateTime(student.lastUpdate || student.updatedAt) : 'Not recorded'}</td>
+    </> : <td data-label="Current semester">{student.currentSemester ?? '—'}</td>}
   </tr>;
 }
 

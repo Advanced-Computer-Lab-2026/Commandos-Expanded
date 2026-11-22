@@ -20,7 +20,6 @@ import ScheduleTemplatesPage from './pages/coordinator/ScheduleTemplatesPage';
 import GradPlanReviewListPage from './pages/coordinator/GradPlanReviewListPage';
 import ExtraHoursRequestsPage from './pages/coordinator/ExtraHoursRequestsPage';
 
-import AdvisorDashboard from './pages/advisor/AdvisorDashboard';
 import AdvisingStudentListPage from './pages/advisor/AdvisingStudentListPage';
 import AcademicHistoryPage from './pages/academic/AcademicHistoryPage';
 import StudentDashboard from './pages/student/StudentDashboard';
@@ -137,8 +136,8 @@ const router = createBrowserRouter(createRoutesFromElements(
           {/* Advisor Workspace */}
             <Route element={<ProtectedRoute roles={['Advisor']} />}>
               <Route path="/advisor" element={<CoordinatorLayout />}>
-                <Route index element={<Navigate to="dashboard" replace />} />
-                <Route path="dashboard" element={<AdvisorDashboard />} />
+                <Route index element={<Navigate to="advising-students" replace />} />
+                <Route path="dashboard" element={<Navigate to="/advisor/advising-students" replace />} />
                 <Route path="advising-students" element={<AdvisingStudentListPage />} />
                 <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />

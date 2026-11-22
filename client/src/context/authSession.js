@@ -5,7 +5,7 @@ export const AuthContext = createContext(null);
 export const roleDestinations = {
   Administrator: '/admin/academic-terms',
   Coordinator: '/coordinator/students',
-  Advisor: '/advisor/dashboard',
+  Advisor: '/advisor/advising-students',
   'Normal Student': '/student/dashboard',
   'Advising Student': '/student/dashboard',
 };

@@ -1,3 +1,5 @@
+import StatusBadge from '../../components/layout/StatusBadge';
+import { formatDateTime } from '../../utils/presentation';
 import PortalState from '../../components/layout/PortalState';
 import PortalSelect from '../../components/common/PortalSelect';
 import PageNumbers from '../../components/common/PageNumbers';
@@ -65,12 +67,23 @@ export function ExitExamReviewPage() {
     {notice && <p role="status">{notice}</p>}{resource.loading && <p role="status">Loading requests...</p>}
     {resource.error && <p role="alert" className="form-error">{resource.error}</p>}
     {resource.data?.items.length === 0 && <PortalState tone={status ? "filtered" : "empty"} title={status ? "No matching exit-exam requests" : "No exit-exam requests yet"} description={status ? "No requests match the selected status. Choose all statuses to see other requests." : "Advisor exit-exam requests will appear here when submitted."} actionLabel={status ? "Clear filters" : undefined} onAction={status ? ()=>{setStatus('');setPage(1);} : undefined} />}
-    {resource.data?.items.map((request, index) => <article id={index === 0 ? 'exit-exam-requests' : undefined} className="data-card" style={{ padding: 20, marginTop: 16 }} key={request._id}>
-      <h2>{request.student?.fullName || 'Student unavailable'} | {request.course?.code || 'Course unavailable'}</h2>
-      <p>{request.status} | Advisor: {request.advisor?.fullName || 'Unavailable'}</p><p>{request.reasonWhyCannotBeRepeated}</p>
-      {request.coordinatorResponseNote && <p>Response: {request.coordinatorResponseNote}</p>}
-      {request.status === 'Pending' && <button type="button" className="text-button portal-row-action" onClick={() => setSelected(request)}>Review request</button>}
-    </article>)}
+    {!!resource.data?.items.length && <section id="exit-exam-requests" className="data-card">
+      <div className="table-scroll"><table className="exit-exam-requests-table">
+        <caption className="sr-only">Exit-exam requests and Coordinator responses</caption>
+        <thead><tr><th>Student</th><th>Advisor</th><th>Course</th><th>Status</th><th>Reason</th><th>Coordinator response</th><th>Action</th></tr></thead>
+        <tbody>{resource.data.items.map(request => <tr key={request._id}>
+          <td><strong>{request.student?.fullName || 'Student unavailable'}</strong><span className="cell-subtitle">{request.student?.studentId || 'ID not recorded'}</span></td>
+          <td><strong>{request.advisor?.fullName || 'Unavailable'}</strong><span className="cell-subtitle">{request.advisor?.email || 'Email not recorded'}</span></td>
+          <td><strong>{request.course?.code || 'Course unavailable'}</strong><span className="cell-subtitle">{request.course?.name || 'Course name not recorded'}</span></td>
+          <td><StatusBadge>{request.status}</StatusBadge><span className="cell-subtitle">Submitted: {request.createdAt ? formatDateTime(request.createdAt) : 'Not recorded'}</span></td>
+          <td className="exit-exam-request-note">{request.reasonWhyCannotBeRepeated || 'Not recorded'}</td>
+          <td className="exit-exam-request-note">{request.coordinatorResponseNote || (request.status === 'Pending' ? 'Awaiting response' : 'No response note recorded.')}
+            {(request.reviewedBy || request.reviewedAt) && <span className="cell-subtitle">{request.reviewedBy?.fullName || 'Coordinator'}{request.reviewedAt ? ` · ${formatDateTime(request.reviewedAt)}` : ''}</span>}
+          </td>
+          <td>{request.status === 'Pending' ? <button type="button" className="text-button portal-row-action" onClick={() => setSelected(request)}>Review request</button> : '—'}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </section>}
     {resource.data && <PageNumbers page={page} total={resource.data.total || 0} limit={resource.data.limit || 10} noun="requests" disabled={resource.loading} onPage={setPage} />}
     {selected && <ExitExamDecisionModal request={selected} onClose={() => setSelected(null)} onSuccess={() => { setNotice('Exit-exam decision saved.'); resource.reload(); }} />}
   </div>;

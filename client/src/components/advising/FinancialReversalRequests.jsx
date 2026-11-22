@@ -5,18 +5,18 @@ import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
 
-export function ReversalRequestForm({ record, onSubmitted }) {
-  const [open, setOpen] = useState(false), [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
+export function ReversalRequestForm({ record, onSubmitted, onOpen, initialOpen = false, danger = false, onViewRequest }) {
+  const [open, setOpen] = useState(initialOpen), [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(null);
   const pending = record.pendingReversal || submitted;
   if (!['Completed', 'Deferred'].includes(record.status)) return null;
   if (pending) return <div className="financial-reversal-pending" role="status">
     <span>{record.status === 'Deferred' ? 'Cancellation requested' : 'Refund requested'} · Pending</span>
-    <a className="portal-text-action" href={`#financial-reversal-${pending.id}`}>View request</a>
+    <a className="portal-text-action" href={`#financial-reversal-${pending.id}`} onClick={onViewRequest ? event => { event.preventDefault(); onViewRequest(pending.id); } : undefined}>View request</a>
   </div>;
   const label = record.status === 'Deferred' ? 'Request charge cancellation'
     : record.paymentMethod === 'Simulated test-card checkout' ? 'Request test-payment cancellation' : 'Request refund';
-  return <div>{!open ? <button type="button" className="secondary" onClick={() => setOpen(true)}>{label}</button>
+  return <div className={danger ? 'payment-document-reversal' : undefined}>{!open ? <button type="button" className="secondary" onClick={() => onOpen ? onOpen() : setOpen(true)}>{label}</button>
     : <form onSubmit={async event => {
       event.preventDefault(); setBusy(true); setError('');
       try {

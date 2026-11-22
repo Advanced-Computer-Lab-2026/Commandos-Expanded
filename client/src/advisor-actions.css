@@ -1032,3 +1032,199 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
 .ed-shell[data-workspace-role="Coordinator"] .ed-main .filter-toolbar { border-color:transparent; background:none; box-shadow:none; }
 
 .ed-shell[data-workspace-role="Administrator"] .ed-main :is(.student-directory,.schedule-audit-history,.financial-records) .filter-toolbar { border-color:transparent; background:none; box-shadow:none; }
+
+.ed-shell .ed-main .advisor-student-directory .advisor-directory-roster { min-width:1080px; table-layout:auto; }
+.ed-shell .ed-main .advisor-student-directory .advisor-directory-roster th { width:auto; }
+.ed-shell .ed-main .advisor-student-directory .advisor-directory-roster :is(th,td):last-child { width:auto; min-width:140px; }
+.ed-shell .ed-main .advisor-student-directory .advisor-directory-roster td { overflow-wrap:anywhere; }
+.ed-shell .ed-main .advisor-student-record .student-info-container { display:block; }
+.ed-shell .ed-main .advisor-student-information .academic-record-sections { display:grid; gap:24px; margin-top:24px; }
+.ed-shell .ed-main .advisor-student-information .academic-record-sections { padding-top:24px; border-top:1px solid var(--line); }
+.ed-shell .ed-main .advisor-student-information .academic-record-sections>section { padding:0; border:0; }
+
+.ed-shell .ed-main .advisor-advising-status,
+.ed-shell .ed-main .advisor-advising-status .academic-workflow-facts { border:0; border-radius:0; background:transparent; box-shadow:none; padding:0; }
+.ed-shell .ed-main .advisor-advising-status .academic-workflow-facts>div:last-child { grid-column:1 / -1; }
+.ed-shell .ed-main .schedule-project-eligibility-rules { margin:0 0 20px; }
+
+
+.ed-shell .ed-main .advisor-advising-status { padding-top:24px; border-top:1px solid var(--line); }
+.ed-shell.ed-shell[data-workspace-role="Advisor"] .ed-main .advisor-student-directory .filter-toolbar-toggle { width:124px; }
+@media(min-width:1000px) {
+ .ed-shell.ed-shell[data-workspace-role="Advisor"] .ed-main .advisor-student-directory .filter-toolbar-row,
+ .ed-shell.ed-shell[data-workspace-role="Advisor"] .ed-main .advisor-student-directory .toolbar-filter-panel { display:grid; grid-template-columns:minmax(220px,2.4fr) repeat(4,minmax(0,1fr)) 124px; gap:10px; }
+ .ed-shell.ed-shell[data-workspace-role="Advisor"] .ed-main .advisor-student-directory .toolbar-filter-panel { padding:20px 0; }
+ .ed-shell .ed-main .advisor-student-directory .toolbar-filter-panel>.student-roster-filter-fields { display:contents; }
+ .ed-shell .ed-main .advisor-student-directory .toolbar-filter-panel .filter-group { grid-column:1; min-width:0; }
+}
+@media(max-width:999px) {
+ .ed-shell.ed-shell[data-workspace-role="Advisor"] .ed-main .advisor-student-directory .toolbar-filter-panel { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) 124px; gap:10px; padding:20px 0; }
+ .ed-shell .ed-main .advisor-student-directory .toolbar-filter-panel>.student-roster-filter-fields { display:contents; }
+ .ed-shell .ed-main .advisor-student-directory .toolbar-filter-panel .filter-group { grid-column:1; min-width:0; }
+}
+@media(max-width:700px) { .ed-shell.ed-shell[data-workspace-role="Advisor"] .ed-main .advisor-student-directory .toolbar-filter-panel { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.graduation-plan-panel[hidden] { display:none!important; }
+.ed-shell .ed-main .graduation-plan-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+.ed-shell .ed-main .graduation-plan-tabs>button { padding:10px 16px; border:1px solid var(--line-strong); border-radius:8px; background:var(--paper); color:var(--forest-dark); font-family:inherit; font-size:14px; font-weight:600; line-height:1.5; }
+.ed-shell .ed-main .graduation-plan-tabs>button[aria-selected="true"] { background:var(--forest); border-color:var(--forest); color:#fff; }
+.ed-shell .ed-main .graduation-plan-tabs>button:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+
+
+.ed-shell .graduation-builder .graduation-plan-panel>section { margin-top:0; padding-top:0; border-top:0; }
+
+.ed-shell .ed-main .advisor-student-information .student-information-section { border-top:0; }
+@media(min-width:1000px) { .ed-shell .ed-main .advisor-student-directory .toolbar-filter-panel .filter-group { width:calc(100% / 2.4); } }
+.ed-shell .ed-main .advisor-student-information .portal-summary-list>div { border-bottom:0; }
+
+.ed-shell .graduation-builder :is(p,label,input,button,select,td,li,.cell-subtitle,.portal-status,.workspace-result-summary),
+.ed-shell .submitted-plan-modal :is(p,td,li,button) { font-size:16px; line-height:1.6; }
+.ed-shell .graduation-builder th,.ed-shell .submitted-plan-modal th { font-size:14px; }
+.ed-shell .graduation-builder :is(h2,h3),.ed-shell .submitted-plan-modal h3 { font-size:20px; }
+.submitted-plan-modal { padding:24px; }
+.submitted-plan-modal table { width:100%; }
+
+.ed-shell .ed-main .graduation-builder .graduation-plan-tabs>button,.ed-shell .ed-main .submitted-plan-modal .graduation-plan-tabs>button { font-size:16px; }
+.ed-shell .ed-main .submitted-plan-modal :is(p,td,li,button) { font-size:16px; line-height:1.6; }
+
+.ed-shell .admin-modal:has(.submitted-plan-modal) { position:fixed; inset:0; margin:auto; width:min(680px,calc(100vw - 32px)); max-height:calc(100svh - 40px); }
+.ed-shell .admin-modal .plan-response-only { padding:24px; }
+.ed-shell .admin-modal .plan-response-only :is(h3,p) { font-size:16px; line-height:1.6; }
+.ed-shell .admin-modal .plan-response-only h3 { margin:0 0 8px; }
+.ed-shell .ed-main .admin-modal:has(.submitted-plan-modal) .modal-heading h2 { font-size:20px; line-height:28px; }
+.ed-shell .ed-main .admin-modal:has(.submitted-plan-modal) .modal-heading :is(p,button) { font-size:16px; line-height:25.6px; }
+.ed-shell .ed-main .admin-modal:has(.submitted-plan-modal) { font-size:14px; line-height:21px; }
+.ed-shell .ed-main .submitted-plan-modal .table-scroll { margin-top:16px; }
+
+.ed-shell .admin-modal:has(.plan-response-only) { position:fixed; inset:0; margin:auto; width:min(680px,calc(100vw - 32px)); max-height:calc(100svh - 40px); }
+.ed-shell .ed-main .exit-exam-requests-table { width:100%; table-layout:fixed; }
+.ed-shell .ed-main .exit-exam-requests-table td { font-size:16px; line-height:1.6; vertical-align:top; overflow-wrap:anywhere; }
+.ed-shell .ed-main .exit-exam-requests-table th { font-size:14px; }
+.ed-shell .ed-main .exit-exam-requests-table .cell-subtitle { display:block; margin-top:4px; font-size:14px; line-height:1.5; color:var(--sub); }
+.ed-shell .ed-main .exit-exam-requests-table .exit-exam-request-note { white-space:pre-wrap; }
+.ed-shell .ed-main .exit-exam-requests-table :is(th,td):nth-child(5),.ed-shell .ed-main .exit-exam-requests-table :is(th,td):nth-child(6) { width:20%; }
+@media(max-width:900px) { .ed-shell .ed-main .exit-exam-requests-table { min-width:1000px; } }
+
+/* Graduation planning: one course table with a persistent allocation/readiness summary. */
+.ed-shell .ed-main .plan-student-identity { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; padding:8px 0 22px; }
+.ed-shell .ed-main .plan-student-identity>div { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+.ed-shell .ed-main .plan-student-identity h2 { font:600 26px/1.3 Georgia,serif; margin:0; }
+.ed-shell .ed-main .plan-student-identity span { border-left:1px solid var(--line-strong); padding-left:20px; font-size:16px; }
+.ed-shell .ed-main .plan-student-picker { max-width:620px; margin-bottom:20px; }
+.ed-shell .ed-main .plan-context-workspace { display:block; margin:0; padding:0; min-width:0; border:0; }
+.ed-shell .ed-main .plan-context-workspace :is(section,aside) { min-width:0; }
+.ed-shell .ed-main .plan-progress-band { display:flex; flex-wrap:wrap; gap:12px 22px; padding:14px 18px; margin-bottom:24px; background:var(--forest-wash,#e9efE7); border-radius:6px; }
+.ed-shell .ed-main .plan-progress-band span::before { content:'·'; margin-right:16px; }
+.ed-shell .ed-main .plan-planning-columns { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr); gap:24px; }
+.ed-shell .ed-main .plan-course-search { display:grid; gap:8px; max-width:575px; margin-bottom:16px; }
+.ed-shell .ed-main .plan-assignment-table { width:100%; table-layout:fixed; }
+.ed-shell .ed-main .plan-assignment-table th { background:var(--forest-wash,#e9efe7); font-size:14px; }
+.ed-shell .ed-main .plan-assignment-table :is(th,td) { padding:12px 10px; white-space:normal; overflow-wrap:anywhere; vertical-align:top; }
+.ed-shell .ed-main .plan-assignment-table th:nth-child(1) { width:36%; }
+.ed-shell .ed-main .plan-assignment-table th:nth-child(2) { width:11%; }
+.ed-shell .ed-main .plan-assignment-table th:nth-child(3) { width:15%; }
+.ed-shell .ed-main .plan-assignment-table th:nth-child(4) { width:38%; }
+.ed-shell .ed-main .plan-assignment-table td { border-bottom:1px solid var(--line); }
+.ed-shell .ed-main .plan-course-name,.ed-shell .ed-main .plan-course-result,.ed-shell .ed-main .plan-exam-status { display:block; }
+.ed-shell .ed-main .plan-course-result,.ed-shell .ed-main .plan-exam-status { font-size:14px; color:var(--sub); margin-top:6px; }
+.ed-shell .ed-main .plan-prerequisites { margin-top:8px; }
+.ed-shell .ed-main .plan-prerequisites summary { color:var(--forest); cursor:pointer; font-size:14px; }
+.ed-shell .ed-main .plan-prerequisites p,.ed-shell .ed-main .plan-offering-warning { font-size:14px; margin-top:6px; }
+.ed-shell .ed-main .plan-offering-warning { color:var(--warning); }
+.ed-shell .ed-main .plan-allocation { border-left:1px solid var(--line-strong); padding-left:24px; }
+.ed-shell .ed-main .plan-allocation-term { padding:22px 0; border-bottom:1px solid var(--line); }
+.ed-shell .ed-main .plan-allocation-term>div { display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:8px; }
+.ed-shell .ed-main .plan-allocation-term h4 { margin:0; font-size:16px; }
+.ed-shell .ed-main .plan-allocation-term>p { font-size:14px; color:var(--sub); margin-top:8px; }
+.ed-shell .ed-main .plan-allocation-term meter { width:100%; height:16px; margin-top:12px; accent-color:var(--forest); }
+.ed-shell .ed-main .plan-allocation-term meter::-webkit-meter-bar { background:#d6dfd3; border:0; border-radius:8px; }
+.ed-shell .ed-main .plan-allocation-term meter::-webkit-meter-optimum-value { background:var(--forest); border-radius:8px; }
+.ed-shell .ed-main .plan-allocation-term.is-over-limit meter::-webkit-meter-optimum-value { background:#a33a2d; }
+.ed-shell .ed-main .plan-readiness-row { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:24px; padding:24px 0; margin-top:24px; border-top:1px solid var(--line-strong); }
+.ed-shell .ed-main .plan-context-exams { border-left:1px solid var(--line-strong); padding-left:24px; }
+.ed-shell .ed-main .plan-context-exams p,.ed-shell .ed-main .plan-context-readiness p { margin-bottom:12px; }
+.ed-shell .ed-main .plan-context-exams>a { display:inline-block; margin-top:8px; color:var(--forest); }
+.ed-shell .ed-main .plan-rules summary { cursor:pointer; color:var(--forest); }
+.ed-shell .ed-main .plan-rules p { margin-top:12px; }
+.ed-shell .ed-main .plan-context-footer { border-top:1px solid var(--line-strong); padding-top:20px; display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:20px; }
+.ed-shell .ed-main .plan-context-footer>div:first-child { flex:1; min-width:200px; max-width:420px; }
+.ed-shell .ed-main .plan-context-footer p { margin-top:8px; color:var(--sub); font-size:14px; }
+.ed-shell .ed-main .plan-save-actions { display:flex; flex-wrap:wrap; gap:12px; }
+.ed-shell .ed-main .plan-auto-result { margin-top:16px; }
+@media(max-width:1100px) {
+ .ed-shell .ed-main .plan-planning-columns { grid-template-columns:minmax(0,1fr); }
+ .ed-shell .ed-main .plan-allocation { border-left:0; border-top:1px solid var(--line-strong); padding:24px 0 0; }
+}
+@media(max-width:700px) {
+ .ed-shell .ed-main .plan-readiness-row { grid-template-columns:minmax(0,1fr); }
+ .ed-shell .ed-main .plan-context-exams { border-left:0; border-top:1px solid var(--line-strong); padding:24px 0 0; }
+ .ed-shell .ed-main .plan-assignment-table { min-width:620px; }
+ .ed-shell .ed-main .plan-save-actions { width:100%; }
+ .ed-shell .ed-main .plan-save-actions>button { flex:1 1 200px; }
+ .ed-shell .ed-main .plan-student-identity>div { gap:8px 16px; }
+ .ed-shell .ed-main .plan-student-identity h2 { width:100%; }
+ .ed-shell .ed-main .plan-student-identity span { border:0; padding:0; }
+}
+
+.ed-shell .ed-main .graduation-builder>.page-heading>div:first-child { flex:initial; }
+.ed-shell .ed-main .graduation-builder>.page-heading { margin-bottom:24px; }
+.ed-shell .ed-main .plan-assignment-table th:nth-child(1) { width:34%; }
+.ed-shell .ed-main .plan-assignment-table th:nth-child(2) { width:14%; white-space:nowrap; }
+.ed-shell .ed-main .plan-assignment-table .portal-select-trigger { font-size:14px; }
+@media(max-width:700px) {
+ .ed-shell .ed-main .plan-assignment-table { min-width:0; }
+ .ed-shell .ed-main .plan-assignment-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+ .ed-shell .ed-main .plan-assignment-table :is(tbody,tr) { display:block; width:100%; }
+ .ed-shell .ed-main .plan-assignment-table tr { border-bottom:1px solid var(--line); padding:14px 0; }
+ .ed-shell .ed-main .plan-assignment-table td { display:grid; grid-template-columns:90px minmax(0,1fr); gap:6px 12px; padding:8px 0; border:0; }
+ .ed-shell .ed-main .plan-assignment-table td::before { content:attr(data-label); font-size:14px; color:var(--sub); grid-column:1; grid-row:1; }
+ .ed-shell .ed-main .plan-assignment-table td>* { grid-column:2; }
+}
+
+.student-swap-panel[hidden] { display:none!important; }
+.ed-shell .ed-main .student-swap-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0; }
+.ed-shell .ed-main .student-swap-tabs>button { padding:10px 16px; border:1px solid var(--line-strong); border-radius:8px; background:var(--paper); color:var(--forest-dark); font:inherit; }
+.ed-shell .ed-main .student-swap-tabs>button[aria-selected="true"] { background:var(--forest); border-color:var(--forest); color:#fff; font-weight:600; }
+.ed-shell .ed-main .student-swap-tabs>button:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+
+.student-page-tab-panel[hidden] { display:none!important; }
+.ed-shell .ed-main .student-page-tab-list { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0; }
+.ed-shell .ed-main .student-page-tab-list>button { padding:10px 16px; border:1px solid var(--line-strong); border-radius:8px; background:var(--paper); color:var(--forest-dark); font:inherit; }
+.ed-shell .ed-main .student-page-tab-list>button[aria-selected="true"] { background:var(--forest); color:#fff; border-color:var(--forest); font-weight:600; }
+.ed-shell .ed-main .student-page-tab-list>button:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+.ed-shell .ed-main .advisor-directory .advisor-create-button { margin-left:auto; flex-shrink:0; }
+.ed-shell .ed-main .transcript-download-actions { min-height:0; }
+
+/* Advising student pages use breadcrumbs for return navigation and compact section spacing. */
+.ed-shell[data-workspace-role="Advising Student"] .ed-main .page-heading { margin:0; gap:12px; }
+.ed-shell[data-workspace-role="Advising Student"] .ed-main .page-heading>div:first-child { flex:initial; }
+.ed-shell[data-workspace-role="Advising Student"] .ed-main :is(.advising-content,.extra-hours-settlement-page) { gap:16px; }
+.ed-shell[data-workspace-role="Advising Student"] .ed-main .student-page-tab-list { margin:0 0 16px; }
+.ed-shell[data-workspace-role="Advising Student"] .ed-main .student-page-tab-panel>.page-heading { margin-bottom:16px; }
+.ed-shell[data-workspace-role="Advising Student"] .ed-main .student-page-tab-panel>section>.page-heading { margin-bottom:16px; }
+.ed-shell[data-workspace-role="Advising Student"] .ed-main .page-heading h1 { margin:0 0 8px; }
+
+.ed-shell[data-workspace-role="Advising Student"] .ed-main p.schedule-export-unavailable { color:#b42318; font-size:14px; line-height:1.5; max-width:480px; }
+
+.ed-shell .ed-main .ed-schedule-page>.page-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.ed-shell .ed-main .ed-schedule-page>.schedule-export-unavailable { margin:12px 0 0; max-width:none; }
+@media(max-width:700px) { .ed-shell .ed-main .ed-schedule-page>.page-heading { grid-template-columns:minmax(0,1fr); gap:16px; } .ed-shell .ed-main .ed-schedule-page>.page-heading>.portal-page-actions { justify-content:flex-start; } }
+
+.ed-shell .ed-main .payment-documents { border-top:1px solid var(--line); margin-top:20px; padding-top:20px; }
+.ed-shell .ed-main .payment-documents-table { width:100%; table-layout:auto; }
+.ed-shell .ed-main .payment-documents-table :is(th,td) { padding:14px 12px; vertical-align:middle; }
+.ed-shell .ed-main .payment-documents-table td { font-size:16px; }
+.ed-shell .ed-main .payment-documents-table th { font-size:14px; }
+.ed-shell .ed-main .payment-documents-table td:nth-child(2) { white-space:nowrap; }
+.ed-shell .ed-main .payment-document-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.ed-shell .admin-modal:has(.payment-document-dialog) { position:fixed; inset:0; margin:auto; width:min(740px,calc(100vw - 32px)); max-height:calc(100svh - 40px); }
+.ed-shell .payment-document-dialog { padding:24px; }
+.ed-shell .payment-document-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 24px; margin:0; }
+.ed-shell .payment-document-details dt { color:var(--sub); font-size:14px; margin-bottom:6px; }
+.ed-shell .payment-document-details dd { margin:0; font-size:16px; overflow-wrap:anywhere; }
+.ed-shell .payment-document-modal-actions { display:flex; align-items:start; justify-content:flex-end; flex-wrap:wrap; gap:12px; margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
+.ed-shell .payment-document-reversal>button { color:#a62b23; background:transparent; border:1px solid #c4473f; }
+.ed-shell .payment-document-reversal form { display:grid; gap:12px; min-width:min(300px,100%); }
+.ed-shell .payment-document-reversal label { display:grid; gap:8px; }
+.ed-shell .payment-document-reversal textarea { width:100%; min-height:100px; font:inherit; padding:10px; border:1px solid var(--line-strong); border-radius:6px; }
+.ed-shell .payment-document-reversal form>button { justify-self:start; }
+@media(max-width:700px) { .ed-shell .ed-main .payment-documents-table { min-width:850px; } .ed-shell .payment-document-details { grid-template-columns:minmax(0,1fr); } .ed-shell .payment-document-modal-actions>.payment-document-reversal { width:100%; } }

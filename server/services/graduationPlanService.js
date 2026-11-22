@@ -85,7 +85,7 @@ async function planningContext(actor, studentId, session = null) {
     term: { $in: futureTerms.filter(term => terms.some(planned => planned.academicYear === term.academicYear
       && planned.termSeason === term.season)).map(term => term._id) }, isPublished: true }).select('course term').session(session).lean();
   return {
-    student: { id: id(student), fullName: student.fullName, studentId: student.studentId },
+    student: { id: id(student), fullName: student.fullName, studentId: student.studentId, major: student.major, currentSemester: student.currentSemester },
     terms,
     remainingCourses: remaining.map(course => ({ id: id(course), code: course.code, name: course.name,
       creditHours: course.creditHours, offeringSeason: course.offeringSeason,

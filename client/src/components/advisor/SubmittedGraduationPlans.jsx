@@ -1,14 +1,17 @@
+import { useState } from 'react';
+import SubmittedPlanModal from './SubmittedPlanModal';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
 import { formatDateTime } from '../../utils/presentation';
 
-export default function SubmittedGraduationPlans({ resource }) {
+export default function SubmittedGraduationPlans({ resource, hideHeading = false }) {
+  const [viewing, setViewing] = useState(null);
   const plans = resource.data?.plans || [];
-  return <section className="submitted-plans-section" aria-labelledby="submitted-graduation-plans-heading">
-    <div className="portal-section-heading">
+  return <section className="submitted-plans-section" aria-labelledby={hideHeading ? undefined : "submitted-graduation-plans-heading"} aria-label={hideHeading ? "Submitted graduation plans" : undefined}>
+    {!hideHeading && <div className="portal-section-heading">
       <div><h2 id="submitted-graduation-plans-heading">My submitted plans</h2><p>Track Coordinator decisions and review the plans you submitted.</p></div>
 
-    </div>
+    </div>}
     {resource.loading ? <PortalState tone="loading" title="Loading submitted plans" />
       : resource.error ? <PortalState tone="error" title="Submitted plans could not be loaded" description={resource.error} actionLabel="Try again" onAction={resource.reload} />
         : !plans.length ? <PortalState title="No submitted plans yet" description="Plans appear here after you submit a private draft to the Coordinator." />
@@ -24,17 +27,9 @@ export default function SubmittedGraduationPlans({ resource }) {
               <td>{plan.coordinatorNote || (plan.status === 'Submitted' ? 'Awaiting Coordinator review' : 'No note provided')}
                 {plan.reviewedAt && <span className="cell-subtitle">Reviewed {formatDateTime(plan.reviewedAt)}</span>}
               </td>
-              <td><details className="submitted-plan-details"><summary aria-label={`View submitted plan for ${plan.student?.fullName || 'student'}`}>View plan</summary>
-                {(plan.termsPlan || []).flatMap(term => term.courses || []).filter(item => item.isExitExam).map((item, index) => <p key={`exam-${index}`}><strong>{item.courseCode} · Approved exit exam</strong><br />No semester placement required.</p>)}
-                {(plan.termsPlan || []).map(term => ({ ...term, courses: (term.courses || []).filter(item => !item.isExitExam) })).filter(term => term.courses.length).map((term, index) => <div className="submitted-plan-term" key={`${term.academicYear}-${term.termSeason}-${index}`}>
-                  <strong>{term.termSeason} {term.academicYear}</strong>
-                  <ul>{(term.courses || []).map((item, courseIndex) => <li key={`${item.courseCode}-${courseIndex}`}>
-                    {item.courseCode || item.course?.code || 'Course'}{Number.isFinite(item.creditHours) ? ` · ${item.creditHours} hours` : ''}{item.isExitExam ? ' · Exit exam' : ''}
-                  </li>)}</ul>
-                </div>)}
-                {!plan.termsPlan?.length && <p>No term details recorded.</p>}
-              </details></td>
+              <td><button type="button" className="secondary" aria-label={`View plan for ${plan.student?.fullName || 'student'}`} onClick={() => setViewing(plan)}>View Plan</button></td>
             </tr>)}</tbody>
           </table></div>}
+    {viewing && <SubmittedPlanModal plan={viewing} onClose={() => setViewing(null)} />}
   </section>;
 }

@@ -106,7 +106,7 @@ export const getSubmittedPlans = async (user, filters = {}) => {
     .sort({ submittedAt: -1 });
 
   if (user.role !== 'Coordinator') return plans;
-  return plans.map(plan => {
+  const visiblePlans = plans.map(plan => {
     const record = plan.toObject();
     if (record.status !== 'Private Draft') return record;
     const rejection = [...(record.decisionHistory || [])].reverse().find(item => item.decision === 'Rejected');
@@ -115,6 +115,16 @@ export const getSubmittedPlans = async (user, filters = {}) => {
       submittedAt: rejection?.submittedAt || record.submittedAt,
       updatedAt: rejection?.reviewedAt || record.reviewedAt,
       returnedForCorrection: true, snapshotUnavailable: !rejection?.termsPlan };
+  });
+  // Resolve names only for the visible submission, including rejected snapshots.
+  const courseIds = [...new Set(visiblePlans.flatMap(plan => (plan.termsPlan || []).flatMap(term =>
+    (term.courses || []).map(item => item.course).filter(Boolean))).map(String))];
+  const courses = courseIds.length ? await Course.find({ _id: { $in: courseIds } }).select('name').lean() : [];
+  const names = new Map(courses.map(course => [String(course._id), course.name]));
+  return visiblePlans.map(plan => {
+    const record = typeof plan.toObject === 'function' ? plan.toObject() : plan;
+    return { ...record, termsPlan: (record.termsPlan || []).map(term => ({ ...term,
+      courses: (term.courses || []).map(item => ({ ...item, courseName: names.get(String(item.course)) || null })) })) };
   });
 };
 
@@ -252,6 +262,7 @@ export const getMySubmittedPlans = async (advisorId) => {
     .populate('student', 'fullName email studentId')
     .populate('advisor', 'fullName email')
     .populate('reviewedBy', 'fullName email')
+    .populate('termsPlan.courses.course', 'code name creditHours')
     .sort({ submittedAt: -1 });
 
   return plans;

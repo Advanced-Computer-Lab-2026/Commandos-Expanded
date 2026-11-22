@@ -39,7 +39,7 @@ export default function RefreshButton({ label = 'Refresh', disabled, onClick, ic
   }, [phase]);
 
   const text = phase === 'refreshing' ? 'Refreshing…' : phase === 'done' ? 'Updated' : 'Refresh';
-  if (auth?.user?.role === 'Coordinator') return null;
+  if (['Administrator', 'Coordinator', 'Advisor', 'Advising Student'].includes(auth?.user?.role)) return null;
   return <button {...props} type="button" className={`portal-refresh${iconOnly ? ' is-icon-only' : ''}${phase === 'idle' ? '' : ` is-${phase}`}`}
     aria-label={label} title={phase === 'done' ? 'Page updated' : label} disabled={disabled} onClick={refresh}>
     {phase === 'done' ? <Check size={15} aria-hidden="true" /> : <RefreshCw size={15} className="portal-refresh-icon" aria-hidden="true" />}

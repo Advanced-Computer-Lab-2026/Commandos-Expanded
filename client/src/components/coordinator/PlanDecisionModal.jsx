@@ -44,14 +44,22 @@ export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
     }
   };
 
+  if (readOnly) return <Modal title="Coordinator response" onClose={onClose}>
+    <section className="plan-response-only" aria-label="Recorded decision">
+      <h3>{plan.status}</h3>
+      <p>{plan.coordinatorNote || 'No response note recorded.'}</p>
+      <p>{plan.reviewedBy?.fullName || 'Coordinator'}{plan.reviewedAt ? ` · ${displayDate(plan.reviewedAt)}` : ''}</p>
+    </section>
+  </Modal>;
+
   return (
     <Modal
-      title={readOnly ? "Graduation plan details" : "Graduation plan decision"}
-      subtitle={readOnly ? "Recorded submission and Coordinator response. Private draft changes are not shown." : "Review the submitted plan and provide a response note for the Advisor."}
+      title="Graduation plan decision"
+      subtitle="Review the submitted plan and provide a response note for the Advisor."
       onClose={onClose}
       busy={busy}
     >
-      <form className="plan-decision-form" onSubmit={readOnly ? event => event.preventDefault() : review}>
+      <form className="plan-decision-form" onSubmit={review}>
         <section className="plan-decision-student" aria-label="Student and advisor">
           <div>
             <span>Student</span>
@@ -98,14 +106,6 @@ export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
           )}
         </section>
 
-        {readOnly ? <>
-          <section className="plan-recorded-decision" aria-label="Recorded decision">
-            <h3>{plan.status}</h3>
-            <p>{plan.coordinatorNote || 'No response note recorded.'}</p>
-            <p>{plan.reviewedBy?.fullName || 'Coordinator'}{plan.reviewedAt ? ` · ${displayDate(plan.reviewedAt)}` : ''}</p>
-          </section>
-          <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button></footer>
-        </> : <>
         <fieldset className="plan-decision-options" disabled={busy || confirming}>
           <legend>Decision</legend>
           <label className={decision === 'Accepted' ? 'selected accept' : ''}>
@@ -187,7 +187,6 @@ export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
             </button>
           )}
         </footer>
-        </>}
       </form>
     </Modal>
   );

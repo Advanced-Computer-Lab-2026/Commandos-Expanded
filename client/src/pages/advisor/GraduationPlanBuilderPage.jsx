@@ -90,7 +90,7 @@ export default function GraduationPlanBuilderPage() {
         {editing?.coordinatorNote && <p className="plan-feedback"><strong>Coordinator feedback:</strong> {editing.coordinatorNote}</p>}
         <h2 className="plan-builder-step">2. Assign courses</h2>
         <PlanTermAssignmentGrid key={draftId || studentId} context={resource.data} termsPlan={terms} onChange={setTerms} disabled={busy} />
-        <div className="plan-save-section"><p>Save privately now; submit from My private drafts when ready.</p><SavePrivateDraftButton compact busy={busy} onSave={save} /></div>
+        <div className="plan-save-section"><SavePrivateDraftButton compact busy={busy} onSave={save} /></div>
       </>}
     </section>
     <section className="private-plans-section"><h2>My private drafts</h2><p className="plan-section-intro">Edit, delete or submit a saved plan.</p>

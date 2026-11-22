@@ -1,0 +1,46 @@
+/* Shared by the full-page builder and draft editor dialog. */
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor {
+  display: flex; flex-direction: column; gap: 12px; min-width: 0;
+  margin: 12px 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-overview { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor p { margin: 0; font-size: 14px; line-height: 1.5; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-overview > p { font-size: 16px; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-overview > p > span { margin-left: 16px; color: var(--sub); font-size: 14px; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor details { font-size: 14px; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor summary { cursor: pointer; color: var(--forest-dark); font-weight: 600; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor details p { margin-top: 6px; max-width: 780px; color: var(--sub); }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-help { flex-basis: 160px; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-help[open] { flex-basis: 100%; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-offering-notice { padding: 9px 12px; border-left: 3px solid #ba934c; background: #fcf5e7; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-offering-notice summary { color: #765316; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-editor-toolbar { display: flex; align-items: center; gap: 10px; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-editor-toolbar input { flex: 1; min-width: 0; width: auto; margin: 0; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .record-tabs { padding: 0; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--paper); box-shadow: none; overflow: visible; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .record-tabs-list { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 0 14px; border-bottom: 1px solid var(--line-strong); }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .record-tabs-list > button { min-height: 44px; padding: 10px 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: var(--sub); font-size: 14px; text-transform: none; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .record-tabs-list > button[aria-selected="true"] { color: var(--forest-dark); border-bottom-color: var(--forest); }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .record-tabs-list > button:hover { background: var(--forest-wash); }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .record-tabs-panel { padding: 0 14px; min-width: 0; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .record-tabs-panel[hidden] { display: none; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-course-list { display: block; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-course { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 285px); align-items: center; gap: 12px 20px; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-course:last-child { border-bottom: 0; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-course-summary { min-width: 0; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-course-summary > strong { display: block; font-size: 16px; color: var(--forest-dark); line-height: 1.5; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-course-summary strong span { font-weight: 600; color: var(--ink); }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-course-summary > p { margin-top: 3px; color: var(--sub); }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-offering-tag { color: #80591c; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-prerequisites { margin-top: 3px; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-prerequisites summary { color: var(--sub); font-size: 13px; font-weight: 500; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-course-controls label { margin: 0; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .portal-select-wrap { width: 100%; }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-term-total { padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--sub); }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-empty { padding: 20px 0; color: var(--sub); }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-exam-row { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-auto-result { padding: 8px 0; color: var(--forest-dark); font-size: 14px; }
+@media (max-width: 650px) {
+  .ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-course { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-editor-toolbar { flex-wrap: wrap; }
+  .ed-shell :is(.ed-main, .admin-modal) .plan-assignment-editor .plan-overview > p > span { display: block; margin-left: 0; }
+}

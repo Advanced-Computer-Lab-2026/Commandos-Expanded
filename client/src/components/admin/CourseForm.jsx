@@ -48,7 +48,7 @@ export default function CourseForm({ course, title, save, onClose, onSuccess }) 
           {['lectureHours', 'tutorialHours', 'labHours'].map((key, i) => <label key={key}>{['Lecture hours', 'Tutorial hours', 'Lab hours'][i]}<input name={key} type="number" min="0" step="1" value={values[key]} onChange={change} required /></label>)}
         </div></section>
         <section className="popup-card"><h3>Prerequisites</h3><p>Select existing courses. Leave empty if none are required.</p>
-          {options.loading ? <p role="status">Loading courses…</p> : options.error ? <p role="alert">{options.error} <button type="button" onClick={options.reload}>Retry</button></p> :
+          {options.loading ? <p role="status">Loading courses…</p> : options.error ? <p role="alert">{options.error} <button type="button" className="text-button" onClick={options.reload}>Retry</button></p> :
           <div className="prerequisite-list">{prerequisiteChoices.filter(p => p._id !== course?._id).map(p => <label key={p._id} className="check-label"><input type="checkbox" checked={values.prerequisites.includes(p._id)} onChange={event => setValues(v => ({ ...v, prerequisites: event.target.checked ? [...v.prerequisites, p._id] : v.prerequisites.filter(id => id !== p._id) }))} /> <span><strong>{p.code}</strong> {p.name}{retainedPrerequisites.some(item => item._id === p._id) && <small> (deleted from catalogue; existing prerequisite)</small>}</span></label>)}{prerequisiteChoices.length === 0 && <p>No other courses yet.</p>}</div>}
         </section>
       </fieldset>

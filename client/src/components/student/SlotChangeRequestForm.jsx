@@ -20,7 +20,7 @@ export default function SlotChangeRequestForm({ data, onSubmitted }) {
   async function submit(event) {
     event.preventDefault();
     if (inFlight.current || submitted) return;
-    if (closed) { setError('Slot-change requests are closed. Refresh to check availability.'); return; }
+    if (closed) { setError('Slot-change requests are closed.'); return; }
     if (!slot) { setError('Select one assigned slot.'); return; }
     inFlight.current = true;
     setBusy(true);

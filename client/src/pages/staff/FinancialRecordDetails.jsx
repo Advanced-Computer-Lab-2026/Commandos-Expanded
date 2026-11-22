@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, Check, CircleUserRound, Copy, CreditCard, FileText, History, Hourglass, Undo2, Wallet } from 'lucide-react';
 import { getFinancialRecord, reverseFinancialRecord } from '../../api/staffFinancialRecordsApi';
-import RefreshButton from '../../components/layout/RefreshButton';
 import './financialRecords.css';
 
 const date = formatDateTime;
@@ -98,7 +97,7 @@ export function FinancialRecordDetailsPage() {
       <div><p className="eyebrow">EXTRA-HOURS FINANCES</p><h1>Financial record details</h1></div>
       <div className="portal-page-actions">
         <Link className="table-action-button" to={{ pathname: pathname.replace(/\/[^/]+\/?$/, ''), search }}><ArrowLeft size={15} aria-hidden="true" /> Back to financial records</Link>
-        <RefreshButton onClick={() => setRevision(value => value + 1)} />
+
       </div>
     </div>
     {!current ? <div className="resource-state" role="status"><span className="fr-spinner" aria-hidden="true" /> Loading record…</div>

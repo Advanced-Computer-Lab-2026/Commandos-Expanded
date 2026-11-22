@@ -1,4 +1,3 @@
-import { formatDateTime } from '../../utils/presentation';
 import './StudentAdvisingSummary.css';
 
 const hours = value => value == null ? 'Not recorded' : `${value} hrs`;
@@ -24,7 +23,6 @@ export default function StudentAdvisingSummary({ student, showCreditHours = true
         <span className={`advising-summary-pill ${blocking ? 'is-blocked' : 'is-clear'}`}><span>Blocking step:</span> {student.blockingStep || 'None'}</span>
         <span className="advising-summary-pill"><span>Advising reasons:</span> {reasons}</span>
       </div>
-      <div className="advising-summary-updated"><span>Last update</span>{student.lastUpdate ? <time dateTime={student.lastUpdate}>{formatDateTime(student.lastUpdate)}</time> : <span>Not recorded</span>}</div>
     </div>
     <div className={`advising-summary-cards${showCreditHours ? '' : ' is-condensed'}`}>
       <section className="advising-summary-card">

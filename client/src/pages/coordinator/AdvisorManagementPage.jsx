@@ -5,7 +5,6 @@ import AddAdvisorModal from '../../components/coordinator/AddAdvisorModal';
 import RemoveAdvisorDialog from '../../components/coordinator/RemoveAdvisorDialog';
 import AdvisorResultDialog from '../../components/coordinator/AdvisorResultDialog';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
-import RefreshButton from '../../components/layout/RefreshButton';
 import { Plus, Trash2, UserRoundPlus } from 'lucide-react';
 
 const cell = {};
@@ -46,7 +45,7 @@ export default function AdvisorManagementPage() {
     <div className="advisor-directory">
       <div className="page-heading">
         <div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Advisor management</h1><p>Manage the advising roster and support your students.</p></div>
-        <RefreshButton label="Refresh advisors" disabled={advisors === null && !error} onClick={reload} />
+
       </div>
       <div className="filter-toolbar advisor-toolbar">
         <div className="filter-toolbar-row">

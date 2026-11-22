@@ -27,7 +27,7 @@ export function ReversalRequestForm({ record, onSubmitted }) {
       catch (failure) { setError(failure.response?.data?.message || 'The reversal request could not be submitted.'); }
       finally { setBusy(false); }
     }}><label>Reason for reversal<textarea required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} disabled={busy} /></label>
-      <button type="submit" disabled={busy || !reason.trim()}>Submit reversal request</button><button type="button" disabled={busy} onClick={() => setOpen(false)}>Keep charge</button>
+      <button type="submit" className="primary" disabled={busy || !reason.trim()}>Submit reversal request</button><button type="button" className="secondary" disabled={busy} onClick={() => setOpen(false)}>Keep charge</button>
       {error && <p role="alert">{error}</p>}</form>}</div>;
 }
 

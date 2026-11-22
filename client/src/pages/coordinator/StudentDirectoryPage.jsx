@@ -4,7 +4,6 @@ import client from '../../api/axiosClient';
 import { useResource } from '../../components/admin/adminHooks';
 import { Pagination } from '../../components/admin/ResourceState';
 import FilterToolbar from '../../components/layout/FilterToolbar';
-import RefreshButton from '../../components/layout/RefreshButton';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import StudentFilterPanel from '../../components/coordinator/StudentFilterPanel';
 import StudentDirectoryTable from '../../components/coordinator/StudentDirectoryTable';
@@ -44,7 +43,7 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
     <div className="page-heading"><div>
       <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
       <h1>Students</h1><p>Select a student to view details and manage their advisor.</p>
-    </div><RefreshButton label="Refresh" disabled={resource.loading} onClick={() => { resource.reload(); advisorResource.reload(); }} /></div>
+    </div></div>
     <div className="staff-directory-layout"><div>
       <FilterToolbar filterCount={activeCount}
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => updateQuery({ search: text, page: 1 })} active={Boolean(query.search)}
@@ -61,7 +60,7 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
         </div>
       </FilterToolbar>
       <section id="student-directory-results" className="data-card">
-        <StudentDirectoryTable students={resource.data?.items || []} loading={resource.loading} error={resource.error} onRetry={resource.reload} basePath={basePath} showAcademicHistory={user?.role === 'Coordinator'} />
+        <StudentDirectoryTable students={resource.data?.items || []} loading={resource.loading} error={resource.error} onRetry={resource.reload} basePath={basePath} />
         {!resource.loading && !resource.error && resource.data && <Pagination noun="students" data={resource.data} page={query.page} onPage={page => updateQuery({ page })} />}
       </section>
     </div></div>

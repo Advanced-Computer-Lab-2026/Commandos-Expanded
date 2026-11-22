@@ -5,7 +5,6 @@ import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { getNotifications, markAsRead, markAllRead } from '../../api/notificationApi';
 import './NotificationBell.css';
 import PortalState from '../layout/PortalState';
-import RefreshButton from '../layout/RefreshButton';
 import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import { notificationSummary, notificationAction, notificationSections } from '../../utils/notificationPresentation';
 
@@ -95,7 +94,7 @@ export default function NotificationBell({ fullPage = false }) {
     </button>}
     {(fullPage || isOpen) && <section id={panelId} className="notification-panel" aria-label="Notification list" aria-busy={loading}>
       <div className="notification-heading"><div>{fullPage ? <h1>Notifications</h1> : <strong>Notifications</strong>}<small>{data.unreadCount} unread</small></div>
-        {fullPage && <RefreshButton label="Refresh notifications" disabled={loading || busy} />}
+
         {!fullPage && <button type="button" className="notification-icon" aria-label="Close notifications" onClick={() => { setIsOpen(false); container.current?.querySelector('.notification-toggle')?.focus(); }}><X size={16} /></button>}
       </div>
       <div className="notification-tools"><div role="group" aria-label="Filter notifications" className="notification-filters">{[false, true].map(unread => <button key={String(unread)} type="button" aria-pressed={unreadOnly === unread} disabled={busy} onClick={() => { currentPage.current = 1; setUnreadOnly(unread); }}>{unread ? 'Unread' : 'All'}</button>)}</div>

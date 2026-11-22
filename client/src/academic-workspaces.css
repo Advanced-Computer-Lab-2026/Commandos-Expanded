@@ -105,7 +105,7 @@
 .term-state-neutral { background:#edf0eb; color:#526159; }
 .term-state-upcoming { background:#f8f0d9; color:#79520d; }
 .ed-shell .academic-terms-table .term-current-row { background:#f0f6ed; }
-.ed-shell .academic-terms-table tbody tr:hover { background:#e8f0e5; }
+.ed-shell .academic-terms-table tbody tr.table-row-openable:hover { background:#e8f0e5; }
 .ed-shell .academic-terms-table tbody tr:focus-within { background:#e8f0e5; }
 .term-row-actions { display:flex; flex-wrap:wrap; gap:4px 10px; min-width:125px; }
 .ed-shell .ed-main .term-row-actions>button { display:inline-flex; align-items:center; gap:5px; padding:5px 0; }
@@ -384,8 +384,6 @@
 .portal-action-popup [role=menuitem]:hover { background:var(--forest-wash); }
 .portal-action-popup [role=menuitem]:disabled { color:var(--sub); opacity:.55; cursor:default; }
 .portal-action-popup [role=menuitem]:focus-visible { outline:3px solid var(--focus); outline-offset:-3px; }
-.student-day-agenda { display:none; }
-@media(max-width:768px) { .student-day-agenda { display:grid; gap:12px; } .timetable-scroll>.timetable { display:none; } .student-day-agenda>button { display:grid; gap:6px; text-align:left; } }
 .eh-review-inspector { position:fixed; z-index:80; right:20px; top:76px; width:min(540px,calc(100vw - 40px)); }
 .eh-review-inspector .eh-decision-modal { width:100%; max-height:calc(100dvh - 96px); border:1px solid var(--line-strong); border-radius:6px; box-shadow:0 8px 28px #1d292817; }
 .eh-review-inspector .eh-modal-header,.eh-review-inspector .eh-modal-footer { padding:16px; }

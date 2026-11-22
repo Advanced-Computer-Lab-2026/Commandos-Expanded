@@ -1,4 +1,3 @@
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useState } from 'react';
 import PortalState from '../../components/layout/PortalState';
 import FilterToolbar from '../../components/layout/FilterToolbar';
@@ -69,7 +68,7 @@ export default function SlotChangeAdjudicationPage() {
         <h1>Slot-change requests</h1>
         <p>{isCoordinator ? 'Review slot-change requests from every advising student.' : 'Review slot-change requests from the students assigned to you.'}</p>
       </div>
-      <RefreshButton label="Refresh" onClick={reload} disabled={list.loading} />
+
     </div>
 
     <div className="sc-results">

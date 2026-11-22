@@ -1,5 +1,4 @@
 import { formatDateTime } from '../../utils/presentation';
-import RefreshButton from '../layout/RefreshButton';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
 import FilterToolbar from '../layout/FilterToolbar';
@@ -315,7 +314,7 @@ export function AdvisingDraftSchedulePage() {
       <PageHeader eyebrow="ACADEMIC SCHEDULE" title="Student academic schedule"
         back={back}
         description={<>{data.student.fullName} · {data.term.name} · <StatusBadge>{schedule.status}</StatusBadge></>}
-        actions={<><RefreshButton label="Refresh schedule" disabled={resource.busy} onClick={resource.reload} />{editable && <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
+        actions={<>{editable && <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
           busy={resource.busy} disabled={!data.availability.allowed}
           onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />}</>} />
 
@@ -1072,7 +1071,7 @@ export function MandatoryRemovalRequestsPage() {
     finally { setBusy(false); }
   }
   return <div className="page-container mandatory-removal-requests-page">
-    <div className="page-heading"><div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Mandatory course removal requests</h1><p>Review advisor requests to remove failed or unattended mandatory courses.</p></div><RefreshButton label="Refresh requests" disabled={busy} onClick={() => { setSelectedId(null); setError(''); setRevision(r => r + 1); }} /></div>
+    <div className="page-heading"><div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Mandatory course removal requests</h1><p>Review advisor requests to remove failed or unattended mandatory courses.</p></div></div>
     {notice && <p className="success-message" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="removal-filters">

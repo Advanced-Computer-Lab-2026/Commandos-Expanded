@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { getAdvisorStudents } from '../../api/advisorStudentDirectoryApi';
 import AdvisingStudentTable from '../../components/advisor/AdvisingStudentTable';
 import StudentSearchBar from '../../components/common/StudentSearchBar';
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useAuth } from '../../context/authSession';
 import Modal from '../../components/admin/Modal';
 import { SlidersHorizontal } from 'lucide-react';
@@ -95,7 +94,7 @@ export default function AdvisingStudentListPage() {
           <h1>Advising students</h1>
           <p>View all advising students, including students assigned to other advisors.</p>
         </div>
-        <RefreshButton disabled={loading} onClick={() => setReloadKey(key => key + 1)} />
+
       </div>
 
       <div className="advisor-roster-layout">

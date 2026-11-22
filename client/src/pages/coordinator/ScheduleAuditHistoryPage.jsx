@@ -1,7 +1,6 @@
 import StatusBadge from '../../components/layout/StatusBadge';
 import Modal from '../../components/admin/Modal';
 import FilterToolbar from '../../components/layout/FilterToolbar';
-import RefreshButton from '../../components/layout/RefreshButton';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PageNumbers from '../../components/common/PageNumbers';
 import { formatDateTime } from '../../utils/presentation';
@@ -10,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Clock3, FileClock } from 'lucide-react';
 import { getScheduleAudit } from '../../api/scheduleAuditApi';
+import { openTableRow } from '../../utils/tableRowAction';
 import AuditHistoryFilters from '../../components/coordinator/AuditHistoryFilters';
 import ExportAuditCsvButton from '../../components/coordinator/ExportAuditCsvButton';
 import { useAuth } from '../../context/authSession';
@@ -104,7 +104,7 @@ export default function ScheduleAuditHistoryPage() {
           <p>Review recorded schedule activity, who performed it, and when it happened.</p>
           {studentId && <Link to={`/${user?.role === 'Administrator' ? 'admin' : 'coordinator'}/students/${studentId}`}>Back to student details</Link>}
         </div>
-        <RefreshButton disabled={loading} onClick={retry} />
+
       </div>
 
       <FilterToolbar filterCount={Object.values(appliedFilters).filter(Boolean).length}
@@ -158,14 +158,20 @@ export default function ScheduleAuditHistoryPage() {
               Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, data.total)} of {data.total} records
             </div>
             <div className="table-scroll audit-table-scroll">
-              <table className="audit-history-table"><caption className="sr-only">Schedule activity with full details available per record</caption>
-                <thead><tr><th>Action</th><th>Student / entity</th><th>Performed by</th><th>Date & time · Cairo</th><th>Action</th></tr></thead>
-                <tbody>{data.items.map(item=><tr key={item.id}>
+              <table className="audit-history-table"><caption className="sr-only">Select an activity row to view its full record</caption>
+                <thead><tr><th>Action</th><th>Student / entity</th><th>Performed by</th><th>Date & time · Cairo</th></tr></thead>
+                <tbody>{data.items.map(item=><tr key={item.id} className="table-row-openable" tabIndex={0}
+                  aria-label={`Open details for ${item.action} on ${formatDateTime(item.actionDate)}`}
+                  onClick={event => openTableRow(event, () => setSelectedRecord(item))}
+                  onKeyDown={event => {
+                    if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return;
+                    event.preventDefault();
+                    setSelectedRecord(item);
+                  }}>
                   <td><StatusBadge>{item.action}</StatusBadge></td>
                   <td><strong>{item.relatedEntity?.name || item.relatedEntity?.type || '—'}</strong><small>{item.relatedEntity?.identifier}</small></td>
                   <td><strong>{item.user?.name || 'Unknown user'}</strong><small>{item.user?.role || '—'}</small></td>
                   <td>{formatDateTime(item.actionDate)}</td>
-                  <td><button type="button" className="row-action-button" aria-label={`Details for ${item.action} on ${formatDateTime(item.actionDate)}`} onClick={()=>setSelectedRecord(item)}>Details</button></td>
                 </tr>)}</tbody>
               </table>
             </div>

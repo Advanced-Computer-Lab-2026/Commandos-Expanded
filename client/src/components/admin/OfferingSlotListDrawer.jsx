@@ -5,11 +5,12 @@ import { roleNote, staffOf } from './offeringStaff';
 
 const TYPE_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
 
-export default function OfferingSlotListDrawer({ offering, onClose }) {
+export default function OfferingSlotListDrawer({ offering, onClose, onEdit, onToggle, onDelete, busy }) {
   const slots = offering.slots || [];
+  const deletionBlocked = slots.some(slot => slot.assignedStudentCount > 0);
   const staff = staffOf(offering.assignedInstructors);
   const groups = (offering.eligibleMajorGroups || []).map(g => `${offeringMajorLabel(g.major)} · Semester ${g.semester}`).join(', ');
-  return <Modal title={`${offering.course?.code} · ${offering.course?.name}`} subtitle="Offering details and slots" onClose={onClose} showClose={false}>
+  return <Modal title={`${offering.course?.code} · ${offering.course?.name}`} subtitle="Offering details and slots" onClose={onClose}>
     <div className="popup-form">
       <div className="popup-hero">
         <span className="popup-hero-badge" aria-hidden="true"><BookOpen size={22} /></span>
@@ -42,7 +43,16 @@ export default function OfferingSlotListDrawer({ offering, onClose }) {
           })}</ul> : <p className="popup-empty">No schedule slots yet. Edit this offering to configure its lectures, tutorials and labs.</p>}
         </section>
       </div>
-      <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button></footer>
+      <footer className="modal-actions record-action-footer">
+        <div className="record-action-footer-content">
+          {deletionBlocked && <p id="offering-delete-reason" className="record-action-disabled-note">Delete is unavailable while students are assigned to a slot.</p>}
+          <div className="record-action-buttons">
+            <button type="button" className="record-action-button" disabled={busy} onClick={onEdit}>Edit offering</button>
+            <button type="button" className="record-action-button is-filled" disabled={busy} onClick={onToggle}>{offering.isPublished ? 'Unpublish' : 'Publish'}</button>
+            <button type="button" className="record-action-button is-danger" disabled={busy || deletionBlocked} aria-describedby={deletionBlocked ? 'offering-delete-reason' : undefined} onClick={onDelete}>Delete offering</button>
+          </div>
+        </div>
+      </footer>
     </div>
   </Modal>;
 }

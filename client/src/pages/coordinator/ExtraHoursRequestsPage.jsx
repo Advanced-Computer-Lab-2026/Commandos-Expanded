@@ -1,4 +1,3 @@
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import * as api from '../../api/extraHoursWorkflowApi';
@@ -91,7 +90,7 @@ const ExtraHoursRequestsPage = () => {
           <h1>Extra-hours requests</h1>
           <p>Review applications, verify course charges, and record your decision.</p>
         </div>
-        <RefreshButton label="Refresh" onClick={fetchRequests} disabled={loading} />
+
       </header>
 
       <FilterToolbar filterCount={['advisorId', 'decision', 'settlementOption', 'settlementStatus'].filter(key => filters[key].length > 0).length}

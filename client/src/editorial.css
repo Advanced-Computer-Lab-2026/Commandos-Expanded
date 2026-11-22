@@ -53,7 +53,7 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-student-facts strong { font-size:20px; font-weight:600; color:var(--ink); }
 .ed-shell .student-extra-hours-section { padding:26px; }
 .ed-shell .timetable { border-color:var(--line-strong); color:var(--ink); }
-.ed-shell :is(.timetable-header,.timetable-times) { background:#f2f4ef; border-color:var(--line); }
+.ed-shell .timetable-header { background:#f2f4ef; border-color:var(--line); }
 .ed-shell .timetable-slot-lecture { background:var(--lecture-bg); border-color:var(--lecture-border); }
 .ed-shell .timetable-slot-tutorial { background:var(--tutorial-bg); border-color:var(--tutorial-border); }
 .ed-shell .timetable-slot-lab { background:var(--lab-bg); border-color:var(--lab-border); }
@@ -67,13 +67,15 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell .actions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 12px; }
 .ed-shell form.actions { align-items:flex-end; }
 .ed-shell .actions > :is(button,a) { margin:0; }
-.ed-shell :is(button.primary,button.secondary,button.danger,a.primary,a.secondary,a.danger) { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:8px 14px; line-height:1.4; text-decoration:none; }
+.ed-shell :is(button.primary,button.secondary,button.danger,a.primary,a.secondary,a.danger) { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:8px 14px; border-style:solid; border-width:1px; border-radius:8px; font-weight:650; line-height:1.4; text-decoration:none; transition:background-color .15s, border-color .15s, color .15s; }
 .ed-shell :is(button.primary,button.secondary,button.danger,a.primary,a.secondary,a.danger) { height:auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .ed-shell :is(button.primary,button.secondary,button.danger,a.primary,a.secondary,a.danger)>svg { flex-shrink:0; }
 .ed-shell .plan-context > .actions + button { margin-top:12px; }
-.ed-shell :is(button.primary,a.primary,button[type=submit]), .admin-login button.primary { background:var(--forest-dark); border-color:var(--forest-dark); color:#fff; border-radius:5px; box-shadow:none; }
-.ed-shell :is(button.secondary,a.secondary) { background:var(--paper); color:var(--forest-dark); border:1px solid var(--line-strong); border-radius:5px; box-shadow:none; }
-.ed-shell .danger { color:#a34536; background:#faeeea; border-color:#ecd5ce; }
+.ed-shell :is(button.primary,a.primary,button[type=submit]), .admin-login button.primary { background:var(--forest-dark); border-color:var(--forest-dark); color:#fff; box-shadow:none; }
+.ed-shell :is(button.secondary,a.secondary) { background:var(--paper); color:var(--forest-dark); border-color:var(--forest); box-shadow:none; }
+.ed-shell :is(button.secondary,a.secondary):hover:not(:disabled) { background:var(--forest-wash); border-color:var(--forest-dark); color:var(--forest-dark); }
+.ed-shell .danger { color:#a34536; background:var(--paper); border-color:#a34536; }
+.ed-shell .danger:hover:not(:disabled) { background:#faeeea; border-color:#8f2f22; color:#8f2f22; }
 .ed-shell button:hover:not(:disabled):not(.ed-scrim):not(.ed-mobile-trigger):not(.icon-button) { filter:brightness(.97); }
 .ed-shell .icon-button { color:var(--sub); }
 .ed-shell :is(button,a,input,select,textarea):focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
@@ -82,7 +84,6 @@ body { margin:0; background:var(--canvas); color:var(--ink); }
 .ed-shell table th { background:#f4f5f0; color:var(--sub); font-size:10px; letter-spacing:.08em; text-transform:uppercase; padding:14px 16px; border-color:var(--line-strong); }
 .ed-shell table td { color:var(--text); padding:16px; border-color:var(--line); font-size:12px; }
 .ed-shell table td strong { color:var(--ink); }
-.ed-shell table tbody tr:hover { background:#f5f7f2; }
 .ed-shell :is(.badge,.status-pill) { border-radius:4px; font-size:10px; font-weight:650; padding:5px 8px; box-shadow:none; }
 .ed-shell :is(.badge.green,.badge.accepted) { background:var(--forest-wash); color:var(--forest-dark); }
 /* Badges without a colour variant (and .success) used the legacy blue; they use the site green instead. .muted and .warning had no rule at all. */

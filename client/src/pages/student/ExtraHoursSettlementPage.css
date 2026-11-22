@@ -388,10 +388,6 @@
   background: var(--canvas);
 }
 
-.extra-hours-settlement-page .eh-history-card tbody tr:hover {
-  background: var(--forest-wash);
-}
-
 @media (max-width: 700px) {
   .extra-hours-settlement-page .eh-page-heading { align-items: flex-start; padding: 20px; }
   .extra-hours-settlement-page .eh-request-card,

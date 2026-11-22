@@ -143,7 +143,7 @@
 .eh-requests-table td { padding: 14px 17px; border-bottom: 1px solid #edf0f5; font-size: 12px; vertical-align: middle; }
 .eh-requests-table tbody tr:last-child td { border-bottom: 0; }
 .eh-requests-table tbody tr { transition: background-color 120ms ease; }
-.eh-requests-table tbody tr:hover { background: #f9fbff; }
+.eh-requests-table tbody tr.table-row-openable:hover { background: #f9fbff; }
 .eh-primary-cell { display: block; color: var(--ink); font-weight: 650; }
 .eh-secondary-cell { display: block; margin-top: 2px; color: #8794a7; font-size: 11px; }
 .eh-date-cell { color: #64748b; white-space: nowrap; }
@@ -258,7 +258,6 @@
 @media (max-width: 680px) {
   .extra-hours-page { padding: 20px 14px; }
   .eh-page-heading { align-items: flex-start; flex-direction: column; gap: 14px; }
-  .eh-refresh-button { align-self: flex-start; }
   .eh-search-bar { min-width: 0; }
   .eh-search-hint { display: none; }
   .eh-filter-panel { display: grid; grid-template-columns: 1fr 1fr; }

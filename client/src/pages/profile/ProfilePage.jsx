@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import PageHeader, { ReturnLink } from '../../components/layout/PageHeader';
-import RefreshButton from '../../components/layout/RefreshButton';
 import PortalState from '../../components/layout/PortalState';
 import { useAuth, homeForRole } from '../../context/authSession';
 import { getMyProfile } from '../../api/profileApi.js';
@@ -65,7 +64,7 @@ export default function ProfilePage() {
     <div className="profile-page">
       <PageHeader eyebrow="ACCOUNT" title="My profile" description="Your university account and academic contact details."
         back={<ReturnLink to={homeForRole(user.role)}>{returnLabels[user.role] || 'Return to workspace'}</ReturnLink>}
-        actions={<RefreshButton disabled={loading} onClick={reload} />} />
+        />
 
       {loading && <PortalState tone="loading" title="Loading profile details…" />}
       {dbError && !loading && <PortalState tone="error" title="Your profile could not be loaded" description="Please try again." actionLabel="Retry" onAction={reload} />}

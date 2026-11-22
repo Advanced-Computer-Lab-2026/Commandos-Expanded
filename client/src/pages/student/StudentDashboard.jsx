@@ -1,8 +1,7 @@
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyProfile } from '../../api/profileApi';
-import { AlertTriangle, CheckCircle2, User, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, User } from 'lucide-react';
 import { useAuth } from '../../context/authSession';
 import { fetchExtraHoursRequests, settleExtraHoursRequest } from '../../api/extraHoursWorkflowApi';
 import ApprovedExtraHoursCostCard from '../../components/student/ApprovedExtraHoursCostCard';
@@ -99,7 +98,7 @@ export function StudentDashboard() {
           Cannot connect to the database. try again
         </p>
         <button type="button" className="secondary" onClick={reload}>
-          <RefreshCw size={15} /> Retry
+          Retry
         </button>
       </div>
     );
@@ -119,7 +118,7 @@ export function StudentDashboard() {
           <Link to="/student/profile" className="secondary" style={{ textDecoration: 'none' }}>
             <User size={16} /> View profile
           </Link>
-          <RefreshButton label="Refresh records" onClick={reload} disabled={loading} />
+
         </div>
       </div>
 

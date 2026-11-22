@@ -13,7 +13,6 @@ import '../coordinator/scheduleAuditHistory.css';
 import './financialRecords.css';
 import FinancialReversalRequests from '../../components/advising/FinancialReversalRequests';
 import PortalState from '../../components/layout/PortalState';
-import RefreshButton from '../../components/layout/RefreshButton';
 import { openTableRow } from '../../utils/tableRowAction';
 
 const options = ['Wallet', 'Payment Gateway', 'Deferred Installment'];
@@ -134,7 +133,7 @@ export default function FinancialRecordsPage() {
           </button>
           {exportError && <span className="audit-export-status error" role="alert">{exportError}</span>}
         </div>
-        <RefreshButton onClick={() => setReload(value => value + 1)} />
+
       </div>
       <Filters params={params} onApply={next => { setExportError(''); setParams(next, { replace: true }); }} />
       <section id="financial-record-results" className="data-card audit-card" aria-label="Financial record results">

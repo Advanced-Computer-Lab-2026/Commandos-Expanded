@@ -1,6 +1,5 @@
 import ToolbarSearch from '../layout/ToolbarSearch';
 import PageHeader from '../layout/PageHeader';
-import RefreshButton from '../layout/RefreshButton';
 import { useState } from 'react';
 import client from '../../api/axiosClient';
 import { useResource } from '../admin/adminHooks';
@@ -19,7 +18,7 @@ export default function AdvisorAssignments() {
 
   return <section>
     <PageHeader eyebrow="COORDINATION" title="Student advisor assignments" description="Assign or reassign an advisor while preserving the student’s records and history."
-      actions={<RefreshButton disabled={resource.loading} onClick={resource.reload} />} />
+      />
     <div className="filter-toolbar advisor-toolbar">
       <div className="filter-toolbar-row">
         <ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => setQuery(previous => ({ ...previous, search: text, page: 1 }))} active={Boolean(query.search)}

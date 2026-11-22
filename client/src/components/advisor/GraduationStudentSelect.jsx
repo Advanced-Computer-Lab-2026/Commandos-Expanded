@@ -51,7 +51,7 @@ export default function GraduationStudentSelect({ value, student, disabled, onCh
       <ChevronDown size={16} aria-hidden="true" />
     </div>
     {open && <div className="graduation-student-options">
-      {loading ? <p role="status">Searching students…</p> : resource.error ? <div role="alert"><p>{resource.error}</p><button type="button" onClick={resource.reload}>Retry</button></div> : <>
+      {loading ? <p role="status">Searching students…</p> : resource.error ? <div role="alert"><p>{resource.error}</p><button type="button" className="secondary" onClick={resource.reload}>Retry</button></div> : <>
         {value && <button type="button" className="text-button" onMouseDown={event => event.preventDefault()} onClick={() => choose(null)}>Clear selection</button>}
         <div id={`${id}-options`} role="listbox" aria-label="Advising students">
           {items.map((item, index) => <div key={item._id} id={`${id}-option-${index}`} data-student-index={index} role="option" aria-selected={value === item._id}

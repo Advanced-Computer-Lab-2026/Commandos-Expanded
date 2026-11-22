@@ -1,12 +1,10 @@
-import { formatDateTime } from '../../utils/presentation';
+import { formatDate, formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import RefreshButton from '../../components/layout/RefreshButton';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
-import StatusBadge from '../../components/layout/StatusBadge';
 import StudentAdvisingSummary, { StudentCreditHoursSummary } from '../../components/coordinator/StudentAdvisingSummary';
 import RecordTabs from '../../components/layout/RecordTabs';
 import AcademicHistoryPage from '../academic/AcademicHistoryPage';
@@ -68,9 +66,14 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   const isAdvising = (student.studentType || student.role) === 'Advising Student';
   const canViewAcademic = isAdvising && ['Advisor', 'Coordinator'].includes(user.role);
   const tabs = [
-    { id: 'overview', label: 'Overview', content: <>
+    { id: 'overview', label: 'Summary', content: <>
+      <dl className="student-record-summary-facts" aria-label="Student summary">
+        <div><dt>Email</dt><dd>{student.email || '—'}</dd></div>
+        <div><dt>Last update</dt><dd>{formatDate(student.lastUpdate || student.updatedAt)}</dd></div>
+        <div><dt>Account status</dt><dd>{student.accountStatus || 'Not recorded'}</dd></div>
+      </dl>
       {user.role === 'Administrator' && <section className="data-card account-access" aria-label="Account access">
-        <div><h2>Account access</h2><p>Current status: <StatusBadge>{student.accountStatus}</StatusBadge></p><p>Records and advisor assignments are preserved.</p></div>
+        <div><h2>Account access</h2><p>Records and advisor assignments are preserved.</p></div>
         <button type="button" className={student.accountStatus === 'Active' ? 'danger' : 'primary'} onClick={() => setChangingStatus(true)}>{student.accountStatus === 'Active' ? 'Deactivate account' : 'Activate account'}</button>
       </section>}
       <StudentAdvisingSummary student={student} showCreditHours={!isAdvising} />
@@ -96,17 +99,13 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
           <ArrowLeft size={16} aria-hidden="true" />
           Back to results
         </button>
-        <div className="student-record-links">
-          <RefreshButton onClick={() => setReloadKey(key => key + 1)} />
-        </div>
       </div>
       <StudentDetailHeader
         student={student}
         canAssignAdvisor={permissions.canAssignAdvisor}
         onAssignAdvisor={() => setAssigning(true)}
-        showAccountStatus={user.role !== 'Administrator'}
       >
-        <Link to={`${basePath}/${id}/schedule`} className="secondary">View schedule</Link>
+        <Link to={`${basePath}/${id}/schedule`} className="primary">View schedule</Link>
         {(student.studentType || student.role) === 'Advising Student' && ['Coordinator','Administrator'].includes(user.role) &&
           <Link className="secondary" to={`/${user.role === 'Administrator' ? 'admin' : 'coordinator'}/schedule-audit?studentId=${id}`}>Schedule processing history</Link>}
       </StudentDetailHeader>

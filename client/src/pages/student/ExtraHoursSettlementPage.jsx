@@ -1,6 +1,5 @@
 import { formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
-import RefreshButton from '../../components/layout/RefreshButton';
 import PortalState from '../../components/layout/PortalState';
 import { formatMoney } from '../../utils/presentation';
 import { useCallback, useEffect, useState } from 'react';
@@ -42,6 +41,12 @@ export default function ExtraHoursSettlementPage() {
   }, [reload]);
 
   useEffect(() => {
+    if (!requests.some(request => request.attempts?.some(attempt => attempt.status === 'Pending'))) return undefined;
+    const timer = window.setInterval(() => reload(), 5000);
+    return () => window.clearInterval(timer);
+  }, [requests, reload]);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const flow = params.get('stripe');
     const attemptId = params.get('stripe_attempt');
@@ -71,7 +76,7 @@ export default function ExtraHoursSettlementPage() {
           if (active) setStripeNotice(result?.status === 'Completed'
             ? 'Stripe confirmed your payment. The approved courses are now in your schedule.'
             : result?.status === 'Failed' ? `Stripe declined the payment: ${result.failureReason || 'try another test card.'}`
-              : 'Stripe is still confirming this test payment. Refresh the page in a moment.');
+              : 'Stripe is still confirming this test payment. This page will update automatically.');
         }
       } catch (failure) {
         if (active) setError(failure.response?.data?.message || 'Could not confirm the Stripe test payment.');
@@ -114,7 +119,7 @@ export default function ExtraHoursSettlementPage() {
   return <div className="advising-content extra-hours-settlement-page">
     <div className="page-heading eh-page-heading"><div><p className="eyebrow">STUDENT WORKSPACE</p><h1>Extra-hours payment</h1>
       <p>Choose when and how to settle an approved extra-hours request.</p></div>
-      <RefreshButton label="Refresh" onClick={() => reload()} disabled={loading} />
+
     </div>
     {!error && stripeNotice && <p className="info-strip" role="status">{stripeNotice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -153,7 +158,7 @@ export default function ExtraHoursSettlementPage() {
             {!stripeAvailable && <p className="eh-card-availability">Card payment is unavailable because Stripe test checkout is not configured on the API.</p>}
             <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
           </div>}
-          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Use Refresh at the top of the page to see the result.</p></div>}
+          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. This page will update automatically.</p></div>}
           {canRetry && <div className="eh-payment-panel eh-payment-methods">
             <p role="status">The previous card payment was declined or cancelled. You can retry with Stripe.</p>
             <div className="eh-retry-actions">

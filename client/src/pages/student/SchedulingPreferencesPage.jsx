@@ -1,5 +1,4 @@
 import { formatDateTime } from '../../utils/presentation';
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import ResourceState from '../../components/admin/ResourceState';
@@ -107,7 +106,7 @@ export default function SchedulingPreferencesPage() {
     return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); clearInterval(timer); };
   }, [reload]);
   return <div className="advising-content">
-    <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Scheduling preferences</h1><p>Tell your advisor which days, times and groups you prefer.</p></div><RefreshButton label="Refresh preferences" onClick={resource.reload} disabled={resource.loading} /></div>
+    <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Scheduling preferences</h1><p>Tell your advisor which days, times and groups you prefer.</p></div></div>
     <ResourceState {...resource} retry={resource.reload} />
     {resource.data && <PreferenceForm key={`${resource.data.term._id}:${resource.data.preference?.updatedAt || "empty"}`} data={resource.data} />}
   </div>;

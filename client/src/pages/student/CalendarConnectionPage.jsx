@@ -1,6 +1,5 @@
 import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
-import RefreshButton from '../../components/layout/RefreshButton';
 import client from '../../api/axiosClient';
 import './calendarConnection.css';
 
@@ -28,14 +27,14 @@ export default function CalendarConnectionPage() {
     finally { setBusy(false); }
   }
   return <div className="advising-content"><div className="page-heading"><div><p className="eyebrow">MY SCHEDULE</p><h1>Calendar synchronization</h1>
-    <p>Connect Google Calendar to keep your processed university schedule up to date.</p></div><RefreshButton disabled={busy} onClick={load} /></div>
-    {error && <p role="alert" className="form-error">{error} <button disabled={busy} onClick={load}>Retry</button></p>}
+    <p>Connect Google Calendar to keep your processed university schedule up to date.</p></div></div>
+    {error && <p role="alert" className="form-error">{error} <button type="button" className="text-button" disabled={busy} onClick={load}>Retry</button></p>}
     {notice && <p role="status" className="info-strip">{notice}</p>}
     {!data && !error && <p role="status">Loading calendar connection…</p>}
     {data && <section className="data-card calendar-card">
       <div className="calendar-card__header">
         <h2>Google Calendar</h2>
-        {/* The connection state is the button: Connect when disconnected, Disconnect (turns red on hover) when connected. */}
+        {/* The connection state is the button: Connect when disconnected, Disconnect when connected. */}
         {data.connected
           ? <button type="button" className="calendar-status-button calendar-status-button--connected" disabled={busy} onClick={() => act('disconnect')}>Disconnect</button>
           : <button type="button" className="calendar-status-button primary" disabled={busy || !data.configured} onClick={() => act('connect')}>Connect</button>}

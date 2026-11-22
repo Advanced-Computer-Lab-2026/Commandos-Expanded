@@ -1,4 +1,3 @@
-import RefreshButton from '../../components/layout/RefreshButton';
 import PortalSelect from '../../components/common/PortalSelect';
 import ActionMenu from '../../components/layout/ActionMenu';
 import ConfirmDialog from '../../components/layout/ConfirmDialog';
@@ -332,7 +331,7 @@ export default function CourseOfferingsPage() {
           </div>
         ) : (
           <div className="offering-page-actions">
-            <RefreshButton label="Refresh" onClick={loadOfferings} disabled={loading || saving || !selectedTerm} />
+
             <ActionMenu label="Term actions" className="row-menu" popupClassName="row-menu-popup" icon={<ChevronDown size={15} aria-hidden="true" />}>
               <button type="button" onClick={handleBulkPublish} disabled={saving || !hasUnpublished}><Send size={15} aria-hidden="true" />Publish all drafts</button>
               <button type="button" onClick={handleDuplicateOfferings} disabled={loading || saving || !selectedTerm}><Copy size={15} aria-hidden="true" />Duplicate offerings</button>
@@ -405,14 +404,17 @@ export default function CourseOfferingsPage() {
         </div>
         {loadError ? <PortalState tone="error" title="Offerings could not be loaded" description={loadError} actionLabel="Try again" onAction={selectedTerm ? loadOfferings : loadTerms} /> : termsLoading || loading ? <PortalState tone="loading" title="Loading course offerings" /> : !terms.length ? <PortalState title="No academic terms" description="Create an academic term before adding course offerings." /> : !currentOfferings.length ?
           <PortalState title="No offerings in this term" description="Add a course offering or duplicate offerings from another term to begin planning." /> : !visibleOfferings.length ? <PortalState tone="filtered" title="No matching offerings" description="Try another course code or name, or clear the course filter." /> : view === 'list' ?
-          <OfferingTable key={`${selectedTerm}:${selectedCourseId}`} offerings={visibleOfferings} busy={saving || isEditMode} onView={setViewOffering} onEdit={offering => navigate('/admin/course-offerings/edit/' + offering._id,{state:{returnTo:`/admin/course-offerings?${query}`}})} onToggle={togglePublish} onDelete={offering => { setDeleteError(''); setDeleteOffering(offering); }} /> :
+          <OfferingTable key={`${selectedTerm}:${selectedCourseId}`} offerings={visibleOfferings} onView={setViewOffering} /> :
           <OfferingPlanningGrid offerings={visibleOfferings} isEditMode={isEditMode} selectedSlots={selectedSlots} onDragStart={handleDragStart} onDragOver={handleDragOver} onDrop={handleDrop} onEdit={startSlotEdit} onSelect={toggleSelection} />}
 
       </section>
       <UnsavedChangesDialog guard={guard} busy={saving} onReview={changed.length && !slotEditor ? () => setReview(true) : undefined} />
       {confirmation && <ConfirmDialog destructive={confirmation.destructive} title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label} onConfirm={confirmation.action} onClose={() => setConfirmation(null)} busy={saving}>{confirmation.records && <ul>{confirmation.records.map(item => <li key={item._id}>{item.course?.code} · {item._id}</li>)}</ul>}</ConfirmDialog>}
       {review && <ConfirmDialog title={`Review ${changed.length} changed offerings`} description="Only these exact offering records will be updated. Server validation runs again before each save." confirmLabel="Save reviewed changes" onConfirm={handleConfirmEdit} onClose={() => setReview(false)} busy={saving}><ul>{changed.map(item => <li key={item._id}><strong>{item.course?.code} · {item._id}</strong><p>{offerings.find(original => original._id === item._id)?.slots.length || 0} original slots → {item.slots.length} draft slots</p>{item.slots.map((slot, index) => { const original = offerings.find(original => original._id === item._id)?.slots.find(old => old._id === slot._id) || offerings.find(original => original._id === item._id)?.slots[index]; return JSON.stringify(slot) !== JSON.stringify(original) ? <p key={slot._id || index}>{slot.componentType} G{slot.groupNumber}: {original?.day} {original?.startTime}–{original?.endTime} → {slot.day} {slot.startTime}–{slot.endTime}; room {original?.room} → {slot.room}; maximum {original?.maxCapacity} → {slot.maxCapacity}</p> : null; })}</li>)}</ul></ConfirmDialog>}
-      {viewOffering && <OfferingSlotListDrawer offering={viewOffering} onClose={() => setViewOffering(null)} />}
+      {viewOffering && <OfferingSlotListDrawer offering={viewOffering} busy={saving || isEditMode} onClose={() => setViewOffering(null)}
+        onEdit={() => navigate('/admin/course-offerings/edit/' + viewOffering._id, { state: { returnTo: `/admin/course-offerings?${query}` } })}
+        onToggle={() => { const id = viewOffering._id; setViewOffering(null); togglePublish(id); }}
+        onDelete={() => { setDeleteError(''); setDeleteOffering(viewOffering); setViewOffering(null); }} />}
       {deleteOffering && <DeleteOfferingDialog offering={deleteOffering} busy={saving} error={deleteError} onConfirm={handleDelete} onClose={() => setDeleteOffering(null)} />}
       {showDuplicateModal && <DuplicateTermModal onClose={() => setShowDuplicateModal(false)} onSuccess={handleDuplicateTermSuccess} />}
       {slotEditor && slotDraft && <SlotEditDialog moving={slotEditor.moving} original={slotEditor.original} error={error} slot={slotDraft} offering={draftOfferings.find(offering => offering._id === slotEditor.offeringId)} onChange={setSlotDraft} onSave={saveSlotEdit} onClose={() => { setSlotEditor(null); setSlotDraft(null); }} />}

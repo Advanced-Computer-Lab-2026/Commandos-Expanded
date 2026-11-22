@@ -1,5 +1,4 @@
 import { formatDateTime } from '../../utils/presentation';
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import SlotChangeRequestForm from '../../components/student/SlotChangeRequestForm';
@@ -35,7 +34,7 @@ export default function RequestSlotChangePage() {
         <p>Choose one assigned lecture, tutorial or lab from your completed schedule for staff review.</p></div>
       <div className="actions">
         <Link className="secondary" to="/student/registered-courses">My registered courses</Link>
-        <RefreshButton label="Refresh" onClick={refresh} disabled={result.loading} />
+
       </div>
     </div>
     {result.loading && <div className="resource-state" role="status">Loading your assigned slots...</div>}

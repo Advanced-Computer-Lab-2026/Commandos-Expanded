@@ -43,7 +43,6 @@
 .advisor-extra-hours-requests table { min-width:880px; border-collapse:collapse; font-size:13px; }
 .advisor-extra-hours-requests th { padding:13px 14px; color:#687992; background:#f6f8fc; font-size:11px; letter-spacing:.45px; }
 .advisor-extra-hours-requests td { padding:15px 14px; color:#3f5069; vertical-align:middle; }
-.advisor-extra-hours-requests tbody tr:hover { background:#f8faff; }
 .advisor-extra-hours-requests tbody tr:last-child td { border-bottom:0; }
 .advisor-extra-hours-status { display:inline-flex; border-radius:5px; padding:4px 8px; font-size:11px; font-weight:650; }
 .advisor-extra-hours-status.pending { color:#8a6217; background:#fff4d6; }
@@ -191,7 +190,6 @@
 .student-details-page .mandatory-sections table th { padding: 12px 14px; border-bottom: 1px solid #e5eaf2; color: #6b7b92; background: #f5f8fc; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-align: left; text-transform: uppercase; white-space: nowrap; }
 .student-details-page .mandatory-sections table td { padding: 13px 14px; border-bottom: 1px solid #edf0f5; color: #3d4e66; vertical-align: top; line-height: 1.55; }
 .student-details-page .mandatory-sections table tr:last-child td { border-bottom: 0; }
-.student-details-page .mandatory-sections table tbody tr:hover { background: #f8faff; }
 .student-details-page .mandatory-requests-table { margin-top: 0; }
 .student-details-page .mandatory-sections .mandatory-table { margin-top: 15px; }
 .student-details-page .mandatory-sections .mandatory-table th { border-bottom-width: 1px; opacity: 1; }

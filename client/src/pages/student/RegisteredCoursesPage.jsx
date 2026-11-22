@@ -1,4 +1,3 @@
-import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
 import { ReturnLink } from '../../components/layout/PageHeader';
 import { getMyRegisteredCourses } from '../../api/studentScheduleViewApi';
@@ -31,7 +30,6 @@ export default function RegisteredCoursesPage() {
     <ReturnLink to="/student/dashboard">Return to overview</ReturnLink>
     <div className="page-heading">
       <div><p className="eyebrow">STUDENT WORKSPACE</p><h1>My registered courses</h1><p>Review your credit hours and assigned lecture, tutorial and lab details.</p></div>
-      <div className="portal-page-actions"><RefreshButton disabled={result.loading} onClick={reload} /></div>
     </div>
     {result.loading && <div className="resource-state" role="status"><p>Loading your registered courses...</p></div>}
     {result.error && <div className="resource-state" role="alert"><p className="form-error">{result.error}</p><button type="button" className="secondary" onClick={reload}>Retry</button></div>}

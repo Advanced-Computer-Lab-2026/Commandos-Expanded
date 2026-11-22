@@ -106,8 +106,8 @@ export default function ResetPasswordPage() {
           <button className="primary" disabled={busy}>{busy ? 'Please wait…' : step === 'email' ? 'Send reset code' : 'Reset password'}</button>
         </form>
         {step === 'code' && <div className="reset-actions">
-          <button type="button" disabled={busy || seconds > 0} onClick={sendCode}>{seconds > 0 ? `Resend code in ${seconds}s` : 'Resend code'}</button>
-          <button type="button" disabled={busy} onClick={changeEmail}>Change email</button>
+          <button type="button" className="secondary" disabled={busy || seconds > 0} onClick={sendCode}>{seconds > 0 ? `Resend code in ${seconds}s` : 'Resend code'}</button>
+          <button type="button" className="secondary" disabled={busy} onClick={changeEmail}>Change email</button>
         </div>}
         <p><Link to="/login">Back to sign in</Link></p>
       </div>

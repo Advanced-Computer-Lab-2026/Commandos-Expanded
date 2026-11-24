@@ -1,3 +1,4 @@
+import FilterFields from '../../components/layout/FilterFields';
 import PortalSelect from '../../components/common/PortalSelect';
 import ActionMenu from '../../components/layout/ActionMenu';
 import ConfirmDialog from '../../components/layout/ConfirmDialog';
@@ -355,7 +356,7 @@ export default function CourseOfferingsPage() {
             search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={value => guard.request(() => changeWorkspace({search:value}))} label="Search course offerings" placeholder="Search by course code or name" loading={saving} />}>
             <div className="toolbar-filter-panel">
               <form className="toolbar-filter-form" onSubmit={event => event.preventDefault()}>
-                <label>Academic Year / Term
+                <FilterFields><label>Academic Year / Term
                   <PortalSelect label="Academic Year / Term" value={selectedTerm} onChange={event => { const value = event.target.value; guard.request(() => { discardDraft(); changeWorkspace({term:value,course:'',offering:''}); }); }} disabled={saving}>
                     {terms.map(term => <option key={term._id} value={term._id}>{term.academicYear} - {term.season} ({term.name})</option>)}
                   </PortalSelect>
@@ -365,7 +366,7 @@ export default function CourseOfferingsPage() {
                     <option value="">All Courses</option>
                     {uniqueCourses.map(course => <option key={course._id} value={course._id}>{course.code} - {course.name}</option>)}
                   </PortalSelect>
-                </label>
+                </label></FilterFields>
                 <div className="toolbar-filter-actions"><button type="submit" className="secondary">Done</button></div>
               </form>
             </div>

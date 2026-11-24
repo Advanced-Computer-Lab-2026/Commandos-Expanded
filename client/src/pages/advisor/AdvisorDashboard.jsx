@@ -2,58 +2,56 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import PortalState from '../../components/layout/PortalState';
 import { getMyProfile } from '../../api/profileApi';
+import { fetchAdvisorOverview } from '../../api/advisingOverviewApi';
+import { formatDateTime } from '../../utils/presentation';
+import './advisorOverview.css';
+
+const roster = '/advisor/advising-students?advisorId=me';
+const queue = statuses => `${roster}&${statuses.map(status => `workflowStatus=${encodeURIComponent(status)}`).join('&')}`;
 
 export function AdvisorDashboard() {
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [dbError, setDbError] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  const reload = () => {
-    setLoading(true);
-    setDbError(false);
-    setReloadKey((k) => k + 1);
-  };
-
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const reload = () => { setData(null); setError(false); setRevision(value => value + 1); };
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
+    Promise.all([getMyProfile(), fetchAdvisorOverview()]).then(([profile, overview]) => {
+      if (active) setData({ profile: profile.data, ...overview });
+    }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [revision]);
 
-    getMyProfile()
-      .then((res) => {
-        if (cancelled) return;
-        if (res && res.data) {
-          setProfile(res.data);
-          setDbError(false);
-        } else {
-          setDbError(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setDbError(true);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+  if (error) return <PortalState tone="error" title="Overview could not be loaded" description="Your advising workspace is temporarily unavailable." actionLabel="Try again" onAction={reload} />;
+  if (!data) return <PortalState tone="loading" title="Loading your overview" />;
 
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
-
-  if (loading) return <PortalState tone="loading" title="Loading advising workspace" />;
-  if (dbError || !profile) return <PortalState tone="error" title="Workspace could not be loaded" description="Your profile is temporarily unavailable." actionLabel="Try again" onAction={reload} />;
+  const metrics = [
+    ['Need planning', data.counts.needsPlanning, queue(['Not Started', 'Draft', 'Reopened'])],
+    ['Change requests', data.counts.changeRequests, queue(['Change Request Pending'])],
+    ['Ready to process', data.counts.readyToProcess, queue(['Ready to Process'])],
+  ];
   return <div className="advisor-overview">
-    <div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Advising workspace</h1><p>{profile.fullName}{(profile.department || profile.faculty) ? ` · ${profile.department || profile.faculty}` : ''}</p></div></div>
-    <section aria-labelledby="advisor-start-title"><h2 id="advisor-start-title">Start with a student</h2>
-      <p className="academic-workspace-description">Find an advising record to select courses, review academic progress or prepare a schedule.</p>
-      <Link className="academic-workspace-link" to="/advisor/advising-students"><strong>Advising students</strong><span>Search the roster and open a student record</span><span aria-hidden="true">→</span></Link>
-      <Link className="academic-workspace-link" to="/advisor/student-schedules"><strong>Student schedules</strong><span>Compare available drafts and published timetables</span><span aria-hidden="true">→</span></Link>
+    <header className="page-heading advisor-welcome">
+      <div><h1>Welcome, {data.profile?.fullName || 'Advisor'}</h1>
+        <p>{data.counts.assigned} assigned {data.counts.assigned === 1 ? 'student' : 'students'}
+          {data.term && <> &middot; {data.term.name || `${data.term.season} ${data.term.academicYear}`}</>}
+        </p>
+        {data.term?.advisingDeadline && <p className="advisor-deadline">Advising deadline: {formatDateTime(data.term.advisingDeadline)} (Cairo)</p>}
+      </div>
+    </header>
+    <section className="advisor-overview-metrics" aria-label="Current advising workload">
+      {metrics.map(([label, count, to]) => <Link key={label} to={to}><strong>{count}</strong><span>{label}</span></Link>)}
     </section>
-    <section aria-labelledby="advisor-decisions-title"><h2 id="advisor-decisions-title">Review and planning</h2>
-      <Link className="academic-workspace-link" to="/advisor/slot-changes"><strong>Slot-change requests</strong><span>Review requests and their current decisions</span><span aria-hidden="true">→</span></Link>
-      <Link className="academic-workspace-link" to="/advisor/graduation-plans/drafts"><strong>Graduation plans</strong><span>Build and maintain students’ academic plans</span><span aria-hidden="true">→</span></Link>
+    <section className="advisor-overview-section" aria-labelledby="advisor-recent">
+      <h2 id="advisor-recent">Recent actions</h2>
+      {data.recentActions.length ? <ul className="advisor-overview-list">{data.recentActions.slice(0, 3).map(action => <li key={action._id}>
+        <div className="advisor-activity-description"><strong>{action.action}</strong>
+          {action.student ? <Link to={`/advisor/advising-students/${action.student._id}`}>{action.student.fullName}</Link> : <span>{action.studentId}</span>}
+        </div>
+        <time dateTime={action.actionDate}>{formatDateTime(action.actionDate)}</time>
+      </li>)}</ul> : <p className="advisor-overview-empty">Your recorded schedule actions will appear here.</p>}
+      {data.recentActions.length > 0 && <p className="advisor-activity-timezone">Times shown in Cairo.</p>}
     </section>
-    <p className="academic-workspace-description">Contact details and office hours are in <Link to="/advisor/profile">your profile</Link>.</p>
   </div>;
 }
 export default AdvisorDashboard;

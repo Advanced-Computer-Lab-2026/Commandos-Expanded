@@ -18,7 +18,6 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [searchText, setSearchText] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
-  const [filterDraft, setFilterDraft] = useState(null);
   const query = useMemo(() => {
     const page = Number(params.get('page'));
     return { ...Object.fromEntries(Object.keys(emptyFilters).map(key => [key, params.getAll(key).filter(Boolean)])), search: params.get('search') || '', page: Number.isSafeInteger(page) && page > 0 ? page : 1 };
@@ -26,8 +25,8 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
   const resource = useResource(loadStudents, query);
   const advisorResource = useResource(loadAdvisors, {});
   const activeCount = Object.keys(emptyFilters).filter(key => query[key].length).length;
-  const draftFilters = filterDraft || query;
-  const clearAll = () => { setSearchText(''); setFilterDraft(null); updateQuery({ ...emptyFilters, search: '', page: 1 }); };
+  const draftFilters = query;
+  const clearAll = () => { setSearchText(''); updateQuery({ ...emptyFilters, search: '', page: 1 }); };
   function updateQuery(values) {
     setParams(previous => {
       const next = new URLSearchParams(previous);
@@ -50,10 +49,9 @@ export default function StudentDirectoryPage({ basePath = '/coordinator/students
           label="Search students" placeholder="Search by student ID, name or email" />}>
         <div className="toolbar-filter-panel">
           {advisorResource.error && <p className="form-error" role="alert">Unable to load advisor names. <button type="button" className="text-button" onClick={advisorResource.reload}>Retry</button></p>}
-          <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); updateQuery({ ...Object.fromEntries(Object.keys(emptyFilters).map(key => [key, draftFilters[key]])), page: 1 }); setFilterDraft(null); }}>
-            <StudentFilterPanel filters={draftFilters} advisors={advisorResource.data || []} setFilters={(key, value) => setFilterDraft(previous => ({ ...(previous || query), [key]: value }))} />
+          <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); updateQuery({ ...Object.fromEntries(Object.keys(emptyFilters).map(key => [key, draftFilters[key]])), page: 1 }); }}>
+            <StudentFilterPanel filters={draftFilters} advisors={advisorResource.data || []} setFilters={(key, value) => updateQuery({ [key]: value, page: 1 })} />
             <div className="toolbar-filter-actions">
-              <button type="submit" className="primary">Apply filters</button>
               <button type="button" className="secondary" onClick={clearAll}>Clear filters</button>
             </div>
           </form>

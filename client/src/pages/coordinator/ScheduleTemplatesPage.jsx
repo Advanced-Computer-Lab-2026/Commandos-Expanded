@@ -1,3 +1,6 @@
+import FilterToolbar from '../../components/layout/FilterToolbar';
+import FilterFields from '../../components/layout/FilterFields';
+import ToolbarSearch from '../../components/layout/ToolbarSearch';
 import PortalSelect from '../../components/common/PortalSelect';
 import RowActionsModal from '../../components/layout/RowActionsModal';
 import { openTableRow } from '../../utils/tableRowAction';
@@ -21,7 +24,8 @@ function slotsByDay(slots) {
 }
 
 export default function ScheduleTemplatesPage() {
-  const [query, setQuery] = useState({ page: 1, term: '', major: '', semester: '', isPublished: '' });
+  const [query, setQuery] = useState({ page: 1, search: '', term: '', major: '', semester: '', isPublished: '' });
+  const [searchText, setSearchText] = useState('');
   const [modal, setModal] = useState(null), [notice, setNotice] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const templates = useResource(listScheduleTemplates, query);
@@ -35,12 +39,15 @@ export default function ScheduleTemplatesPage() {
     {notice && <p className="success-message" role="status">{notice}</p>}
     {options.error && <p className="form-error" role="alert">{options.error} <button className="text-button" onClick={options.reload}>Retry term options</button></p>}
     <section className="data-card">
-      <div className="toolbar template-toolbar">
+      <FilterToolbar filterCount={['term', 'major', 'semester', 'isPublished'].filter(key => query[key]).length}
+        search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={value => filter('search', value)} label="Search schedule templates" placeholder="Search group, term or major" />}>
+        <div className="toolbar-filter-form"><FilterFields>
         <label>Academic term<PortalSelect label="Academic term" value={query.term} disabled={options.loading || Boolean(options.error)} onChange={event => filter('term', event.target.value)}><option value="">All academic terms</option>{options.data?.terms.map(term => <option key={term._id} value={term._id}>{term.name}</option>)}</PortalSelect></label>
         <label>Major<PortalSelect label="Major" value={query.major} onChange={event => filter('major', event.target.value)}><option value="">All majors</option><option>CS</option><option>DMET</option></PortalSelect></label>
         <label>Semester<PortalSelect label="Semester" value={query.semester} onChange={event => filter('semester', event.target.value)}><option value="">All semesters</option>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</PortalSelect></label>
         <label>Status<PortalSelect label="Status" value={query.isPublished} onChange={event => filter('isPublished', event.target.value)}><option value="">All templates</option><option value="true">Published</option><option value="false">Draft</option></PortalSelect></label>
-      </div>
+        </FilterFields><div className="toolbar-filter-actions"><button type="button" className="secondary" onClick={() => { setSearchText(''); setQuery({ page: 1, search: '', term: '', major: '', semester: '', isPublished: '' }); }}>Clear filters</button></div></div>
+      </FilterToolbar>
       <ResourceState loading={templates.loading} error={templates.error} empty={templates.data?.items.length === 0} emptyText="No schedule templates found." retry={templates.reload} />
       {!templates.loading && !templates.error && templates.data?.items.length > 0 && <div className="table-scroll"><table>
         <caption className="sr-only">Standard schedule templates by academic term and cohort</caption><thead><tr><th>Term</th><th>Cohort</th><th>Study group</th><th>Courses and timetable</th><th>Status</th></tr></thead>

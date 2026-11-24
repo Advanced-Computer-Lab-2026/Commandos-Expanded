@@ -1,19 +1,27 @@
 import { useState } from 'react';
+import FilterFields from '../layout/FilterFields';
 import PortalSelect from '../common/PortalSelect';
 
-const emptyFilters = { status: '', advisorId: '', courseId: '', submittedFrom: '', submittedTo: '' };
-/* Req 45: filter by request status, advisor, course and submission date. The advisor filter is for Coordinators.
-   Choices are staged here and only applied (and the list reloaded) when Apply filters is pressed. */
+// Filter choices immediately update the request list.
 export default function SlotChangeFilterPanel({ filters, options, showAdvisorFilter, onChange, onClear }) {
-  const [draft, setDraft] = useState(filters);
-  const set = (key, value) => setDraft(current => ({ ...current, [key]: value }));
+  const [dateDraft, setDateDraft] = useState(null);
+  const draft = dateDraft ? { ...filters, ...dateDraft } : filters;
+  const set = (key, value) => {
+    const next = { ...draft, [key]: value };
+    if (next.submittedFrom && next.submittedTo && next.submittedFrom > next.submittedTo) {
+      setDateDraft({ submittedFrom: next.submittedFrom, submittedTo: next.submittedTo });
+      return;
+    }
+    setDateDraft(null);
+    onChange(next);
+  };
   const active = Object.values(filters).some(Boolean) || Object.values(draft).some(Boolean);
   const invalidDates = Boolean(draft.submittedFrom && draft.submittedTo && draft.submittedFrom > draft.submittedTo);
   const apply = event => { event.preventDefault(); if (!invalidDates) onChange(draft); };
-  const clear = () => { setDraft(emptyFilters); onClear(); };
+  const clear = () => { setDateDraft(null); onClear(); };
 
   return <div className="toolbar-filter-panel"><form className="toolbar-filter-form" aria-label="Request filters" onSubmit={apply}>
-      <label>Status
+      <FilterFields><label>Status
         <PortalSelect label="Status" value={draft.status} onChange={event => set('status', event.target.value)}>
           <option value="">All statuses</option>
           {options.statuses.map(status => <option key={status} value={status}>{status}</option>)}
@@ -39,10 +47,10 @@ export default function SlotChangeFilterPanel({ filters, options, showAdvisorFil
       <label>Submitted to
         <input type="date" value={draft.submittedTo} min={draft.submittedFrom || undefined}
           onChange={event => set('submittedTo', event.target.value)} />
-      </label>
+      </label></FilterFields>
       <div className="toolbar-filter-actions">
-        <button type="submit" className="primary" disabled={invalidDates}>Apply filters</button>
         <button type="button" className="secondary" disabled={!active} onClick={clear}>Clear filters</button>
       </div>
+      {invalidDates && <p className="form-error" role="alert">Start date must be on or before end date.</p>}
     </form></div>;
 }

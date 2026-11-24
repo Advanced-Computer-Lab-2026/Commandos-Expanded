@@ -4,6 +4,8 @@ import { auth as protect } from '../middleware/auth.js';
 
 const router = express.Router();
 
+router.get('/advisor', protect, controller.getAdvisorOverview);
+
 router.get('/student/:id/overview', protect, controller.getStudentOverview);
 
 export default router;

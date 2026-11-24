@@ -20,7 +20,6 @@ export default function AdvisingStudentListPage() {
   const [query, setQuery] = useSearchParams();
   const search = useMemo(() => ({ text: query.get('search') || '' }), [query]);
   const [searchText, setSearchText] = useState(search.text);
-  const [filterDraft, setFilterDraft] = useState(null);
   const filters = useMemo(() => Object.fromEntries(Object.keys(emptyFilters).map(key => [key, query.getAll(key).filter(value => value && value !== 'all')])), [query]);
   const activeFilterCount = Object.values(filters).filter(values => values.length > 0).length;
   const pagination = useMemo(() => {
@@ -106,15 +105,14 @@ export default function AdvisingStudentListPage() {
       <div className="advisor-roster-layout">
         <div>
           <div className="advisor-students-toolbar">
-            <FilterToolbar filterCount={activeFilterCount} onOpen={() => setFilterDraft({ ...filters })}
+            <FilterToolbar filterCount={activeFilterCount}
               search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => changeSearch({ text })} loading={loading}
                 label="Search advising students" placeholder="Search by name, ID or email" />}>
               <div className="toolbar-filter-panel">
-                <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); changeFilters(filterDraft || filters); }}>
-                  <StudentFilters filters={filterDraft || filters} setFilters={setFilterDraft} showSemesterFilter={false} showPendingRequestFilter showMyStudents={user.role === 'Advisor'} />
+                <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); changeFilters(filters); }}>
+                  <StudentFilters filters={filters} setFilters={changeFilters} showSemesterFilter={false} showPendingRequestFilter showMyStudents={user.role === 'Advisor'} />
                   <div className="toolbar-filter-actions">
-                    <button type="submit" className="primary">Apply filters</button>
-                    <button type="button" className="secondary" onClick={() => { setFilterDraft({ ...emptyFilters }); changeFilters(emptyFilters); }}>Clear filters</button>
+                    <button type="button" className="secondary" onClick={() => { changeFilters(emptyFilters); }}>Clear filters</button>
                   </div>
                 </form>
               </div>

@@ -1,3 +1,4 @@
+import FilterFields from '../../components/layout/FilterFields';
 import PortalSelect from '../../components/common/PortalSelect';
 import FilterToolbar from '../../components/layout/FilterToolbar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
@@ -45,7 +46,7 @@ export default function UserAccountsPage() {
     reload();
   }
   const applySearch = text => setQuery(previous => ({ ...previous, search: text, page: 1 }));
-  const applyFilters = event => { event.preventDefault(); setQuery(previous => ({ ...previous, ...draft, page: 1 })); };
+  const changeFilter = (key, value) => { setDraft(d => ({ ...d, [key]: value })); setQuery(q => ({ ...q, [key]: value, page: 1 })); };
   const clearFilters = () => { const empty = { role: '', accountStatus: '' }; setDraft(empty); setQuery(previous => ({ ...previous, ...empty, page: 1 })); };
   const showTable = !loading && !error && result?.items.length > 0;
 
@@ -57,10 +58,10 @@ export default function UserAccountsPage() {
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={applySearch} active={Boolean(query.search)} loading={loading}
           label="Search accounts" placeholder="Name, GUC email or student ID" />}>
         <div className="toolbar-filter-panel">
-          <form className="toolbar-filter-form" onSubmit={applyFilters}>
-            <label>Role<PortalSelect label="Role" value={draft.role} onChange={event => setDraft(d => ({ ...d, role: event.target.value }))}><option value="">All roles</option>{ROLES.map(role => <option key={role}>{role}</option>)}</PortalSelect></label>
-            <label>Account status<PortalSelect label="Account status" value={draft.accountStatus} onChange={event => setDraft(d => ({ ...d, accountStatus: event.target.value }))}><option value="">All statuses</option><option>Active</option><option>Inactive</option></PortalSelect></label>
-            <div className="toolbar-filter-actions"><button type="submit" className="primary">Apply filters</button><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
+          <form className="toolbar-filter-form" onSubmit={event => event.preventDefault()}>
+            <FilterFields><label>Role<PortalSelect label="Role" value={draft.role} onChange={event => changeFilter('role', event.target.value)}><option value="">All roles</option>{ROLES.map(role => <option key={role}>{role}</option>)}</PortalSelect></label>
+            <label>Account status<PortalSelect label="Account status" value={draft.accountStatus} onChange={event => changeFilter('accountStatus', event.target.value)}><option value="">All statuses</option><option>Active</option><option>Inactive</option></PortalSelect></label></FilterFields>
+            <div className="toolbar-filter-actions"><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
           </form>
         </div>
       </FilterToolbar>

@@ -16,7 +16,6 @@ const ExtraHoursRequestsPage = () => {
   const [requests, setRequests] = useState([]);
   const [studentSearch, setStudentSearch] = useState('');
   const [filters, setFilters] = useState(emptyFilters);
-  const [draftFilters, setDraftFilters] = useState(emptyFilters);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -70,7 +69,7 @@ const ExtraHoursRequestsPage = () => {
     return () => { cancelled = true; };
   }, [filters]);
 
-  const resetAll = () => { setStudentSearch(''); setPage(1); setFilters(emptyFilters); setDraftFilters(emptyFilters); };
+  const resetAll = () => { setStudentSearch(''); setPage(1); setFilters(emptyFilters); };
 
   const handleDecision = async (requestId, decisionData) => {
     try {
@@ -97,11 +96,10 @@ const ExtraHoursRequestsPage = () => {
         search={<ToolbarSearch value={studentSearch} onChange={setStudentSearch} onSearch={updateStudentFilter} active={Boolean(filters.studentId)}
           label="Search by student ID" placeholder="Search by student ID" />}>
         <div className="toolbar-filter-panel">
-          <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); setPage(1); setFilters(current => ({ ...draftFilters, studentId: current.studentId })); }}>
-            <ExtraHoursFilterPanel filters={draftFilters} options={filterOptions} onFilterChange={setDraftFilters} />
+          <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); setPage(1); setFilters(current => ({ ...filters, studentId: current.studentId })); }}>
+            <ExtraHoursFilterPanel filters={filters} options={filterOptions} onFilterChange={next => { setPage(1); setLoading(true); setFilters(next); }} />
             <div className="toolbar-filter-actions">
-              <button type="submit" className="primary">Apply filters</button>
-              <button type="button" className="secondary" disabled={!hasFilters(filters) && !hasFilters(draftFilters)} onClick={resetAll}>Clear filters</button>
+              <button type="button" className="secondary" disabled={!hasFilters(filters)} onClick={resetAll}>Clear filters</button>
             </div>
           </form>
         </div>

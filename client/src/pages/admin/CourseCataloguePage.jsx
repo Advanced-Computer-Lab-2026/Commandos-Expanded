@@ -1,3 +1,4 @@
+import FilterFields from '../../components/layout/FilterFields';
 import PortalSelect from '../../components/common/PortalSelect';
 import FilterToolbar from '../../components/layout/FilterToolbar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
@@ -34,7 +35,7 @@ export default function CourseCataloguePage() {
     close(); if (query.page > 1 && modal.action === 'delete') setQuery(q => ({ ...q, page: 1 })); resource.reload();
   }
   const applySearch = text => setQuery(q => ({ ...q, search: text, page: 1 }));
-  const applyFilters = event => { event.preventDefault(); setQuery(q => ({ ...q, ...draft, page: 1 })); };
+  const changeFilter = (key, value) => { setDraft(d => ({ ...d, [key]: value })); setQuery(q => ({ ...q, [key]: value, page: 1 })); };
   const clearFilters = () => { setDraft(EMPTY_FILTERS); setQuery(q => ({ ...q, ...EMPTY_FILTERS, page: 1 })); };
   return <><div className="page-heading"><div><p className="eyebrow">ACADEMIC MANAGEMENT</p><h1>Course catalogue</h1><p>One place for courses, electives and their prerequisites.</p></div><div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><button className="secondary" onClick={() => setModal({ action: 'import' })}><UploadCloud size={18} />Import</button><button className="primary" onClick={() => setModal({ action: 'create' })}><Plus size={18} />Create course</button></div></div>
     {toast && <SuccessNotice key={toast.id} title={toast.title} message={toast.message} onDone={dismissToast} />}
@@ -44,9 +45,9 @@ export default function CourseCataloguePage() {
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={applySearch} active={Boolean(query.search)} loading={resource.loading}
           label="Search courses" placeholder="Search code or course name…" />}>
         <div className="toolbar-filter-panel">
-          <form className="toolbar-filter-form" onSubmit={applyFilters}>
-            {filterFields.map(([key, label, options]) => <label key={key}>{label}<PortalSelect label={label} value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))}><option value="">Any {label.toLowerCase()}</option>{options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</PortalSelect></label>)}
-            <div className="toolbar-filter-actions"><button type="submit" className="primary">Apply filters</button><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
+          <form className="toolbar-filter-form" onSubmit={event => event.preventDefault()}>
+            <FilterFields>{filterFields.map(([key, label, options]) => <label key={key}>{label}<PortalSelect label={label} value={draft[key]} onChange={e => changeFilter(key, e.target.value)}><option value="">Any {label.toLowerCase()}</option>{options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</PortalSelect></label>)}</FilterFields>
+            <div className="toolbar-filter-actions"><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
           </form>
         </div>
       </FilterToolbar>

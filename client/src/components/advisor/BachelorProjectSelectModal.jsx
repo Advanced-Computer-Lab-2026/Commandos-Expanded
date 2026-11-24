@@ -1,3 +1,4 @@
+import FilterFields from '../layout/FilterFields';
 import { formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
@@ -1042,7 +1043,12 @@ export function MandatoryRemovalRequestsPage() {
   const [dateTo, setDateTo] = useState('');
   const [searchText, setSearchText] = useState('');
   const [draft, setDraft] = useState({ advisorId: '', status: '', dateFrom: '', dateTo: '' });
-  const setDraftField = (key, value) => setDraft(current => ({ ...current, [key]: value }));
+  const setDraftField = (key, value) => {
+    const next = { ...draft, [key]: value };
+    setDraft(next);
+    if (next.dateFrom && next.dateTo && next.dateFrom > next.dateTo) return;
+    setAdvisorId(next.advisorId); setStatus(next.status); setDateFrom(next.dateFrom); setDateTo(next.dateTo);
+  };
   useEffect(() => {
     const controller = new AbortController();
     getMandatoryRemovalRequests(controller.signal).then(result => { if (!controller.signal.aborted) { setRequests(result.requests); setAdvisors(result.advisors || []); } })
@@ -1081,13 +1087,12 @@ export function MandatoryRemovalRequestsPage() {
           label="Search removal requests" placeholder="Student ID, course code, advisor or email" />}>
         <div className="toolbar-filter-panel">
           <form className="toolbar-filter-form" onSubmit={applyFilters}>
-            <label>Advisor<PortalSelect aria-label="Filter by advisor" value={draft.advisorId} onChange={e => setDraftField('advisorId', e.target.value)}><option value="">All advisors</option>{advisors.map(a => <option key={a.id} value={a.id}>{a.fullName}</option>)}</PortalSelect></label>
+            <FilterFields><label>Advisor<PortalSelect aria-label="Filter by advisor" value={draft.advisorId} onChange={e => setDraftField('advisorId', e.target.value)}><option value="">All advisors</option>{advisors.map(a => <option key={a.id} value={a.id}>{a.fullName}</option>)}</PortalSelect></label>
             <label>Request status<PortalSelect aria-label="Request status" value={draft.status} onChange={e => setDraftField('status', e.target.value)}><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></PortalSelect></label>
             <label>Submitted from<input type="date" aria-label="Submitted from" value={draft.dateFrom} max={draft.dateTo || undefined} onChange={e => setDraftField('dateFrom', e.target.value)} /></label>
-            <label>Submitted to<input type="date" aria-label="Submitted to" value={draft.dateTo} min={draft.dateFrom || undefined} onChange={e => setDraftField('dateTo', e.target.value)} /></label>
+            <label>Submitted to<input type="date" aria-label="Submitted to" value={draft.dateTo} min={draft.dateFrom || undefined} onChange={e => setDraftField('dateTo', e.target.value)} /></label></FilterFields>
             <div className="toolbar-filter-actions">
               <p role="status">{requests ? filteredRequests.length + ' of ' + requests.length + ' requests' : 'Loading requests…'}</p>
-              <button type="submit" className="primary" disabled={invalidDates}>Apply filters</button>
               <button type="button" className="secondary" onClick={clearFilters}>Clear filters</button>
             </div>
           </form>

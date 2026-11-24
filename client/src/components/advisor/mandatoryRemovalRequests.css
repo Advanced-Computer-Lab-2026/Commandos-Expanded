@@ -1,5 +1,5 @@
 .mandatory-removal-requests-page { min-width:0; }
-.mandatory-removal-requests-page tr.table-row-openable td:first-child { color: var(--forest-dark); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.mandatory-removal-requests-page tr.table-row-openable td:first-child { color: var(--forest-dark); font-weight: 650; text-decoration: none; }
 .ed-shell .mandatory-removal-requests-page>.page-heading>div:first-child { flex:1 1 auto; }
 .ed-shell .mandatory-removal-requests-page .mandatory-request-filters { padding:20px; margin-bottom:24px; }
 .mandatory-request-toolbar { display:grid; grid-template-columns:minmax(200px,260px) repeat(4,minmax(0,1fr)); gap:14px; align-items:end; }

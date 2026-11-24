@@ -1,3 +1,4 @@
+import FilterFields from '../layout/FilterFields';
 import MultiFilterSelect from './MultiFilterSelect';
 import { useEffect, useState } from 'react';
 import { listAdvisors } from '../../api/advisorManagementApi';
@@ -35,7 +36,7 @@ export default function StudentFilters({ filters, setFilters, showAdvisorFilter 
   const updateFilter = (key, value) => setFilters(previous => ({ ...previous, [key]: value }));
   const choices = values => values.map(value => ({ value, label: value }));
   const selected = key => Array.isArray(filters[key]) ? filters[key] : filters[key] && filters[key] !== 'all' ? [filters[key]] : [];
-  return <div className="student-roster-filter-fields">
+  return <div className="student-roster-filter-fields"><FilterFields>
     {showAdvisorFilter && <div className="filter-group">
       <MultiFilterSelect label="Advisor" value={selected('advisorId')} onChange={value => updateFilter('advisorId', value)}
         onOpen={() => window.dispatchEvent(new Event('advisor-filter-open'))}
@@ -58,5 +59,5 @@ export default function StudentFilters({ filters, setFilters, showAdvisorFilter 
         options={choices(['Probation', 'More than two failed courses in a season', 'Unattended courses', 'Undeclared CS or DMET major', 'Transfer from another major/university'])}
         onChange={value => updateFilter('advisingReason', value)} /></div>
     </>}
-  </div>;
+  </FilterFields></div>;
 }

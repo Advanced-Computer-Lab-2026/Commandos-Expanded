@@ -1,3 +1,4 @@
+import FilterFields from '../../components/layout/FilterFields';
 import { formatMoney, formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
 import MultiFilterSelect from '../../components/common/MultiFilterSelect';
@@ -31,13 +32,14 @@ export function CoordinatorExtraHoursTabs() {
   </>;
 }
 
-// Search + Filters toolbar: the search and the filter choices are applied only with Search / Apply filters.
+// URL filters apply immediately and reset pagination.
 function Filters({ params, onApply }) {
   const appliedDate = params.get('date') || params.get('startDate') || params.get('endDate') || '';
   const appliedSearch = params.get('search') || '';
   const appliedFilters = { date: appliedDate, settlementOption: params.getAll('settlementOption'), status: params.getAll('status') };
   const [searchText, setSearchText] = useState(appliedSearch);
-  const [draft, setDraft] = useState(appliedFilters);
+  const draft = appliedFilters;
+  const changeFilter = (key, value) => onApply(withValues(appliedSearch, { ...appliedFilters, [key]: value }));
   const withValues = (search, values) => {
     const next = new URLSearchParams();
     if (search) next.set('search', search);
@@ -46,20 +48,19 @@ function Filters({ params, onApply }) {
     values.status.forEach(item => next.append('status', item));
     return next;
   };
-  const clearAll = () => { setSearchText(''); setDraft({ date: '', settlementOption: [], status: [] }); onApply(new URLSearchParams()); };
+  const clearAll = () => { setSearchText(''); onApply(new URLSearchParams()); };
   const filterCount = [appliedDate, appliedFilters.settlementOption.length, appliedFilters.status.length].filter(Boolean).length;
   return <FilterToolbar filterCount={filterCount}
     search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={text => onApply(withValues(text, appliedFilters))} active={Boolean(appliedSearch)}
       label="Search financial records" placeholder="Student ID, request ID or reference" maxLength={120} />}>
     <div className="toolbar-filter-panel">
       <form className="toolbar-filter-form" onSubmit={event => { event.preventDefault(); onApply(withValues(appliedSearch, draft)); }}>
-        <label>Date (Cairo)
-          <input name="date" aria-label="Specific date (Cairo)" type="date" value={draft.date} onChange={event => setDraft(current => ({ ...current, date: event.target.value }))} />
+        <FilterFields><label>Date (Cairo)
+          <input name="date" aria-label="Specific date (Cairo)" type="date" value={draft.date} onChange={event => changeFilter('date', event.target.value)} />
         </label>
-        <MultiFilterSelect label="Settlement option" value={draft.settlementOption} options={options.map(value => ({ value, label: value }))} onChange={value => setDraft(current => ({ ...current, settlementOption: value }))} />
-        <MultiFilterSelect label="Status" value={draft.status} options={statuses.map(value => ({ value, label: value }))} onChange={value => setDraft(current => ({ ...current, status: value }))} />
+        <MultiFilterSelect label="Settlement option" value={draft.settlementOption} options={options.map(value => ({ value, label: value }))} onChange={value => changeFilter('settlementOption', value)} />
+        <MultiFilterSelect label="Status" value={draft.status} options={statuses.map(value => ({ value, label: value }))} onChange={value => changeFilter('status', value)} /></FilterFields>
         <div className="toolbar-filter-actions">
-          <button type="submit" className="primary">Apply filters</button>
           <button type="button" className="secondary" onClick={clearAll}>Clear filters</button>
         </div>
       </form>

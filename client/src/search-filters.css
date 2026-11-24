@@ -1,0 +1,30 @@
+/* Compact, live filtering shared by every list workspace. */
+.ed-shell .ed-main .filter-toolbar { padding: 12px; margin-bottom: 20px; }
+.ed-shell .ed-main .filter-toolbar-row { align-items: end; gap: 12px; flex-wrap: wrap; }
+.ed-shell .ed-main .filter-toolbar-row > .toolbar-search-group { flex: 0 1 320px; width: 320px; max-width: 100%; min-width: 220px; padding: 0; }
+.ed-shell .ed-main .filter-toolbar .toolbar-search-group > .filter-toolbar-search { flex: 1 1 auto; min-height: 42px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); }
+.ed-shell .ed-main .filter-toolbar-search input { padding: 10px 0; font-size: 14px; }
+.ed-shell .ed-main .toolbar-quick-filters { display: flex; flex: 1 1 300px; min-width: 0; align-items: end; gap: 12px; }
+.ed-shell .ed-main .toolbar-quick-filters > * { flex: 1 1 140px; min-width: 0; max-width: 240px; margin: 0; }
+.ed-shell .ed-main .toolbar-quick-filters :is(label, .filter-group, .eh-filter-item) { min-width: 0; margin-bottom: 0; }
+.ed-shell .ed-main .toolbar-quick-filters > label { display: flex; flex-direction: column; gap: 5px; font-size: 14px; }
+.ed-shell .ed-main .toolbar-quick-filters .eh-multi-filter-label { display: block; margin-bottom: 5px; font-size: 14px; }
+.ed-shell .ed-main .toolbar-quick-filters :is(.portal-select-trigger, .multi-filter-select > summary, input) { min-height: 42px; }
+.ed-shell .ed-main .filter-toolbar-toggle { min-height: 42px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); white-space: nowrap; }
+.ed-shell .ed-main .filter-toolbar-action { margin-left: auto; }
+.ed-shell .ed-main .filter-toolbar-hint { padding: 12px 18px 0; margin: 0; font-size: 14px; color: var(--sub); }
+.ed-shell .ed-main .filter-toolbar-dialog-body .toolbar-filter-form { align-items: end; }
+.ed-shell .ed-main .toolbar-quick-filters:empty { display: none; }
+.ed-shell .ed-main .toolbar-search-group:not(.filter-toolbar-row > *) { max-width: 360px; }
+/* Student and record names retain their existing click/focus behavior. */
+.ed-shell .ed-main :is(.table-primary-action, .table-primary-link, .financial-record-link, .student-link, .record-row-link),
+.ed-shell .ed-main tr.table-row-openable td:first-child,
+.ed-shell .ed-main tr.table-row-openable td:first-child :is(a, button, strong) { text-decoration: none; }
+@media (max-width: 760px) {
+  .ed-shell .ed-main .filter-toolbar-row > .toolbar-search-group { flex: 1 1 100%; width: 100%; }
+  .ed-shell .ed-main .toolbar-quick-filters { flex: 1 1 100%; }
+  .ed-shell .ed-main .toolbar-quick-filters > * { max-width: none; }
+  .ed-shell .ed-main .filter-toolbar-toggle { flex: 0 0 auto; }
+}
+
+.ed-shell :is(.ed-main, .admin-modal) :is(input[type="search"], .student-search-bar, .plan-editor-toolbar > input) { max-width: 360px; }

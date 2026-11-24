@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { MongoMemoryReplSet, MongoMemoryServer } from 'mongodb-memory-server';
 import advisorManagementRoutes from '../../routes/advisorManagementRoutes.js';
 import advisorStudentDirectoryRoutes from '../../routes/advisorStudentDirectoryRoutes.js';
+import advisingOverviewRoutes from '../../routes/advisingOverviewRoutes.js';
 import studentDetailRoutes from '../../routes/studentDetailRoutes.js';
 import userRoutes from '../../routes/userRoutes.js';
 import academicHistoryRoutes from '../../routes/academicHistoryRoutes.js';
@@ -35,6 +36,7 @@ export async function startTestApp({ replicaSet = false } = {}) {
   app.use('/api/advisors', advisorManagementRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
+  app.use('/api/advising-overview', advisingOverviewRoutes);
   app.use((err, req, res, next) => {
     const status = err.status || 500;
     if (status === 500) console.error(err);

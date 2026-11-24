@@ -2,6 +2,11 @@ import asyncHandler from '../utils/asyncHandler.js';
 import * as advisingOverviewService from '../services/advisingOverviewService.js';
 import { requireActor } from '../utils/advisingRules.js';
 
+export const getAdvisorOverview = asyncHandler(async (req, res) => {
+  requireActor(req.user, ['Advisor']);
+  res.json(await advisingOverviewService.getAdvisorOverview(req.user._id));
+});
+
 /* GET /student/:id/overview — Req 59 */
 export const getStudentOverview = asyncHandler(async (req, res) => {
   const { id } = req.params;

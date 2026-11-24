@@ -741,3 +741,19 @@ it('serializes same-major tutorial reservations while permitting different-major
  const joint=await request('', 'POST',templateInput({major:'DMET',semester:selected.semester}));
  assert.equal(joint.status,201,JSON.stringify(joint.body));
 });
+
+
+it('searches all matching templates before pagination and combines search with filters', async () => {
+  const first = await createTemplate();
+  await createTemplate({ studyGroup: 'G15', isPublished: false, slots: [] });
+  for (const search of ['g14', 'Main test term', '2026/2027', 'winter', 'cs']) {
+    const result = await request('?search=' + encodeURIComponent(search));
+    assert.equal(result.status, 200);
+    assert.ok(result.body.items.some(item => item._id === first._id), search);
+  }
+  const group = await request('?search=g14');
+  assert.equal(group.body.total, 1);
+  assert.equal((await request('?search=G14&major=DMET')).body.total, 0);
+  assert.equal((await request('?search=' + encodeURIComponent('.*'))).body.total, 0, 'search treats regex characters literally');
+  assert.equal((await request('?search=' + 'x'.repeat(201))).status, 400);
+});

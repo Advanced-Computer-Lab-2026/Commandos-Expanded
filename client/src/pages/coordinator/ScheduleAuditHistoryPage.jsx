@@ -54,7 +54,10 @@ export default function ScheduleAuditHistoryPage() {
   }, [appliedFilters, appliedSearch, page, reloadKey, studentId, historyType]);
 
   function updateFilter(key, value) {
-    setFilters(current => ({ ...current, [key]: value }));
+    const next = { ...filters, [key]: value };
+    setFilters(next);
+    if (next.startDate && next.endDate && next.startDate > next.endDate) return;
+    setLoading(true); setError(''); setPage(1); setAppliedFilters(next);
   }
 
   function applyFilters() {

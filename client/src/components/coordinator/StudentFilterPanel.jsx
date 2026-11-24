@@ -1,3 +1,4 @@
+import FilterFields from '../layout/FilterFields';
 import MultiFilterSelect from '../common/MultiFilterSelect';
 
 const normalStatuses = ['Schedule Assigned', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired'];
@@ -32,7 +33,7 @@ export default function StudentFilterPanel({ filters = {}, setFilters, advisors 
   return (
     <div
       className="student-roster-filter-fields"
-    >
+    ><FilterFields>
       {visibleFilters.map(({ key, label, options }) => (
         <div className="filter-group" key={key}>
           <MultiFilterSelect label={label} value={filters[key] || []} onChange={value => setFilters(key,value)}
@@ -43,6 +44,6 @@ export default function StudentFilterPanel({ filters = {}, setFilters, advisors 
         <MultiFilterSelect label="ASSIGNED ADVISOR" value={filters.advisor || []} onChange={value => setFilters('advisor',value)}
           options={[{value:'unassigned',label:'Unassigned'}, ...advisors.map(advisor => ({value:advisor.id || advisor._id,label:advisor.fullName || advisor.name}))]} />
       </div>}
-    </div>
+    </FilterFields></div>
   );
 }

@@ -114,6 +114,12 @@ export async function listTemplates(query) {
     enumeration(query.isPublished, ['true', 'false'], 'publication status');
     filter.isPublished = query.isPublished === 'true';
   }
+  const search = searchText(query.search);
+  if (search) {
+    const match = { $regex: search, $options: 'i' };
+    const terms = await AcademicTerm.find({ $or: [{ name: match }, { academicYear: match }, { season: match }] }).select('_id').lean();
+    filter.$or = [{ studyGroup: match }, { major: match }, { term: { $in: terms.map(term => term._id) } }];
+  }
   const [items, total] = await Promise.all([
     ScheduleTemplate.find(filter).populate(populate).sort({ semester: 1, major: 1, studyGroup: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
     ScheduleTemplate.countDocuments(filter),

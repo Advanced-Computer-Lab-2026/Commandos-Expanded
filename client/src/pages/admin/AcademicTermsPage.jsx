@@ -1,3 +1,4 @@
+import FilterFields from '../../components/layout/FilterFields';
 import PortalSelect from '../../components/common/PortalSelect';
 import FilterToolbar from '../../components/layout/FilterToolbar';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
@@ -53,7 +54,7 @@ export default function AcademicTermsPage() {
     finally { setDeleteBusy(false); }
   }
   const applySearch = text => setQuery(q => ({ ...q, search: text, page: 1 }));
-  const applyFilters = event => { event.preventDefault(); setQuery(q => ({ ...q, ...draft, page: 1 })); };
+  const changeFilter = (key, value) => { setDraft(d => ({ ...d, [key]: value })); setQuery(q => ({ ...q, [key]: value, page: 1 })); };
   const clearFilters = () => { setDraft(EMPTY_FILTERS); setQuery(q => ({ ...q, ...EMPTY_FILTERS, page: 1 })); };
   const items = resource.data?.items || [];
   const showTable = !resource.loading && !resource.error && items.length > 0;
@@ -65,11 +66,11 @@ export default function AcademicTermsPage() {
         search={<ToolbarSearch value={searchText} onChange={setSearchText} onSearch={applySearch} active={Boolean(query.search)} loading={resource.loading}
           label="Search terms" placeholder="Search by term name…" />}>
         <div className="toolbar-filter-panel">
-          <form className="toolbar-filter-form" onSubmit={applyFilters}>
-            <label>Season<PortalSelect label="Season" value={draft.season} onChange={e => setDraft(d => ({ ...d, season: e.target.value }))}><option value="">All seasons</option>{['Winter', 'Spring', 'Summer'].map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
-            <label>Status<PortalSelect label="Term status" value={draft.status} onChange={e => setDraft(d => ({ ...d, status: e.target.value }))}><option value="">All statuses</option>{['Current', 'Upcoming', 'Active', 'Past'].map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
-            <label>Academic year<PortalSelect label="Academic year" value={draft.academicYear} onChange={e => setDraft(d => ({ ...d, academicYear: e.target.value }))}><option value="">All academic years</option>{years.map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
-            <div className="toolbar-filter-actions"><button type="submit" className="primary">Apply filters</button><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
+          <form className="toolbar-filter-form" onSubmit={event => event.preventDefault()}>
+            <FilterFields><label>Season<PortalSelect label="Season" value={draft.season} onChange={e => changeFilter('season', e.target.value)}><option value="">All seasons</option>{['Winter', 'Spring', 'Summer'].map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
+            <label>Status<PortalSelect label="Term status" value={draft.status} onChange={e => changeFilter('status', e.target.value)}><option value="">All statuses</option>{['Current', 'Upcoming', 'Active', 'Past'].map(value => <option key={value}>{value}</option>)}</PortalSelect></label>
+            <label>Academic year<PortalSelect label="Academic year" value={draft.academicYear} onChange={e => changeFilter('academicYear', e.target.value)}><option value="">All academic years</option>{years.map(value => <option key={value}>{value}</option>)}</PortalSelect></label></FilterFields>
+            <div className="toolbar-filter-actions"><button type="button" className="secondary" onClick={clearFilters}>Clear filters</button></div>
           </form>
         </div>
       </FilterToolbar>

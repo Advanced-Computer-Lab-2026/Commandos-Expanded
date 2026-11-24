@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import ActivityLog from '../models/ActivityLog.js';
 import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Schedule from '../models/Schedule.js';
@@ -9,6 +10,30 @@ import { academicResults, mandatoryCourseState } from '../utils/academicRecords.
 import { bachelorEligibility, creditAllowance, isProbation } from './bachelorProjectService.js';
 import { withStudentWorkflows } from './studentWorkflow.js';
 import { summarizeHourPlan } from './studentHourPlanService.js';
+
+export async function getAdvisorOverview(advisorId) {
+  const [students, term, recentActions] = await Promise.all([
+    User.find({ role: 'Advising Student', assignedAdvisor: advisorId }).select('_id fullName studentId role updatedAt').lean(),
+    AcademicTerm.findOne({ isCurrent: true }).select('name academicYear season advisingDeadline').lean(),
+    ActivityLog.find({ staffMember: advisorId }).sort({ actionDate: -1, _id: -1 }).limit(5)
+      .select('student studentId action actionDate').populate('student', 'fullName').lean(),
+  ]);
+  const roster = await withStudentWorkflows(students);
+  const planning = ['Not Started', 'Draft', 'Reopened'];
+  const priority = ['Change Request Pending', ...planning, 'Ready to Process'];
+  return {
+    term,
+    counts: {
+      assigned: roster.length,
+      needsPlanning: roster.filter(student => planning.includes(student.workflowStatus)).length,
+      changeRequests: roster.filter(student => student.workflowStatus === 'Change Request Pending').length,
+      readyToProcess: roster.filter(student => student.workflowStatus === 'Ready to Process').length,
+    },
+    attention: roster.filter(student => priority.includes(student.workflowStatus))
+      .sort((a, b) => priority.indexOf(a.workflowStatus) - priority.indexOf(b.workflowStatus) || a.fullName.localeCompare(b.fullName)).slice(0, 5),
+    recentActions,
+  };
+}
 
 export async function getStudentOverview(studentId) {
   validateId(studentId);

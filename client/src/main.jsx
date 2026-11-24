@@ -16,3 +16,4 @@ import './interaction-states.css';
 import './elevation.css'; // so it overrides the earlier flat box-shadow rules
 import './advisor-actions.css'; // last: uses the elevation tokens
 import './workspace-readability.css';
+import './search-filters.css';

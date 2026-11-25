@@ -17,10 +17,10 @@ export const ROLE_NAV = {
     { group: 'Workspace', items: [['Advising students', '/advisor/advising-students', 'Users'], ['Slot changes', '/advisor/slot-changes', 'ArrowLeftRight']] },
     { group: 'Academic planning', items: [['Graduation plans', '/advisor/graduation-plans/drafts', 'Layers'], ['Exit-exam request', '/advisor/exit-exams', 'FileText']] },
   ],
-  'Normal Student': [{ group: 'My academics', items: [...studentAcademics, ['Schedule swaps', '/student/swap', 'ArrowLeftRight'], ['Calendar connection', '/student/calendar', 'CalendarDays']] }],
+  'Normal Student': [{ group: 'My academics', items: [...studentAcademics, ['Schedule swaps', '/student/swap', 'ArrowLeftRight']] }],
   'Advising Student': [
-    { group: 'My academics', items: [...studentAcademics, ['Scheduling preferences', '/student/preferences', 'FileText'], ['Slot change request', '/student/request-slot-change', 'ArrowLeftRight'], ['Calendar connection', '/student/calendar', 'CalendarDays']] },
-    { group: 'My progress', items: [['Graduation plan & exit exams', '/student/graduation-plan', 'Layers'], ['Academic history', '/student/history', 'FileClock'], ['Transcript', '/student/transcript', 'FileText'], ['Wallet', '/student/wallet', 'Wallet'], ['Extra-hours payment', '/student/extra-hours-payment', 'Wallet']] },
+    { group: 'My academics', items: [...studentAcademics, ['Scheduling preferences', '/student/preferences', 'FileText'], ['Slot change request', '/student/request-slot-change', 'ArrowLeftRight']] },
+    { group: 'My progress', items: [['Graduation plan & exit exams', '/student/graduation-plan', 'Layers'], ['Academic history', '/student/history', 'FileClock'], ['Transcript', '/student/transcript', 'FileText'], ['Extra-hours payment', '/student/extra-hours-payment', 'Wallet']] },
   ],
 };
 
@@ -47,7 +47,7 @@ export function workspaceNavigation(role, pathname, search = '', state = null) {
     const sectionPath = prefix === 'advisor' ? '/advisor/advising-students' : `/${prefix}/students`;
     const recordPath = `${sectionPath}/${id}`;
     const crumbs = [{label:prefix === 'advisor' ? 'Advising students' : 'Students',to:sectionPath}];
-    const viewLabel = ({information:'View Student Information',courses:'Select Schedule Courses',activity:'View Recent Activity','extra-hours':'View Extra-Hours Requests'})[query.get('view')];
+    const viewLabel = ({information:'View Student Information',courses:'Select Schedule Courses','extra-hours':'View Extra-Hours Requests'})[query.get('view')];
     if (!leaf && viewLabel) crumbs.push({label:'Student record',to:recordPath},{label:viewLabel});
     else if (leaf) crumbs.push({label:'Student record',to:recordPath},{label:({history:'View Academic History',transcript:'View Transcript',schedule:'View Schedule',draft:'Open Draft Schedule'})[leaf]});
     else crumbs.push({label:'Student record'});
@@ -58,10 +58,11 @@ export function workspaceNavigation(role, pathname, search = '', state = null) {
   const [label,sectionPath] = selected;
   if (pathname === sectionPath) return {sectionPath,crumbs:[{label}]};
   const suffix = pathname.slice(sectionPath.length);
+  if (sectionPath.endsWith('/schedule-templates') && /^\/[^/]+\/edit$/.test(suffix)) return {sectionPath,crumbs:[{label,to:sectionPath},{label:'Edit template'}]};
   if (sectionPath.endsWith('/extra-hours-requests') && suffix.startsWith('/financial-records')) {
     const crumbs=[{label,to:sectionPath},{label:'Financial records'}];
     if (suffix !== '/financial-records') { crumbs[1].to=sectionPath+'/financial-records'; crumbs.push({label:'Financial record'}); }
     return {sectionPath,crumbs};
   }
-  return {sectionPath,crumbs:[{label,to:sectionPath},{label:suffix === '/new' ? 'Create offering' : suffix.startsWith('/edit/') ? 'Edit offering' : suffix === '/drafts' ? 'Plan builder' : 'Details'}]};
+  return {sectionPath,crumbs:[{label,to:sectionPath,state:state?.queueState},{label:suffix === '/new' ? 'Create offering' : suffix.startsWith('/edit/') ? 'Edit offering' : suffix === '/drafts' ? 'Plan builder' : 'Details'}]};
 }

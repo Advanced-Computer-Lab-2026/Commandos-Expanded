@@ -1,6 +1,6 @@
+import ClickableTableRow from '../common/ClickableTableRow';
 import { formatDate, formatMoney } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
-import { ArrowUpRight } from 'lucide-react';
 import PortalState from '../layout/PortalState';
 
 const ExtraHoursRequestsTable = ({ requests, onSelectRequest, filtered = false, onClearFilters }) => {
@@ -19,27 +19,21 @@ const ExtraHoursRequestsTable = ({ requests, onSelectRequest, filtered = false, 
             <th>Request</th>
             <th>Advisor</th>
             <th>Decision & settlement</th>
-            <th><span className="eh-sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
           {requests.map(request => {
             const pending = request.coordinatorDecision === 'Pending';
             return (
-              <tr key={request._id}>
+              <ClickableTableRow className={pending ? 'request-needs-review' : ''} key={request._id} onOpen={() => onSelectRequest(request)} label={`${pending ? 'Review' : 'View details for'} extra-hours request from ${request.student?.fullName || 'student'}`}>
                 <td data-label="Student">
                   <span className="eh-primary-cell">{request.student?.fullName || 'Unknown student'}</span>
                   {request.student?.studentId && <span className="eh-secondary-cell">{request.student.studentId}</span>}
                 </td>
                 <td data-label="Request"><strong>{request.totalRequestedHours ?? 0} hours · {formatMoney(request.totalCost)}</strong><span className="eh-secondary-cell">{formatDate(request.createdAt)}</span></td>
                 <td data-label="Advisor">{request.advisor?.fullName || 'Unknown Advisor'}</td>
-                <td data-label="Decision & settlement"><StatusBadge>{request.coordinatorDecision || 'Unknown'}</StatusBadge><span className="eh-secondary-cell">{request.settlementStatus || 'Unknown'}</span></td>
-                <td className="eh-action-cell" data-label="Action">
-                  <button type="button" className={pending ? 'eh-action-btn eh-action-primary' : 'eh-action-btn'} onClick={() => onSelectRequest(request)}>
-                    {pending ? 'Review' : 'Details'} <ArrowUpRight size={15} />
-                  </button>
-                </td>
-              </tr>
+                <td data-label="Decision & settlement"><StatusBadge>{pending ? 'Pending review' : request.coordinatorDecision || 'Unknown'}</StatusBadge><span className="eh-secondary-cell">{request.settlementStatus || 'Unknown'}</span></td>
+              </ClickableTableRow>
             );
           })}
         </tbody>

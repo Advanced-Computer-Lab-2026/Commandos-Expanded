@@ -9,7 +9,7 @@ export default function OfferingSlotListDrawer({ offering, onClose }) {
   const slots = offering.slots || [];
   const staff = staffOf(offering.assignedInstructors);
   const groups = (offering.eligibleMajorGroups || []).map(g => `${offeringMajorLabel(g.major)} · Semester ${g.semester}`).join(', ');
-  return <Modal title={`${offering.course?.code} · ${offering.course?.name}`} subtitle="Offering details and slots" onClose={onClose} showClose={false}>
+  return <Modal title={`${offering.course?.code} · ${offering.course?.name}`} bare onClose={onClose} showClose={false}>
     <div className="popup-form">
       <div className="popup-hero">
         <span className="popup-hero-badge" aria-hidden="true"><BookOpen size={22} /></span>

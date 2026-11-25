@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import * as api from '../../api/extraHoursWorkflowApi';
@@ -5,22 +6,22 @@ import ExtraHoursRequestsTable from '../../components/coordinator/ExtraHoursRequ
 import RequestFilterToolbar from '../../components/layout/RequestFilterToolbar';
 import PageNumbers from '../../components/common/PageNumbers';
 import ExtraHoursFilterPanel from '../../components/coordinator/ExtraHoursFilterPanel';
-import ExtraHoursDecisionModal from '../../components/coordinator/ExtraHoursDecisionModal';
 import './extraHoursRequests.css';
 
 const emptyFilters = { studentId: '', advisorId: [], decision: [], settlementOption: [], settlementStatus: [] };
 const hasFilters = filters => Object.values(filters).some(value => value.length > 0);
 
 const ExtraHoursRequestsPage = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const restored = location.state?.extraHoursQueue;
   const [requests, setRequests] = useState([]);
-  const [studentSearch, setStudentSearch] = useState('');
-  const [filters, setFilters] = useState(emptyFilters);
-  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [studentSearch, setStudentSearch] = useState(restored?.studentSearch || '');
+  const [filters, setFilters] = useState(restored?.filters || emptyFilters);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filterOptions, setFilterOptions] = useState(null);
-  const [reviewLoading, setReviewLoading] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(restored?.page || 1);
   const resultsHeading = useRef(null);
   const pageSize = 15;
   const pages = Math.max(1, Math.ceil(requests.length / pageSize));
@@ -33,11 +34,10 @@ const ExtraHoursRequestsPage = () => {
     return () => { cancelled = true; };
   }, []);
 
-  const openRequest = async request => {
-    setReviewLoading(true); setError('');
-    try { setSelectedRequest(await api.fetchRequestDetails(request._id)); }
-    catch (failure) { setError(failure.response?.data?.message || 'Could not load request eligibility.'); }
-    finally { setReviewLoading(false); }
+  const openRequest = request => {
+    const state = { ...location.state, extraHoursQueue: { filters, studentSearch, page } };
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true, state });
+    navigate(`request/${request._id}`, { state: { queueState: state } });
   };
 
   const updateStudentFilter = useCallback(studentId => {
@@ -69,16 +69,6 @@ const ExtraHoursRequestsPage = () => {
   }, [filters]);
 
 
-  const handleDecision = async (requestId, decisionData) => {
-    try {
-      await api.decideExtraHoursRequest(requestId, decisionData);
-      setSelectedRequest(null);
-      await fetchRequests();
-    } catch (err) {
-      throw new Error(err.response?.data?.message || 'The decision could not be saved.', { cause: err });
-    }
-  };
-
   return (
     <div className="extra-hours-page eh-requests-page">
       <header className="eh-page-heading">
@@ -92,7 +82,6 @@ const ExtraHoursRequestsPage = () => {
       <RequestFilterToolbar value={studentSearch} onSearch={value => { setStudentSearch(value); updateStudentFilter(value); }} label="Search by student ID" placeholder="Search by student ID">
         <ExtraHoursFilterPanel filters={filters} options={filterOptions} onFilterChange={next => { setPage(1); setLoading(true); setFilters(next); }} />
       </RequestFilterToolbar>
-      {reviewLoading && <p role="status">Checking current request eligibility…</p>}
 
       <section id="extra-hours-queue" className="eh-results-card" aria-label="Extra-hours request results" aria-busy={loading}>
         <div className="eh-results-heading" ref={resultsHeading}>
@@ -116,14 +105,7 @@ const ExtraHoursRequestsPage = () => {
         {!loading && !error && <PageNumbers page={currentPage} total={requests.length} limit={pageSize} noun="requests" onPage={next => { setPage(next); resultsHeading.current?.scrollIntoView({ block: 'start' }); }} />}
       </section>
 
-      {selectedRequest && (
-        <ExtraHoursDecisionModal
-          inline
-          request={selectedRequest}
-          onClose={() => setSelectedRequest(null)}
-          onDecide={handleDecision}
-        />
-      )}
+
 
     </div>
   );

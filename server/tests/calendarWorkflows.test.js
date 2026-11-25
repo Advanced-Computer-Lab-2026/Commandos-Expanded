@@ -76,7 +76,7 @@ async function connect(actor=student){const start=await http(actor,'/api/calenda
 test('116 OAuth uses offline app-created scope, PKCE, browser binding and one-time state',async()=>{
   const {start,url,cookie,result}=await connect();assert.equal(url.origin,'https://accounts.google.com');assert.equal(url.searchParams.get('scope'),calendarScope);
   assert.equal(url.searchParams.get('access_type'),'offline');assert.equal(url.searchParams.get('code_challenge_method'),'S256');
-  assert.match(start.cookie,/HttpOnly/);assert.match(start.cookie,/SameSite=Lax/);assert.equal(result.location,`${base}/student/calendar?connected=1`);
+  assert.match(start.cookie,/HttpOnly/);assert.match(start.cookie,/SameSite=Lax/);assert.equal(result.location,`${base}/student/schedule?connected=1`);
   assert.equal((await http(null,`/api/calendar/google/callback?state=${url.searchParams.get('state')}&code=test-code`,'GET',null,cookie)).status,400);
   const raw=await CalendarConnection.findOne().select('+encryptedTokens').lean();assert.ok(!raw.encryptedTokens.includes('refresh-secret'));
   assert.equal(decryptCalendarSecret(raw.encryptedTokens).refresh_token,'refresh-secret');assert.equal((await CalendarConnection.findOne().lean()).encryptedTokens,undefined);

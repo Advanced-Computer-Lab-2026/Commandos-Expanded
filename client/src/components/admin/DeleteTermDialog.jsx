@@ -3,7 +3,7 @@ import Modal from './Modal';
 
 // Confirms deleting an unstarted term. The server refuses terms that have related records and reports why through `error`.
 export default function DeleteTermDialog({ term, busy, error, onConfirm, onClose }) {
-  return <Modal title={`Delete ${term.name}?`} subtitle="This permanently removes the term." onClose={onClose} busy={busy} showClose={false}>
+  return <Modal title={`Are you sure you want to delete ${term.name}?`} subtitle="This permanently removes the term." onClose={onClose} busy={busy} showClose={false}>
     <div className="popup-form">
       <div className="popup-hero is-danger">
         <span className="popup-hero-badge is-danger" aria-hidden="true"><Trash2 size={22} /></span>

@@ -1,3 +1,4 @@
+import ClickableTableRow from '../common/ClickableTableRow';
 import { formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
@@ -1064,9 +1065,9 @@ export function MandatoryRemovalRequestsPage() {
       {invalidDates && <p className="form-error" role="alert">The submission start date must be on or before the end date.</p>}
     </RequestFilterToolbar>
     {!requests ? <ResourceState loading={!error} error={error} retry={() => setRevision(r => r + 1)} /> : <section id="mandatory-removal-requests" className="data-card">
-      {filteredRequests.length ? <div className="table-scroll"><table><thead><tr><th>Student</th><th>Course</th><th>Advisor</th><th>Academic term</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{filteredRequests.map(r => <tr key={r.id}>
-        <td>{r.studentName}<p className="muted">{r.universityId || 'No student ID'}</p></td><td>{r.courseCode}<p>{r.courseName}</p></td><td>{r.advisorName}<p className="muted">{r.advisorEmail}</p></td><td>{r.termName}</td><td>{formatDateTime(r.createdAt)}</td><td><StatusBadge>{r.status}</StatusBadge></td><td><button type="button" className={`row-action-button${r.status === 'Pending' ? ' is-review' : ''}`} disabled={busy} onClick={() => { setSelectedId(r.id); setNote(''); setError(''); }}>{r.status === 'Pending' ? 'Review' : 'Details'}</button></td>
-      </tr>)}</tbody></table></div> : <PortalState tone={requests.length ? 'filtered' : 'empty'} title={requests.length ? 'No matching removal requests' : 'No removal requests'} description={requests.length ? 'Try another search or clear the filters.' : 'Requests will appear here when advisors submit them.'} />}
+      {filteredRequests.length ? <div className="table-scroll"><table><thead><tr><th>Student</th><th>Course</th><th>Advisor</th><th>Academic term</th><th>Submitted</th><th>Status</th></tr></thead><tbody>{filteredRequests.map(r => <ClickableTableRow key={r.id} className={r.status === 'Pending' ? 'request-needs-review' : ''} disabled={busy} onOpen={() => { setSelectedId(r.id); setNote(''); setError(''); }} label={`${r.status === 'Pending' ? 'Review' : 'View details for'} ${r.courseCode} removal request from ${r.studentName}`}>
+        <td>{r.studentName}<p className="muted">{r.universityId || 'No student ID'}</p></td><td>{r.courseCode}<p>{r.courseName}</p></td><td>{r.advisorName}<p className="muted">{r.advisorEmail}</p></td><td>{r.termName}</td><td>{formatDateTime(r.createdAt)}</td><td><StatusBadge>{r.status === 'Pending' ? 'Pending review' : r.status}</StatusBadge></td>
+      </ClickableTableRow>)}</tbody></table></div> : <PortalState tone={requests.length ? 'filtered' : 'empty'} title={requests.length ? 'No matching removal requests' : 'No removal requests'} description={requests.length ? 'Try another search or clear the filters.' : 'Requests will appear here when advisors submit them.'} />}
     </section>}
     {requests && <PageNumbers page={1} total={filteredRequests.length} limit={Math.max(1, filteredRequests.length)} noun="requests" />}
     {selected && <RemovalRequestDialog selected={selected} busy={busy} error={error} note={note} onNote={setNote} onClose={() => setSelectedId(null)} onDecision={decide} />}
@@ -1082,7 +1083,7 @@ function RemovalRequestDialog({ selected, busy, error, note, onNote, onClose, on
     ['Academic term', selected.termName || '—'],
     ['Submitted', formatDateTime(selected.createdAt)],
   ];
-  return <Modal title="Mandatory course removal request" onClose={onClose} busy={busy} showClose={false}>
+  return <Modal bare title="Mandatory course removal request" onClose={onClose} busy={busy} showClose={false}>
     <div className="removal-dialog">
       <div className="removal-dialog-summary">
         <div><h3>{selected.studentName}</h3><p>Student ID {selected.universityId || 'Not recorded'}</p></div>

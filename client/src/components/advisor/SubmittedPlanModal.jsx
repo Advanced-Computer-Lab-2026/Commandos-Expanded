@@ -1,13 +1,14 @@
+import { formatDateTime } from '../../utils/presentation';
 import { useId, useState } from 'react';
 import Modal from '../admin/Modal';
 
 const seasons = ['Winter', 'Spring', 'Summer'];
-export default function SubmittedPlanModal({ plan, onClose }) {
+export default function SubmittedPlanModal({ plan, onClose, showResponse = false, onReview }) {
   const [season, setSeason] = useState('Winter');
   const tabId = useId();
   const terms = (plan.termsPlan || []).filter(term => term.termSeason === season);
   const exams = (plan.termsPlan || []).flatMap(term => term.courses || []).filter(item => item.isExitExam);
-  return <Modal title="Graduation Plan" subtitle={plan.student?.fullName || 'Student'} onClose={onClose}>
+  return <Modal hideHeadingText title="Graduation Plan" subtitle={plan.student?.fullName || 'Student'} onClose={onClose}>
     <div className="submitted-plan-modal">
       <div className="graduation-plan-tabs" role="tablist" aria-label="Plan semesters" onKeyDown={event => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -31,6 +32,13 @@ export default function SubmittedPlanModal({ plan, onClose }) {
         </div>) : <p>No courses planned for {season}.</p>}
       </section>
       {!!exams.length && <section aria-label="Approved exit exams"><h3>Approved exit exams</h3><p>No semester placement required.</p><ul>{exams.map((item, index) => <li key={index}>{item.courseCode || item.course?.code} · {item.courseName || item.course?.name || 'Course name not recorded'} · {item.creditHours ?? item.course?.creditHours ?? 'Not recorded'} credit hours</li>)}</ul></section>}
+      {showResponse && <section className="submitted-plan-response" aria-label="Coordinator response">
+        <h3>Coordinator response</h3>
+        <p><strong>{plan.status === 'Submitted' ? 'Awaiting review' : plan.status}</strong></p>
+        <p>{plan.coordinatorNote || (plan.status === 'Submitted' ? 'This plan is awaiting the Coordinator decision.' : 'No response note recorded.')}</p>
+        {(plan.reviewedBy || plan.reviewedAt) && <p>{plan.reviewedBy?.fullName || 'Coordinator'}{plan.reviewedAt ? ` · ${formatDateTime(plan.reviewedAt)}` : ''}</p>}
+        {plan.status === 'Submitted' && onReview && <button type="button" className="primary" onClick={onReview}>Review plan</button>}
+      </section>}
     </div>
   </Modal>;
 }

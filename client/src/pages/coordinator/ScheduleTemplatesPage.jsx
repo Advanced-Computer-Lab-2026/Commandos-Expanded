@@ -1,34 +1,34 @@
+import ClickableTableRow from '../../components/common/ClickableTableRow';
+import TemplateRecordView from '../../components/coordinator/TemplateRecordView';
 import PortalSelect from '../../components/common/PortalSelect';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import StudentRecordReturnLink from '../../components/layout/StudentRecordReturnLink';
-import { CalendarDays, ChevronDown, Plus, Pencil, Users } from 'lucide-react';
+import { CalendarDays, Plus } from 'lucide-react';
 import { getTemplateOptions, listScheduleTemplates, getScheduleTemplate } from '../../api/scheduleTemplateApi';
 import { useResource } from '../../components/admin/adminHooks';
 import ResourceState, { Pagination } from '../../components/admin/ResourceState';
 import RecordModal from '../../components/admin/RecordModal';
 import RefreshButton from '../../components/layout/RefreshButton';
 import CreateTemplateModal from '../../components/coordinator/CreateTemplateModal';
-import EditTemplateModal from '../../components/coordinator/EditTemplateModal';
 import AssignStudentGroupModal from '../../components/coordinator/AssignStudentGroupModal';
 import '../../components/coordinator/scheduleTemplates.css';
 
-const dayOrder = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-// Group a template's slots by weekday (Saturday first) and order each day by start time.
-function slotsByDay(slots) {
-  const byDay = new Map();
-  [...slots].sort((a, b) => String(a.startTime).localeCompare(String(b.startTime))).forEach(slot => byDay.set(slot.day, [...(byDay.get(slot.day) || []), slot]));
-  return [...byDay.entries()].sort(([a], [b]) => (dayOrder.indexOf(a) + 1 || 99) - (dayOrder.indexOf(b) + 1 || 99));
-}
-
 export default function ScheduleTemplatesPage() {
-  const { state } = useLocation();
+  const { state, pathname, search } = useLocation();
   const assignmentStudent = state?.assignmentStudent;
   const filterRow = useRef(null);
-  const [query, setQuery] = useState({ page: 1, term: '', major: assignmentStudent?.major || '', semester: assignmentStudent?.currentSemester || '', isPublished: assignmentStudent ? 'true' : '' });
+  const [query, setQuery] = useState({ page: 1, term: '', major: assignmentStudent?.major || '', semester: assignmentStudent?.currentSemester || '', isPublished: assignmentStudent ? 'true' : '', ...state?.templateQuery });
   const [modal, setModal] = useState(null), [notice, setNotice] = useState('');
   const templates = useResource(listScheduleTemplates, query);
   const options = useResource(getTemplateOptions, {});
+  const reloadTemplates = templates.reload, reloadOptions = options.reload;
+  useEffect(() => {
+    const reload = () => { reloadTemplates(); reloadOptions(); };
+    const savedElsewhere = event => { if (event.key === 'schedule-template-updated') reload(); };
+    window.addEventListener('focus', reload); window.addEventListener('storage', savedElsewhere);
+    return () => { window.removeEventListener('focus', reload); window.removeEventListener('storage', savedElsewhere); };
+  }, [reloadTemplates, reloadOptions]);
   function filter(key, value) { setQuery(previous => ({ ...previous, [key]: value, page: 1 })); }
   function saved(template) { setModal(null); setNotice(`${template.major} semester ${template.semester} group ${template.studyGroup} template saved${template.isPublished ? ' and published' : ' as a draft'}.`); templates.reload(); }
   function assigned(result) { setModal(null); setNotice(`${result.student.fullName} ${result.previousGroup ? 'reassigned' : 'assigned'} to ${result.student.studyGroup}. Their schedule for this term is processed.`); templates.reload(); }
@@ -58,22 +58,18 @@ export default function ScheduleTemplatesPage() {
         <div className="template-empty-actions"><button type="button" className="primary" onClick={() => setModal({ kind: 'create' })}><Plus size={18} aria-hidden="true" />Create template</button><button type="button" className="secondary" onClick={() => { filterRow.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); filterRow.current?.querySelector('button, select, input')?.focus(); }}>Adjust filters</button></div>
       </div>}
       {!templates.loading && !templates.error && templates.data?.items.length > 0 && <div className="table-scroll"><table>
-        <caption className="sr-only">Standard schedule templates by academic term and cohort</caption><thead><tr><th>Term</th><th>Cohort</th><th>Study group</th><th>Courses and timetable</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody>{templates.data.items.map(template => <tr key={template._id}>
+        <caption className="sr-only">Standard schedule templates by academic term and cohort</caption><thead><tr><th>Term</th><th>Cohort</th><th>Study group</th><th>Courses and timetable</th><th>Status</th></tr></thead>
+        <tbody>{templates.data.items.map(template => <ClickableTableRow key={template._id} label={`View ${template.major} semester ${template.semester} group ${template.studyGroup} template`} onOpen={() => setModal({kind:'details',id:template._id})}>
           <td>{template.term?.name || 'Unavailable term'}<span className="cell-subtitle">{template.term?.academicYear} / {template.term?.season}</span></td>
           <td>MET {template.major === 'CS' ? 'Computer Science' : 'Digital Media Engineering'}<span className="cell-subtitle">Semester {template.semester}</span></td><td><strong>Group {template.studyGroup}</strong></td>
-          <td><span className="template-course-codes">{template.courseIds.map(course => course?.code || 'Unavailable course').join(', ')}</span><details className="template-timetable"><summary><CalendarDays size={14} aria-hidden="true" />{template.slots.length} timetable slots<ChevronDown size={14} className="template-timetable-chevron" aria-hidden="true" /></summary>
-            {template.slots.length === 0 ? <p className="template-timetable-empty">No groups selected yet.</p> : <div className="template-days">{slotsByDay(template.slots).map(([day, daySlots]) => <div className="template-day" key={day}>
-              <span className="template-day-name">{day.slice(0, 3)}</span>
-              <ul>{daySlots.map(slot => <li key={slot._id || slot.slotId} className={`template-slot-chip template-slot-chip--${slot.componentType}`}><strong>{slot.course?.code || 'Course'}</strong><em>{slot.componentType} {slot.groupNumber}</em><span>{slot.startTime}–{slot.endTime}{slot.room ? ` · ${slot.room}` : ''}</span></li>)}</ul>
-            </div>)}</div>}</details></td>
+          <td><span className="template-course-codes">{template.courseIds.map(course => course?.code || 'Unavailable course').join(', ')}</span><button type="button" className="text-button template-timetable-button" aria-label={`View ${template.slots.length} timetable slots for group ${template.studyGroup}`} onClick={() => setModal({kind:'timetable',id:template._id})}><CalendarDays size={14} aria-hidden="true" />{template.slots.length} timetable slots</button></td>
           <td><span className={'badge ' + (template.isPublished ? 'elective' : '')}>{template.isPublished ? 'Published' : 'Draft'}</span></td>
-          <td><div className="template-actions"><button className="secondary" aria-label={`Edit ${template.major} semester ${template.semester} group ${template.studyGroup}`} onClick={() => setModal({ kind: 'edit', id: template._id })}><Pencil size={15} />Edit</button><button className="secondary" disabled={!template.isPublished} title={template.isPublished ? 'Assign or reassign a normal student' : 'Publish the template before assigning students'} onClick={() => setModal({ kind: 'assign', id: template._id })}><Users size={15} />Assign student</button></div></td>
-        </tr>)}</tbody>
+
+        </ClickableTableRow>)}</tbody>
       </table></div>}
       {!templates.loading && !templates.error && templates.data && <Pagination noun="templates" data={templates.data} page={query.page} onPage={page => setQuery(previous => ({ ...previous, page }))} />}
     </section>
     {modal?.kind === 'create' && <CreateTemplateModal onClose={() => setModal(null)} onSuccess={saved} />}
-    {modal?.id && <RecordModal key={modal.id + modal.kind} id={modal.id} loader={getScheduleTemplate} onClose={() => setModal(null)}>{template => modal.kind === 'edit' ? <EditTemplateModal template={template} onClose={() => setModal(null)} onSuccess={saved} /> : <AssignStudentGroupModal initialStudent={assignmentStudent} template={template} onClose={() => setModal(null)} onAssigned={assigned} />}</RecordModal>}
+    {modal?.id && <RecordModal key={modal.id + modal.kind} id={modal.id} loader={getScheduleTemplate} onClose={() => setModal(null)}>{template => ['details','timetable'].includes(modal.kind) ? <TemplateRecordView editReturnState={{pathname,search,state:{...state,templateQuery:query}}} template={template} timetable={modal.kind === 'timetable'} onClose={() => setModal(null)} onAssign={() => setModal({kind:'assign',id:template._id})} /> : <AssignStudentGroupModal initialStudent={assignmentStudent} template={template} onClose={() => setModal(null)} onAssigned={assigned} />}</RecordModal>}
   </div>;
 }

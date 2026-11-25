@@ -1,0 +1,8 @@
+.ed-shell .ed-main:has(.swap-workspace) { padding-top:12px; }
+.ed-shell .ed-main .swap-workspace { display:block; }
+.ed-shell .swap-workspace .swap-topbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:0 0 16px; }
+.ed-shell .swap-workspace .swap-deadline { width:fit-content; margin:0 0 0 auto; padding:10px 14px; border:1px solid var(--line); border-radius:8px; background:var(--forest-wash); }
+.ed-shell .ed-main .swap-workspace .student-swap-tabs { margin:0; }
+.ed-shell .swap-workspace .swap-preview-options { margin-top:0; }
+.ed-shell .swap-workspace .swap-preview-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:0 0 12px; }
+.ed-shell .swap-workspace .swap-preview-heading h3 { margin:0; }

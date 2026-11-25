@@ -1,21 +1,17 @@
-import { formatDateTime } from '../../utils/presentation';
 import { useEffect, useState } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
-import { CalendarDays, Layers, BookOpen, FileText, Clock, ListChecks } from 'lucide-react';
+import { CalendarDays, Layers, BookOpen, FileText, ListChecks } from 'lucide-react';
 import { getStudentDetail } from '../../api/studentDetailApi';
 import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
 import StudentAdvisingSummary from '../../components/coordinator/StudentAdvisingSummary';
 import StudentInformation from '../../components/coordinator/StudentInformation';
-import StudentRecordReturnLink from '../../components/layout/StudentRecordReturnLink';
 import { StudentAction } from '../../components/coordinator/StudentActionGroups';
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
 import { useAuth } from '../../context/authSession';
 import ScheduleCourseSelectionView from '../../components/advisor/ScheduleCourseSelectionView';
 import { OpenAdvisingScheduleAction } from '../../components/advisor/BachelorProjectSelectModal';
-
-const fmt = (d) => (d ? formatDateTime(d) : '—');
 
 export default function StudentDetailPage({ basePath = '/coordinator/students' }) {
   const { id } = useParams();
@@ -62,23 +58,6 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   const collapsibleInformation = ['Administrator', 'Coordinator'].includes(user.role);
   const canViewCourseSelection = student.studentType === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role);
 
-  if (new URLSearchParams(search).get('view') === 'activity') {
-    const activity = student.recentActivity || [];
-    return <div className="student-details student-record-page student-recent-activity-page">
-      <StudentRecordReturnLink to={`${basePath}/${id}`} state={state} />
-      <header><h1>Recent Activity</h1><p>{student.fullName} · ID {student.studentId || '—'}</p></header>
-      <section aria-label="Recent activity">
-        <h2>Recent activity ({activity.length})</h2>
-        {!activity.length ? <p>No activity recorded yet.</p> : <ul className="activity-list">
-          {activity.map(a => <li key={a._id}>
-            <strong>{a.action}</strong>
-            <span>by {a.staffFullName} ({a.staffRole}) — {fmt(a.actionDate)}</span>
-          </li>)}
-        </ul>}
-      </section>
-    </div>;
-  }
-
   if (canViewCourseSelection && new URLSearchParams(search).get('view') === 'courses') {
     return <ScheduleCourseSelectionView student={student} studentId={id} profilePath={`${basePath}/${id}`} state={state} onDraftChanged={() => setReloadKey(key => key + 1)} />;
   }
@@ -107,11 +86,8 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
           <StudentAction title="View Academic History" description="Completed, current and remaining courses." icon={<BookOpen aria-hidden="true" />} to={`${basePath}/${id}/history`} state={{returnTo}} />
           <StudentAction title="View Transcript" description="Course results and grades by academic year." icon={<FileText aria-hidden="true" />} to={`${basePath}/${id}/transcript`} />
         </>}
-        activityActions={<>
-          <StudentAction title="View Recent Activity" description="See recent staff actions for this student." icon={<Clock aria-hidden="true" />} to={`${basePath}/${id}?view=activity`} state={state} />
-          {(student.studentType || student.role) === 'Advising Student' && ['Coordinator','Administrator'].includes(user.role) &&
-            <StudentAction title="Schedule Processing History" description="Review processing, reopening, versions and reasons." icon={<ListChecks aria-hidden="true" />} to={`/${user.role === 'Administrator' ? 'admin' : 'coordinator'}/schedule-audit?studentId=${id}`} />}
-        </>}
+        activityActions={(student.studentType || student.role) === 'Advising Student' && ['Coordinator','Administrator'].includes(user.role) &&
+          <StudentAction title="Schedule Processing History" description="Review processing, reopening, versions and reasons." icon={<ListChecks aria-hidden="true" />} to={`/${user.role === 'Administrator' ? 'admin' : 'coordinator'}/schedule-audit?studentId=${id}`} />}
       />
       {notice && <p className="success-message" role="status">{notice}</p>}
 

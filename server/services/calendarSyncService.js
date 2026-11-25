@@ -62,7 +62,7 @@ export async function finishCalendarOAuth(query, cookie) {
       status: 'Pending', nextAttemptAt: new Date(), attempts: 0, managedEvents: [],
     }, $unset: { calendarId: 1, lastFingerprint: 1, lastSyncedAt: 1, lastError: 1, leaseUntil: 1, leaseToken: 1 } }, { upsert: true, session });
   });
-  return `${config.clientOrigin}/student/calendar?connected=1`;
+  return `${config.clientOrigin}/student/schedule?connected=1`;
 }
 export async function getCalendarStatus(actor) {
   requireStudent(actor); let configured = true;

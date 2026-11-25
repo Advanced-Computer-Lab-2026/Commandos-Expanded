@@ -1,3 +1,4 @@
+import ClickableTableRow from '../../components/common/ClickableTableRow';
 import StatusBadge from '../../components/layout/StatusBadge';
 import Modal from '../../components/admin/Modal';
 import ToolbarSearch from '../../components/layout/ToolbarSearch';
@@ -20,6 +21,8 @@ const EMPTY_FILTERS = { action: '', startDate: '', endDate: '' };
 
 export default function ScheduleAuditHistoryPage() {
   const { user } = useAuth();
+  const clickable = ['Coordinator', 'Administrator'].includes(user.role);
+  const AuditRow = clickable ? ClickableTableRow : 'tr';
   const [params] = useSearchParams();
   const studentId = params.get('studentId') || '';
   const [selectedRecord,setSelectedRecord] = useState(null);
@@ -147,22 +150,22 @@ export default function ScheduleAuditHistoryPage() {
           <>
             <div className="table-scroll audit-table-scroll">
               <table className="audit-history-table"><caption className="sr-only">Schedule activity with full details available per record</caption>
-                <thead><tr><th>Action</th><th>Student / entity</th><th>Performed by</th><th>Date & time · Cairo</th><th>Action</th></tr></thead>
-                <tbody>{data.items.map(item=><tr key={item.id}>
+                <thead><tr><th>{clickable ? 'Activity' : 'Action'}</th><th>Student / entity</th><th>Performed by</th><th>Date & time · Cairo</th>{!clickable && <th>Action</th>}</tr></thead>
+                <tbody>{data.items.map(item=><AuditRow key={item.id} {...(clickable ? {onOpen:() => setSelectedRecord(item),label:`View ${item.action} activity record`} : {})}>
                   <td><StatusBadge>{item.action}</StatusBadge></td>
                   <td><strong>{item.relatedEntity?.name || item.relatedEntity?.type || '—'}</strong><small>{item.relatedEntity?.identifier}</small></td>
                   <td><strong>{item.user?.name || 'Unknown user'}</strong><small>{item.user?.role || '—'}</small></td>
                   <td>{formatDateTime(item.actionDate)}</td>
-                  <td><button type="button" className="row-action-button" aria-label={`Details for ${item.action} on ${formatDateTime(item.actionDate)}`} onClick={()=>setSelectedRecord(item)}>Details</button></td>
-                </tr>)}</tbody>
+                  {!clickable && <td><button type="button" className="row-action-button" aria-label={`Details for ${item.action} on ${formatDateTime(item.actionDate)}`} onClick={()=>setSelectedRecord(item)}>Details</button></td>}
+                </AuditRow>)}</tbody>
               </table>
             </div>
             <PageNumbers page={page} total={data.total} limit={PAGE_SIZE} noun="records" onPage={changePage} />
           </>
         )}
       </section>
-      {selectedRecord && <Modal title="Activity record" onClose={()=>setSelectedRecord(null)} showClose={false}>
-        <div className="removal-dialog audit-dialog">
+      {selectedRecord && <Modal bare title="Schedule activity details" onClose={()=>setSelectedRecord(null)} showClose={false}>
+        <div className="audit-record-content">
           <div className="removal-dialog-summary">
             <div>
               <h3>{selectedRecord.relatedEntity?.name || selectedRecord.relatedEntity?.type || 'Unknown record'}</h3>

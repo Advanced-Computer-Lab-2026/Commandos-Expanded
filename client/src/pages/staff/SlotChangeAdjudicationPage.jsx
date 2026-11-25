@@ -1,4 +1,4 @@
-import RefreshButton from '../../components/layout/RefreshButton';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import PortalState from '../../components/layout/PortalState';
 import FilterToolbar from '../../components/layout/FilterToolbar';
@@ -12,7 +12,6 @@ import '../../components/layout/requestFilterToolbar.css';
 import PageNumbers from '../../components/common/PageNumbers';
 import SlotChangeFilterPanel from '../../components/staff/SlotChangeFilterPanel';
 import SlotChangeTable from '../../components/staff/SlotChangeTable';
-import SlotChangeDetailDrawer from '../../components/staff/SlotChangeDetailDrawer';
 import '../../components/staff/slotChange.css';
 
 const PAGE_SIZE = 10;
@@ -22,14 +21,16 @@ const noOptions = { statuses: [], courses: [], advisors: [] };
 /* Reqs 43-46 (and 47-48 from the details drawer): Advisors review their students' requests, Coordinators review all. */
 export default function SlotChangeAdjudicationPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const restored = location.state?.slotChangeQueue;
   const isCoordinator = user.role === 'Coordinator';
-  const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState(emptyFilters);
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(restored?.search || '');
+  const [filters, setFilters] = useState(restored?.filters || emptyFilters);
+  const [page, setPage] = useState(restored?.page || 1);
   const [reloadKey, setReloadKey] = useState(0);
   const [list, setList] = useState({ loading: true, data: null, error: '' });
   const [options, setOptions] = useState(noOptions);
-  const [selectedId, setSelectedId] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,7 +61,16 @@ export default function SlotChangeAdjudicationPage() {
   const changeFilters = value => { startLoading(); setFilters(value); setPage(1); };
   const changePage = next => { startLoading(); setPage(next); };
   const reload = () => { startLoading(); setReloadKey(value => value + 1); };
-  const closeDrawer = useCallback(() => setSelectedId(null), []);
+  const openRequest = id => {
+    if (!id) {
+      setList(previous => ({ ...previous, loading:false, error:'This request is missing its identifier. Reload the requests and try again.' }));
+      return;
+    }
+    const state = { ...location.state, slotChangeQueue: { search, filters, page } };
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true, state });
+    const basePath = isCoordinator ? '/coordinator/slot-changes' : '/advisor/slot-changes';
+    navigate(`${basePath}/${encodeURIComponent(String(id))}`, { state: { queueState: state } });
+  };
 
   const data = list.data;
   return <div className="sc-page">
@@ -70,7 +80,6 @@ export default function SlotChangeAdjudicationPage() {
         <h1>Slot-change requests</h1>
         <p>{isCoordinator ? 'Review slot-change requests from every advising student.' : 'Review slot-change requests from the students assigned to you.'}</p>
       </div>
-      <RefreshButton label="Refresh" onClick={reload} disabled={list.loading} />
     </div>
 
     <div className="sc-results slot-change-filter-layout">
@@ -93,12 +102,11 @@ export default function SlotChangeAdjudicationPage() {
       {list.error && <PortalState tone="error" title="Requests couldn’t be loaded" description={list.error} actionLabel="Try again" onAction={reload} />}
       {data && !list.error && !list.loading && <section id="slot-change-results" className="data-card" aria-label="Request results">
         {data.items.length
-          ? <SlotChangeTable items={data.items} selectedId={selectedId} onSelect={setSelectedId} />
+          ? <SlotChangeTable clickable items={data.items} onSelect={openRequest} />
           : <PortalState tone={search || Object.values(filters).some(Boolean) ? 'filtered' : 'empty'} title={search || Object.values(filters).some(Boolean) ? 'No matching slot-change requests' : 'No slot-change requests yet'} description={search || Object.values(filters).some(Boolean) ? 'Try a different student ID, name or course code, or adjust the filters.' : 'Requests will appear here when an advising student asks to change an assigned slot.'} />}
       </section>}
       {data && !list.error && !list.loading && <PageNumbers page={data.page} total={data.total} limit={data.limit} noun="requests" disabled={list.loading} onPage={changePage} />}
     </div>
 
-    {selectedId && <SlotChangeDetailDrawer requestId={selectedId} onClose={closeDrawer} onChanged={reload} />}
   </div>;
 }

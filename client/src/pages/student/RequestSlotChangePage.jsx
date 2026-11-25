@@ -28,12 +28,9 @@ export default function RequestSlotChangePage() {
     setRevision(value => value + 1);
   }
 
-  return <div className="advising-content">
-    <div className="page-heading">
-      <div><p className="eyebrow">STUDENT WORKSPACE</p><h1>Slot change requests</h1></div>
-    </div>
-    {result.data?.term?.advisingDeadline && <p className="info-strip">Advising deadline · {formatDateTime(result.data.term.advisingDeadline)} · Cairo</p>}
-    <StudentPageTabs label="Slot change sections">
+  return <div className="advising-content advising-slot-request-page">
+    <h1 className="sr-only">Slot change requests</h1>
+    <StudentPageTabs label="Slot change sections" toolbarEnd={result.data?.term?.advisingDeadline && <p className="advising-slot-deadline">Advising deadline {'\u00b7'} {formatDateTime(result.data.term.advisingDeadline)} {'\u00b7'} Cairo</p>}>
       <StudentTabPanel name="request" label="Request">
     {result.loading && <div className="resource-state" role="status">Loading your assigned slots...</div>}
     {result.error && <div className="resource-state" role="alert"><p className="form-error">{result.error}</p>

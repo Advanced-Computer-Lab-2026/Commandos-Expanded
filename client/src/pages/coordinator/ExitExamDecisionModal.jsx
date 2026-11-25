@@ -56,7 +56,7 @@ export default function ExitExamDecisionModal({ request, onClose, onSuccess }) {
 
 const loadRequests = (query, signal) => getExitExamRequests(query, signal);
 export function ExitExamReviewPage() {
-  const [status, setStatus] = useState('Pending'), [page, setPage] = useState(1);
+  const [status, setStatus] = useState(''), [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null), [notice, setNotice] = useState('');
   const resource = useResource(loadRequests, { ...(status ? { status } : {}), page });
   return <div className="advising-content exit-exam-review-page"><div className="page-heading"><div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Exit-exam requests</h1></div>

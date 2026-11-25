@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { getMyRegisteredCourses } from '../../api/studentScheduleViewApi';
 import RegisteredCoursesList from '../../components/student/RegisteredCoursesList';
 import CourseSlotDetailModal from '../../components/student/CourseSlotDetailModal';
+import { useAuth } from '../../context/authSession';
 
 export default function RegisteredCoursesPage() {
+  const { user } = useAuth();
+  const calendarView = ['Normal Student', 'Advising Student'].includes(user?.role);
   const [result, setResult] = useState({ data: null, loading: true, error: '' });
   const [reloadKey, setReloadKey] = useState(0);
   const [selectedCourse, setSelectedCourse] = useState(null);
@@ -28,7 +31,7 @@ export default function RegisteredCoursesPage() {
   return <div className="registered-courses-page">
     {result.loading && <div className="resource-state" role="status"><p>Loading your registered courses...</p></div>}
     {result.error && <div className="resource-state" role="alert"><p className="form-error">{result.error}</p><button type="button" className="secondary" onClick={reload}>Retry</button></div>}
-    {data && <RegisteredCoursesList courses={data.courses} totalRegisteredHours={data.totalRegisteredHours} onSelectCourse={setSelectedCourse} />}
-    {selectedCourse && <CourseSlotDetailModal key={selectedCourse.id} course={selectedCourse} onClose={() => setSelectedCourse(null)} />}
+    {data && <RegisteredCoursesList viewOnly={calendarView} courses={data.courses} totalRegisteredHours={data.totalRegisteredHours} onSelectCourse={setSelectedCourse} />}
+    {selectedCourse && <CourseSlotDetailModal calendarView={calendarView} key={selectedCourse.id} course={selectedCourse} onClose={() => setSelectedCourse(null)} />}
   </div>;
 }

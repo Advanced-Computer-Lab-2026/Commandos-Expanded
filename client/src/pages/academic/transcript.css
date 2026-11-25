@@ -1,0 +1,14 @@
+.ed-shell .ed-main .transcript-page { gap:0; font-size:16px; }
+.ed-shell .ed-main .transcript-page .transcript-card-header { display:flex; align-items:start; justify-content:space-between; gap:20px; margin-bottom:24px; }
+.ed-shell .ed-main .transcript-page .transcript-card-header h2 { margin:0 0 8px; font-size:30px; line-height:1.3; }
+.ed-shell .ed-main .transcript-page .transcript-card-header p { font-size:18px; }
+.ed-shell .ed-main .transcript-page :is(p,label,button,select,.portal-select-trigger,th,td) { font-size:16px; line-height:1.6; }
+.ed-shell .ed-main .transcript-page h3 { font-size:22px; line-height:1.4; margin-bottom:16px; }
+.ed-shell .ed-main .transcript-page .year-select { width:100%; max-width:360px; margin:0 0 24px; }
+.ed-shell .ed-main .transcript-page table :is(th,td) { padding:14px 16px; }
+.ed-shell .ed-main .transcript-page .table-scroll { margin-top:12px; }
+@media(max-width:600px) {
+  .ed-shell .ed-main .transcript-page .transcript-card-header { flex-wrap:wrap; }
+  .ed-shell .ed-main .transcript-page .transcript-card-header h2 { font-size:26px; }
+  .ed-shell .ed-main .transcript-page .year-select { max-width:100%; }
+}

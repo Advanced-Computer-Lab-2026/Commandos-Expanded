@@ -1,6 +1,7 @@
 import { formatMoney, formatDateTime } from '../../utils/presentation';
 import { useAuth } from '../../context/authSession';
 import StatusBadge from '../../components/layout/StatusBadge';
+import Modal from '../../components/admin/Modal';
 import { useEffect, useId, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CalendarClock, Check, CircleUserRound, Copy, CreditCard, FileText, History, Hourglass, Undo2, Wallet } from 'lucide-react';
@@ -42,9 +43,9 @@ function CopyValue({ value, label }) {
   </button>;
 }
 
-function DetailCard({ icon: Icon, title, index, tone, className = '', children }) {
+function DetailCard({ icon: Icon, title, index, tone, className = '', headerAside, children }) {
   return <section className={`fr-card fr-rise${tone ? ` fr-card--${tone}` : ''} ${className}`.trim()} style={{ '--i': index }}>
-    <h2><span className="fr-card-icon"><Icon size={17} aria-hidden="true" /></span>{title}</h2>
+    <div className="fr-card-heading"><h2><span className="fr-card-icon"><Icon size={17} aria-hidden="true" /></span>{title}</h2>{headerAside}</div>
     {children}
   </section>;
 }
@@ -56,7 +57,7 @@ function DetailRows({ rows }) {
   </div>)}</dl>;
 }
 
-const detailTabs = [['payment', 'Payment'], ['request', 'Request'], ['student', 'Student'], ['courses', 'Requested Courses'], ['activity', 'Activity']];
+const detailTabs = [['payment', 'Payment'], ['request', 'Request'], ['courses', 'Requested Courses']];
 function DetailPanel({ enabled, name, active, tabId, children }) {
   return enabled ? <div className="financial-tab-panel" role="tabpanel" id={`${tabId}-${name}-panel`} aria-labelledby={`${tabId}-${name}-tab`} hidden={active !== name}>{children}</div> : children;
 }
@@ -92,7 +93,7 @@ export function FinancialRecordDetailsPage() {
   const studentCard = record && <DetailCard icon={CircleUserRound} title="Student" index={1}>
     <DetailRows rows={[['Student', record.student?.name], ['Student ID', record.student?.studentId, true]]} />
   </DetailCard>;
-  const paymentCard = record && <DetailCard icon={CreditCard} title="Payment" index={2}>
+  const paymentCard = record && <DetailCard icon={CreditCard} title="Payment" index={2} headerAside={<span className="fr-recorded"><Check size={17} aria-hidden="true" />Recorded</span>}>
     <DetailRows rows={[['Settlement option', record.settlementOption], ['Payment method', record.paymentMethod], ['Transaction reference', record.transactionReference, true], ['Deferred-charge reference', record.deferredChargeReference, true], ['Installment', record.linkedInstallmentTerm], ['Date (Cairo)', date(record.date)]]} />
   </DetailCard>;
   const reversalControls = record && <>
@@ -147,8 +148,7 @@ export function FinancialRecordDetailsPage() {
               {detailTabs.map(([name, label]) => <button type="button" role="tab" key={name} id={`${tabId}-${name}-tab`} aria-controls={`${tabId}-${name}-panel`} aria-selected={activeTab === name} tabIndex={activeTab === name ? 0 : -1} onClick={() => setActiveTab(name)}>{label}</button>)}
             </div>
             <DetailPanel enabled name="payment" active={activeTab} tabId={tabId}>{paymentCard}</DetailPanel>
-            <DetailPanel enabled name="request" active={activeTab} tabId={tabId}>{requestCard}</DetailPanel>
-            <DetailPanel enabled name="student" active={activeTab} tabId={tabId}>{studentCard}</DetailPanel>
+            <DetailPanel enabled name="request" active={activeTab} tabId={tabId}>{requestCard}{reversalCard}</DetailPanel>
           </> : <>
           <div className="fr-columns">
             <div className="fr-column">
@@ -174,8 +174,7 @@ export function FinancialRecordDetailsPage() {
 
           {usesDetailTabs && !courses.length && <DetailCard icon={Hourglass} title="Requested courses" index={5}><p>No requested courses are recorded for this request.</p></DetailCard>}
           </DetailPanel>
-          <DetailPanel enabled={usesDetailTabs} name="activity" active={activeTab} tabId={tabId}>
-          {usesDetailTabs && reversalCard}
+          {!usesDetailTabs && <>
           <DetailCard icon={History} title="Activity" index={6} className="fr-card--wide">
             <ul className="fr-activity">{events.map(event => <li key={event.title} className={event.tone === 'alert' ? 'is-alert' : undefined}>
               <span className="fr-activity-icon">{event.tone === 'alert' ? <Undo2 size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}</span>
@@ -184,7 +183,7 @@ export function FinancialRecordDetailsPage() {
             </li>)}</ul>
           </DetailCard>
 
-          </DetailPanel>
+          </>}
           {!usesDetailTabs && (success?.id === id || record.reversalAvailability?.action || reversalBlocked) &&
             <DetailCard icon={Undo2} title="Actions" index={7} className="fr-card--wide">{reversalControls}</DetailCard>}
 
@@ -201,7 +200,8 @@ function ReversalForm({ record, onSuccess, danger = false }) {
   const action = refund ? 'Cancel request and refund' : simulated ? 'Cancel test payment' : 'Cancel deferred charge';
   return <section className="financial-reversal" aria-label="Reverse charge">
     {!confirming ? <button type="button" className={danger ? 'danger fr-reversal-danger' : 'secondary'} onClick={() => setConfirming(true)}>{action}</button> :
-      <form onSubmit={async event => {
+      <Modal title={action} onClose={() => { setError(''); setConfirming(false); }} busy={saving}>
+      <form className="fr-reversal-modal-form" onSubmit={async event => {
         event.preventDefault();
         if (saving) return;
         const reason = String(new FormData(event.currentTarget).get('reason')).trim();
@@ -228,6 +228,6 @@ function ReversalForm({ record, onSuccess, danger = false }) {
           <button type="submit" className={danger ? 'danger fr-reversal-danger' : undefined} disabled={saving}>{saving ? 'Saving…' : action}</button>
           <button type="button" className="secondary" disabled={saving} onClick={() => { setError(''); setConfirming(false); }}>Keep record unchanged</button>
         </div>
-      </form>}
+      </form></Modal>}
   </section>;
 }

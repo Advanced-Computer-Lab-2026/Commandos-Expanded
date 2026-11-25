@@ -47,6 +47,6 @@ export default function CourseCataloguePage() {
     </section>
     {modal?.action === 'create' && <CreateCourseModal onClose={close} onSuccess={success} />}
     {modal?.action === 'import' && <ImportCoursesModal onClose={close} onSuccess={success} />}
-    {modal?.id && <RecordModal key={modal.id + modal.action} loader={getCourse} id={modal.id} onClose={close}>{course => modal.action === 'details' ? <CourseDetailModal course={course} onClose={close} onEdit={() => setModal({ ...modal, action: 'edit' })} /> : modal.action === 'edit' ? <EditCourseModal course={course} onClose={close} onSuccess={success} /> : <DeleteCourseDialog course={course} onClose={close} onSuccess={success} />}</RecordModal>}
+    {modal?.id && <RecordModal key={modal.id + modal.action} loader={getCourse} id={modal.id} onClose={close}>{course => modal.action === 'details' ? <CourseDetailModal course={course} onClose={close} onDelete={() => setModal({ ...modal, action: 'delete' })} onEdit={() => setModal({ ...modal, action: 'edit' })} /> : modal.action === 'edit' ? <EditCourseModal course={course} onClose={close} onSuccess={success} /> : <DeleteCourseDialog course={course} onClose={close} onSuccess={success} />}</RecordModal>}
   </>;
 }

@@ -1,8 +1,9 @@
 import PortalSelect from '../../components/common/PortalSelect';
 import RequestFilterToolbar from '../../components/layout/RequestFilterToolbar';
-import ActionMenu from '../../components/layout/ActionMenu';
+import ClickableTableRow from '../../components/common/ClickableTableRow';
+import TermDetailModal from '../../components/admin/TermDetailModal';
 import { useCallback, useState } from 'react';
-import { CalendarDays, ChevronDown, Copy, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, Copy, Plus } from 'lucide-react';
 import { listTerms, getTerm, deleteTerm } from '../../api/academicTermApi';
 import CreateTermModal from '../../components/admin/CreateTermModal';
 import EditTermModal from '../../components/admin/EditTermModal';
@@ -26,6 +27,7 @@ function Deadline({ value, now }) {
 export default function AcademicTermsPage() {
   const [query, setQuery] = useState({ page: 1, search: '', ...EMPTY_FILTERS });
   const [modal, setModal] = useState(null), [notice, setNotice] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const [duplicate, setDuplicate] = useState(null), [deleting, setDeleting] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false), [deleteError, setDeleteError] = useState('');
   const resource = useResource(listTerms, query);
@@ -66,25 +68,23 @@ export default function AcademicTermsPage() {
       <ResourceState loading={resource.loading} error={resource.error} empty={resource.data?.items.length === 0} emptyText="No academic terms found." retry={resource.reload} />
       {showTable && <div className="terms-count">Showing <strong>{items.length}</strong> of <strong>{resource.data.total ?? items.length}</strong> terms</div>}
       {showTable && <div className="table-scroll"><table className="terms-table"><caption className="sr-only">Academic terms and deadlines. The current term appears first.</caption><thead><tr><th>Term</th><th>Term dates</th><th>Teaching dates</th><th>Advising deadline<span className="term-header-timezone">Africa/Cairo</span></th><th>Swap deadline<span className="term-header-timezone">Africa/Cairo</span></th><th>Action</th></tr></thead><tbody>{items.map((term, index) => {
-        const state = termState(term, now), ended = hasTermEnded(term, now), canDelete = !term.isCurrent && new Date(term.termStartDate) > now;
-        return <tr key={term._id} className={term.isCurrent ? 'term-current-row' : undefined} style={{ '--row-index': index }}>
+        const state = termState(term, now), ended = hasTermEnded(term, now);
+        return <ClickableTableRow key={term._id} label={`View details for ${term.name}`} onOpen={() => setViewing(term._id)} className={term.isCurrent ? 'term-current-row' : undefined} style={{ '--row-index': index }}>
           <td><div className="term-name"><span className={`term-avatar${term.isCurrent ? ' is-current' : ''}`} aria-hidden="true"><CalendarDays size={15} /></span><div><strong>{term.name}</strong><span className="cell-subtitle">{term.academicYear} · {term.season}</span><span className={`term-state-pill${STATE_CLASS[state]}`}>{state}</span></div></div></td>
           <td>{displayDate(term.termStartDate)}<span className="cell-subtitle">to {displayDate(term.termEndDate)}</span></td>
           <td>{displayDate(term.teachingStartDate)}<span className="cell-subtitle">to {displayDate(term.teachingEndDate)}</span></td>
           <td><Deadline value={term.advisingDeadline} now={now} /></td>
           <td><Deadline value={term.normalStudentSwapDeadline} now={now} /></td>
           <td><div className="offering-row-actions"><button type="button" className="row-action-button" disabled={ended} title={ended ? 'Ended terms cannot be edited' : `Edit ${term.name}`} aria-label={'Edit ' + term.name} onClick={() => setModal(term._id)}>Edit</button>
-            <ActionMenu label="Actions" className="row-menu" popupClassName="row-menu-popup" icon={<ChevronDown size={15} aria-hidden="true" />} accessibleLabel={`Actions for ${term.name}`}>
-              <button type="button" onClick={() => setDuplicate(duplicateTermValues(term))}><Copy size={15} aria-hidden="true" />Duplicate term</button>
-              {canDelete && <button type="button" className="danger-text" onClick={() => { setDeleting(term); setDeleteError(''); }}><Trash2 size={15} aria-hidden="true" />Delete term</button>}
-            </ActionMenu></div></td>
-        </tr>;
+            <button type="button" className="row-action-button" onClick={() => setDuplicate(duplicateTermValues(term))}><Copy size={15} aria-hidden="true" />Duplicate term</button></div></td>
+        </ClickableTableRow>;
       })}</tbody></table></div>}
       {!resource.loading && resource.data && <Pagination noun="terms" data={resource.data} page={query.page} onPage={page => setQuery(q => ({ ...q, page }))} />}
     </section><p className="page-note">Deadline times are displayed in Africa/Cairo. The current term is pinned first when it matches your filters.</p>
     {modal === 'create' && <CreateTermModal onClose={() => setModal(null)} onSuccess={saved => success('create', saved)} />}
     {duplicate && <CreateTermModal initialValues={duplicate} onClose={() => setDuplicate(null)} onSuccess={saved => success('duplicate', saved)} />}
     {modal && modal !== 'create' && <RecordModal key={modal} id={modal} loader={getTerm} onClose={() => setModal(null)}>{term => <EditTermModal term={term} onClose={() => setModal(null)} onSuccess={saved => success('edit', saved)} />}</RecordModal>}
+    {viewing && <RecordModal key={viewing} id={viewing} loader={getTerm} onClose={() => setViewing(null)}>{term => <TermDetailModal term={term} now={now} onClose={() => setViewing(null)} onDelete={() => { setViewing(null); setDeleting(term); setDeleteError(''); }} />}</RecordModal>}
     {deleting && <DeleteTermDialog term={deleting} busy={deleteBusy} error={deleteError} onConfirm={confirmDelete} onClose={() => { if (!deleteBusy) setDeleting(null); }} />}
   </>;
 }

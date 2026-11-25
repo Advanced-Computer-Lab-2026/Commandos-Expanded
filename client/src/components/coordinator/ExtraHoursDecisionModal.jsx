@@ -1,171 +1,72 @@
-import { formatMoney, formatDateTime } from "../../utils/presentation";
+import { useId, useState } from 'react';
+import { formatMoney, formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
-import { useEffect, useRef, useState } from 'react';
-import { Check, Clock3, CreditCard, X } from 'lucide-react';
 import ExtraHoursHistory from '../advising/ExtraHoursHistory';
-import { containDialogFocus } from '../layout/dialogFocus';
 
-const formatDate = formatDateTime;
+const informationTabs = [['courses', 'Courses & charges'], ['eligibility', 'Eligibility checks'], ['history', 'Request history']];
 
-const ExtraHoursDecisionModal = ({ request, onClose, onDecide, inline = false }) => {
+export default function ExtraHoursDecisionModal({ request, onDecide, initialTab = 'courses' }) {
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [decision, setDecision] = useState('');
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const closeButton = useRef(null);
-  useEffect(() => {
-    const opener = document.activeElement;
-    closeButton.current?.focus();
-    return () => opener?.focus();
-  }, []);
+  const tabId = useId();
   const courses = request.requestedCourses ?? [];
-  const canAdjudicate = request.coordinatorDecision === 'Pending';
   const eligibility = request.eligibility;
+  const checks = eligibility?.checks || [];
+  const blockingChecks = checks.filter(check => !check.passed);
+  const passedChecks = checks.filter(check => check.passed);
+  const canAdjudicate = request.coordinatorDecision === 'Pending';
+  const tabs = [...informationTabs, ['decision', canAdjudicate ? 'Coordinator Decision' : 'Recorded Outcome']];
   const approvalBlocked = decision === 'Approved' && !eligibility?.eligible;
-
-  const handleSubmit = async event => {
+  async function submit(event) {
     event.preventDefault();
-    if (!decision || !note.trim()) {
-      setError('Choose a decision and add a response note before submitting.');
-      return;
-    }
-    if (approvalBlocked) { setError('Approval is blocked by the eligibility checks below. You can reject this request.'); return; }
-    setLoading(true);
-    setError('');
-    try {
-      await onDecide(request._id, { decision, note: note.trim() });
-      onClose();
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Could not save the decision. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
+    if (loading) return;
+    if (!decision || !note.trim()) { setError('Choose a decision and add a response note before submitting.'); return; }
+    if (approvalBlocked) { setError('Approval is blocked by the eligibility checks. You can reject this request.'); return; }
+    setLoading(true); setError('');
+    try { await onDecide(request._id, { decision, note: note.trim() }); }
+    catch (failure) { setError(failure.response?.data?.message || failure.message || 'Could not save the decision.'); }
+    finally { setLoading(false); }
+  }
+  const decisionPanel = (
+    <section className="eh-detail-decision" aria-label={canAdjudicate?'Coordinator decision':'Recorded decision details'}>
+      {canAdjudicate?<form onSubmit={submit}>
+        <div className="eh-decision-form-grid">
+          <div><fieldset disabled={loading}><legend>Decision (required)</legend><label><input type="radio" name="decision" value="Approved" checked={decision==='Approved'} onChange={()=>setDecision('Approved')}/>Approve</label><label><input type="radio" name="decision" value="Rejected" checked={decision==='Rejected'} onChange={()=>setDecision('Rejected')}/>Reject</label></fieldset>
 
-  return (
-    <div className={inline ? "eh-review-inspector" : "eh-modal-backdrop"} onMouseDown={event => event.target === event.currentTarget && !loading && onClose()}>
-      <section className="eh-decision-modal" role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-labelledby="eh-modal-title" aria-describedby="eh-modal-description" onKeyDown={event => { if (!inline) containDialogFocus(event); if (event.key === 'Escape' && !loading) onClose(); }}>
-        <header className="eh-modal-header">
-          <div>
-            <p className="eh-eyebrow">COORDINATOR REVIEW</p>
-            <h2 id="eh-modal-title">{canAdjudicate ? 'Review extra-hours request' : 'Extra-hours request details'}</h2>
-            <p id="eh-modal-description">{canAdjudicate ? 'Check the course breakdown and record your decision.' : 'View the submitted application and its recorded outcome.'}</p>
           </div>
-          <button ref={closeButton} type="button" className="eh-icon-button" onClick={onClose} disabled={loading} aria-label="Close review">
-            <X size={19} />
-          </button>
-        </header>
-
-        <div className="eh-modal-content">
-          <section aria-label="Extra-hours eligibility checks" className="eh-eligibility">
-            <h3>{canAdjudicate ? 'Current eligibility checks' : 'Recorded eligibility checks'}</h3>
-            {eligibility ? <>
-              <dl className="eh-outcome-grid">
-                <div><dt>Standard allowance</dt><dd>{eligibility.standardAllowance} hours</dd></div>
-                <div><dt>Assumed ordinary-course hours</dt><dd>{eligibility.plannedOrdinaryHours ?? request.plannedOrdinaryHours ?? 'Not set'} hours</dd></div>
-                <div><dt>Requested extra hours</dt><dd>{eligibility.requestedHours} hours</dd></div>
-                <div><dt>Other active requests</dt><dd>{eligibility.reservedHours} hours</dd></div>
-                <div><dt>Projected term total / maximum</dt><dd>{eligibility.projectedTotalHours} / {eligibility.maxAllowed} hours</dd></div>
-                <div><dt>Can graduate within one year</dt><dd>{eligibility.graduatingWithinYear ? 'Yes' : 'Not established'}</dd></div>
-              </dl>
-              <p>{eligibility.graduationBasis}</p>
-              {eligibility.checks.some(check => !check.passed) && <ul className="portal-blocking-checks">{eligibility.checks.filter(check => !check.passed).map(check => <li key={check.key}><strong>Blocked: {check.label}</strong> — {check.message}</li>)}</ul>}
-              <details className="portal-detail-section"><summary>{eligibility.checks.filter(check => check.passed).length} checks passed · View checks</summary><ul>{eligibility.checks.filter(check => check.passed).map(check => <li key={check.key}><strong>{check.label}</strong> — {check.message}</li>)}</ul></details>
-              {canAdjudicate && <p>These checks are repeated when the decision is saved. Approval does not activate courses before payment or confirmed deferral.</p>}
-            </> : <p>This older request has no recorded eligibility assessment.</p>}
-          </section>
-          <section className="eh-request-person" aria-label="Request information">
-            <div>
-              <span>Student</span>
-              <strong>{request.student?.fullName || 'Unknown student'}</strong>
-              {request.student?.studentId && <small>{request.student.studentId}</small>}
-            </div>
-            <div>
-              <span>Requesting Advisor</span>
-              <strong>{request.advisor?.fullName || 'Unknown Advisor'}</strong>
-            </div>
-            <div>
-              <span>Submitted</span>
-              <strong>{formatDate(request.createdAt)}</strong>
-            </div>
-          </section>
-
-          <section className="eh-request-summary" aria-label="Request totals">
-            <div><Clock3 size={17} /><span>Requested hours</span><strong>{request.totalRequestedHours ?? 0}h</strong></div>
-            <div><CreditCard size={17} /><span>Total cost</span><strong>{formatMoney(request.totalCost || 0)}</strong></div>
-          </section>
-
-          <section className="eh-course-section">
-            <div className="eh-section-heading">
-              <div><h3>Requested courses</h3><p>Review the requested hours and itemized charge.</p></div>
-              <span className="eh-course-count">{courses.length} {courses.length === 1 ? 'course' : 'courses'}</span>
-            </div>
-            <div className="eh-course-table-wrap">
-              <table className="eh-course-table">
-                <thead><tr><th>Course</th><th>Type</th><th>Hours</th><th>Rate / hour</th><th>Subtotal</th></tr></thead>
-                <tbody>
-                  {courses.map((course, index) => (
-                    <tr key={course.course?._id || course.courseCode || index}>
-                      <td><strong>{course.courseCode || 'Course'}</strong>{course.courseName && <small>{course.courseName}</small>}</td>
-                      <td><span className={`eh-course-type ${course.isRepeated ? 'eh-course-repeat' : ''}`}>{course.isRepeated ? 'Repeated' : 'New'}</span></td>
-                      <td>{course.creditHours ?? 0}h<small>{course.extraCreditHours ?? course.creditHours ?? 0} billable hours</small></td>
-                      <td>{formatMoney(course.pricePerHour ?? 0)}</td>
-                      <td><strong>{formatMoney(course.subtotal ?? 0)}</strong></td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot><tr><td colSpan="4">Total requested</td><td>{formatMoney(request.totalCost || 0)}</td></tr></tfoot>
-              </table>
-            </div>
-          </section>
-
-          {canAdjudicate ? <form id="eh-decision-form" onSubmit={handleSubmit}>
-            <fieldset className="eh-decision-fieldset">
-              <legend>Coordinator decision</legend>
-              <div className="eh-decision-options">
-                <label className={`eh-decision-option eh-decision-approve-option ${decision === 'Approved' ? 'is-selected eh-option-approve' : ''}`}>
-                  <input type="radio" name="decision" value="Approved" checked={decision === 'Approved'} onChange={() => setDecision('Approved')} />
-                  <span className="eh-option-icon"><Check size={17} /></span>
-                  <span className="eh-decision-copy"><strong>Approve request</strong><small>Allow the student to proceed to payment.</small></span>
-                  {decision === 'Approved' && <span className="eh-selection-state">Selected</span>}
-                </label>
-                <label className={`eh-decision-option eh-decision-reject-option ${decision === 'Rejected' ? 'is-selected eh-option-reject' : ''}`}>
-                  <input type="radio" name="decision" value="Rejected" checked={decision === 'Rejected'} onChange={() => setDecision('Rejected')} />
-                  <span className="eh-option-icon"><X size={17} /></span>
-                  <span className="eh-decision-copy"><strong>Reject request</strong><small>Decline the request and explain why.</small></span>
-                  {decision === 'Rejected' && <span className="eh-selection-state">Selected</span>}
-                </label>
-              </div>
-            </fieldset>
-
-            <label className="eh-note-label" htmlFor="eh-decision-note">Response note <span>Required</span></label>
-            <textarea id="eh-decision-note" value={note} onChange={event => setNote(event.target.value)} maxLength={1000} placeholder="Add the reason for your decision…" rows={3} />
-            <div className="eh-note-hint"><span>This note will be included with the decision.</span><span>{note.length}/1000</span></div>
-          </form> : (
-            <section className="eh-recorded-outcome" aria-label="Recorded decision details">
-              <div className="eh-recorded-heading"><h3>Recorded outcome</h3><StatusBadge>{request.coordinatorDecision || 'Not reviewed'}</StatusBadge></div>
-              <dl className="eh-outcome-grid">
-                <div><dt>Settlement status</dt><dd>{request.settlementStatus || '—'}</dd></div>
-                <div><dt>Reviewed by</dt><dd>{request.reviewedBy?.fullName || '—'}</dd></div>
-                <div><dt>Reviewed on</dt><dd>{formatDate(request.reviewedAt)}</dd></div>
-              </dl>
-              <div className="eh-response-note"><span>Coordinator response note</span><p>{request.coordinatorResponseNote?.trim() || 'No response note was recorded.'}</p></div>
-            </section>
-          )}
-          <details className="portal-detail-section"><summary>Request history</summary><ExtraHoursHistory history={request.history} /></details>
+          <div className="eh-response-field"><label htmlFor={`${tabId}-note`}>Response note (required)</label><textarea id={`${tabId}-note`} rows={3} maxLength={1000} required disabled={loading} value={note} onChange={event=>setNote(event.target.value)} placeholder="Explain your decision"/><small>{note.length}/1000</small></div>
         </div>
-        {error && <p className="eh-modal-error" role="alert">{error}</p>}
-        <footer className="eh-modal-footer">
-          {canAdjudicate ? <>
-            <button type="button" className="eh-button eh-button-secondary" onClick={onClose} disabled={loading}>Cancel</button>
-            <button type="submit" form="eh-decision-form" className="eh-button eh-button-primary" disabled={loading || !decision || !note.trim() || approvalBlocked}>
-              {loading ? 'Saving decision…' : 'Submit decision'}
-            </button>
-          </> : <button type="button" className="eh-button eh-button-primary" onClick={onClose}>Done</button>}
-        </footer>
-      </section>
-    </div>
+        {approvalBlocked&&<p className="form-error" role="alert">Approval is blocked. Review the eligibility checks.</p>}
+        {error&&<p className="form-error" role="alert">{error}</p>}
+        <footer className="eh-decision-save-bar"><p>Approval activates courses only after payment or confirmed deferral.</p><button type="submit" className="primary" disabled={loading||!decision||!note.trim()||approvalBlocked}>{loading?'Saving decision...':'Save decision'}</button></footer>
+      </form>:<div className="eh-recorded-response"><dl><div><dt>Reviewed by</dt><dd>{request.reviewedBy?.fullName || 'Not recorded'}</dd></div><div><dt>Reviewed on</dt><dd>{formatDateTime(request.reviewedAt)}</dd></div></dl><div><h3>Coordinator response note</h3><p className="eh-detail-note">{request.coordinatorResponseNote?.trim() || 'No response note was recorded.'}</p></div></div>}
+    </section>
   );
-};
+  return <article className="eh-detail-page" aria-busy={loading}>
+    <header className="eh-detail-heading"><div><h1>{request.student?.fullName || 'Unknown student'}</h1><p>Extra-hours request · Student ID {request.student?.studentId || 'Not recorded'}</p></div><StatusBadge>{canAdjudicate ? 'Pending review' : request.coordinatorDecision || 'Not reviewed'}</StatusBadge></header>
+    <dl className="eh-detail-meta"><div><dt>Advisor</dt><dd>{request.advisor?.fullName || 'Unknown Advisor'}</dd></div><div><dt>Submitted (Cairo)</dt><dd>{formatDateTime(request.createdAt)}</dd></div><div><dt>Settlement</dt><dd>{request.settlementStatus || 'Not recorded'}</dd></div></dl>
+    <dl className="eh-detail-totals" aria-label="Request totals">
+      <div><dt>Requested extra hours</dt><dd>{request.totalRequestedHours ?? 0}</dd></div><div><dt>Total cost</dt><dd>{formatMoney(request.totalCost || 0)}</dd></div>
+      <div><dt>Standard allowance</dt><dd>{eligibility?.standardAllowance ?? 'Not recorded'}</dd></div><div><dt>Assumed ordinary hours</dt><dd>{eligibility?.plannedOrdinaryHours ?? request.plannedOrdinaryHours ?? 'Not set'}</dd></div>
+      <div><dt>Other active requests</dt><dd>{eligibility?.reservedHours ?? 'Not recorded'}</dd></div><div><dt>Projected total / maximum</dt><dd>{eligibility ? `${eligibility.projectedTotalHours} / ${eligibility.maxAllowed}` : 'Not recorded'}</dd></div>
+    </dl>
+    <div className="eh-detail-main">
+      <div className="financial-view-tabs" role="tablist" aria-label="Extra-hours request information" onKeyDown={event => {
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+        event.preventDefault();const index=tabs.findIndex(([key])=>key===activeTab);const next=tabs[event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:tabs.length-1))%tabs.length][0];setActiveTab(next);document.getElementById(`${tabId}-${next}-tab`)?.focus();
+      }}>{tabs.map(([key,label])=><button type="button" role="tab" key={key} id={`${tabId}-${key}-tab`} aria-controls={`${tabId}-${key}-panel`} aria-selected={activeTab===key} tabIndex={activeTab===key?0:-1} onClick={()=>setActiveTab(key)}>{label}</button>)}</div>
+      {tabs.map(([key,label])=><section role="tabpanel" key={key} hidden={activeTab!==key} id={`${tabId}-${key}-panel`} aria-labelledby={`${tabId}-${key}-tab`} className="eh-detail-panel">
+        {key==='courses' && <div className="table-scroll"><table className="eh-detail-courses"><caption className="sr-only">{label}</caption><thead><tr><th>Course code</th><th>Course name</th><th>Type</th><th>Credit hours</th><th>Billable hours</th><th>Rate / hour</th><th>Subtotal</th></tr></thead><tbody>{courses.map((course,index)=><tr key={course.course?._id || course.courseCode || index}><td>{course.courseCode || 'Not recorded'}</td><td>{course.courseName || 'Not recorded'}</td><td>{course.isRepeated?'Repeated':'New'}</td><td>{course.creditHours ?? 0}</td><td>{course.extraCreditHours ?? course.creditHours ?? 0}</td><td>{formatMoney(course.pricePerHour ?? 0)}</td><td>{formatMoney(course.subtotal ?? 0)}</td></tr>)}</tbody></table>{!courses.length&&<p>No requested courses recorded.</p>}</div>}
+        {key==='eligibility' && <>{eligibility?<><p>Can graduate within one year: <strong>{eligibility.graduatingWithinYear?'Yes':'Not established'}</strong></p><p>{eligibility.graduationBasis}</p><section aria-label="Blocking eligibility checks"><h3>Blocking checks ({blockingChecks.length})</h3>{blockingChecks.length ? <ul className="eh-detail-checks">{blockingChecks.map(check => <li key={check.key} className="is-blocked"><strong>{check.label}</strong><p>{check.message}</p></li>)}</ul> : <p>No blocking checks.</p>}</section>
+          {passedChecks.length > 0 && <details className="eh-passed-checks"><summary>Passed checks ({passedChecks.length})</summary><ul className="eh-detail-checks">{passedChecks.map(check => <li key={check.key} className="is-passed"><strong>{check.label}</strong><p>{check.message}</p></li>)}</ul></details>}
+          {canAdjudicate&&<p>These checks are repeated when the decision is saved.</p>}</>:<p>This older request has no recorded eligibility assessment.</p>}</>}
+        {key==='history' && <ExtraHoursHistory history={request.history} />}
+        {key==='decision' && decisionPanel}
+      </section>)}
+    </div>
 
-export default ExtraHoursDecisionModal;
+  </article>;
+}

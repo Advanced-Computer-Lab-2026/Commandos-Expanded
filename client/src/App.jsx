@@ -1,3 +1,6 @@
+import SlotChangeRequestDetailsPage from './pages/staff/SlotChangeRequestDetailsPage';
+import ExtraHoursRequestDetailsPage from './pages/coordinator/ExtraHoursRequestDetailsPage';
+import TemplateEditorPage from './pages/coordinator/TemplateEditorPage';
 import NotificationBell from './components/common/NotificationBell';
 import { createBrowserRouter, createRoutesFromElements, RouterProvider, Outlet, Route, Navigate, useLocation } from 'react-router-dom';
 import AdminLayout from './components/admin/AdminLayout';
@@ -43,7 +46,6 @@ import { ExitExamReviewPage } from './pages/coordinator/ExitExamDecisionModal';
 import AcceptedGradPlanPage from './pages/student/AcceptedGradPlanPage';
 import WalletPage from './pages/student/WalletPage';
 import ExtraHoursSettlementPage from './pages/student/ExtraHoursSettlementPage';
-import CalendarConnectionPage from './pages/student/CalendarConnectionPage';
 import PendingWorkPage from './pages/coordinator/PendingWorkPage';
 import StaffStudentSchedulesPage from './pages/schedule/StaffStudentSchedulesPage';
 import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPage';
@@ -112,18 +114,21 @@ const router = createBrowserRouter(createRoutesFromElements(
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
                   <Route path="extra-hours-requests" element={<CoordinatorExtraHoursTabs />}>
                     <Route index element={<ExtraHoursRequestsPage />} />
+                    <Route path="request/:id" element={<ExtraHoursRequestDetailsPage />} />
                     <Route path="financial-records" element={<FinancialRecordsPage />} />
                     <Route path="financial-records/:id" element={<FinancialRecordDetailsPage />} />
                   </Route>
                   <Route path="pending-work" element={<PendingWorkPage />} />
                   <Route path="mandatory-removal-requests" element={<MandatoryRemovalRequestsPage />} />
                   <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
+                  <Route path="slot-changes/:requestId" element={<SlotChangeRequestDetailsPage />} />
                   <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
                   <Route path="students/:studentId/history" element={<AcademicHistoryPage />} />
                   <Route path="students/:studentId/transcript" element={<TranscriptPage />} />
                   <Route path="advisors" element={<AdvisorManagementPage />} />
                   <Route path="student-advisors" element={<StudentAdvisorManagementPage />} />
                   <Route path="schedule-templates" element={<ScheduleTemplatesPage />} />
+                  <Route path="schedule-templates/:templateId/edit" element={<TemplateEditorPage />} />
                   <Route path="advising-students" element={<Navigate to="/coordinator/students" replace />} />
                   <Route path="graduation-plans" element={<GradPlanReviewListPage />} />
                 <Route path="exit-exams" element={<ExitExamReviewPage />} />
@@ -140,6 +145,7 @@ const router = createBrowserRouter(createRoutesFromElements(
                 <Route path="dashboard" element={<Navigate to="/advisor/advising-students" replace />} />
                 <Route path="advising-students" element={<AdvisingStudentListPage />} />
                 <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
+                  <Route path="slot-changes/:requestId" element={<SlotChangeRequestDetailsPage />} />
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />
                 <Route path="students/:studentId/draft" element={<AdvisingDraftSchedulePage />} />
                 <Route path="graduation-plans" element={<AdvisorGraduationPlansRedirect />} />
@@ -170,7 +176,7 @@ const router = createBrowserRouter(createRoutesFromElements(
                   <Route path="history" element={<AcademicHistoryPage />} />
                 </Route>
                 <Route path="registered-courses" element={<RegisteredCoursesPage />} />
-                <Route path="calendar" element={<CalendarConnectionPage />} />
+                <Route path="calendar" element={<Navigate to="/student/schedule" replace />} />
                 <Route element={<ProtectedRoute roles={['Advising Student']} />}>
                   <Route path="preferences" element={<SchedulingPreferencesPage />} />
                   <Route path="request-slot-change" element={<RequestSlotChangePage />} />
@@ -191,5 +197,11 @@ const router = createBrowserRouter(createRoutesFromElements(
             <Route path="*" element={<HomeRedirect />} />
   </Route>
 ));
+
+// Route definitions require a fresh router after a development update. Keeping
+// the old router can send newly added detail URLs through the home redirect.
+if (import.meta.hot) {
+  import.meta.hot.accept(() => window.location.reload());
+}
 
 export default function App() { return <RouterProvider router={router} />; }

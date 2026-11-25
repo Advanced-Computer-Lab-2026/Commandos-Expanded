@@ -34,3 +34,7 @@
 
 /* Breathing room between the action buttons above and the group line. */
 .ed-shell .ed-schedule-page .ed-schedule-group { margin: 22px 0 0; font-size: 14px; color: var(--sub); }
+.ed-shell .ed-schedule-page--student-record .ed-schedule-group { margin:0; font-size:16px; }
+.ed-shell .ed-schedule-page .normal-schedule-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin:0; }
+.ed-shell .ed-schedule-page .schedule-calendar-feedback { flex-basis:100%; margin:0; font-size:14px; text-align:right; }
+.ed-shell .ed-main:has(.normal-schedule-actions) { padding-top:12px; }

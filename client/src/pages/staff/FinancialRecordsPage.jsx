@@ -1,11 +1,12 @@
+import ClickableTableRow from '../../components/common/ClickableTableRow';
 import { formatMoney, formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../../components/layout/StatusBadge';
 import MultiFilterSelect from '../../components/common/MultiFilterSelect';
 import RequestFilterToolbar from '../../components/layout/RequestFilterToolbar';
 import PageNumbers from '../../components/common/PageNumbers';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Download, Wallet } from 'lucide-react';
+import { NavLink, Outlet, useLocation, useSearchParams, useNavigate } from 'react-router-dom';
+import { Download, Wallet } from 'lucide-react';
 import { listFinancialRecords, exportFinancialRecords } from '../../api/staffFinancialRecordsApi';
 import { useAuth } from '../../context/authSession';
 import '../coordinator/scheduleAuditHistory.css';
@@ -21,11 +22,13 @@ const amount = value => value == null ? '—' : formatMoney(value);
 const reference = record => record.transactionReference || record.deferredChargeReference || '—';
 
 export function CoordinatorExtraHoursTabs() {
+  const { pathname } = useLocation();
+  const requestDetails = /^\/coordinator\/extra-hours-requests\/request\/[^/]+\/?$/.test(pathname);
   return <>
-    <nav className="financial-tabs" aria-label="Extra hours">
+    {!requestDetails && <nav className="financial-tabs" aria-label="Extra hours">
       <NavLink to="/coordinator/extra-hours-requests" end>Requests</NavLink>
       <NavLink to="/coordinator/extra-hours-requests/financial-records">Financial records</NavLink>
-    </nav>
+    </nav>}
     <Outlet />
   </>;
 }
@@ -68,6 +71,7 @@ export default function FinancialRecordsPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
   const usesFinancialTabs = ['Administrator', 'Coordinator'].includes(user?.role);
   const [activeTab, setActiveTab] = useState(() => hash.startsWith('#financial-reversal-') ? 'reversals' : 'records');
   const [pendingCount, setPendingCount] = useState();
@@ -154,14 +158,14 @@ export default function FinancialRecordsPage() {
           : current.error ? <PortalState tone="error" title="Financial records couldn’t be loaded" description={current.error} actionLabel="Try again" onAction={() => setReload(value => value + 1)} /> : <>
             <div className="fr-list-heading">
               <span className="fr-list-icon"><Wallet size={20} aria-hidden="true" /></span>
-              <div><h2>Financial records</h2><p role="status">{data.total} {data.total === 1 ? 'record' : 'records'} found</p></div>
+              <div><h2>Financial records</h2></div>
               <span className="fr-list-count">{data.total}</span>
             </div>
             {data.items.length ? <div className="table-scroll audit-table-scroll">
               <table className="audit-history-table portal-financial-table">
-                <thead><tr>{['Student / request', 'Amount', 'Settlement', 'Reference / date (Cairo)', 'Details'].map(label =>
+                <thead><tr>{['Student / request', 'Amount', 'Settlement', 'Reference / date (Cairo)'].map(label =>
                   <th scope="col" key={label}>{label}</th>)}</tr></thead>
-                <tbody>{data.items.map(record => <tr key={record.id}>
+                <tbody>{data.items.map(record => <ClickableTableRow key={record.id} label={`View financial record for ${record.student?.name || 'student'}`} onOpen={() => navigate({ pathname: `${pathname.replace(/\/$/, '')}/${record.id}`, search })}>
                   <td data-label="Student / request"><strong>{record.student?.name || 'Unavailable'}</strong><span className="audit-cell-subtitle">{record.student?.studentId || '—'}</span><span className="audit-cell-subtitle">Request: {record.requestId || '—'}</span></td>
                   <td data-label="Amount">{amount(record.amount)}</td>
                   <td data-label="Settlement">
@@ -169,8 +173,7 @@ export default function FinancialRecordsPage() {
                     <span className="audit-cell-subtitle"><StatusBadge>{record.status}</StatusBadge></span>
                   </td>
                   <td data-label="Reference / date"><span>{reference(record)}</span><span className="audit-cell-subtitle">{date(record.date)}</span></td>
-                  <td data-label="Details"><Link to={{ pathname: `${pathname.replace(/\/$/, '')}/${record.id}`, search }} className="table-action-button" aria-label={`View details for ${reference(record)}`}>View details <ArrowRight size={15} aria-hidden="true" /></Link></td>
-                </tr>)}</tbody>
+                </ClickableTableRow>)}</tbody>
               </table>
             </div> : <PortalState tone={params.size ? 'filtered' : 'empty'} title={params.size ? 'No matching financial records' : 'No financial records yet'} description={params.size ? 'Try a different student ID or reference, or clear the filters to see all records.' : 'Payments and confirmed installment deferrals will appear here after a student settles an approved request.'} />}
             {(data.total > (data.limit || 20) || page > 1) && <PageNumbers page={page} total={data.total} limit={data.limit || 20} noun="records" onPage={changePage} />}

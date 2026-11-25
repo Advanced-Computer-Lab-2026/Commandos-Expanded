@@ -135,16 +135,6 @@ export default function ExtraHoursSettlementPage() {
               <p className="eh-summary">{request.term?.name || 'Academic term'} <span>·</span> {money(request.totalCost)} <span>·</span> {request.totalRequestedHours} extra hours</p></div>
             <StatusBadge>{request.coordinatorDecision !== 'Approved' ? request.coordinatorDecision : request.settlementStatus}</StatusBadge>
           </div>
-          <ul className="eh-course-list">{request.requestedCourses.map((course, index) => <li key={`${course.courseCode}-${index}`}>
-            <strong>{course.courseCode}</strong><span>{course.creditHours} course hours · {course.extraCreditHours ?? course.creditHours} billable hours</span><span>{Number.isFinite(course.pricePerHour) ? `${money(course.pricePerHour)} / hour` : 'Rate not recorded'}</span><span>{money(course.subtotal)}</span>
-          </li>)}</ul>
-          {request.coordinatorResponseNote && <p className="eh-coordinator-note"><strong>Coordinator note</strong>{request.coordinatorResponseNote}</p>}
-          <details className="eh-payment-panel"><summary>Decision and payment history</summary>
-            <p>Submitted: {request.createdAt ? formatDateTime(request.createdAt) : 'Not recorded'}</p>
-            <p>Coordinator decision: {request.coordinatorDecision}{request.reviewedAt ? ` · ${formatDateTime(request.reviewedAt)}` : ''}</p>
-            <p>Current settlement: {request.coordinatorDecision === 'Approved' ? request.settlementStatus : 'Not available until approval'}</p>
-            <ul>{request.attempts?.map(attempt => <li key={`${attempt.attemptNumber}:${attempt.attemptedAt}`}>{formatDateTime(attempt.attemptedAt)} · {attempt.provider} · {attempt.status}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul>
-          </details>
           {canChoose && <div className="eh-actions">
             <button type="button" className="eh-button eh-button-primary" disabled={busy === id} onClick={() => run(id, () => chooseExtraHoursSettlement(id, 'Pay Now'))}>Pay now</button>
             <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
@@ -164,9 +154,29 @@ export default function ExtraHoursSettlementPage() {
               {stripeAvailable && <button type="button" className="eh-button eh-button-primary" disabled={!!busy} onClick={() => startStripeCheckout(id)}>Retry card payment</button>}
             </div>
           </div>}
+          <StudentPageTabs label={`Payment request details for ${request.term?.name || 'academic term'} (${id})`}>
+            <StudentTabPanel name="courses" label="Courses & Charges">
+          <ul className="eh-course-list">{request.requestedCourses.map((course, index) => <li key={`${course.courseCode}-${index}`}>
+            <strong>{course.courseCode}</strong><span>{course.creditHours} course hours · {course.extraCreditHours ?? course.creditHours} billable hours</span><span>{Number.isFinite(course.pricePerHour) ? `${money(course.pricePerHour)} / hour` : 'Rate not recorded'}</span><span>{money(course.subtotal)}</span>
+          </li>)}</ul>
+            </StudentTabPanel>
+            <StudentTabPanel name="response" label="Coordinator Response">
+          {request.coordinatorResponseNote ? <p className="eh-coordinator-note"><strong>Coordinator note</strong>{request.coordinatorResponseNote}</p> : <p>No coordinator response note was recorded.</p>}
+            </StudentTabPanel>
+            <StudentTabPanel name="request-history" label="Request History">
+          <div className="eh-request-history">
+            <p>Submitted: {request.createdAt ? formatDateTime(request.createdAt) : 'Not recorded'}</p>
+            <p>Coordinator decision: {request.coordinatorDecision}{request.reviewedAt ? ` · ${formatDateTime(request.reviewedAt)}` : ''}</p>
+            <p>Current settlement: {request.coordinatorDecision === 'Approved' ? request.settlementStatus : 'Not available until approval'}</p>
+            <ul>{request.attempts?.map(attempt => <li key={`${attempt.attemptNumber}:${attempt.attemptedAt}`}>{formatDateTime(attempt.attemptedAt)} · {attempt.provider} · {attempt.status}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul>
+          </div>
           {request.attempts?.length > 0 && <details className="eh-attempt-history"><summary>Payment attempts ({request.attempts.length})</summary><ul>{request.attempts.map(attempt => <li key={attempt.id}><strong>{attempt.provider}</strong> · {attempt.status === 'Completed' ? 'Approved' : attempt.status === 'Failed' ? 'Declined' : attempt.status}{attempt.transactionReference ? ` · ${attempt.transactionReference}` : ''}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul></details>}
-          {request.records?.length > 0 && <PaymentDocuments records={request.records} onViewReversal={() => setActiveTab('refunds')}
-            onReversalSubmitted={() => { setReversalRevision(value => value + 1); return reload(); }} />}
+            </StudentTabPanel>
+            <StudentTabPanel name="documents" label="Payment Documents">
+          {request.records?.length > 0 ? <PaymentDocuments records={request.records} onViewReversal={() => setActiveTab('refunds')}
+            onReversalSubmitted={() => { setReversalRevision(value => value + 1); return reload(); }} /> : <p>No payment documents are available for this request yet.</p>}
+            </StudentTabPanel>
+          </StudentPageTabs>
 
         </section>;
       })}

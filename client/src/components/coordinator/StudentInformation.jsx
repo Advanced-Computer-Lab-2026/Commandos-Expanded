@@ -23,6 +23,7 @@ export default function StudentInformation({ student, profilePath, state }) {
       ['Advisor email', student.assignedAdvisor?.email || '—'],
       ['Academic standing', student.academicStanding || 'Not recorded'],
       ['Advising reasons', student.advisingReasons?.length ? student.advisingReasons.join(', ') : 'None recorded'],
+      ['Workflow status', student.workflowStatus || 'Not assigned'],
       ['Blocking step', student.blockingStep || 'None'],
     ]],
     ['Credit Hours & Eligibility', [
@@ -43,6 +44,6 @@ export default function StudentInformation({ student, profilePath, state }) {
       <h2>{title}</h2>
       <dl>{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     </section>)}
-    <footer className="student-information-updated">Last updated: {student.lastUpdate ? <time dateTime={student.lastUpdate}>{formatDateTime(student.lastUpdate)}</time> : 'Not recorded'}</footer>
+    <footer className="student-information-updated">Last updated: {student.lastUpdate || student.updatedAt ? <time dateTime={student.lastUpdate || student.updatedAt}>{formatDateTime(student.lastUpdate || student.updatedAt)}</time> : 'Not recorded'}</footer>
   </div>;
 }

@@ -350,7 +350,7 @@
 
 .extra-hours-settlement-page .eh-history-card .section-title {
   color: var(--eh-ink);
-  font-size: 19px;
+  font-size: 22px;
 }
 
 .extra-hours-settlement-page .eh-history-card .table-scroll {
@@ -363,24 +363,26 @@
   width: 100%;
   border-collapse: collapse;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 16px;
   text-align: left;
 }
 
-.extra-hours-settlement-page .eh-history-card th {
+.ed-shell .ed-main .extra-hours-settlement-page .eh-history-card th {
   padding: 12px 14px;
   background: var(--forest-wash);
   color: var(--sub);
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 750;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
 
-.extra-hours-settlement-page .eh-history-card td {
+.ed-shell .ed-main .extra-hours-settlement-page .eh-history-card td {
   padding: 13px 14px;
   border-top: 1px solid var(--line);
   color: var(--sub);
+  font-size: 16px;
+  line-height: 1.5;
   white-space: nowrap;
 }
 

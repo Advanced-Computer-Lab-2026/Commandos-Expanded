@@ -31,3 +31,15 @@
 .ed-shell .ed-main .fr-details button.fr-reversal-danger { background:#a83a2b; border:1px solid #a83a2b; color:#fff; }
 .ed-shell .ed-main .fr-details button.fr-reversal-danger:hover:not(:disabled) { background:#8f2f22; border-color:#8f2f22; }
 .ed-shell .ed-main .fr-details button.fr-reversal-danger:disabled { opacity:.6; cursor:not-allowed; }
+
+/* Record identity and review actions remain visible without duplicate tabs. */
+.ed-shell .ed-main .fr-details .fr-hero-student { font-size:18px; line-height:1.5; }
+.ed-shell .fr-card-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
+.ed-shell .ed-main .fr-card-heading h2 { margin:0; }
+.ed-shell .fr-recorded { display:inline-flex; align-items:center; gap:6px; color:var(--forest-dark); font-size:14px; font-weight:600; }
+.ed-shell .fr-reversal-modal-form { display:grid; gap:16px; padding:24px; }
+.ed-shell .fr-reversal-modal-form h3,.ed-shell .fr-reversal-modal-form p { margin:0; }
+.ed-shell .fr-reversal-modal-form textarea { width:100%; }
+.ed-shell .fr-reversal-modal-form .audit-filter-actions { display:flex; flex-wrap:wrap; gap:12px; }
+.ed-shell .fr-reversal-modal-form .fr-reversal-danger { background:#a83a2b; color:#fff; border-color:#a83a2b; }
+.ed-shell .ed-main .financial-records .portal-financial-table th:nth-child(n) { width:25%; }

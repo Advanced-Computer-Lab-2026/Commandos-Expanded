@@ -4,8 +4,6 @@ import { removeAdvisor } from '../../api/advisorManagementApi';
 import { errorMessage } from '../../api/errorMessage';
 import ModalShell from './ModalShell';
 
-const initials = name => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join('');
-
 /* Req 12 — confirm removal of an advisor from the advising system by their GUC email. */
 export default function RemoveAdvisorDialog({ advisor, onClose, onRemoved }) {
   const [submitting, setSubmitting] = useState(false);
@@ -25,15 +23,9 @@ export default function RemoveAdvisorDialog({ advisor, onClose, onRemoved }) {
 
   const students = advisor.studentCount || 0;
   return (
-    <ModalShell title="Remove advisor" subtitle="Check the impact below before you confirm." onClose={onClose} busy={submitting} role="alertdialog">
+    <ModalShell title={`Remove ${advisor.fullName}`} subtitle={advisor.email} onClose={onClose} busy={submitting} role="alertdialog">
       <div className="add-advisor-form remove-advisor-form">
-        <p className="remove-advisor-lead">You are about to remove <strong>{advisor.fullName}</strong> from the advising system.</p>
 
-        <div className="add-advisor-found is-danger">
-          <span className="add-advisor-avatar" aria-hidden="true">{initials(advisor.fullName)}</span>
-          <div><strong>{advisor.fullName}</strong><span>{advisor.email}</span></div>
-          <span className="add-advisor-state is-danger"><Users size={14} aria-hidden="true" /> {students} {students === 1 ? 'student' : 'students'}</span>
-        </div>
 
         <div className="remove-advisor-impact">
           <p className="is-strong"><Users size={16} aria-hidden="true" /><span>{students > 0 ? `${students} assigned student(s) will be left without an advisor. ` : ''}All assigned students will be unassigned.</span></p>

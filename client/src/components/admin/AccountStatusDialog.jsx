@@ -33,25 +33,24 @@ export default function AccountStatusDialog({ account, onClose, onSuccess, onRel
 
   const effect = activating ? 'This user will be able to sign in again. They must use a fresh login; previous sessions remain invalid.'
     : 'This user will be unable to sign in or continue using existing sessions. Pending password reset codes will be cancelled.';
-  return <Modal title={`${action} account?`} subtitle={activating ? 'Restore access to this account.' : 'Block access to this account.'} onClose={onClose} busy={busy} showClose={false}>
-    <div className="popup-form">
-      <div className={`popup-hero${activating ? '' : ' is-danger'}`}>
-        <span className={`popup-hero-badge${activating ? '' : ' is-danger'}`} aria-hidden="true">{activating ? <UserCheck size={22} /> : <UserX size={22} />}</span>
+  return <Modal title={`${action} account?`} bare onClose={onClose} busy={busy} showClose={false}>
+    <div className="popup-form account-status-confirmation">
+      <section className="confirmation-record-card">
+      <div className="popup-hero">
+        <span className="popup-hero-badge" aria-hidden="true">{activating ? <UserCheck size={22} /> : <UserX size={22} />}</span>
         <div><strong>{account.fullName}</strong><span>{account.email}</span></div>
-        <span className={`popup-hero-pill${activating ? '' : ' is-danger'}`}>{account.role}</span>
+        <span className="popup-hero-pill">{account.role}</span>
       </div>
       <div className="popup-fields">
-        <section className="popup-card"><h3>{action} this account</h3>
-          <p className="popup-body-text">{action} <strong>{account.fullName}</strong> ({account.email})?</p>
-        </section>
-        <section className={`popup-card${activating ? '' : ' is-danger'}`}><h3>What happens</h3>
+        <section><h3>What happens</h3>
           <p className="popup-note">{activating ? <ShieldCheck size={16} aria-hidden="true" /> : <AlertTriangle size={16} aria-hidden="true" />}<span>{effect}</span></p>
         </section>
-        <section className="popup-card"><h3>Your records are safe</h3>
+        <section><h3>Your records are safe</h3>
           <p className="popup-body-text">Academic records, schedules, advisor assignments and existing history will be preserved.</p>
         </section>
         {error && <p className="form-error" role="alert">{error}</p>}
       </div>
+      </section>
       <footer className="modal-actions">
         <button type="button" className="secondary" disabled={busy} onClick={onClose} data-autofocus>Cancel</button>
         {stale ? <button type="button" className="primary" onClick={onReload}>Reload account</button>

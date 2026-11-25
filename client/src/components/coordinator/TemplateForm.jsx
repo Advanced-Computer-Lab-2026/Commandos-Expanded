@@ -18,7 +18,7 @@ const refId = value => typeof value === 'object' && value !== null ? value._id :
 const slotLabel = slot => `Group ${slot.groupNumber}${slot.componentType !== 'lecture' ? ' / Tutorial ' + slot.tutorialNumber : ''} / ${slot.day} ${slot.startTime}-${slot.endTime} / ${slot.room}${slot.instructor ? ' / ' + slot.instructor : ''}`;
 const loadOfferings = (params, signal) => params.term && params.studyGroup?.trim() ? listTemplateOfferings(params, signal) : Promise.resolve({ items: [] });
 
-export default function TemplateForm({ template, title, save, onClose, onSuccess }) {
+export default function TemplateForm({ template, title, save, onClose, onSuccess, inline = false }) {
   const [values, setValues] = useState(() => ({
     term: refId(template?.term) || '', major: template?.major || 'CS', semester: template?.semester || 1,
     studyGroup: template?.studyGroup || '', isPublished: template?.isPublished || false,
@@ -106,7 +106,7 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
     }));
   }
 
-  return <Modal title={title} subtitle="Select lectures and tutorial/lab options belonging to this group number. Student assignment selects the matching tutorial number." onClose={onClose} busy={busy} showClose={!template}>
+  const form = (
     <form onSubmit={handleSubmit} className="schedule-template-form">
       <fieldset className="form-grid" disabled={busy}>
         <label className="span-two">Academic term<PortalSelect label="Academic term" data-autofocus value={values.term} required onChange={event => change('term', event.target.value)} disabled={options.loading || Boolean(options.error)}>
@@ -121,7 +121,7 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
       </fieldset>
       <ResourceState loading={options.loading} error={options.error} retry={options.reload} />
       <div className="template-course-section">
-        <h3>Courses and timetable</h3><p className="help">Select a course from its published offering. For each lecture, tutorial or lab, choose a day and add one or more existing slots from the eligible course offering. Changing the day keeps the slots already added. Lecture groups can be shared across majors. Each tutorial/lab number is reserved for one template per course offering, major and group. Slots eligible for both majors can be shared by MET and DMET templates. Different tutorial options may run in parallel. Define days, timings and rooms on the Course offerings page before selecting them here. Drafts can be saved before all slots are selected.</p>
+
         {!values.term && <p className="help">Select an academic term to load its published offerings.</p>}
         {values.term && !values.studyGroup.trim() && <p className="help">Enter a group number to load only that group’s lecture, tutorial and lab timings.</p>}
         <ResourceState loading={offerings.loading} error={offerings.error} retry={offerings.reload} />
@@ -177,5 +177,6 @@ export default function TemplateForm({ template, title, save, onClose, onSuccess
       {(formError || error) && <p className="form-error" role="alert">{formError || error}</p>}
       <footer className="modal-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={busy || options.loading || Boolean(options.error) || offerings.loading || Boolean(offerings.error)}>{busy ? 'Saving...' : 'Save template'}</button></footer>
     </form>
-  </Modal>;
+  );
+  return inline ? form : <Modal title={title} subtitle="Select lectures and tutorial/lab options belonging to this group number. Student assignment selects the matching tutorial number." onClose={onClose} busy={busy} showClose={!template}>{form}</Modal>;
 }

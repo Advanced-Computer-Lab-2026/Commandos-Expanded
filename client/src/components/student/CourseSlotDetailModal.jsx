@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import Modal from '../admin/Modal';
 import SlotDetails from '../schedule/SlotDetails';
+import TimetableGrid from '../schedule/TimetableGrid';
 import { getMyRegisteredCourseSlots } from '../../api/studentScheduleViewApi';
 
 const components = ['lecture', 'tutorial', 'lab'];
 
-export default function CourseSlotDetailModal({ course, onClose }) {
+export default function CourseSlotDetailModal({ course, onClose, calendarView = false }) {
   const [result, setResult] = useState({ data: null, loading: true, error: '' });
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -24,11 +25,11 @@ export default function CourseSlotDetailModal({ course, onClose }) {
     setReloadKey(key => key + 1);
   }
 
-  return <Modal title={`${course.courseCode} assigned slots`} subtitle={course.courseName} onClose={onClose}>
-    <div className="slot-detail-content">
+  return <Modal title={`${course.courseCode} assigned slots`} subtitle={calendarView ? undefined : course.courseName} hideHeadingText={calendarView} onClose={onClose}>
+    <div className={`slot-detail-content${calendarView ? ' course-slot-calendar' : ''}`}>
       {result.loading && <p role="status">Loading assigned lecture, tutorial and lab details...</p>}
       {result.error && <div role="alert"><p className="form-error">{result.error}</p><button type="button" className="secondary" onClick={retry}>Retry</button></div>}
-      {result.data && <>
+      {result.data && (calendarView ? <TimetableGrid slots={result.data.slots.filter(slot => !slot.courseId || slot.courseId === course.id).map(slot => ({ ...slot, courseCode: course.courseCode, courseName: course.courseName }))} showCourseName /> : <>
         <p>Credit hours: <strong>{result.data.course.creditHours}</strong></p>
         {components.map(component => {
           const slots = result.data.slots.filter(slot => slot.componentType === component);
@@ -37,8 +38,8 @@ export default function CourseSlotDetailModal({ course, onClose }) {
             {slots.map(slot => <SlotDetails key={slot.id} slot={slot} showInstructor />)}
           </section>;
         })}
-      </>}
+      </>)}
     </div>
-    <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button></footer>
+    {!calendarView && <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button></footer>}
   </Modal>;
 }

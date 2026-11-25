@@ -24,3 +24,5 @@
 .ed-shell .ed-main .registered-courses-table tfoot th,
 .ed-shell .ed-main .registered-courses-table tfoot td { background: #f4f5f0; border-top: 1px solid var(--line-strong); font-weight: 700; color: var(--ink); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
 .ed-shell .ed-main .registered-courses-table tfoot td.rc-hours { font-size: 13px; letter-spacing: 0; text-transform: none; }
+.ed-shell .admin-modal:has(.course-slot-calendar) { width:min(1440px,calc(100vw - 32px)); max-width:calc(100vw - 32px); max-height:calc(100svh - 32px); }
+.ed-shell .admin-modal .course-slot-calendar { padding:16px 60px 16px 16px; min-width:0; }

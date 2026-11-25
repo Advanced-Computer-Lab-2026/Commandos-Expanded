@@ -1,3 +1,4 @@
+import ClickableTableRow, { RecordRowHint } from '../../components/common/ClickableTableRow';
 import SubmittedPlanModal from '../../components/advisor/SubmittedPlanModal';
 import PageNumbers from '../../components/common/PageNumbers';
 import StatusBadge from '../../components/layout/StatusBadge';
@@ -112,31 +113,17 @@ export default function GradPlanReviewListPage() {
                   <th scope="col">Status</th>
                   <th scope="col">Terms</th>
                   <th scope="col">Submitted Date</th>
-                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {plans.map((plan) => (
-                  <tr key={plan._id}>
+                  <ClickableTableRow key={plan._id} onOpen={() => setViewingPlan(plan)} label={`View plan for ${plan.student?.fullName || 'student'}`}>
                     <td>{plan.student?.fullName ?? 'Unknown student'}<span className="cell-subtitle">{plan.student?.studentId ?? '—'}</span></td>
                     <td>{plan.advisor?.fullName ?? 'Unknown advisor'}<span className="cell-subtitle">{plan.advisor?.email ?? '—'}</span></td>
-                    <td><StatusBadge>{plan.status}</StatusBadge>{plan.returnedForCorrection && <span className="cell-subtitle">Returned for correction</span>}</td>
+                    <td><StatusBadge>{plan.status}</StatusBadge>{plan.returnedForCorrection && <span className="cell-subtitle">Returned for correction</span>}{plan.status === 'Submitted' && <RecordRowHint pending />}</td>
                     <td>{plan.snapshotUnavailable ? 'Earlier plan details not recorded' : termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
-                    <td>
-                      <button type="button" className="text-button portal-row-action" aria-label={`View plan for ${plan.student?.fullName || 'student'}`} onClick={() => setViewingPlan(plan)}>View Plan</button>
-                        <button
-                          className="text-button portal-row-action"
-                          type="button"
-                          onClick={() => {
-                            setNotice('');
-                            setDecisionPlan(plan);
-                          }}
-                        >
-                          {plan.status === 'Submitted' ? 'Review' : 'Response'}
-                        </button>
-                    </td>
-                  </tr>
+                  </ClickableTableRow>
                 ))}
               </tbody>
             </table>
@@ -144,7 +131,7 @@ export default function GradPlanReviewListPage() {
         )}
       </section>
       {!plansResource.loading && !plansResource.error && <PageNumbers page={1} total={plans.length} limit={Math.max(1, plans.length)} noun="requests" />}
-      {viewingPlan && <SubmittedPlanModal plan={viewingPlan} onClose={() => setViewingPlan(null)} />}
+      {viewingPlan && <SubmittedPlanModal plan={viewingPlan} showResponse onReview={() => { setNotice(''); setViewingPlan(null); setDecisionPlan(viewingPlan); }} onClose={() => setViewingPlan(null)} />}
       {decisionPlan && (
         <PlanDecisionModal
           plan={decisionPlan}

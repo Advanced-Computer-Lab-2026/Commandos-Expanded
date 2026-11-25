@@ -23,3 +23,76 @@
 .ed-shell .draft-validation-panel>h2 { margin:0 0 16px; }
 .ed-shell .draft-workspace-tabs { flex-wrap:wrap; }
 @media(max-width:550px) { .ed-shell .ed-main .draft-workspace-tabs { gap:12px; } .ed-shell .draft-workspace-summary>.academic-credit-summary { padding:14px; } }
+
+.schedule-creation-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.schedule-creation-steps li > :is(button, span) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--sub);
+  font: inherit;
+  text-align: left;
+}
+
+.schedule-creation-steps li > button:hover,
+.schedule-creation-steps [aria-current="step"] > span {
+  border-color: var(--forest);
+  background: var(--forest-wash);
+  color: var(--forest);
+}
+
+.schedule-step-number {
+  display: grid;
+  flex: 0 0 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--canvas);
+  font-weight: 700;
+}
+
+.schedule-creation-steps [aria-current="step"] .schedule-step-number {
+  background: var(--forest);
+  color: var(--paper);
+}
+
+.schedule-step-form {
+  min-width: 0;
+  padding: clamp(14px, 3vw, 24px);
+}
+
+.schedule-step-form h2 { margin-top: 0; }
+.schedule-step-form input[type="search"] { display: block; width: min(100%, 24rem); margin-top: 6px; }
+.schedule-step-preferences, .schedule-step-project { margin-top: 16px; }
+.schedule-step-project { display: inline-flex; }
+
+@media (max-width: 650px) {
+  .schedule-creation-steps { grid-template-columns: minmax(0, 1fr); }
+  .schedule-creation-steps li > :is(button, span) { padding: 8px 12px; }
+}
+
+/* Keep course feedback separate from its search field, using the shared state component. */
+.schedule-course-feedback { margin-top:16px; }
+
+.schedule-step-preferences[open] > summary { margin-bottom:16px; }
+
+.ed-shell .course-picker-table tr[aria-selected="true"] > td {
+  background:var(--forest-wash);
+}
+.ed-shell .course-picker-table tr:not([aria-disabled="true"]):hover > td {
+  background:var(--forest-wash);
+}

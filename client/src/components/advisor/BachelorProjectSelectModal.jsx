@@ -117,7 +117,8 @@ export function OpenAdvisingScheduleAction({ studentId, grouped = false }) {
       : ['Draft', 'Reopened'].includes(schedule.status) ? 'Open Draft Schedule' : 'Open Schedule';
   if (grouped) return <>
     <StudentAction title={label} description={schedule.status === 'Processed' ? 'View the finalized timetable and available actions.' : resource.data.permissions?.canManageSchedule ? 'Assign slots, validate and advance this schedule.' : 'View the schedule with read-only access.'} icon={<CalendarDays aria-hidden="true" />} primary to={`${base}/students/${studentId}/draft`} state={{ returnTo: location.pathname }} />
-    {user.role === 'Coordinator' && <StudentAction title="Select Schedule Courses" description="Review courses and credit-hour limits."
+    {user.role === 'Coordinator' && <StudentAction title={['Draft', 'Reopened'].includes(schedule.status) ? 'Continue Draft Setup' : 'Select Schedule Courses'}
+      description={['Draft', 'Reopened'].includes(schedule.status) ? 'Select mandatory courses, choose other courses, then build the timetable.' : 'Review courses and credit-hour limits.'}
       icon={<Layers aria-hidden="true" />} to={['Draft', 'Reopened'].includes(schedule.status)
         ? `${base}/students/${studentId}/draft?step=mandatory` : `${base}/students/${studentId}?view=courses`} state={{ returnTo: location.pathname }} />}
   </>;
@@ -340,7 +341,7 @@ function ScheduleCourseStep({ studentId, data, resource, step, onChange, returnT
   }
 
   return <div className="page-container advising-draft-workspace">
-    <PageHeader title="Create schedule" back={back} description={term ? `${data.student.fullName} · ${term.name}` : data.student.fullName} />
+    <PageHeader title="Draft schedule setup" back={back} description={term ? `${data.student.fullName} · ${term.name}` : data.student.fullName} />
     <ScheduleSteps current={step} mandatoryComplete={courseSelection?.mandatoryComplete} busy={resource.busy} onChange={onChange} />
     {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
     {courseSelection && <DraftCoursePicker key={step} phase={step} data={data} busy={resource.busy} error={resource.error}
@@ -1013,26 +1014,37 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
       {options.removedMandatoryCount > 0 && <p className="muted">{options.removedMandatoryCount} course(s) excluded because removal was approved for this term.</p>}
       {options.budget.remainingHours === 0 && <p>No credit hours remain. Additional courses require approved, activated extra hours.</p>}
       <label>Search courses<input type="search" value={search} disabled={busy} onChange={event => setSearch(event.target.value)} placeholder="Course code or name" /></label>
-      {!filtered.length ? <p>{isOther ? 'No eligible non-mandatory courses match this search or are available in this term.' : 'No failed or unattended courses match this search or require registration.'}</p> :
-        <div className="table-scroll" style={{ maxHeight: 340, overflowY: 'auto', marginTop: 16 }}><table>
+      {!filtered.length ? <div className="schedule-course-feedback"><PortalState
+        tone={candidates.length ? 'filtered' : 'empty'}
+        title={candidates.length ? 'No matching courses' : isOther ? 'No eligible non-mandatory courses' : 'No mandatory courses to register'}
+        description={candidates.length ? 'Try a different course code or name, or clear the search.'
+          : isOther ? 'No additional eligible courses are available for this term. You can continue to the timetable.'
+            : 'No failed or unattended courses require registration for this term. Continue to non-mandatory courses.'}
+        actionLabel={candidates.length ? 'Clear search' : undefined}
+        onAction={candidates.length ? () => setSearch('') : undefined} />
+      </div> :
+        <div className="table-scroll course-picker-table" style={{ maxHeight: 340, overflowY: 'auto', marginTop: 16 }}><table>
           <thead><tr><th><span className="sr-only">Select</span></th><th>Course</th><th>Name</th><th>Hours</th><th>Status</th></tr></thead>
           <tbody>{filtered.map(row => {
             const checked = row.selected || chosen.includes(row.id);
             const reason = disabledReason(row);
-            return <tr key={row.id}>
+            const disabled = busy || !canEdit || (row.selected ? !onDeselect : !row.eligible || (isOther && !options.mandatoryComplete) || (!checked && Boolean(reason)));
+            function toggleCourse() {
+              if (disabled) return;
+              if (row.selected) { onDeselect?.(row.id); return; }
+              setChosen(current => current.includes(row.id) ? current.filter(id => id !== row.id) : [...current, row.id]);
+            }
+            return <ClickableTableRow key={row.id} disabled={disabled} onOpen={toggleCourse}
+              label={`${checked ? 'Deselect' : 'Select'} ${row.code}: ${row.name}`} aria-selected={checked}>
               <td><input type="checkbox" aria-label={'Select ' + row.code} checked={checked}
-                disabled={busy || !canEdit || (row.selected ? !onDeselect : !row.eligible || (isOther && !options.mandatoryComplete) || (!checked && Boolean(reason)))}
-                onChange={event => {
-                  if (row.selected) { onDeselect?.(row.id); return; }
-                  setChosen(current => event.target.checked ? [...current, row.id] : current.filter(id => id !== row.id));
-                }} /></td>
+                disabled={disabled} onChange={toggleCourse} /></td>
               <td><strong>{row.code}</strong></td><td>{row.name}</td><td>{row.creditHours ?? 'Unavailable'}</td>
               <td>{row.selected ? 'Registered' : reason || (row.reasons?.length ? row.reasons.join(', ') : 'Eligible')}</td>
-            </tr>;
+            </ClickableTableRow>;
           })}</tbody>
         </table></div>}
       {message && <p className="success-message" role="status">{message}</p>}
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && <div className="schedule-course-feedback"><PortalState tone="error" title="Course selection could not be saved" description={error} /></div>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 12, marginTop: 20 }}>
         {onClose && <button type="button" className="secondary" disabled={busy} onClick={onClose}>{inline ? 'Back to mandatory courses' : 'Close'}</button>}
         <button type="submit" className="primary" disabled={!canSubmit}>

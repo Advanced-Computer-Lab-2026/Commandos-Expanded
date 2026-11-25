@@ -84,3 +84,15 @@
   .schedule-creation-steps { grid-template-columns: minmax(0, 1fr); }
   .schedule-creation-steps li > :is(button, span) { padding: 8px 12px; }
 }
+
+/* Keep course feedback separate from its search field, using the shared state component. */
+.schedule-course-feedback { margin-top:16px; }
+
+.schedule-step-preferences[open] > summary { margin-bottom:16px; }
+
+.ed-shell .course-picker-table tr[aria-selected="true"] > td {
+  background:var(--forest-wash);
+}
+.ed-shell .course-picker-table tr:not([aria-disabled="true"]):hover > td {
+  background:var(--forest-wash);
+}

@@ -10,7 +10,7 @@ import './draftScheduleWorkspace.css';
 import PortalSelect from '../common/PortalSelect';
 import { useEffect, useRef, useState, useCallback, useId } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ChevronDown, ChevronUp, CalendarDays, MapPin, UserRound } from 'lucide-react';
+import { ChevronDown, ChevronUp, CalendarDays, Layers, MapPin, UserRound } from 'lucide-react';
 import { useAuth } from '../../context/authSession';
 import ResourceState from '../admin/ResourceState';
 import Modal from '../admin/Modal';
@@ -94,6 +94,13 @@ export function OpenAdvisingScheduleAction({ studentId, grouped = false }) {
     const description = !canManage ? 'Only the assigned advisor or a coordinator can create this schedule.'
       : !resource.data.availability?.allowed ? resource.data.availability?.reason || 'Draft creation is currently unavailable.'
         : 'Create a new draft for the current academic term.';
+    if (user.role === 'Coordinator' && allowed) {
+      const to = `${base}/students/${studentId}/draft?step=mandatory`;
+      const state = { returnTo: location.pathname };
+      return grouped ? <StudentAction title="Create Draft Schedule" description="Select courses, review credit hours, and build the timetable."
+        icon={<CalendarDays aria-hidden="true" />} primary to={to} state={state} />
+        : <Link className="secondary" to={to} state={state}>Create Draft Schedule</Link>;
+    }
     const create = async () => {
       const result = await resource.run(() => createOpenDraft(studentId));
       if (result) navigate(`${base}/students/${studentId}/draft`, { state: { returnTo: location.pathname, studentAction: { recordPath: location.pathname, label: 'Create Draft Schedule' } } });
@@ -108,17 +115,22 @@ export function OpenAdvisingScheduleAction({ studentId, grouped = false }) {
   const label = schedule.status === 'Processed' ? 'Open Processed Schedule'
     : schedule.status === 'Ready for Student Review' ? 'Open Review-Ready Schedule'
       : ['Draft', 'Reopened'].includes(schedule.status) ? 'Open Draft Schedule' : 'Open Schedule';
-  if (grouped) return <StudentAction title={label} description={schedule.status === 'Processed' ? 'View the finalized timetable and available actions.' : resource.data.permissions?.canManageSchedule ? 'Assign slots, validate and advance this schedule.' : 'View the schedule with read-only access.'} icon={<CalendarDays aria-hidden="true" />} primary to={`${base}/students/${studentId}/draft`} state={{ returnTo: location.pathname }} />;
+  if (grouped) return <>
+    <StudentAction title={label} description={schedule.status === 'Processed' ? 'View the finalized timetable and available actions.' : resource.data.permissions?.canManageSchedule ? 'Assign slots, validate and advance this schedule.' : 'View the schedule with read-only access.'} icon={<CalendarDays aria-hidden="true" />} primary to={`${base}/students/${studentId}/draft`} state={{ returnTo: location.pathname }} />
+    {user.role === 'Coordinator' && <StudentAction title="Select Schedule Courses" description="Review courses and credit-hour limits."
+      icon={<Layers aria-hidden="true" />} to={['Draft', 'Reopened'].includes(schedule.status)
+        ? `${base}/students/${studentId}/draft?step=mandatory` : `${base}/students/${studentId}?view=courses`} state={{ returnTo: location.pathname }} />}
+  </>;
   return <Link className="secondary" to={`${base}/students/${studentId}/draft`} state={{ returnTo: location.pathname }}>{label}</Link>;
 }
 
 // Course selection has its own view; the separate draft displays the timetable and preferences.
-export default function BachelorProjectSelectModal({ studentId, onDraftChanged }) {
+export default function BachelorProjectSelectModal({ studentId, onDraftChanged, initialTab = 'registered' }) {
   const resource = useBachelorProject(studentId);
   const { user } = useAuth();
   const [pickingPhase, setPickingPhase] = useState(null);
   const [notice, setNotice] = useState('');
-  const [activeTab, setActiveTab] = useState('registered');
+  const [activeTab, setActiveTab] = useState(initialTab);
   const tabId = useId();
   const data = resource.data;
   if (!data) return <ResourceState loading={!resource.loadError} error={resource.loadError} retry={resource.reload} />;
@@ -295,10 +307,58 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged }
   </section>;
 }
 
+function ScheduleSteps({ current, mandatoryComplete, busy, onChange }) {
+  const steps = [['mandatory', 'Mandatory courses & hours'], ['other', 'Non-mandatory courses'], ['schedule', 'Create schedule']];
+  return <nav aria-label="Schedule creation steps">
+    <ol className="schedule-creation-steps">
+      {steps.map(([step, label], index) => {
+        const active = step === current;
+        const canReturn = step === 'mandatory' || (step === 'other' && current === 'schedule' && mandatoryComplete);
+        const content = <><span className="schedule-step-number">{index + 1}</span>{label}</>;
+        return <li key={step} aria-current={active ? 'step' : undefined}>
+          {canReturn && !active ? <button type="button" disabled={busy} onClick={() => onChange(step)}>{content}</button> : <span>{content}</span>}
+        </li>;
+      })}
+    </ol>
+  </nav>;
+}
+
+function ScheduleCourseStep({ studentId, data, resource, step, onChange, returnTo, back }) {
+  const isOther = step === 'other';
+  const { courseSelection, schedule, term } = data;
+
+  async function saveStep(courseIds) {
+    let result = data;
+    if (!schedule || courseIds.length) {
+      result = await resource.run(async () => {
+        const context = schedule ? data : await createOpenDraft(studentId);
+        return courseIds.length ? addDraftCourses(studentId, context.schedule.version, step, courseIds) : context;
+      });
+    }
+    if (result && (isOther || result.courseSelection?.mandatoryComplete)) onChange(isOther ? 'schedule' : 'other');
+    return result;
+  }
+
+  return <div className="page-container advising-draft-workspace">
+    <PageHeader title="Create schedule" back={back} description={term ? `${data.student.fullName} · ${term.name}` : data.student.fullName} />
+    <ScheduleSteps current={step} mandatoryComplete={courseSelection?.mandatoryComplete} busy={resource.busy} onChange={onChange} />
+    {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
+    {courseSelection && <DraftCoursePicker key={step} phase={step} data={data} busy={resource.busy} error={resource.error}
+      onSave={saveStep} inline onClose={isOther ? () => onChange('mandatory') : undefined}
+      onDeselect={schedule ? courseId => resource.run(() => removeDraftCourse(studentId, courseId, schedule.version)) : undefined} />}
+    {!isOther && term && <details className="academic-project-options schedule-step-preferences">
+      <summary>Scheduling preferences</summary>
+      <StudentPreferencesPanel studentId={studentId} termId={term.id} />
+    </details>}
+    {isOther && schedule && <Link className="secondary schedule-step-project" to={`${returnTo}?view=courses&tab=project`}>Bachelor Project</Link>}
+  </div>;
+}
+
 export function AdvisingDraftSchedulePage() {
   const { studentId } = useParams();
   const { user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const resource = useBachelorProject(studentId);
   const [expandedCourseId, setExpandedCourseId] = useState(null);
   const [notice, setNotice] = useState('');
@@ -311,9 +371,22 @@ export function AdvisingDraftSchedulePage() {
   const back = <StudentRecordReturnLink to={returnTo} />;
 
   if (!data) return <div className="page-container" style={{ padding: 24 }}>{back}<ResourceState loading={!resource.loadError} error={resource.loadError} retry={resource.reload} /></div>;
+  const schedule = data.schedule;
+  const coordinatorSetup = user.role === 'Coordinator' && (!schedule || ['Draft', 'Reopened'].includes(schedule.status));
+  const mandatoryComplete = data.courseSelection?.mandatoryComplete === true;
+  const requestedStep = new URLSearchParams(location.search).get('step');
+
+  function changeStep(step) {
+    if (step === 'schedule') setWorkspaceTab('schedule');
+    navigate({ pathname: location.pathname, search: step === 'schedule' ? '' : `?step=${step}` }, { state: location.state });
+  }
+
+  if (coordinatorSetup && (!schedule || requestedStep === 'mandatory' || requestedStep === 'other')) {
+    const step = schedule && requestedStep === 'other' && mandatoryComplete ? 'other' : 'mandatory';
+    return <ScheduleCourseStep studentId={studentId} data={data} resource={resource} step={step} onChange={changeStep} returnTo={returnTo} back={back} />;
+  }
   if (!data.schedule) return <div className="page-container" style={{ padding: 24 }}>{back}<div className="resource-state">No draft exists for the current term. Create one from the student details page.</div></div>;
 
-  const schedule = data.schedule;
   const canManage = data.permissions?.canManageSchedule === true;
   const editable = canManage && ['Draft', 'Reopened'].includes(schedule.status);
   const courseBudget = data.courseSelection?.budget || {
@@ -356,6 +429,7 @@ export function AdvisingDraftSchedulePage() {
           busy={resource.busy} disabled={!data.availability.allowed}
           onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />} />
 
+      {coordinatorSetup && <ScheduleSteps current="schedule" mandatoryComplete={mandatoryComplete} busy={resource.busy} onChange={changeStep} />}
       {!canManage && <p role="note">Read-only: only this student’s assigned advisor or a coordinator can manage their schedule.</p>}
       {canManage && <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability} onChanged={resource.reload} />}
       <div className="draft-workspace-summary">
@@ -881,9 +955,10 @@ function CreditHoursSummary({ budget, consumed, compact = false }) {
 
 }
 
-function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, onSave, onDeselect }) {
+function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, onSave, onDeselect, inline = false }) {
   const options = data.courseSelection;
-  const canEdit = data.permissions?.canManageSchedule === true && ['Draft', 'Reopened'].includes(data.schedule?.status) && data.availability.allowed;
+  const canEdit = data.permissions?.canManageSchedule === true && data.availability.allowed
+    && (data.schedule ? ['Draft', 'Reopened'].includes(data.schedule.status) : inline);
   const isOther = phase === 'other';
   const [chosen, setChosen] = useState([]);
   const [search, setSearch] = useState('');
@@ -894,6 +969,8 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
   const consumed = Math.round((options.budget.consumedHours + pendingHours) * 1e6) / 1e6;
   const approvedCoverage = options.registeredApprovedCoverage + pending.reduce((sum, row) => sum + Math.min(row.creditHours, row.approvedExtraHours || 0), 0);
   const remainingMandatory = (options.mandatoryItems || []).filter(row => !row.selected).length;
+  const canSubmit = !busy && canEdit && consumed <= options.budget.allowedHours
+    && (!isOther || options.mandatoryComplete) && (pending.length > 0 || (inline && options.mandatoryComplete));
 
   function disabledReason(row) {
     if (isOther && !options.mandatoryComplete) return 'Register remaining mandatory courses first.';
@@ -914,22 +991,23 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
 
   async function save(event) {
     event.preventDefault();
-    if (!pending.length || busy) return;
+    if (!canSubmit) return;
     const result = await onSave(pending.map(row => row.id), phase);
     if (!result) return;
     setChosen([]);
-    setMessage(pending.length + ' course(s) added to registered courses.');
+    if (pending.length) setMessage(pending.length + ' course(s) added to registered courses.');
   }
 
   const filtered = candidates.filter(row => (row.code + ' ' + row.name).toLowerCase().includes(search.toLowerCase().trim()));
   const title = isOther ? 'Select eligible courses' : 'Select failed and unattended courses';
   const subtitle = isOther ? 'Register eligible term courses for this draft schedule.' : 'Register mandatory courses for this draft schedule.';
-  const submitLabel = isOther ? (busy ? 'Saving…' : 'Add selected courses') : (busy ? 'Saving…' : 'Add selected mandatory courses');
+  const inlineLabel = isOther ? 'Create schedule' : (remainingMandatory > pending.length ? 'Save mandatory courses' : 'Continue to non-mandatory courses');
+  const submitLabel = busy ? 'Saving…' : inline ? inlineLabel : isOther ? 'Add selected courses' : 'Add selected mandatory courses';
 
-  return <Modal title={title} subtitle={subtitle} onClose={onClose} busy={busy}>
-    <form className="modal-body" style={{ padding: 24 }} onSubmit={save}>
+  const form = <form className={inline ? 'schedule-step-form data-card' : 'modal-body'} style={inline ? undefined : { padding: 24 }} onSubmit={save}>
+      {inline && <h2>{isOther ? 'Non-mandatory courses' : 'Mandatory courses & credit hours'}</h2>}
       <CreditHoursSummary budget={options.budget} consumed={consumed} />
-      <h3>{isOther ? 'Eligible non-mandatory courses' : 'Failed and unattended courses'}</h3>
+      {!inline && <h3>{isOther ? 'Eligible non-mandatory courses' : 'Failed and unattended courses'}</h3>}
       {!isOther && !options.mandatoryComplete && <p>{remainingMandatory} mandatory course(s) still need to be registered. Other courses remain locked unless an approved removal applies.</p>}
       {isOther && !options.mandatoryComplete && <p className="form-error" role="alert">All failed and unattended mandatory courses must be registered before adding other courses (or have an approved removal request).</p>}
       {options.removedMandatoryCount > 0 && <p className="muted">{options.removedMandatoryCount} course(s) excluded because removal was approved for this term.</p>}
@@ -956,14 +1034,14 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
       {message && <p className="success-message" role="status">{message}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 12, marginTop: 20 }}>
-        <button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button>
-        <button type="submit" className="primary" disabled={busy || !canEdit || !pending.length || (isOther && !options.mandatoryComplete) || consumed > options.budget.allowedHours}>
+        {onClose && <button type="button" className="secondary" disabled={busy} onClick={onClose}>{inline ? 'Back to mandatory courses' : 'Close'}</button>}
+        <button type="submit" className="primary" disabled={!canSubmit}>
           {submitLabel}
         </button>
       </div>
-      <p className="muted">Hours update as you select courses. Saving registers the courses; lecture, tutorial and lab slots are assigned separately.</p>
-    </form>
-  </Modal>;
+      {!inline && <p className="muted">Hours update as you select courses. Saving registers the courses. Lecture, tutorial and lab slots are assigned separately.</p>}
+    </form>;
+  return inline ? form : <Modal title={title} subtitle={subtitle} onClose={onClose} busy={busy}>{form}</Modal>;
 }
 
 function MandatoryRemovalForm({ data, busy, error, onSubmit }) {

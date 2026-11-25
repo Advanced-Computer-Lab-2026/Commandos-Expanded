@@ -1,4 +1,3 @@
-import { useAuth } from '../../context/authSession';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import './studentActionGroups.css';
@@ -18,9 +17,7 @@ export function StudentActionGroup({ title, children }) {
 }
 
 export default function StudentActionGroups({ children }) {
-  const { user } = useAuth();
   return <section className="student-suggested-actions student-grouped-actions" aria-label="Suggested actions">
-    {user?.role !== 'Coordinator' && <h2>Suggested actions</h2>}
     <div className="student-action-groups">{children}</div>
   </section>;
 }

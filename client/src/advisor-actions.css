@@ -1120,11 +1120,18 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
 
 .ed-shell .admin-modal:has(.plan-response-only) { position:fixed; inset:0; margin:auto; width:min(680px,calc(100vw - 32px)); max-height:calc(100svh - 40px); }
 .ed-shell .ed-main .exit-exam-requests-table { width:100%; table-layout:fixed; }
-.ed-shell .ed-main .exit-exam-requests-table td { font-size:16px; line-height:1.6; vertical-align:top; overflow-wrap:anywhere; }
+.ed-shell .ed-main .exit-exam-requests-table td { font-size:16px; line-height:1.6; vertical-align:top; overflow-wrap:anywhere; white-space:normal; }
+.ed-shell .ed-main .exit-exam-requests-table td strong { display:block; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .ed-shell .ed-main .exit-exam-requests-table th { font-size:14px; }
 .ed-shell .ed-main .exit-exam-requests-table .cell-subtitle { display:block; margin-top:4px; font-size:14px; line-height:1.5; color:var(--sub); }
 .ed-shell .ed-main .exit-exam-requests-table .exit-exam-request-note { white-space:pre-wrap; }
-.ed-shell .ed-main .exit-exam-requests-table :is(th,td):nth-child(5),.ed-shell .ed-main .exit-exam-requests-table :is(th,td):nth-child(6) { width:20%; }
+.ed-shell .ed-main .exit-exam-requests-table :is(th,td):nth-child(1),.ed-shell .ed-main .exit-exam-requests-table :is(th,td):nth-child(2) { width:17%; }
+.ed-shell .ed-main .exit-exam-requests-table :is(th,td):nth-child(3),.ed-shell .ed-main .exit-exam-requests-table :is(th,td):nth-child(4) { width:13%; }
+.ed-shell .ed-main .exit-exam-requests-table :is(th,td):nth-child(5) { width:16%; }
+.ed-shell .ed-main .exit-exam-requests-table :is(th,td):nth-child(6) { width:17%; }
+.ed-shell .ed-main .exit-exam-requests-table :is(th,td):nth-child(7) { width:7%; }
+.ed-shell .ed-main .exit-exam-requests-table th { white-space:normal; overflow-wrap:anywhere; }
+.ed-shell .ed-main .exit-exam-requests-table button { white-space:normal; overflow-wrap:anywhere; }
 @media(max-width:900px) { .ed-shell .ed-main .exit-exam-requests-table { min-width:1000px; } }
 
 /* Graduation planning: one course table with a persistent allocation/readiness summary. */
@@ -1255,6 +1262,7 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
 /* Coordinator record entry points: rows open records; status text identifies review work. */
 .ed-shell .ed-main .clickable-record-row { cursor:pointer; }
 .ed-shell .ed-main .clickable-record-row:hover { background:var(--forest-wash); }
+.ed-shell .ed-main .accounts-card .accounts-table tbody tr:hover { background:transparent; }
 .ed-shell .ed-main .clickable-record-row:focus-visible { outline:2px solid var(--forest); outline-offset:-2px; }
 .ed-shell .ed-main .record-row-hint { display:block; color:var(--forest); font-size:14px; font-weight:600; margin-top:6px; white-space:nowrap; }
 .ed-shell .ed-main .record-row-hint.is-review { color:#8b4d0a; }

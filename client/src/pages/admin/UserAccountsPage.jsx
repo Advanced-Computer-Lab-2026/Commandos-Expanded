@@ -6,12 +6,15 @@ import { errorMessage } from '../../api/errorMessage';
 import { useAuth } from '../../context/authSession';
 import { Pagination } from '../../components/admin/ResourceState';
 import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
+import ClickableTableRow from '../../components/common/ClickableTableRow';
+import { useNavigate } from 'react-router-dom';
 
 const ROLES = ['Normal Student', 'Advising Student', 'Advisor', 'Coordinator', 'Administrator'];
 const STAFF_ROLES = ['Advisor', 'Coordinator', 'Administrator'];
 const initials = name => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join('');
 export default function UserAccountsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [query, setQuery] = useState({ search: '', role: '', accountStatus: '', page: 1, limit: 20 });
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -60,13 +63,16 @@ export default function UserAccountsPage() {
         : null}
       {showTable && <div className="accounts-count">Showing <strong>{result.items.length}</strong> of <strong>{result.total ?? result.items.length}</strong> accounts</div>}
       {showTable && <div className="table-scroll"><table className="accounts-table"><caption className="sr-only">University user accounts</caption><thead><tr><th>Name</th><th>GUC email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        {result.items.map((account, index) => <tr key={account._id} style={{ '--row-index': index }}>
+        {result.items.map((account, index) => {
+          const isStudent = ['Normal Student', 'Advising Student'].includes(account.role);
+          const Row = isStudent ? ClickableTableRow : 'tr';
+          return <Row key={account._id} style={{ '--row-index': index }} {...(isStudent ? { label: `View student information for ${account.fullName}`, onOpen: () => navigate(`/admin/students/${account._id}?view=information`) } : {})}>
           <td><div className="account-name"><span className="student-link-avatar" aria-hidden="true">{initials(account.fullName)}</span><div><strong>{account.fullName}</strong>{account.studentId && <small className="account-student-id">{account.studentId}</small>}</div></div></td>
           <td className="account-email">{account.email}</td>
           <td><span className={`schedule-type-pill${STAFF_ROLES.includes(account.role) ? ' is-advising' : ''}`}>{account.role}</span></td>
           <td><span className={`account-state-pill ${account.isActive ? 'is-active' : 'is-inactive'}`}>{account.isActive ? 'Active' : 'Inactive'}</span></td>
           <td>{account._id === user._id ? <span className="help">Your account</span> : <button type="button" className={`row-action-button${account.isActive ? ' is-danger' : ''}`} aria-label={`${account.isActive ? 'Deactivate' : 'Activate'} ${account.fullName}`} onClick={() => setSelected(account)}>{account.isActive ? 'Deactivate' : 'Activate'}</button>}</td>
-        </tr>)}
+        </Row>; })}
       </tbody></table></div>}
       {!loading && !error && result && <Pagination noun="accounts" data={result} page={query.page} onPage={page => setQuery(previous => ({ ...previous, page }))} />}
     </section>

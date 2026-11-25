@@ -23,6 +23,7 @@ import RemoveCourseFromDraftButton from './RemoveCourseFromDraftButton';
 import SaveDraftScheduleButton from './SaveDraftScheduleButton';
 import { ScheduleLifecycleControls } from './ProcessScheduleButton';
 import DraftValidationErrorsAlert from './DraftValidationErrorsAlert';
+import ChangeDraftSlotModal from './ChangeDraftSlotModal';
 import { errorMessage } from '../../api/errorMessage';
 import { removeBachelorProjectFromDraft } from '../../api/bachelorProjectApi';
 import './mandatoryRemovalRequests.css';
@@ -303,6 +304,7 @@ export function AdvisingDraftSchedulePage() {
   const [expandedCourseId, setExpandedCourseId] = useState(null);
   const [notice, setNotice] = useState('');
   const [workspaceTab, setWorkspaceTab] = useState('schedule');
+  const [replacement, setReplacement] = useState(null);
   const data = resource.data;
   const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
   const defaultReturn = base + (user.role === 'Advisor' ? '/advising-students/' : '/students/') + studentId;
@@ -316,6 +318,7 @@ export function AdvisingDraftSchedulePage() {
   const schedule = data.schedule;
   const canManage = data.permissions?.canManageSchedule === true;
   const editable = canManage && ['Draft', 'Reopened'].includes(schedule.status);
+  const openReplacement = slot => setReplacement({ studentId, slot });
   const courseBudget = data.courseSelection?.budget || {
     baseAllowance: schedule.allowedCreditHours,
     approvedExtraHours: Math.max(0, schedule.totalRegisteredHours + (schedule.remainingCreditHours || 0) - schedule.allowedCreditHours),
@@ -407,6 +410,10 @@ export function AdvisingDraftSchedulePage() {
                 >
                   View in Course List
                 </button>
+                <button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed}
+                  onClick={() => { close(); openReplacement(slot); }}>
+                  Change slot
+                </button>
                 <button
                   type="button"
                   className="secondary danger-text"
@@ -432,6 +439,7 @@ export function AdvisingDraftSchedulePage() {
             busy={resource.busy}
             onRemoveCourse={removeCourse}
             onScheduleUpdated={resource.acceptContext}
+            onChangeSlot={openReplacement}
             expandedCourseId={expandedCourseId}
             setExpandedCourseId={setExpandedCourseId}
             setGlobalNotice={setNotice}
@@ -445,6 +453,12 @@ export function AdvisingDraftSchedulePage() {
         <DraftValidationErrorsAlert panel studentId={studentId} schedule={schedule} busy={resource.busy} canManageSchedule={canManage} onValidated={resource.reload} />
       </section>
 
+      {replacement?.studentId === studentId && <ChangeDraftSlotModal studentId={studentId} schedule={schedule} original={replacement.slot}
+        disabled={resource.busy || !editable || !data.availability.allowed} onClose={() => setReplacement(null)}
+        onUpdated={(updated, slot) => {
+          resource.acceptContext(updated);
+          if (slot) setNotice(`Changed ${replacement.slot.courseCode} ${slot.componentType} to group ${slot.groupNumber}.`);
+        }} />}
 
     </div>
   );
@@ -458,6 +472,7 @@ function RegisteredCoursesSidebar({
   busy,
   onRemoveCourse,
   onScheduleUpdated,
+  onChangeSlot,
   expandedCourseId,
   setExpandedCourseId,
   setGlobalNotice,
@@ -701,6 +716,7 @@ function RegisteredCoursesSidebar({
                           actionBusySlotId={slotActionBusyId}
                           onAssign={slot => handleAssignSlot(course, slot)}
                           onUnassign={slot => handleUnassignSlot(course, slot)}
+                          onChangeSlot={availability.allowed ? onChangeSlot : undefined}
                         />
                       </>
                     )}
@@ -724,6 +740,7 @@ function CourseSlotsAccordionList({
   actionBusySlotId,
   onAssign,
   onUnassign,
+  onChangeSlot,
 }) {
   const lectureSlots = slots.filter(s => s.componentType === 'lecture');
   const tutorialSlots = slots.filter(s => s.componentType === 'tutorial');
@@ -755,9 +772,10 @@ function CourseSlotsAccordionList({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {group.items.map(slot => {
               const slotId = slot.id || slot.slotId;
-              const isAssigned = slot.isAssigned || assignedSlots.some(
+              const assignment = assignedSlots.find(
                 s => String(s.slotId) === String(slotId) || String(s._id) === String(slotId)
               );
+              const isAssigned = slot.isAssigned || Boolean(assignment);
               const isBusy = busy || actionBusySlotId === slotId;
               const isFull = slot.remainingCapacity <= 0;
               const hasClash = Boolean(slot.clash) && !isAssigned;
@@ -797,6 +815,8 @@ function CourseSlotsAccordionList({
                       )}
                     </div>
 
+                    {editable && assignment && onChangeSlot && <button type="button" className="secondary"
+                      disabled={busy || Boolean(actionBusySlotId)} onClick={() => onChangeSlot(assignment)}>Change slot</button>}
                     {editable && (
                       <button
                         type="button"
@@ -810,7 +830,7 @@ function CourseSlotsAccordionList({
                         }}
                         disabled={isBusy || (!isAssigned && (isFull || hasClash || atLimit))}
                         title={
-                          atLimit && !isAssigned ? 'Required meetings are assigned. Unassign the meeting you want to replace first.' : isFull && !isAssigned
+                          atLimit && !isAssigned ? 'Required meetings are assigned. Use Change slot on the meeting you want to replace.' : isFull && !isAssigned
                             ? 'This slot is full (0 seats remaining)'
                             : hasClash
                             ? `Clashes with ${slot.clash.courseCode}`

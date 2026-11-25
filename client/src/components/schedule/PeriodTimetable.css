@@ -1,0 +1,34 @@
+.period-timetable-scroll { width:100%; max-width:100%; min-width:0; box-sizing:border-box; overflow-x:auto; border:1px solid var(--line-strong,#cbd3cb); border-radius:8px; background:var(--paper,#fff); }
+.period-timetable { width:100%; min-width:880px; border-collapse:collapse; table-layout:fixed; color:var(--ink,#193a36); }
+.ed-shell .ed-main .period-timetable :is(th,td), .period-timetable :is(th,td) { border:1px solid var(--line,#dce2dc); padding:10px; white-space:normal; overflow-wrap:anywhere; }
+.ed-shell .ed-main .period-timetable th, .period-timetable th { background:var(--canvas,#f7f7f2); color:var(--forest-dark,#22594d); font-size:16px; font-weight:600; text-transform:none; letter-spacing:normal; text-align:center; }
+.period-timetable th:first-child { width:110px; }
+.period-timetable thead span { display:block; margin-top:5px; font-size:14px; font-weight:400; }
+.ed-shell .ed-main .period-timetable td, .period-timetable td { position:relative; height:125px; vertical-align:top; padding:6px; }
+.ed-shell .period-timetable tbody tr:hover { background:transparent!important; }
+.period-day-off { display:block; margin-top:8px; color:var(--sub,#6a7a74); font-size:13px; font-weight:400; }
+.ed-shell .ed-main .period-session, .period-session { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:4px; width:100%; box-sizing:border-box; margin:0 0 6px; padding:10px; border:1px solid #b9cfc1; border-radius:6px; background:#e2eee5; color:var(--ink,#193a36); text-align:left; font:inherit; font-size:14px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; cursor:pointer; }
+.ed-shell .ed-main .period-session strong, .period-session strong { font-size:15px; white-space:normal; }
+.ed-shell .ed-main .period-session.is-tutorial, .period-session.is-tutorial { background:#f6edcf; border-color:#d9c386; }
+.ed-shell .ed-main .period-session.is-lab, .period-session.is-lab { background:#eee5f5; border-color:#c9b5db; }
+.period-session:hover { filter:brightness(.98); }
+.period-session:focus-visible { outline:2px solid var(--forest-dark,#22594d); outline-offset:2px; }
+.period-session .period-session-context { color:var(--sub,#6a7a74); font-size:13px; }
+.ed-shell .ed-main .period-timetable .period-create-slot { position:absolute; inset:0; width:100%; height:100%; padding:0; border:0; background:transparent; color:var(--forest-dark); }
+.period-create-slot svg { opacity:0; }
+.period-create-slot:hover svg,.period-create-slot:focus-visible svg { opacity:1; }
+.ed-shell .ed-main .period-timetable td.is-droppable:hover { background:#f0f5f2; }
+.ed-shell .ed-main .period-timetable td.is-drop-target { background:var(--forest-wash); box-shadow:inset 0 0 0 2px #9fc1ae; }
+.ed-shell .ed-main .period-timetable .planning-slot { padding:10px; border-radius:6px; background:#e2eee5; border-color:#b9cfc1; }
+.ed-shell .ed-main .period-timetable .planning-slot.is-tutorial { background:#f6edcf; border-color:#d9c386; }
+.ed-shell .ed-main .period-timetable .planning-slot.is-lab { background:#eee5f5; border-color:#c9b5db; }
+.ed-shell .ed-main .period-timetable .planning-slot-summary { font-size:14px; }
+.ed-shell .ed-main .period-timetable .planning-slot-summary :is(span,small) { font-size:14px; white-space:normal; overflow-wrap:anywhere; }
+.ed-shell .ed-main .period-timetable .planning-slot-summary strong { font-size:15px; }
+@media print {
+  .period-timetable-scroll { overflow:visible; }
+  .period-timetable { min-width:0; break-inside:auto; }
+  .period-timetable th:first-child { width:70px; }
+  .period-timetable tr { break-inside:avoid; }
+  .ed-shell .ed-main .period-session, .period-session { print-color-adjust:exact; -webkit-print-color-adjust:exact; font-size:11px; padding:5px; }
+}

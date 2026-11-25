@@ -1,0 +1,21 @@
+.ed-shell .graduation-plan-wizard { min-width:0; }
+.ed-shell .graduation-builder, .ed-shell .graduation-builder > *, .ed-shell .graduation-plan-wizard > section { min-width:0; }
+.ed-shell .graduation-plan-wizard .table-scroll { width:100%; max-width:100%; overflow-x:auto; }
+.ed-shell .graduation-plan-wizard > h2 { margin:0 0 20px; font-size:26px; }
+.ed-shell .ed-main .plan-step-students > .toolbar-search-group { width:min(100%,380px); max-width:380px; }
+.ed-shell .ed-main .plan-step-students .filter-toolbar-search { width:100%; min-width:0; max-width:100%; }
+.ed-shell .plan-step-students .table-scroll { margin-top:16px; }
+.ed-shell .plan-step-student-table, .ed-shell .plan-step-courses { width:100%; table-layout:fixed; }
+.ed-shell .ed-main :is(.plan-step-student-table,.plan-step-courses) td { white-space:normal; overflow-wrap:anywhere; font-size:16px; line-height:1.5; vertical-align:top; }
+.ed-shell .ed-main :is(.plan-step-student-table,.plan-step-courses) th { font-size:14px; white-space:normal; }
+.ed-shell .ed-main :is(.plan-step-student-table,.plan-step-courses) strong { white-space:normal; overflow-wrap:anywhere; }
+.ed-shell .plan-step-student-table .plan-student-selected { background:var(--forest-wash); box-shadow:inset 4px 0 var(--forest); }
+.ed-shell .plan-step-identity { display:flex; flex-wrap:wrap; gap:12px 24px; margin-bottom:20px; font-size:16px; }
+.ed-shell .plan-step-hours { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; padding:16px; margin-bottom:20px; border-radius:8px; background:var(--forest-wash); font-size:16px; }
+.ed-shell .plan-step-course-search { display:grid; gap:8px; max-width:600px; margin-bottom:16px; font-size:16px; }
+.ed-shell .plan-step-courses th:first-child { width:80px; }
+.ed-shell .plan-step-courses input[type=checkbox] { width:18px; height:18px; accent-color:var(--forest); }
+.ed-shell .plan-step-rules { margin-top:20px; }
+.ed-shell .plan-step-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:12px; margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
+.ed-shell .plan-save-success { padding:14px 18px; border:1px solid #a8c9b4; border-radius:8px; background:#edf7ef; color:#1c593b; font-size:16px; }
+@media(max-width:600px) { .ed-shell .plan-step-student-table { min-width:650px; } .ed-shell .plan-step-courses { min-width:550px; } }

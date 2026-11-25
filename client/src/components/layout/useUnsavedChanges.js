@@ -4,8 +4,8 @@ import { flushSync } from 'react-dom';
 
 // Data-router blocking covers links, programmatic navigation and browser Back.
 // A separate local transition handles term/view/student changes on the same page.
-export function useUnsavedChanges(dirty, onDiscard) {
-  const blocker = useBlocker(dirty);
+export function useUnsavedChanges(dirty, onDiscard, allowNavigation) {
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !allowNavigation?.({ currentLocation, nextLocation }));
   const [pending, setPending] = useState(null);
   useBeforeUnload(useCallback(event => {
     if (dirty) { event.preventDefault(); event.returnValue = ''; }

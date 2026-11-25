@@ -5,6 +5,7 @@ import User from '../models/User.js';
 import ActivityLog from '../models/ActivityLog.js';
 import Schedule from '../models/Schedule.js';
 import AcademicTerm from '../models/AcademicTerm.js';
+import Instructor from '../models/Instructors.js';
 import { blockingStatuses } from '../services/studentWorkflow.js';
 
 let app;
@@ -80,6 +81,28 @@ describe('student directory navigation data', () => {
     assert.equal(literal.status, 200);
     const oversized = await app.call('GET', '/users/instructors?search=' + 'a'.repeat(201), f.admin);
     assert.equal(oversized.status, 400);
+  });
+  it('makes every instructor accessible through stable pages and filtered totals', async () => {
+    await Instructor.insertMany(Array.from({length:53}, (_, index) => {
+      const number = String(index + 1).padStart(2, '0');
+      return {fullName:`Instructor ${number}`, email:`instructor${number}@guc.edu.eg`, role:'Lecturer'};
+    }));
+    const legacy = await app.call('GET', '/users/instructors', f.admin);
+    assert.equal(legacy.status, 200);
+    assert.equal(legacy.body.items.length, 50);
+    assert.equal(legacy.body.total, 53);
+    const second = await app.call('GET', '/users/instructors?page=2&limit=20', f.admin);
+    const third = await app.call('GET', '/users/instructors?page=3&limit=20', f.admin);
+    assert.equal(second.body.items.length, 20);
+    assert.equal(second.body.items[0].fullName, 'Instructor 21');
+    assert.equal(third.body.items.length, 13);
+    assert.equal(third.body.items.at(-1).fullName, 'Instructor 53');
+    assert.equal(new Set([...second.body.items, ...third.body.items].map(item => item._id)).size, 33);
+    const filtered = await app.call('GET', '/users/instructors?search=Instructor%205&limit=2', f.admin);
+    assert.equal(filtered.body.total, 4);
+    assert.equal(filtered.body.items.length, 2);
+    assert.equal((await app.call('GET', '/users/instructors?page=0', f.admin)).status, 400);
+    assert.equal((await app.call('GET', '/users/instructors?limit=101', f.admin)).status, 400);
   });
   it('filters directory workflow from current schedule actions alongside account fields', async () => {
     await AcademicTerm.updateOne({ _id: f.schedule.term }, { isCurrent: true });

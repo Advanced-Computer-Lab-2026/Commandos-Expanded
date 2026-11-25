@@ -21,19 +21,9 @@ import { listCourses } from '../../api/courseCatalogueApi';
 import { listTerms } from '../../api/academicTermApi';
 import client from '../../api/axiosClient';
 import EligibilityGroupEditor from './EligibilityGroupEditor';
+import PeriodTimetable from '../schedule/PeriodTimetable';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-
-function getSlotIndex(startTime) {
-  if (!startTime) return 0;
-  const [h, m] = startTime.split(':').map(Number);
-  const totalMins = h * 60 + m;
-  if (totalMins <= 9 * 60 + 45) return 0;
-  if (totalMins <= 11 * 60 + 30) return 1;
-  if (totalMins <= 13 * 60 + 15) return 2;
-  if (totalMins <= 15 * 60 + 15) return 3;
-  return 4;
-}
 
 const pad = (str) => (str ? String(str).padStart(2, '0') : '00');
 
@@ -273,7 +263,7 @@ export default function CreateOfferingModal() {
       )}
 
       {step === 3 && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 350px', gap: '20px', alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '20px', alignItems: 'start' }}>
 
           {/* Left Column */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
@@ -387,104 +377,17 @@ function ScheduleGrid({ onError, slots, otherSlots, allTermSlots, setSlots, onCe
 
   };
 
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-  };
-
-  const handleDragEnter = (e) => { e.currentTarget.style.backgroundColor = '#f1f5f9'; };
-  const handleDragLeave = (e) => { e.currentTarget.style.backgroundColor = ''; };
-
-  return (
-    <div className="table-scroll">
-      {move && <ConfirmDialog title="Review session move" description={`${move.original.day} ${move.original.startTime}–${move.original.endTime} → ${move.next.day} ${move.next.startTime}–${move.next.endTime}. Only the local draft changes until you save the offering.`} confirmLabel="Apply move to draft" onClose={()=>setMove(null)} onConfirm={()=>{setSlots(move.updated);setMove(null);}} />}
-      <style>{`
-        .schedule-table tr:hover { background-color: transparent !important; }
-        .schedule-table td.schedule-cell:hover { background-color: #f1f5f9 !important; }
-      `}</style>
-      <table className="schedule-table" style={{ borderCollapse: 'collapse', width: '100%', minWidth: '700px', border: '1px solid var(--line)' }}>
-        <thead>
-          <tr>
-            <th style={{ border: '1px solid var(--line)', padding: '10px', background: 'var(--canvas)', fontSize: '11px' }}>Day\\Slot</th>
-            {SLOTS.map((s, i) => (
-              <th key={i} style={{ border: '1px solid var(--line)', padding: '10px', background: 'var(--canvas)', fontSize: '11px' }}>{s.label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {DAYS.map(day => (
-            <tr key={day}>
-              <td style={{ border: '1px solid var(--line)', padding: '10px', fontWeight: 'bold', background: 'var(--canvas)', fontSize: '12px' }}>{day}</td>
-              {SLOTS.map((_, slotIndex) => {
-                const startTime = SLOTS[slotIndex].s;
-                const items = slots.map((slot, idx) => ({ slot, idx, isOther: false }))
-                  .filter(item => item.slot.day === day && getSlotIndex(item.slot.startTime) === slotIndex);
-
-                const otherItems = (otherSlots || []).map((slot, idx) => ({ slot, idx, isOther: true }))
-                  .filter(item => item.slot.day === day && getSlotIndex(item.slot.startTime) === slotIndex);
-
-                const allItems = [...items, ...otherItems];
-
-                return (
-                  <td
-                    className="schedule-cell"
-                    key={slotIndex}
-                    onDragOver={handleDragOver}
-                    onDragEnter={handleDragEnter}
-                    onDragLeave={handleDragLeave}
-                    onDrop={(e) => handleDrop(e, day, slotIndex)}
-                    onClick={(e) => {
-                      if (e.target === e.currentTarget) onCellClick(day, startTime);
-                    }}
-                    style={{ border: '1px solid var(--line)', padding: '5px', verticalAlign: 'top', height: '80px', minWidth: '120px', cursor: 'cell', transition: 'background-color 0.2s' }}
-                  >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', pointerEvents: 'none' }}>
-                      {allItems.map(({ slot, idx, isOther }) => {
-                        if (isOther) {
-                          return (
-                            <div key={`other-${idx}`} style={{ padding: '5px', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '4px', fontSize: '10px', opacity: 0.7, pointerEvents: 'auto' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', color: '#64748b' }}>
-                                <span>{slot.courseCode} ({slot.componentType === 'lecture' ? 'L' : slot.componentType === 'lab' ? 'P' : 'T'})</span>
-                                <span>{slot.room}</span>
-                              </div>
-                            </div>
-                          );
-                        }
-
-                        let id = slot.componentType === 'lecture' ? `L${pad(slot.groupNumber)}`
-                          : slot.componentType === 'lab' ? `P${pad(slot.groupNumber)}`
-                          : `T${pad(slot.groupNumber)}`;
-                        if (slot.componentType !== 'lecture') id += ` / Tutorial ${slot.tutorialNumber || 'Not set'}`;
-                        return (
-                          <div
-                            key={`own-${idx}`}
-                            draggable
-                            onDragStart={(e) => handleDragStart(e, idx)}
-                            style={{
-                              padding: '5px',
-                              background: `var(--${slot.componentType}-bg, var(--forest-wash))`,
-                              borderColor: `var(--${slot.componentType}-border, var(--line))`,
-                              borderWidth: 1, borderStyle: 'solid', borderRadius: '4px', fontSize: '10px', cursor: 'grab', pointerEvents: 'auto'
-                            }}
-                          >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold' }}>
-                              <span>{id}</span>
-                              <span style={{ color: 'var(--forest)' }}>{slot.room}</span>
-                            </div>
-                            <div style={{ color: 'var(--sub)', marginTop: '2px' }}>{slot.instructor || 'No instr.'}</div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  return <>
+    {move && <ConfirmDialog title="Review session move" description={`${move.original.day} ${move.original.startTime}–${move.original.endTime} → ${move.next.day} ${move.next.startTime}–${move.next.endTime}. Only the local draft changes until you save the offering.`} confirmLabel="Apply move to draft" onClose={()=>setMove(null)} onConfirm={()=>{setSlots(move.updated);setMove(null);}} />}
+    <PeriodTimetable label="Course offering timetable"
+      slots={[...slots, ...(otherSlots || []).map(slot => ({ ...slot, _otherCourse:true }))]}
+      getCellProps={(day, period, index) => ({ onDragOver:event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }, onDrop:event => handleDrop(event, day, index) })}
+      renderCellStart={(day, period) => <button type="button" className="period-create-slot" aria-label={`Add slot on ${day} at ${period.s}`} onClick={() => onCellClick(day, period.s)}><Plus size={18} /></button>}
+      renderSlot={(slot, index) => slot._otherCourse ? <div className={`period-session is-${slot.componentType}`}><strong>{slot.courseCode}</strong><span>{slot.componentType} · Group {slot.groupNumber}</span><span>{slot.startTime}–{slot.endTime}</span><span>{slot.instructor}</span><span>{slot.room}</span></div> : <div className={`period-session is-${slot.componentType}`} draggable onDragStart={event => handleDragStart(event, index)}>
+        <strong>{slot.componentType === 'lecture' ? 'Lecture' : slot.componentType === 'tutorial' ? 'Tutorial' : 'Lab'}{slot.componentType !== 'lecture' ? ` ${slot.tutorialNumber || 'Not set'}` : ''} · Group {slot.groupNumber}</strong><span>{slot.startTime}–{slot.endTime}</span><span>{slot.instructor || 'No instructor assigned'}</span><span>{slot.room}</span>
+      </div>}
+    />
+  </>;
 }
 
 function RightPanelTabs({

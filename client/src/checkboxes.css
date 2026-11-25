@@ -1,0 +1,53 @@
+/* Shared native checkbox appearance across every application page and dialog.
+   Keep the input itself for keyboard, label, form and assistive-technology behaviour.
+   Root scoping overrides legacy page-specific input dimensions without !important. */
+#root input[type="checkbox"] {
+  appearance:none;
+  -webkit-appearance:none;
+  display:inline-block;
+  flex:0 0 18px;
+  width:18px;
+  min-width:18px;
+  max-width:18px;
+  height:18px;
+  min-height:18px;
+  max-height:18px;
+  margin:0;
+  padding:0;
+  vertical-align:middle;
+  border:1.5px solid var(--sub);
+  border-radius:4px;
+  background:var(--paper);
+  box-shadow:none;
+  cursor:pointer;
+}
+#root input[type="checkbox"]:checked,
+#root input[type="checkbox"]:indeterminate {
+  border-color:var(--forest);
+  background-color:var(--forest);
+  background-position:center;
+  background-repeat:no-repeat;
+}
+#root input[type="checkbox"]:checked {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='m4 9 3 3 7-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+#root input[type="checkbox"]:indeterminate {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9h10' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+#root input[type="checkbox"]:hover:not(:disabled) { border-color:var(--forest); }
+#root input[type="checkbox"]:focus-visible {
+  outline:2px solid var(--forest);
+  outline-offset:3px;
+}
+#root input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
+/* Native rendering respects the user's system colours in high-contrast mode. */
+@media (forced-colors:active) {
+  #root input[type="checkbox"] {
+    appearance:auto;
+    -webkit-appearance:auto;
+    background:revert;
+    border:revert;
+    opacity:1;
+  }
+  #root input[type="checkbox"]:focus-visible { outline-color:Highlight; }
+}

@@ -554,7 +554,7 @@ html[data-refreshing="true"]::after { content: ""; position: fixed; top: 0; left
 
 /* Schedule templates popups: sticky footer, green selection, calmer edit form */
 .admin-modal:has(.template-student-picker) .modal-actions, .admin-modal:has(.schedule-template-form) .modal-actions { position: sticky; bottom: 0; z-index: 2; background: var(--canvas); }
-.ed-shell .admin-modal input[type="radio"], .ed-shell .admin-modal input[type="checkbox"] { accent-color: var(--forest); }
+.ed-shell .admin-modal input[type="radio"] { accent-color: var(--forest); }
 .ed-shell .admin-modal .template-student-option { background: var(--paper); border-color: var(--line); border-radius: 10px; transition: background-color .15s, border-color .15s; }
 .ed-shell .admin-modal .template-student-option:hover { border-color: #b9d0c3; }
 .ed-shell .admin-modal .template-student-option:has(input:checked) { background: var(--forest-wash); border-color: var(--forest); }

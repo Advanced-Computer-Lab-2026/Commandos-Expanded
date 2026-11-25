@@ -1,0 +1,39 @@
+/* Composite search fields have one focus indicator on their outer container.
+   The focus outline sits on the border, with no outer halo or nested rectangle. */
+#root :is(.filter-toolbar-search,.sc-search,.eh-search-bar,.grad-plan-search-input,.graduation-plan-search-input,.audit-search-input-wrap) {
+  box-shadow:none;
+}
+#root :is(.filter-toolbar-search,.sc-search,.eh-search-bar,.grad-plan-search-input,.graduation-plan-search-input,.audit-search-input-wrap):focus-within {
+  border-color:var(--forest);
+  outline:2px solid var(--focus);
+  outline-offset:-2px;
+  box-shadow:none;
+}
+#root :is(.filter-toolbar-search,.sc-search,.eh-search-bar,.grad-plan-search-input,.graduation-plan-search-input,.audit-search-input-wrap) input {
+  border:0;
+  border-radius:0;
+  outline:none;
+  box-shadow:none;
+  background:transparent;
+  background-image:none;
+}
+#root :is(.filter-toolbar-search,.sc-search,.eh-search-bar,.grad-plan-search-input,.graduation-plan-search-input,.audit-search-input-wrap) input:is(:focus,:focus-visible) {
+  border:0;
+  outline:none;
+  box-shadow:none;
+}
+#root input[type="search"]:focus-visible {
+  border-color:var(--forest);
+  outline:2px solid var(--focus);
+  outline-offset:-2px;
+  box-shadow:none;
+}
+/* Composite inputs inherit the container ring rather than drawing a second one. */
+#root :is(.filter-toolbar-search,.sc-search,.eh-search-bar,.grad-plan-search-input,.graduation-plan-search-input,.audit-search-input-wrap) input[type="search"]:focus-visible {
+  outline:none;
+}
+@media (forced-colors:active) {
+  #root :is(.filter-toolbar-search,.sc-search,.eh-search-bar,.grad-plan-search-input,.graduation-plan-search-input,.audit-search-input-wrap):focus-within {
+    outline-color:Highlight;
+  }
+}

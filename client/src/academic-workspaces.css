@@ -140,7 +140,6 @@
 .multi-filter-options { position:absolute; top:calc(100% + 4px); right:0; z-index:30; width:300px; max-width:calc(100vw - 48px); max-height:300px; overflow:auto; padding:8px; box-sizing:border-box; border:1px solid #c6d0c5; border-radius:5px; background:white; box-shadow:0 6px 18px #1d292817; }
 .ed-shell .multi-filter-options>label { display:flex; flex-direction:row; align-items:start; gap:8px; padding:8px; font-size:12px; font-weight:400; color:#293d31; cursor:pointer; }
 .multi-filter-options>label:hover { background:#edf2e9; }
-.ed-shell .multi-filter-options input[type=checkbox] { width:16px; height:16px; min-height:0; flex:0 0 16px; margin:1px 0 0; padding:0; accent-color:#24584c; }
 .ed-shell .eh-multi-filter-toolbar>.eh-reset-filters { grid-column:1/-1; justify-self:end; }
 @media(max-width:1200px) { .ed-shell .eh-toolbar.eh-multi-filter-toolbar { grid-template-columns:1fr; } .ed-shell .eh-multi-filter-toolbar .eh-search-bar { max-width:300px; } }
 @media(max-width:650px) { .ed-shell .eh-multi-filter-toolbar .eh-filter-panel { grid-template-columns:repeat(2,minmax(0,1fr)); } .eh-filter-item:nth-child(odd) .multi-filter-options { left:0; right:auto; } }

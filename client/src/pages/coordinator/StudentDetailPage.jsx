@@ -57,12 +57,15 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   const { student, permissions } = data;
   const collapsibleInformation = ['Administrator', 'Coordinator'].includes(user.role);
   const canViewCourseSelection = student.studentType === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role);
+  const view = new URLSearchParams(search);
 
-  if (canViewCourseSelection && new URLSearchParams(search).get('view') === 'courses') {
-    return <ScheduleCourseSelectionView student={student} studentId={id} profilePath={`${basePath}/${id}`} state={state} onDraftChanged={() => setReloadKey(key => key + 1)} />;
+  if (canViewCourseSelection && view.get('view') === 'courses') {
+    const projectSetup = user.role === 'Coordinator' && view.get('tab') === 'project';
+    return <ScheduleCourseSelectionView student={student} studentId={id} profilePath={`${basePath}/${id}`} state={state}
+      projectSetup={projectSetup} onDraftChanged={() => setReloadKey(key => key + 1)} />;
   }
 
-  if (collapsibleInformation && new URLSearchParams(search).get('view') === 'information') {
+  if (collapsibleInformation && view.get('view') === 'information') {
     return <StudentInformation student={student} profilePath={`${basePath}/${id}`} state={state} />;
   }
 
@@ -78,7 +81,6 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         onAssignAdvisor={() => setAssigning(true)}
         scheduleActions={<>
           {canViewCourseSelection && <OpenAdvisingScheduleAction key={id + ':' + reloadKey} studentId={id} grouped />}
-          {canViewCourseSelection && <StudentAction title="Select Schedule Courses" description="Choose courses and review credit-hour limits." icon={<Layers aria-hidden="true" />} to={`${basePath}/${id}?view=courses`} state={state} />}
           {user.role === 'Coordinator' && student.studentType === 'Normal Student' && <StudentAction title="Assign Schedule Template" description="Choose a published template and assign the student to its group." icon={<Layers aria-hidden="true" />} to="/coordinator/schedule-templates" state={{ assignmentStudent: student, returnTo: `${basePath}/${id}` }} />}
           <StudentAction title="View Schedule" description="View the student timetable without editing." icon={<CalendarDays aria-hidden="true" />} to={`${basePath}/${id}/schedule`} />
         </>}

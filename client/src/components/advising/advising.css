@@ -12,7 +12,6 @@
 .advising-content .form-grid { padding:16px 0; }
 .advising-content .day-options { display:flex; flex-wrap:wrap; gap:10px; }
 .advising-content .day-options label { flex-direction:row; align-items:center; }
-.advising-content input[type="checkbox"] { width:16px; height:16px; }
 .advising-content .range-row { display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin-bottom:12px; }
 .advising-content .range-row label { flex:1; min-width:110px; }
 .advising-content .ranking { padding-left:22px; }
@@ -194,3 +193,5 @@
   .student-details-page .student-detail-actions > a,
   .student-details-page .student-detail-actions > button { flex: 1 1 auto; }
 }
+
+.student-preferences-panel > .data-card > .portal-state { margin-block:16px; }

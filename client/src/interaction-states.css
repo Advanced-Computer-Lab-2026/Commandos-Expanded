@@ -1,6 +1,6 @@
 /* Shared feedback for interactive elements, including portalled menus and dialogs. */
 @media (hover:hover) and (pointer:fine) {
-  :is(a[href],button,summary,select,textarea,input:not([type=hidden]),[role=button],[role=menuitem],[role=option],[role=combobox],[tabindex]:not([tabindex="-1"])):not(:disabled):not([aria-disabled=true]):not([aria-hidden=true]):not(.ed-scrim):not(.workspace-expand):not(.notification-item):not(.ed-nav-link):not(.ed-breadcrumb a):not(:has(>button:disabled)):hover {
+  :is(a[href],button,summary,select,textarea,input:not([type=hidden]),[role=button],[role=menuitem],[role=option],[role=combobox],[tabindex]:not([tabindex="-1"])):not(:disabled):not([aria-disabled=true]):not([aria-hidden=true]):not(.ed-scrim):not(.workspace-expand):not(.notification-item):not(.ed-nav-link):not(.ed-breadcrumb a):not(:has(>button:disabled)):not(input[type="search"]):not(:where(.filter-toolbar-search,.sc-search,.eh-search-bar,.grad-plan-search-input,.graduation-plan-search-input,.audit-search-input-wrap) input):hover {
     /* A translucent surface tint preserves each control's existing color. */
     background-image:linear-gradient(#1644380d,#1644380d)!important;
     text-decoration:none!important;
@@ -27,7 +27,7 @@
     filter:none!important;
   }
 }
-:is(a[href],button,summary,select,textarea,input:not([type=hidden]),[role=button],[role=menuitem],[role=option],[role=combobox]):focus-visible {
+:is(a[href],button,summary,select,textarea,input:not([type=hidden]),[role=button],[role=menuitem],[role=option],[role=combobox]):not(input[type="search"]):not(:where(.filter-toolbar-search,.sc-search,.eh-search-bar,.grad-plan-search-input,.graduation-plan-search-input,.audit-search-input-wrap) input):focus-visible {
   outline:3px solid var(--focus,#1c665a)!important;
   outline-offset:3px!important;
 }

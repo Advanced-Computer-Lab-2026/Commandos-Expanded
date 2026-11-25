@@ -17,3 +17,5 @@ import './elevation.css'; // so it overrides the earlier flat box-shadow rules
 import './advisor-actions.css'; // last: uses the elevation tokens
 
 import './checkboxes.css'; // shared checkbox states override legacy input styling
+
+import './searchControls.css'; // one focus ring per search control

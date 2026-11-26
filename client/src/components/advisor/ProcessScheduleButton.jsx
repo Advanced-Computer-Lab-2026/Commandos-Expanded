@@ -1,71 +1,103 @@
 import { useEffect, useRef, useState } from 'react';
-import client from '../../api/axiosClient';
+import { processDraftSchedule } from '../../api/scheduleLifecycleApi';
+import { markReadyForReview } from '../../api/scheduleValidationApi';
 import { errorMessage } from '../../api/errorMessage';
+import Modal from '../admin/Modal';
+import PortalState from '../layout/PortalState';
 import ReopenScheduleModal from './ReopenScheduleModal';
-import MarkReadyForReviewButton from './MarkReadyForReviewButton';
 
-// Optional host for both actions; the advisor page can import this component
-// and reload its resource after a committed transition.
-export function ScheduleLifecycleControls({ onChanged, ...props }) {
-  const [reopening, setReopening] = useState(false);
-  if (!props.schedule) return null;
-  if (props.schedule.status !== 'Processed') return <div className="schedule-lifecycle-controls">
-    {['Draft', 'Reopened'].includes(props.schedule.status) && <MarkReadyForReviewButton
-      key={`${props.studentId}:${props.schedule.version}:${props.schedule.status}`}
-      {...props} disabled={props.disabled || props.availability?.allowed === false} onReady={onChanged} />}
-    <ProcessScheduleButton {...props} onProcessed={onChanged} />
-  </div>;
-  return <div>
-    <button type="button" className="secondary" disabled={props.busy || props.disabled || props.availability?.allowed === false}
-      onClick={() => setReopening(true)}>Reopen schedule</button>
-    {reopening && <ReopenScheduleModal {...props} onClose={() => setReopening(false)}
-      onReopened={result => { setReopening(false); onChanged?.(result); }} />}
-  </div>;
-}
-
-export default function ProcessScheduleButton(props) {
+export function ScheduleLifecycleControls(props) {
   const { studentId, schedule } = props;
-  return <ProcessAction key={`${studentId}:${schedule?._id || schedule?.id}:${schedule?.version}:${schedule?.status}`} {...props} />;
+  if (!schedule) return null;
+  return <LifecycleActions key={`${studentId}:${schedule.id || schedule._id}:${schedule.version}:${schedule.status}`} {...props} />;
 }
 
-function ProcessAction({ studentId, schedule, busy = false, disabled = false, availability, onProcessed }) {
-  const [pending, setPending] = useState(false);
-  const [failure, setFailure] = useState(null);
-  const [processed, setProcessed] = useState(false);
-  const inFlight = useRef(false), active = useRef(true);
-  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  const available = availability?.allowed !== false && schedule?.availability?.allowed !== false;
-  const canProcess = Boolean(studentId && schedule?.scheduleType !== 'Standard'
-    && ['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule?.status)
-    && Number.isSafeInteger(schedule?.version) && schedule.version > 0
-    && available && !busy && !disabled && !pending && !processed);
+function LifecycleActions({ studentId, schedule, busy = false, disabled = false, availability, onChanged, onShowValidation }) {
+  const [reopening, setReopening] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [pending, setPending] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const inFlight = useRef(false);
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
 
-  async function process() {
-    if (!canProcess || inFlight.current) return;
-    inFlight.current = true; setPending(true); setFailure(null);
+  const editable = ['Draft', 'Reopened'].includes(schedule.status);
+  const available = availability?.allowed !== false && schedule.availability?.allowed !== false;
+  const unavailableReason = availability?.reason || schedule.availability?.reason || 'Schedule actions are currently unavailable.';
+  const locked = busy || disabled || !available || Boolean(pending) || feedback?.tone === 'success';
+  const canProcess = !locked && Boolean(studentId) && schedule.scheduleType !== 'Standard'
+    && (editable || schedule.status === 'Ready for Student Review')
+    && Number.isSafeInteger(schedule.version) && schedule.version > 0;
+
+  async function runAction(action) {
+    const processing = action === 'process';
+    if (inFlight.current || locked || (processing ? !canProcess : !editable)) return;
+    inFlight.current = true;
+    setPending(action);
+    setFeedback(null);
     try {
-      const { data } = await client.put(`/schedule-lifecycle/students/${encodeURIComponent(studentId)}/draft`,
-        { action: 'process', expectedVersion: schedule.version });
+      const transition = processing ? processDraftSchedule : markReadyForReview;
+      const result = await transition(studentId, schedule.version);
       if (!active.current) return;
-      setProcessed(true);
-      onProcessed?.(data);
+      setFeedback({ tone: 'success', message: processing
+        ? 'Schedule processed. The student can view and download it.'
+        : 'Ready for Student Review. The student can view the schedule and request slot changes.' });
+      onChanged?.(result);
     } catch (error) {
-      if (active.current) setFailure({ message: errorMessage(error, 'Could not process the schedule.'), details: error.response?.data?.details });
+      if (!active.current) return;
+      const title = processing ? 'Could not process the schedule' : 'Could not mark the schedule ready';
+      const issues = error.response?.data?.details?.issues || [];
+      setFeedback({ tone: 'error', title, message: errorMessage(error, title + '.'), issues });
     } finally {
       inFlight.current = false;
-      if (active.current) setPending(false);
+      if (active.current) {
+        setPending(null);
+        setConfirming(false);
+      }
     }
   }
 
-  return <div className="schedule-process-action">
-    <p className="help">Processing finalizes this schedule. The student can view and download it, and pre-processing slot-change requests close.</p>
-    <button type="button" className={schedule?.status === 'Ready for Student Review' ? 'primary' : 'secondary'} onClick={process} disabled={!canProcess} aria-busy={pending}>
-      {pending ? 'Processing schedule...' : 'Process schedule'}
-    </button>
-    {!available && <p className="form-error" role="alert">{availability?.reason || schedule?.availability?.reason || 'Schedule processing is unavailable.'}</p>}
-    {processed && <p className="success-message" role="status">Schedule processed. The final schedule is available for student viewing and download.</p>}
-    {failure && <div className="form-error" role="alert"><p>{failure.message}</p>
-      {failure.details?.issues?.length > 0 && <ul>{failure.details.issues.map((issue, index) => <li key={index}>{issue.message}</li>)}</ul>}
-    </div>}
+  if (schedule.status === 'Processed') return <div>
+    <button type="button" className="secondary" disabled={locked} onClick={() => setReopening(true)}>Reopen schedule</button>
+    {reopening && <ReopenScheduleModal studentId={studentId} schedule={schedule} busy={busy} disabled={disabled}
+      availability={availability} onClose={() => setReopening(false)}
+      onReopened={result => { setReopening(false); onChanged?.(result); }} />}
+  </div>;
+
+  return <div className="schedule-lifecycle-controls">
+    <div className="schedule-lifecycle-buttons">
+      {editable && <button type="button" className="primary" disabled={locked}
+        aria-busy={pending === 'ready'} onClick={() => runAction('ready')}>Mark Ready for Student Review</button>}
+      <button type="button" className={editable ? 'secondary' : 'primary'} disabled={!canProcess}
+        aria-busy={pending === 'process'} onClick={() => setConfirming(true)}>Process schedule</button>
+    </div>
+    {!available && <PortalState tone="error" title="Schedule actions unavailable" description={unavailableReason} />}
+    {feedback?.tone === 'success' && <p className="success-message" role="status">{feedback.message}</p>}
+    {feedback?.tone === 'error' && <PortalState tone="error" title={feedback.title}
+      description={feedback.issues.length ? undefined : feedback.message}
+      actionLabel="View validation issues" onAction={feedback.issues.length ? onShowValidation : undefined}>
+      {feedback.issues.length > 0 && <ul className="schedule-lifecycle-issues">
+        {feedback.issues.map((issue, index) => <li key={`${issue.code}:${index}`}>{issue.message}</li>)}
+      </ul>}
+    </PortalState>}
+    {confirming && <Modal title="Finalize this schedule?" role="alertdialog"
+      busy={pending === 'process'} onClose={() => setConfirming(false)}>
+      <div className="modal-body schedule-processing-summary">
+        <dl>
+          <div><dt>Schedule status</dt><dd>Changes to Processed.</dd></div>
+          <div><dt>Student access</dt><dd>The student can view and download the final schedule.</dd></div>
+          <div><dt>Slot-change requests</dt><dd>Pending requests from before processing close.</dd></div>
+        </dl>
+      </div>
+      <footer className="modal-actions">
+        <button data-autofocus type="button" className="secondary" disabled={Boolean(pending)}
+          onClick={() => setConfirming(false)}>Cancel</button>
+        <button type="button" className="primary" disabled={!canProcess}
+          onClick={() => runAction('process')}>{pending ? 'Processing…' : 'Process schedule'}</button>
+      </footer>
+    </Modal>}
   </div>;
 }

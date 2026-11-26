@@ -432,7 +432,11 @@ export function AdvisingDraftSchedulePage() {
 
       {coordinatorSetup && <ScheduleSteps current="schedule" mandatoryComplete={mandatoryComplete} busy={resource.busy} onChange={changeStep} />}
       {!canManage && <p role="note">Read-only: only this student’s assigned advisor or a coordinator can manage their schedule.</p>}
-      {canManage && <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability} onChanged={resource.reload} />}
+      {canManage && <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability}
+        onChanged={resource.reload} onShowValidation={() => {
+          setWorkspaceTab('validation');
+          document.getElementById('draft-validation-tab')?.focus();
+        }} />}
       <div className="draft-workspace-summary">
         <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} compact={user.role === 'Coordinator'} />
       </div>

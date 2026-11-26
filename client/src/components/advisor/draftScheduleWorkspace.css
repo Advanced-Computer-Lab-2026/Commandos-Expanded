@@ -36,9 +36,9 @@
 .ed-shell .ed-main .advising-draft-workspace .draft-validation-compact p { margin: 0; }
 .ed-shell .ed-main .advising-draft-workspace .draft-validation-compact .success-message { padding: 0; background: transparent; border: 0; }
 .ed-shell .ed-main .advising-draft-workspace .draft-validation-compact .actions { margin: 0 0 0 auto; }
-.schedule-lifecycle-controls { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 12px; }
-.schedule-lifecycle-controls .schedule-process-action { display:contents; }
-.schedule-lifecycle-controls .schedule-process-action > :is(p,div) { flex-basis:100%; order:1; margin:0; }
+.schedule-lifecycle-controls { display: grid; gap: 12px; }
+.schedule-lifecycle-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.schedule-lifecycle-issues { margin: 4px 0 0; padding-inline-start: 18px; }
 .draft-workspace-summary { display:grid; grid-template-columns:minmax(0,1fr); margin:20px 0; }
 .ed-shell .draft-workspace-summary>.academic-credit-summary { min-width:0; padding:20px; border:1px solid var(--line); border-radius:8px; background:var(--paper); }
 .ed-shell .draft-workspace-summary>.academic-credit-summary dl { margin:0; }
@@ -120,3 +120,8 @@
 .ed-shell .course-picker-table tr:not([aria-disabled="true"]):hover > td {
   background:var(--forest-wash);
 }
+
+.schedule-processing-summary dl { margin: 0; }
+.schedule-processing-summary dl > div + div { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.schedule-processing-summary dt { color: var(--ink); font-weight: 600; }
+.schedule-processing-summary dd { margin: 2px 0 0; color: var(--sub); }

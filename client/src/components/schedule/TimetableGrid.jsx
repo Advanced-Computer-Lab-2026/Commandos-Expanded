@@ -54,7 +54,7 @@ export default function TimetableGrid({ slots = [], showCourseName = true, showD
 
   return (
     <div className="timetable-scroll" aria-label="Weekly schedule">
-      {!slots.length && <p>No time slots have been assigned yet.</p>}
+      {layout !== 'periods' && !slots.length && <p>No time slots have been assigned yet.</p>}
       {validSlots.length !== slots.length && <p>Some slots have incomplete day or time information.</p>}
       <div className="student-day-agenda"><label>Day<PortalSelect label="Day" value={agendaDay} onChange={event=>setAgendaDay(event.target.value)}>{DAYS.map(day=><option key={day}>{day}</option>)}</PortalSelect></label><h3>{agendaDay}</h3>{validSlots.filter(slot=>slot.day===agendaDay).map((slot,index)=><button type="button" key={slot._id||slot.slotId||index} onClick={()=>setSelectedSlot(slot)}><strong>{slot.courseCode||slot.course?.code||'Course'} · {componentLabel(slot)}</strong>{showCourseName && <span>{slot.courseName || slot.course?.name}</span>}<span>{slot.startTime}–{slot.endTime} · {slot.room||'Room pending'}</span></button>)}{!validSlots.some(slot=>slot.day===agendaDay)&&<p>Day off · No sessions assigned.</p>}</div>
       {layout === 'periods' ? <div className="timetable timetable-by-period">

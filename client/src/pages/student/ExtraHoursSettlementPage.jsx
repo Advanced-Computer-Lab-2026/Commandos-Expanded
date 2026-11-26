@@ -121,7 +121,7 @@ export default function ExtraHoursSettlementPage() {
     {stripeNotice && <p className="info-strip" role="status">{stripeNotice}</p>}
     <StudentPageTabs label="Extra-hours payment sections" selectedTab={activeTab} onTabChange={setActiveTab}>
     <StudentTabPanel name="request" label="Payment Request and Document">
-    {loading ? <p role="status">Loading approved requests…</p> : requests.length === 0 ? <PortalState title="No payments due" description="Approved extra-hours requests will appear here when they are ready for settlement." /> : <div style={{ display: 'grid', gap: 16 }}>
+    {loading ? <PortalState tone="loading" compact title="Loading approved requests" /> : requests.length === 0 ? <PortalState title="No payments due" description="Approved extra-hours requests will appear here when they are ready for settlement." /> : <div style={{ display: 'grid', gap: 16 }}>
       {requests.map(request => {
         const id = request.id;
         const waitingChoice = request.settlementStatus === 'Awaiting Payment Choice';
@@ -146,9 +146,9 @@ export default function ExtraHoursSettlementPage() {
             {!stripeAvailable && <p className="eh-card-availability">Card payment is unavailable because Stripe test checkout is not configured on the API.</p>}
             <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
           </div>}
-          {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Reload this page to check the result.</p></div>}
+          {pendingGateway && <PortalState tone="info" compact title="Awaiting payment confirmation" description="Reload this page to check the result." />}
           {canRetry && <div className="eh-payment-panel eh-payment-methods">
-            <p role="status">The previous card payment was declined or cancelled. You can retry with Stripe.</p>
+            <PortalState tone="info" compact title="The previous card payment did not complete" description="You can retry the payment with Stripe." />
             <div className="eh-retry-actions">
               <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
               {stripeAvailable && <button type="button" className="eh-button eh-button-primary" disabled={!!busy} onClick={() => startStripeCheckout(id)}>Retry card payment</button>}
@@ -161,7 +161,7 @@ export default function ExtraHoursSettlementPage() {
           </li>)}</ul>
             </StudentTabPanel>
             <StudentTabPanel name="response" label="Coordinator Response">
-          {request.coordinatorResponseNote ? <p className="eh-coordinator-note"><strong>Coordinator note</strong>{request.coordinatorResponseNote}</p> : <p>No coordinator response note was recorded.</p>}
+          {request.coordinatorResponseNote ? <p className="eh-coordinator-note"><strong>Coordinator note</strong>{request.coordinatorResponseNote}</p> : null}
             </StudentTabPanel>
             <StudentTabPanel name="request-history" label="Request History">
           <div className="eh-request-history">
@@ -174,7 +174,7 @@ export default function ExtraHoursSettlementPage() {
             </StudentTabPanel>
             <StudentTabPanel name="documents" label="Payment Documents">
           {request.records?.length > 0 ? <PaymentDocuments records={request.records} onViewReversal={() => setActiveTab('refunds')}
-            onReversalSubmitted={() => { setReversalRevision(value => value + 1); return reload(); }} /> : <p>No payment documents are available for this request yet.</p>}
+            onReversalSubmitted={() => { setReversalRevision(value => value + 1); return reload(); }} /> : <PortalState compact title="No payment documents available yet" />}
             </StudentTabPanel>
           </StudentPageTabs>
 

@@ -1,8 +1,8 @@
 .ed-shell .ed-main section.academic-course-planning { display:grid; gap:24px; padding:0; margin:24px 0; border:0; background:transparent; box-shadow:none; }
+.academic-course-planning > .schedule-selection-heading { margin-bottom: 0; }
 .ed-shell .ed-main section.academic-course-planning>div:first-of-type { margin:0; }
 .ed-shell .ed-main .academic-course-planning .schedule-selection-card,
 .ed-shell .ed-main .academic-course-planning .schedule-registered-card,
-.ed-shell .ed-main .academic-course-planning>.academic-credit-summary,
 .ed-shell .ed-main .academic-course-planning .mandatory-sections>.mandatory-courses-content { min-width:0; padding:24px!important; margin:0; border:1px solid var(--line); border-radius:12px; background:var(--paper); box-shadow:none; }
 .ed-shell .ed-main .academic-course-planning h2 { margin:0; font-size:18px; line-height:1.4; }
 .ed-shell .ed-main .academic-course-planning p { margin:12px 0 0; line-height:1.6; }
@@ -10,7 +10,6 @@
 .schedule-selection-heading>div { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
 .schedule-selection-heading>.academic-open-schedule { margin-left:auto; }
 .schedule-selection-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:20px; }
-.schedule-lock-note { color:var(--sub); font-size:13px; }
 .academic-course-planning .schedule-project-callout { margin:24px 0 0; padding:0; border:1px solid var(--line); border-radius:8px; }
 .schedule-project-callout>summary { display:flex; align-items:center; gap:8px; padding:14px 16px; list-style:none; }
 .schedule-project-callout>summary::-webkit-details-marker { display:none; }
@@ -20,12 +19,31 @@
 .schedule-project-body .academic-project-controls { padding:0; }
 .schedule-course-badges { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:12px 0 0; list-style:none; }
 .schedule-course-badges>li,.schedule-hours-badge,.schedule-slot-pill { display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border-radius:16px; background:var(--forest-wash); color:var(--forest-dark); font-size:12px; line-height:1.5; }
-.schedule-project-body .schedule-term-note { margin-top:16px!important; padding-top:16px; border-top:1px solid var(--line); font-size:13px; }
-.ed-shell .ed-main .academic-credit-summary dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-.ed-shell .ed-main .academic-credit-summary dl>div { display:flex; flex-direction:column; justify-content:space-between; gap:8px; min-width:0; padding:16px; border:1px solid var(--line); border-radius:8px; background:var(--paper); }
-.ed-shell .ed-main .academic-credit-summary dd { margin:0; font-size:22px; font-variant-numeric:tabular-nums; }
-.schedule-credit-progress { margin-top:20px; }
-.schedule-credit-progress p { color:var(--sub); font-size:13px; font-variant-numeric:tabular-nums; }
+.academic-credit-summary {
+  min-width: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.academic-credit-summary .schedule-credit-progress p {
+  margin: 0;
+  color: var(--sub);
+  font-size: 13px;
+}
+.academic-credit-summary dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.academic-credit-summary dl > div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.academic-credit-summary dt { color: var(--sub); }
+.academic-credit-summary dd { margin: 0; color: var(--ink); font-weight: 600; }
 .schedule-credit-progress progress { display:block; width:100%; height:8px; margin-top:10px; border:0; border-radius:8px; overflow:hidden; background:var(--sidebar); accent-color:var(--forest); }
 .schedule-credit-progress progress::-webkit-progress-bar { background:var(--sidebar); }
 .schedule-credit-progress progress::-webkit-progress-value { background:var(--forest); border-radius:8px; }
@@ -38,10 +56,8 @@
 .ed-shell .ed-main .mandatory-courses-content>.muted { margin:12px 0 20px; }
 .ed-shell .ed-main section[aria-label="Student advising information"] { margin-top:32px; }
 .ed-shell .ed-main section[aria-label="Student advising information"]>h2 { margin-bottom:20px; }
-@media(min-width:640px) { .ed-shell .ed-main .academic-credit-summary dl { grid-template-columns:repeat(5,minmax(0,1fr)); } }
 @media(max-width:600px) {
   .ed-shell .ed-main .academic-course-planning :is(.schedule-selection-card,.schedule-registered-card),
-  .ed-shell .ed-main .academic-course-planning>.academic-credit-summary,
   .ed-shell .ed-main .academic-course-planning .mandatory-sections>.mandatory-courses-content { padding:20px!important; }
   .schedule-selection-heading>.academic-open-schedule { margin-left:0; }
 }
@@ -52,3 +68,22 @@
 .ed-shell .schedule-course-tab-panel { display:grid; gap:20px; min-width:0; }
 .ed-shell .schedule-course-tab-panel[hidden] { display:none!important; }
 @media(max-width:550px) { .ed-shell .schedule-course-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .ed-shell .schedule-course-tabs>[role="tab"] { padding:10px 8px; } }
+
+.schedule-project-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.schedule-project-facts dt { color: var(--sub); font-size: 12px; }
+.schedule-project-facts dd { margin: 2px 0 0; color: var(--ink); font-size: 13px; font-weight: 600; }
+.schedule-project-reasons { margin: 4px 0 0; padding-inline-start: 16px; color: var(--sub); font-size: 12px; }
+
+.ed-shell .ed-main .academic-course-planning .portal-state--compact .portal-state-copy p { margin: 2px 0 0; }
+.ed-shell .ed-main .schedule-project-body > .portal-state--info {
+  margin-top: 12px;
+  background: var(--forest-wash);
+  box-shadow: none;
+}

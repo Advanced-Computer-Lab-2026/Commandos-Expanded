@@ -1,3 +1,4 @@
+import PortalState from '../../components/layout/PortalState';
 import './swapSchedules.css';
 import RequestStatusButtons from '../../components/student/RequestStatusButtons';
 import { formatDateTime } from '../../utils/presentation';
@@ -146,8 +147,8 @@ const SwapSchedulesPage = () => {
     }}>{swapTabs.map(([key,label]) => <button type="button" role="tab" key={key} id={`${tabId}-${key}-tab`} aria-controls={`${tabId}-${key}-panel`} aria-selected={activeTab === key} tabIndex={activeTab === key ? 0 : -1} onClick={() => setActiveTab(key)}>{label}</button>)}</div>
     {data?.term && <p className="swap-deadline">Swap deadline · {formatDateTime(data.term.normalStudentSwapDeadline)} · Cairo</p>}
     </div>
-    {closed && <p role="status">The swap deadline has passed. Swaps are closed.</p>}
-    {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
+    {closed && <PortalState tone="info" compact title="Swaps are closed" description="The swap deadline has passed." />}
+    {error && <PortalState tone="error" compact title="Schedule swap could not be completed" description={error} />}
 
     <div className="student-swap-panel" {...panelProps('preview')}>
     <form className="swap-request-form" onSubmit={submit}>
@@ -189,7 +190,7 @@ const SwapSchedulesPage = () => {
     </section>}
     </div>
     <div className="student-swap-panel" {...panelProps('current')}>
-    {!data?.currentSchedule && <p>No processed schedule is available.</p>}
+    {!data?.currentSchedule && <PortalState compact title="No processed schedule" />}
     {data?.currentSchedule && <section aria-label="Your current processed schedule" >
       <TimetableGrid slots={data.currentSchedule.assignedSlots} showDaysOff />
     </section>}
@@ -197,7 +198,7 @@ const SwapSchedulesPage = () => {
     </div>
     <div className="student-swap-panel" {...panelProps('complete')}>
     <section aria-label="Requests you can complete" >
-      {!incoming.length ? <p>No open requests match your current group and registered courses.</p> : <div style={{ display: 'grid', gap: 16 }}>
+      {!incoming.length ? <PortalState compact title="No matching swap requests" description="Requests must match your current group and registered courses." /> : <div style={{ display: 'grid', gap: 16 }}>
         {incoming.map(request => <article key={request.id} style={{ borderTop: '1px solid #e5eaf0', paddingTop: 14 }}>
           <div className="swap-preview-heading">
             <h3>Current group {request.requesterGroup} - wants {request.desiredGroups.join(', ')}</h3>

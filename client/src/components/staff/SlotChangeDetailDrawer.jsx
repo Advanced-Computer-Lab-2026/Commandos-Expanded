@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import StatusBadge from '../layout/StatusBadge';
 import { useEffect, useState } from 'react';
 import { getSlotChangeComparison, getSlotChangeRequest } from '../../api/slotChangeAdjudicationApi';
@@ -45,7 +46,7 @@ export default function SlotChangeDetailDrawer({ requestId, onChanged }) {
 
   const chosen = comparison?.alternatives?.find(slot => slot.slotId === selectedSlotId);
   return <article className="sc-detail-page" aria-busy={loading}>
-    {loading && <p role="status">Loading request...</p>}
+    {loading && <PortalState tone="loading" compact title="Loading request" />}
     {!loading && result.error && <div role="alert"><p className="form-error">{result.error}</p><button type="button" className="secondary" onClick={() => setRevision(value => value + 1)}>Retry</button></div>}
     {request && <>
       <header className="sc-detail-heading"><div><h1>{request.student?.fullName ?? 'Unavailable student'}</h1><p>Student ID {request.student?.studentId ?? 'No student ID'} - {request.student?.major ?? 'Undeclared major'}{request.student?.currentSemester ? ` - Semester ${request.student.currentSemester}` : ''}</p></div><StatusBadge>{pending ? 'Pending review' : request.status}</StatusBadge></header>
@@ -59,7 +60,7 @@ export default function SlotChangeDetailDrawer({ requestId, onChanged }) {
       </dl>
       <section className="sc-detail-main" aria-label={pending ? 'Request review' : 'Request outcome details'}>
         {pending && <section aria-label="Available replacement slots"><h2>Available replacement slots</h2>
-          {comparisonLoading && <p role="status">Loading comparison...</p>}
+          {comparisonLoading && <PortalState tone="loading" compact title="Loading comparison" />}
           {!comparisonLoading && comparisonResult.error && <div role="alert"><p className="form-error">{comparisonResult.error}</p><button type="button" className="secondary" onClick={() => setRevision(value => value + 1)}>Retry comparison</button></div>}
           {comparison && <SlotClashComparisonView comparison={comparison} selectedSlotId={selectedSlotId} onSelect={decision?.canApprove ? setSelectedSlotId : undefined} />}
         </section>}

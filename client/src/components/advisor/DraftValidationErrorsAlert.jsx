@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
 import { useEffect, useState } from 'react';
 import { getDraftValidation, validateDraftSchedule } from '../../api/scheduleValidationApi';
@@ -36,7 +37,7 @@ export default function DraftValidationErrorsAlert({ studentId, schedule, busy =
   if (!checkable) return <section className="draft-validation-panel" aria-label="Draft schedule validation"><h2>Validation Issues</h2><p>This schedule is {schedule.status}. Draft validation is available after it is reopened for editing.</p></section>;
   return <section aria-label="Draft schedule validation" className={`${panel ? 'draft-validation-panel' : 'info-strip'}${compact ? ' draft-validation-compact' : ''}`} style={{ margin: '12px 0' }}>
     {panel && <h2>Validation Issues</h2>}
-    {!data && !current?.error && <p role="status">Checking draft schedule rules...</p>}
+    {!data && !current?.error && <PortalState tone="loading" compact title="Checking draft schedule rules" />}
     {current?.error && <p className="form-error" role="alert">{current.error}</p>}
     {current?.error && <button type="button" className="secondary" disabled={busy} onClick={() => setRetry(value => value + 1)}>Try again</button>}
     {data && (data.valid ? <p className="success-message" role="status">No blocking draft validation issues.</p>
@@ -46,6 +47,6 @@ export default function DraftValidationErrorsAlert({ studentId, schedule, busy =
     {studentId && schedule && <div className="actions">
       {canManageSchedule && data?.permissions?.canManageSchedule !== false && <button type="button" className="secondary" disabled={busy || !data?.availability?.allowed} onClick={check}>Validate draft</button>}
     </div>}
-    {data?.availability?.reason && <p role="status">{data.availability.reason}</p>}
+    {data?.availability?.reason && <PortalState tone="info" compact title="Draft validation is unavailable" description={data.availability.reason} />}
   </section>;
 }

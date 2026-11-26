@@ -1,8 +1,9 @@
+import PortalState from '../layout/PortalState';
 import { formatDateTime } from '../../utils/presentation';
 export default function ExtraHoursHistory({ history = [] }) {
   return <section aria-label="Extra-hours decision and settlement history">
     <h3>Decision and settlement history</h3>
-    {!history.length ? <p>No history recorded.</p> : <div className="table-scroll"><table>
+    {!history.length ? <PortalState compact title="No history recorded" /> : <div className="table-scroll"><table>
       <thead><tr><th>Date</th><th>Event</th><th>Status</th><th>Details</th></tr></thead>
       <tbody>{history.map(event => <tr key={event.id}>
         <td>{event.at ? formatDateTime(event.at) : 'Not recorded'}</td>

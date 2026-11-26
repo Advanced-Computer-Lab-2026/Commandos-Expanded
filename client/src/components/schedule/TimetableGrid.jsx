@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import { useState } from 'react';
 import { CalendarDays, Clock, Hash, MapPin, Users } from 'lucide-react';
 import Modal from '../admin/Modal';
@@ -24,8 +25,7 @@ export default function TimetableGrid({ slots = [], showCourseName = true, showD
     && minutes(slot.endTime) > minutes(slot.startTime));
   return (
     <div className="timetable-scroll" aria-label="Weekly schedule">
-      {!compact && !slots.length && <p>No time slots have been assigned yet.</p>}
-      {validSlots.length !== slots.length && <p>Some slots have incomplete day or time information.</p>}
+      {validSlots.length !== slots.length && <PortalState tone="info" compact title="Some sessions could not be displayed" description="These sessions have incomplete day or time information." />}
       <PeriodTimetable compact={compact} slots={validSlots} showDaysOff={showDaysOff} renderSlot={slot => <button
         type="button"
         className={`period-session is-${slot.componentType}`}

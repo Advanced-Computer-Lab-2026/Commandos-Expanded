@@ -1,3 +1,4 @@
+import PortalState from '../../components/layout/PortalState';
 import { formatMoney, formatDateTime } from '../../utils/presentation';
 import { useAuth } from '../../context/authSession';
 import StatusBadge from '../../components/layout/StatusBadge';
@@ -111,7 +112,7 @@ export function FinancialRecordDetailsPage() {
     {usesDetailTabs && <section className="fr-request-reversal" aria-label="Request cancellation and refund">
       <h3>Cancellation &amp; refund</h3>
       {reversalControls}
-      {!(success?.id === id || record.reversalAvailability?.action || reversalBlocked) && <p>No cancellation or refund action is available for this record.</p>}
+      {!(success?.id === id || record.reversalAvailability?.action || reversalBlocked) && <PortalState compact title="No cancellation or refund available" />}
     </section>}
   </DetailCard>;
   const reversalCard = record?.reversal && <DetailCard icon={Undo2} title="Reversal" index={4} tone="alert">
@@ -172,7 +173,7 @@ export function FinancialRecordDetailsPage() {
             </li>)}</ul>
           </DetailCard>}
 
-          {usesDetailTabs && !courses.length && <DetailCard icon={Hourglass} title="Requested courses" index={5}><p>No requested courses are recorded for this request.</p></DetailCard>}
+          {usesDetailTabs && !courses.length && <DetailCard icon={Hourglass} title="Requested courses" index={5}><PortalState compact title="No requested courses recorded" /></DetailCard>}
           </DetailPanel>
           {!usesDetailTabs && <>
           <DetailCard icon={History} title="Activity" index={6} className="fr-card--wide">

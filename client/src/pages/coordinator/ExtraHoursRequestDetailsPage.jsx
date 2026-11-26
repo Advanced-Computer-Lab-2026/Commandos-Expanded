@@ -1,3 +1,4 @@
+import PortalState from '../../components/layout/PortalState';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { fetchRequestDetails, decideExtraHoursRequest } from '../../api/extraHoursWorkflowApi';
@@ -18,7 +19,7 @@ export default function ExtraHoursRequestDetailsPage() {
   const current = result?.id === id ? result : null;
   return <div className="extra-hours-details-page">
     {notice && <p className="success-message" role="status">{notice}</p>}
-    {!current ? <p role="status">Loading request…</p> : current.error ? <div role="alert"><p>{current.error}</p><button type="button" onClick={() => setRevision(value => value + 1)}>Try again</button></div>
+    {!current ? <PortalState tone="loading" compact title="Loading request" /> : current.error ? <PortalState tone="error" title="The request could not be loaded" description={current.error} actionLabel="Try again" onAction={() => setRevision(value => value + 1)} />
       : <ExtraHoursDecisionModal key={id} initialTab={notice ? 'decision' : 'courses'} request={current.request} onDecide={async (requestId, decision) => {
         await decideExtraHoursRequest(requestId, decision);
         setNotice('Decision saved.');

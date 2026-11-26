@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import { useState } from 'react';
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import Modal from '../admin/Modal';
@@ -99,7 +100,7 @@ export default function PlanDecisionModal({ plan, onClose, onSuccess }) {
                         </li>
                       ))}
                     </ul>
-                  ) : <p>No courses listed.</p>}
+                  ) : <PortalState compact title="No courses listed" />}
                 </li>
               ))}
             </ol>

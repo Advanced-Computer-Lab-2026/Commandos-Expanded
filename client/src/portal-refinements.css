@@ -123,6 +123,24 @@
 .portal-state--error { background:#fcf5f2; }
 .portal-state--error .portal-state-icon { background:#faeeea; color:#a34536; }
 .portal-state--loading .portal-state-icon svg { animation:spin 1.2s linear infinite; }
+.portal-state--compact {
+  gap: 10px;
+  align-items: center;
+  margin-block: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.portal-state--compact .portal-state-icon { width: 26px; height: 26px; }
+.portal-state--compact .portal-state-icon svg { width: 15px; height: 15px; }
+.portal-state--compact .portal-state-copy h3 { margin: 0; }
+.portal-state--compact .portal-state-copy p { margin-top: 2px; }
+.portal-state--info { background: var(--forest-wash); }
+.portal-state--info .portal-state-icon { color: var(--forest); }
+@media (prefers-reduced-motion: reduce) {
+  .portal-state--loading .portal-state-icon svg { animation: none; }
+}
+
 .portal-secondary-panel { margin-top:20px; border:1px solid var(--line,#e1e5df); border-radius:5px; background:white; }
 .portal-secondary-panel>header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:14px 18px; border-bottom:1px solid #e1e5df; }
 .ed-shell .portal-secondary-panel h2 { font-size:14px; margin:0 0 3px; }
@@ -152,3 +170,6 @@
   .ed-shell .financial-filters .audit-filter-actions { flex-wrap:wrap; }
 }
 @media(prefers-reduced-motion:reduce) { .portal-disclosure-arrow { transition:none; } .portal-state--loading .portal-state-icon svg { animation:none; } }
+
+.portal-confirm-body { display: grid; gap: 12px; color: var(--text); }
+.portal-confirm-body > ul { margin: 0; padding-inline-start: 20px; }

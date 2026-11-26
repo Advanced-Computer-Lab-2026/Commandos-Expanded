@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import PortalSelect from '../common/PortalSelect';
 import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
@@ -55,8 +56,8 @@ export default function CourseForm({ course, title, save, onClose, onSuccess }) 
         </div></section>
         <section className="popup-card"><h3>Prerequisites</h3><p>Select existing courses. Leave empty if none are required.</p>
           <label className="prerequisite-search">Search prerequisites<input type="search" placeholder="Course name or code, e.g. Database or CSEN 501" value={prerequisiteSearch} onChange={event => setPrerequisiteSearch(event.target.value)} /></label>
-          {options.loading ? <p role="status">Loading courses…</p> : options.error ? <p role="alert">{options.error} <button type="button" onClick={options.reload}>Retry</button></p> :
-          <div className="prerequisite-list">{visiblePrerequisites.map(p => <label key={p._id} className="check-label"><input type="checkbox" checked={values.prerequisites.includes(p._id)} onChange={event => setValues(v => ({ ...v, prerequisites: event.target.checked ? [...v.prerequisites, p._id] : v.prerequisites.filter(id => id !== p._id) }))} /> <span><strong>{p.code}</strong> {p.name}{retainedPrerequisites.some(item => item._id === p._id) && <small> (deleted from catalogue; existing prerequisite)</small>}</span></label>)}{!visiblePrerequisites.length && <p role="status">{availablePrerequisites.length ? 'No matching courses. Try another course name or code.' : 'No other courses yet.'}</p>}</div>}
+          {options.loading ? <PortalState tone="loading" compact title="Loading courses" /> : options.error ? <PortalState tone="error" compact title="Prerequisite courses could not be loaded" description={options.error} actionLabel="Try again" onAction={options.reload} /> :
+          <div className="prerequisite-list">{visiblePrerequisites.map(p => <label key={p._id} className="check-label"><input type="checkbox" checked={values.prerequisites.includes(p._id)} onChange={event => setValues(v => ({ ...v, prerequisites: event.target.checked ? [...v.prerequisites, p._id] : v.prerequisites.filter(id => id !== p._id) }))} /> <span><strong>{p.code}</strong> {p.name}{retainedPrerequisites.some(item => item._id === p._id) && <small> (deleted from catalogue; existing prerequisite)</small>}</span></label>)}{!visiblePrerequisites.length && <PortalState compact tone={availablePrerequisites.length ? 'filtered' : 'empty'} title={availablePrerequisites.length ? 'No matching courses' : 'No other courses available'} description={availablePrerequisites.length ? 'Try another course name or code.' : undefined} />}</div>}
         </section>
       </fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}

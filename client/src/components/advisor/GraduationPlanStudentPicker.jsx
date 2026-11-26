@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import { useState } from 'react';
 import { getAdvisorStudents } from '../../api/advisorStudentDirectoryApi';
 import { useResource } from '../admin/adminHooks';
@@ -17,8 +18,8 @@ export default function GraduationPlanStudentPicker({ value, disabled, onSelect 
   const data = resource.data;
   return <section className="plan-step-students" aria-label="Select a student">
     <ToolbarSearch hideActions value={search} label="Search advising students" placeholder="Student name, ID or email" onChange={text => { setSearch(text); setPage(1); }} onSearch={text => { setSearch(text); setPage(1); }} />
-    {hasSearch && resource.loading && <p role="status">Searching advising students...</p>}
-    {hasSearch && resource.error && <div role="alert"><p>{resource.error}</p><button type="button" className="secondary" onClick={resource.reload}>Retry</button></div>}
+    {hasSearch && resource.loading && <PortalState tone="loading" compact title="Searching advising students" />}
+    {hasSearch && resource.error && <PortalState tone="error" compact title="Student search failed" description={resource.error} actionLabel="Try again" onAction={resource.reload} />}
     {hasSearch && !resource.loading && !resource.error && <>
       <div className="table-scroll"><table className="plan-step-student-table"><caption className="sr-only">Advising students available for graduation planning</caption>
         <thead><tr><th>Student</th><th>Student ID</th><th>Major</th><th>Semester</th><th>Advisor</th></tr></thead>
@@ -26,7 +27,7 @@ export default function GraduationPlanStudentPicker({ value, disabled, onSelect 
           <td><strong>{student.fullName}</strong><span className="cell-subtitle">{student.email}</span></td><td>{student.studentId || 'Not recorded'}</td><td>{student.major || 'Undeclared'}</td><td>{student.currentSemester ?? 'Not recorded'}</td><td>{student.assignedAdvisor?.fullName || 'Unassigned'}</td>
         </ClickableTableRow>)}</tbody>
       </table></div>
-      {!data?.items.length && <p>No matching advising students.</p>}
+      {!data?.items.length && <PortalState tone="filtered" compact title="No matching advising students" />}
       {data && <PageNumbers page={page} total={data.total} limit={data.limit || 10} noun="students" onPage={setPage} disabled={disabled} />}
     </>}
   </section>;

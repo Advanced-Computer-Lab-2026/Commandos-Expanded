@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import { componentLabels } from './slotFormat';
 
 const seatText = slot => `${slot.remainingCapacity} of ${slot.maxCapacity} seats left`;
@@ -8,7 +9,7 @@ export default function SlotClashComparisonView({ comparison, selectedSlotId, on
   if (comparison.stale) return <p className="sc-notice sc-notice--warning" role="status">{comparison.staleReason}</p>;
   const { alternatives } = comparison;
   const type = componentLabels[comparison.request.componentType]?.toLowerCase() ?? comparison.request.componentType;
-  if (!alternatives.length) return <p>No other {type} slots are offered for this course.</p>;
+  if (!alternatives.length) return <PortalState compact title={`No alternative ${type} slots`} description="This course has no other slots of this type." />;
   return <div className="table-scroll"><table className="sc-replacement-table"><caption className="sr-only">Alternative {type} slots for {comparison.course.code}</caption><thead><tr>
     {onSelect && <th scope="col">Choose</th>}<th scope="col">Day &amp; time</th><th scope="col">Group / {type}</th><th scope="col">Room</th><th scope="col">Seats left</th><th scope="col">Clashes &amp; availability</th>
   </tr></thead><tbody>{alternatives.map(slot => <tr key={slot.slotId} className={selectedSlotId === slot.slotId ? 'sc-replacement-selected' : !slot.eligible ? 'sc-replacement-blocked' : ''}>

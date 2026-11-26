@@ -1,3 +1,4 @@
+import PortalState from '../../components/layout/PortalState';
 import { useEffect, useRef, useState } from 'react';
 import Modal from '../../components/admin/Modal';
 import RefreshButton from '../../components/layout/RefreshButton';
@@ -30,21 +31,21 @@ export default function RequestExitExamModal({ studentId, onClose, onSuccess, in
   const existing = resource.requests.some(item => ['Pending', 'Approved'].includes(item.status)
     && item.course?._id === resource.data?.course?.id);
   const canSend = Boolean(resource.data?.eligible) && !existing && !busy && Boolean(reason.trim());
-  if (inline && resource.loading) return <p role="status">Checking exit-exam eligibility...</p>;
+  if (inline && resource.loading) return <PortalState tone="loading" compact title="Checking exit-exam eligibility" />;
   if (inline && resource.data && !resource.data.eligible) return <div className="exit-exam-eligibility-error" role="alert">
     <p><strong>The student must have exactly one remaining failed course to request an exit exam.</strong></p>
     {resource.data.course?.isFailed && <p>{resource.data.reason}</p>}
   </div>;
   if (inline) return <section className="advisor-exit-exam-content" aria-label="Exit-exam eligibility and requests">
     <h2>Eligibility and requests</h2>
-    {resource.loading && <p role="status">Checking remaining courses and valid placements...</p>}
+    {resource.loading && <PortalState tone="loading" compact title="Checking remaining courses and valid placements" />}
     {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
     {resource.error && !resource.data && <button type="button" className="secondary" disabled={busy || resource.loading} onClick={() => { setResource(previous => ({ ...previous, loading: true, error: '' })); setRevision(value => value + 1); }}>Try again</button>}
 
     {resource.data?.eligible && <>
       <p><strong>{resource.data.student.fullName}</strong></p><p>{resource.data.reason}</p>
       {resource.data.course && <p>{resource.data.course.code} - {resource.data.course.name} ({resource.data.course.creditHours} credits)</p>}
-      {existing && <p role="status">You already have a pending or approved request for this course.</p>}
+      {existing && <PortalState tone="info" compact title="A request already exists for this course" description="The existing request is pending or approved." />}
       <form onSubmit={submit}><fieldset disabled={busy || !resource.data.eligible || existing} style={{ border: 0, padding: 0 }}>
         <label>Why can this course not be repeated before graduation?
           <textarea required rows={4} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} /></label>
@@ -65,7 +66,7 @@ export default function RequestExitExamModal({ studentId, onClose, onSuccess, in
           setResource(previous => ({ ...previous, loading: true, error: '' })); setRevision(value => value + 1);
         }} />
       </div>
-      {resource.loading && <p role="status">Checking remaining courses and valid placements...</p>}
+      {resource.loading && <PortalState tone="loading" compact title="Checking remaining courses and valid placements" />}
       {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
       {resource.data && <>
         <div className="exit-exam-summary">

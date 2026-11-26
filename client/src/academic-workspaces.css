@@ -243,10 +243,6 @@
 .academic-project-options>summary { cursor:pointer; color:#24584c; font-size:13px; font-weight:550; }
 .academic-project-controls { display:flex; flex-wrap:wrap; align-items:end; gap:12px; padding:16px 0 8px; }
 .ed-shell .ed-main .academic-open-schedule { display:inline-flex; align-items:center; min-height:36px; padding:8px 12px; background:#24584c; color:white; border:1px solid #24584c; border-radius:4px; font-size:12px; text-decoration:none; }
-.academic-credit-summary { margin:18px 0; padding:14px 0; border-block:1px solid #dbe1d8; }
-.academic-credit-summary dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:16px; margin:0; }
-.academic-credit-summary dt { font-size:12px; color:#617066; }
-.academic-credit-summary dd { font-size:18px; color:#293d31; font-weight:600; margin:6px 0 0; }
 .ed-shell .student-details-page .mandatory-courses-content,.ed-shell .student-details-page .mandatory-removal-card { background:transparent; border:0; border-radius:0; box-shadow:none; padding:16px 0 !important; }
 .ed-shell .advisor-roster-layout { display:block; }
 .ed-shell .advisor-roster-layout>div { min-width:0; }

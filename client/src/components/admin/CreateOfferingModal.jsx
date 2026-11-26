@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import PortalSelect from '../common/PortalSelect';
 import ConfirmDialog from '../layout/ConfirmDialog';
 import UnsavedChangesDialog from '../layout/UnsavedChangesDialog';
@@ -159,7 +160,7 @@ export default function CreateOfferingModal() {
   return (
     <div className="admin-main">
       <UnsavedChangesDialog guard={guard} busy={saving} />
-      {confirmation && <ConfirmDialog title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label} onClose={()=>setConfirmation(null)} onConfirm={confirmation.action} busy={saving}>{error && <p role="alert">{error}</p>}</ConfirmDialog>}
+      {confirmation && <ConfirmDialog title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label} onClose={()=>setConfirmation(null)} onConfirm={confirmation.action} busy={saving}>{error && <PortalState tone="error" compact title="The offering could not be updated" description={error} />}</ConfirmDialog>}
       <div className="page-heading">
         <div>
           <p className="eyebrow">COURSE OFFERING WIZARD</p>

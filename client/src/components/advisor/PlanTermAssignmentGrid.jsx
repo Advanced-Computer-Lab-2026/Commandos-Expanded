@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import { Link } from 'react-router-dom';
 import PortalSelect from '../common/PortalSelect';
 import { useId, useState } from 'react';
@@ -55,7 +56,7 @@ export default function PlanTermAssignmentGrid({ context, termsPlan, onChange, d
               </PortalSelect><small className="plan-exam-status">Exit exam: no approval</small></td>
             </tr>;
           })}</tbody>
-        </table>{!visibleCourses.length && <p className="plan-empty-message">No courses match this search.</p>}</div>
+        </table>{!visibleCourses.length && <PortalState tone="filtered" compact title="No matching courses" description="Try a different course code or name." />}</div>
           : <p className="plan-empty-message">{approvedExams.length ? 'All remaining courses are covered by approved exit exams.' : 'No remaining courses to assign.'}</p>}
       </section>
       <aside className="plan-allocation" aria-labelledby={`${sectionId}-allocation`}>
@@ -80,10 +81,10 @@ export default function PlanTermAssignmentGrid({ context, termsPlan, onChange, d
           ? `Assigned ${context.remainingCourses.length - autoResult.unassignedCourses.length} of ${context.remainingCourses.length} courses. Still unassigned: ${autoResult.unassignedCourses.map(course => course.code).join(', ')}.`
           : 'All remaining courses assigned. Review the plan, then save.'}</p>
           {!!autoResult.unassignedCourses.length && <p>{autoResult.searchLimited ? 'Search limit reached. Review unassigned courses manually.' : 'The remaining courses cannot all fit the available terms. Check published offerings, prerequisite order and hour limits.'}</p>}</div>}
-        {!!obsolete.length && <div role="alert"><p>Some assignments are no longer remaining courses.</p><button type="button" className="text-button" onClick={() => onChange(termsPlan.map(term => ({...term,courses:term.courses.filter(item => byId.has(idOf(item)))})))}>Remove outdated assignments</button></div>}
+        {!!obsolete.length && <PortalState tone="error" compact title="Some assignments are no longer eligible" actionLabel="Remove outdated assignments" onAction={() => onChange(termsPlan.map(term => ({...term,courses:term.courses.filter(item => byId.has(idOf(item)))})))} />}
       </section>
       <section className="plan-context-exams" aria-label="Approved exit exams"><h3>Approved exit exam</h3>
-        {approvedExams.length ? approvedExams.map(course => <article key={course.id}><strong>{course.code} · {course.name}</strong><p>{course.creditHours} credit hours · Coordinator approved</p></article>) : <p>No approved exit exam.</p>}
+        {approvedExams.length ? approvedExams.map(course => <article key={course.id}><strong>{course.code} · {course.name}</strong><p>{course.creditHours} credit hours · Coordinator approved</p></article>) : <PortalState compact title="No approved exit exams" />}
         <p>Approved exit-exam credits: {examHours}. These require no semester placement and do not count toward taught-hour limits.</p>
         <Link to={`/advisor/exit-exams?student=${encodeURIComponent(context.student.id)}`}>Request exit exam</Link>
       </section>

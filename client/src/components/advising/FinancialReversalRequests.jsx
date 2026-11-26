@@ -28,7 +28,7 @@ export function ReversalRequestForm({ record, onSubmitted, onOpen, initialOpen =
       finally { setBusy(false); }
     }}><label>Reason for reversal<textarea required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} disabled={busy} /></label>
       <button type="submit" disabled={busy || !reason.trim()}>Submit reversal request</button><button type="button" disabled={busy} onClick={() => setOpen(false)}>Keep charge</button>
-      {error && <p role="alert">{error}</p>}</form>}</div>;
+      {error && <PortalState tone="error" compact title="The reversal request could not be updated" description={error} />}</form>}</div>;
 }
 
 function Review({ request, onDecided }) {
@@ -41,7 +41,7 @@ function Review({ request, onDecided }) {
   }
   return <div className="financial-reversal-review"><label>Reversal response note<textarea required maxLength={500} value={note} onChange={event => setNote(event.target.value)} disabled={busy} /></label>
     <div className="actions"><button type="button" className="primary" disabled={busy || !note.trim()} onClick={() => decide('Approved')}>Approve reversal</button>
-    <button type="button" className="secondary" disabled={busy || !note.trim()} onClick={() => decide('Rejected')}>Reject reversal</button></div>{error && <p role="alert">{error}</p>}</div>;
+    <button type="button" className="secondary" disabled={busy || !note.trim()} onClick={() => decide('Rejected')}>Reject reversal</button></div>{error && <PortalState tone="error" compact title="The reversal request could not be updated" description={error} />}</div>;
 }
 
 export default function FinancialReversalRequests({ staff = false, revision = 0, onDecided, onPendingCount }) {

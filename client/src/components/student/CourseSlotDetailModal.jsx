@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import { useEffect, useState } from 'react';
 import Modal from '../admin/Modal';
 import SlotDetails from '../schedule/SlotDetails';
@@ -27,7 +28,7 @@ export default function CourseSlotDetailModal({ course, onClose, calendarView = 
 
   return <Modal title={`${course.courseCode} assigned slots`} subtitle={calendarView ? undefined : course.courseName} hideHeadingText={calendarView} onClose={onClose}>
     <div className={`slot-detail-content${calendarView ? ' course-slot-calendar' : ''}`}>
-      {result.loading && <p role="status">Loading assigned lecture, tutorial and lab details...</p>}
+      {result.loading && <PortalState tone="loading" compact title="Loading assigned lecture, tutorial and lab details" />}
       {result.error && <div role="alert"><p className="form-error">{result.error}</p><button type="button" className="secondary" onClick={retry}>Retry</button></div>}
       {result.data && (calendarView ? <TimetableGrid slots={result.data.slots.filter(slot => !slot.courseId || slot.courseId === course.id).map(slot => ({ ...slot, courseCode: course.courseCode, courseName: course.courseName }))} showCourseName /> : <>
         <p>Credit hours: <strong>{result.data.course.creditHours}</strong></p>

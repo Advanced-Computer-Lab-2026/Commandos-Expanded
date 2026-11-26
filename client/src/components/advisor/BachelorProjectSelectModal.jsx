@@ -189,12 +189,12 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged, 
   const otherCourses = data.courseSelection?.otherItems || [];
   return <section className="academic-course-planning" aria-label="Draft schedule setup">
     <header className="schedule-selection-heading"><div><h2>Schedule Course Selection</h2>{data.schedule && <StatusBadge>{data.schedule.status}</StatusBadge>}</div></header>
-    {!data.schedule && <p>Create a draft from Suggested Actions before selecting schedule courses.</p>}
-    {!editableDraft && data.schedule && <p className="schedule-lock-note" role="note">Course selection is locked while the schedule is {data.schedule.status}. Open the schedule from Suggested Actions to view available workflow actions.</p>}
-    {budget ? <CreditHoursSummary budget={budget} consumed={budget.consumedHours} /> : <section aria-label="Credit hours summary"><p>Credit-hour allowances are unavailable until a current academic term is configured.</p></section>}
+    {!canEditDraft && <PortalState tone="info" compact title="Read-only schedule" description="Your current role can view this schedule." />}
+    {!editableDraft && canEditDraft && data.schedule && <PortalState tone="info" compact title="Course selection is locked" description={`Schedule status: ${data.schedule.status}. Open the schedule from the student record to see available actions.`} />}
+    {budget ? <CreditHoursSummary budget={budget} consumed={budget.consumedHours} /> : <PortalState tone="info" compact title="Credit hours unavailable" description="A current academic term must be configured." />}
     {notice && <p className="success-message" role="status">{notice}</p>}
     {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
-    {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
+    {!data.availability.allowed && <PortalState tone="info" compact title="Schedule editing is unavailable" description={data.availability.reason} />}
     <div className="schedule-course-tabs" role="tablist" aria-label="Schedule course selection" onKeyDown={event => {
       const index = tabs.findIndex(([key]) => event.target.id === `${tabId}-${key}-tab`);
       if (index < 0) return;
@@ -264,9 +264,9 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged, 
     <div className="schedule-course-tab-panel" role="tabpanel" id={`${tabId}-other-panel`} aria-labelledby={`${tabId}-other-tab`} hidden={activeTab !== 'other'} tabIndex={0}>
       <section className="schedule-selection-card">
         <h2>Other Eligible Courses</h2><p>Choose other courses after satisfying mandatory-course requirements and within the permitted credit hours.</p>
-        {data.courseSelection && !data.courseSelection.mandatoryComplete && <p role="note">Register all mandatory courses first, or obtain approval for their removal, before adding other courses.</p>}
+        {data.courseSelection && !data.courseSelection.mandatoryComplete && <PortalState tone="info" compact title="Mandatory courses come first" description="Register the remaining mandatory courses or obtain approval for their removal." />}
         <div className="schedule-selection-buttons"><button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('other')}>Select eligible courses</button></div>
-        {!otherCourses.length ? <p>No eligible non-mandatory courses are available for this term.</p> : <div className="table-scroll"><table>
+        {!otherCourses.length ? <PortalState compact title="No eligible non-mandatory courses for this term" /> : <div className="table-scroll"><table>
           <thead><tr><th>Course</th><th>Name</th><th>Credit hours</th><th>Status</th></tr></thead>
           <tbody>{otherCourses.map(course => <tr key={course.id}><td>{course.code}</td><td>{course.name}</td><td>{course.creditHours}</td><td>{course.selected ? 'Registered' : course.eligible ? 'Available for selection, subject to credit-hour rules' : course.unavailableReason || 'Unavailable'}</td></tr>)}</tbody>
         </table></div>}
@@ -289,14 +289,18 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged, 
       <button type="button" className="primary" disabled={resource.busy || !canAddProject} onClick={addProject}>{registered ? 'Bachelor Project Added' : 'Add Bachelor Project'}</button>
       {registered && canManage && <button type="button" className="secondary"
         disabled={resource.busy || !data.availability.allowed || !editable} onClick={removeProject}>Remove Bachelor Project</button>}
-    </div>{!registered && registrationReason && (data.eligibility?.eligible || registrationReason !== data.eligibility?.reason) && <p>{registrationReason}</p>}
-    {data.eligibility?.eligible === false && <div role="note" aria-label="Bachelor project eligibility reason">
-      <p><strong>Why this student is not eligible:</strong></p>
-      {ineligibilityReasons.map(reason => <p key={reason}>{reason}</p>)}
-      {!!missingEnglish.length && <ul className="schedule-course-badges" aria-label="Outstanding English courses">{missingEnglish.map(code => <li key={code}>{code}</li>)}</ul>}
-      {!!outstandingEarlyCourses.length && <ul className="schedule-course-badges" aria-label="Outstanding semester 1-6 courses">{outstandingEarlyCourses.map(code => <li key={code}>{code}</li>)}</ul>}
-    </div>}
-    {data.term && <p className="muted schedule-term-note">Current draft term: {data.term.name} ({data.term.season}). Bachelor Project limit: two core courses and two humanities.</p>}
+      </div>
+      {!registered && registrationReason && (data.eligibility?.eligible || registrationReason !== data.eligibility?.reason) &&
+        <PortalState tone="info" compact title="Project registration blocked" description={registrationReason} />}
+      {data.eligibility?.eligible === false && <PortalState tone="info" compact title="Eligibility requirements outstanding">
+        <ul className="schedule-project-reasons">{ineligibilityReasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+        {!!missingEnglish.length && <ul className="schedule-course-badges" aria-label="Outstanding English courses">{missingEnglish.map(code => <li key={code}>{code}</li>)}</ul>}
+        {!!outstandingEarlyCourses.length && <ul className="schedule-course-badges" aria-label="Outstanding semester 1–6 courses">{outstandingEarlyCourses.map(code => <li key={code}>{code}</li>)}</ul>}
+      </PortalState>}
+      <dl className="schedule-project-facts">
+        {data.term && <div><dt>Current draft term</dt><dd>{data.term.name}{!data.term.name.toLowerCase().includes(data.term.season.toLowerCase()) && ` · ${data.term.season}`}</dd></div>}
+        <div><dt>Companion course limit</dt><dd>2 core courses · 2 humanities</dd></div>
+      </dl>
     </div></section>
     </div>
     {pickingPhase && data.courseSelection && <DraftCoursePicker phase={pickingPhase} data={data} busy={resource.busy} error={resource.error} onClose={() => setPickingPhase(null)} onSave={saveCourses} onDeselect={deselectCourse} />}
@@ -338,7 +342,7 @@ function ScheduleCourseStep({ studentId, data, resource, step, onChange, returnT
   return <div className="page-container advising-draft-workspace">
     <PageHeader title="Draft schedule setup" back={back} description={term ? `${data.student.fullName} · ${term.name}` : data.student.fullName} />
     <ScheduleSteps current={step} mandatoryComplete={courseSelection?.mandatoryComplete} busy={resource.busy} onChange={onChange} />
-    {!data.availability.allowed && <p role="status">{data.availability.reason}</p>}
+    {!data.availability.allowed && <PortalState tone="info" compact title="Schedule editing is unavailable" description={data.availability.reason} />}
     {courseSelection && <DraftCoursePicker key={step} phase={step} data={data} busy={resource.busy} error={resource.error}
       onSave={saveStep} inline onClose={isOther ? () => onChange('mandatory') : undefined}
       onDeselect={schedule ? courseId => resource.run(() => removeDraftCourse(studentId, courseId, schedule.version)) : undefined} />}
@@ -427,13 +431,14 @@ export function AdvisingDraftSchedulePage() {
           onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />} />
 
       {draftSetup && <ScheduleSteps current="schedule" mandatoryComplete={mandatoryComplete} busy={resource.busy} onChange={changeStep} />}
+      {!canEditDraft && <PortalState tone="info" compact title="Read-only schedule" description="Your current role can view this schedule." />}
       {canManage && <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability}
         onChanged={resource.reload} onShowValidation={() => {
           setWorkspaceTab('validation');
           document.getElementById('draft-validation-tab')?.focus();
         }} />}
       <div className="draft-workspace-summary">
-        <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} compact={user.role === 'Coordinator'} />
+        <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} />
       </div>
 
       {notice && <p className="success-message" role="status" style={{ margin: '8px 0 16px' }}>{notice}</p>}
@@ -940,7 +945,7 @@ function CourseSlotsAccordionList({
   );
 }
 
-function CreditHoursSummary({ budget, consumed, compact = false }) {
+function CreditHoursSummary({ budget, consumed }) {
   const allowed = budget.allowedHours;
   const base = budget.baseAllowance ?? allowed;
   const extra = budget.approvedExtraHours ?? 0;
@@ -953,13 +958,12 @@ function CreditHoursSummary({ budget, consumed, compact = false }) {
     ['Remaining', remaining, 'Remaining credit hours'],
   ].map(([label, value, aria]) => <div key={label}><dt>{label}</dt><dd aria-label={aria}>{value}</dd></div>)}</dl>;
 
-  return <section className={`academic-credit-summary${compact ? ' academic-credit-summary--compact' : ''}`} aria-label="Credit hours summary">
-    {!compact && breakdown}
+  return <section className="academic-credit-summary" aria-label="Credit hours summary">
     <div className="schedule-credit-progress">
-      <p>{consumed} / {allowed} credit hours used{!compact && ` (${remaining} remaining)`}</p>
+      <p>{consumed} / {allowed} credit hours used</p>
       <progress value={Math.min(Math.max(consumed, 0), allowed)} max={allowed > 0 ? allowed : 1} aria-label={`${consumed} of ${allowed} credit hours used, ${remaining} remaining`} />
     </div>
-    {compact && breakdown}
+    {breakdown}
     {consumed > allowed && <p className="form-error" role="alert">This draft exceeds its current credit-hour allowance.</p>}
   </section>;
 
@@ -1018,16 +1022,15 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
 
   const form = <form className={inline ? 'schedule-step-form data-card' : 'modal-body'} style={inline ? undefined : { padding: 24 }} onSubmit={save}>
       {inline && <h2>{isOther ? 'Non-mandatory courses' : 'Mandatory courses & credit hours'}</h2>}
-      <CreditHoursSummary budget={options.budget} consumed={consumed} compact={inline} />
+      <CreditHoursSummary budget={options.budget} consumed={consumed} />
       {!inline && <h3>{isOther ? 'Eligible non-mandatory courses' : 'Failed and unattended courses'}</h3>}
-      {!isOther && !options.mandatoryComplete && <p>{remainingMandatory} mandatory course(s) still need to be registered. Other courses remain locked unless an approved removal applies.</p>}
-      {!isOther && unavailableMandatory.length > 0 && <div role="note" aria-label="Mandatory courses blocking this draft">
-        <p>Resolve these mandatory courses before continuing.</p>
-        <ul>{unavailableMandatory.map(row => <li key={row.id}><strong>{row.code}</strong> · {row.unavailableReason}</li>)}</ul>
-      </div>}
-      {isOther && !options.mandatoryComplete && <p className="form-error" role="alert">All failed and unattended mandatory courses must be registered before adding other courses (or have an approved removal request).</p>}
+      {!isOther && !options.mandatoryComplete && !unavailableMandatory.length && <PortalState tone="info" compact title={`${remainingMandatory} mandatory ${remainingMandatory === 1 ? 'course' : 'courses'} remaining`} description="Register these courses or obtain approval to remove them before adding optional courses." />}
+      {!isOther && unavailableMandatory.length > 0 && <PortalState tone="info" compact title="Mandatory courses are blocking this draft" description="Resolve these courses before continuing.">
+        <ul className="schedule-project-reasons">{unavailableMandatory.map(row => <li key={row.id}><strong>{row.code}</strong> · {row.unavailableReason}</li>)}</ul>
+      </PortalState>}
+      {isOther && !options.mandatoryComplete && <PortalState tone="info" compact title="Optional courses are locked" description="Register the remaining failed and unattended courses or obtain approval for their removal." />}
       {options.removedMandatoryCount > 0 && <p className="muted">{options.removedMandatoryCount} course(s) excluded because removal was approved for this term.</p>}
-      {options.budget.remainingHours === 0 && <p>No credit hours remain. Additional courses require approved, activated extra hours.</p>}
+      {options.budget.remainingHours === 0 && <PortalState tone="info" compact title="No credit hours remaining" description="Additional courses require approved, activated extra hours." />}
       <label>Search courses<input type="search" value={search} disabled={busy} onChange={event => setSearch(event.target.value)} placeholder="Course code or name" /></label>
       {!filtered.length ? <div className="schedule-course-feedback"><PortalState
         tone={candidates.length ? 'filtered' : 'empty'}

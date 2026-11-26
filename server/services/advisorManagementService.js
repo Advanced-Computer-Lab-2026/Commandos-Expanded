@@ -84,9 +84,9 @@ export async function lookupAdvisor(email) {
   return { ...summary(advisor), isAdvisingActive: Boolean(advisor.isAdvisingActive) };
 }
 
-/* All advisor accounts, including those not yet in the advising roster. */
+/* Advisor accounts only; unassigned staff join this list through Add Advisor. */
 export async function listAdvisors() {
-  const advisors = await User.find({ $or: [{ role: 'Advisor' }, { role: null }, { role: '' }] }).sort('fullName').select('fullName email role isAdvisingActive').lean();
+  const advisors = await User.find({ role: 'Advisor' }).sort('fullName').select('fullName email role isAdvisingActive').lean();
   const counts = await User.aggregate([
     { $match: { role: 'Advising Student', assignedAdvisor: { $in: advisors.map((a) => a._id) } } },
     { $group: { _id: '$assignedAdvisor', count: { $sum: 1 } } },

@@ -35,6 +35,8 @@ const assign = (student, advisor) => app.call('PUT', `/advisors/students/${stude
 describe('Req 11 — add advisor by GUC email', () => {
   it('promotes a roleless staff account and sends its advisor notification', async () => {
     const person = await f.makeUser({ fullName: 'Amr Ahmed', email: 'amrahmed@guc.edu.eg' });
+    const before = await app.call('GET', '/advisors', f.coord);
+    assert.equal(before.body.advisors.some(advisor => advisor.email === person.email), false);
     const lookup = await app.call('GET', '/advisors/lookup?email=amrahmed@guc.edu.eg', f.coord);
     assert.equal(lookup.status, 200);
     assert.equal(lookup.body.advisor.fullName, 'Amr Ahmed');
@@ -44,6 +46,8 @@ describe('Req 11 — add advisor by GUC email', () => {
     const saved = await User.findById(person._id);
     assert.equal(saved.role, 'Advisor');
     assert.equal(saved.isAdvisingActive, true);
+    const after = await app.call('GET', '/advisors', f.coord);
+    assert.equal(after.body.advisors.some(advisor => advisor.email === person.email), true);
     assert.equal(sent[0].to, person.email);
   });
   it('shows the full name for a valid email, ignoring case and spaces', async () => {

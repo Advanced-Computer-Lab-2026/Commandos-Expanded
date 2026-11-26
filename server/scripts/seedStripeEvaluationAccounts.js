@@ -12,7 +12,9 @@ const fixtureTag = 'stripe-evaluation-accounts-v1';
 const objectId = (kind, key) => new mongoose.Types.ObjectId(
   createHash('sha256').update(`${fixtureTag}:${kind}:${key}`).digest('hex').slice(0, 24),
 );
-const accounts = [
+const accounts = process.argv.includes('--single') ? [
+  { key: 'nourhan-samir-card', email: 'nourhan.samir@student.guc.edu.eg', fullName: 'Nourhan Samir', studentId: '98-99215', walletBalance: 0, scenario: 'Fresh approved unpaid request for Stripe Checkout testing.' },
+] : [
   { key: 'successful-card', email: 'laila.fawzy@student.guc.edu.eg', fullName: 'Laila Fawzy', studentId: '98-99211', walletBalance: 0, scenario: 'Use Stripe test card 4242 4242 4242 4242; Stripe confirmation marks this request Paid.' },
   { key: 'declined-card', email: 'karim.nabil@student.guc.edu.eg', fullName: 'Karim Nabil', studentId: '98-99212', walletBalance: 0, scenario: 'Use Stripe test card 4000 0000 0000 0002 to demonstrate a declined card.' },
   { key: 'awaiting-card', email: 'dina.hossam@student.guc.edu.eg', fullName: 'Dina Hossam', studentId: '98-99213', walletBalance: 0, scenario: 'Leave this approved request unpaid to demonstrate awaiting card payment.' },
@@ -30,9 +32,10 @@ try {
   if (mongoose.connection.name !== 'test') throw new Error(`Refusing database "${mongoose.connection.name}"; evaluation accounts can only be seeded into the test database.`);
 
   const term = await models.AcademicTerm.findOne({ isCurrent: true }).lean();
-  const advisor = await models.User.findOne({ role: 'Advisor', isActive: true }).select('_id').lean();
+  const advisor = await models.User.findOne({ role: 'Advisor', isActive: true, isAdvisingActive: true }).select('_id').lean();
   const coordinator = await models.User.findOne({ role: 'Coordinator', isActive: true }).select('_id').lean();
   if (!term || !advisor || !coordinator) throw new Error('A current term, active Advisor, and active Coordinator are required.');
+  if (new Date() >= new Date(term.advisingDeadline)) throw new Error('The current advising deadline has passed. Reopen it before preparing a payable advising request.');
 
   const offerings = await models.CourseOffering.find({ term: term._id, isPublished: true })
     .populate('course', 'code name creditHours lectureHours tutorialHours labHours isDeleted')
@@ -46,7 +49,7 @@ try {
       && Number.isInteger(slot.assignedStudentCount) && slot.assignedStudentCount >= 0
       && Number(slot.remainingCapacity) > 0 && slotAllowsMajor(slot, 'CS', offering.eligibleMajorGroups)));
   });
-  if (usableCourses.length < accounts.length) throw new Error('Need four published current-term CS course offerings with available lecture/tutorial/lab slots.');
+  if (usableCourses.length < accounts.length) throw new Error(`Need ${accounts.length} published current-term CS course offerings with available lecture/tutorial/lab slots.`);
   const chosen = usableCourses.slice(0, accounts.length);
 
   const ids = Object.fromEntries(accounts.map(account => [account.key, objectId('User', account.key)]));
@@ -113,7 +116,7 @@ try {
   }, null, 2));
 
   if (!process.argv.includes('--apply')) {
-    console.log('Dry run only. Pass --apply to create these three accounts, advising schedules, and approved unpaid requests.');
+    console.log(`Dry run only. Pass --apply to create ${accounts.length} account(s), advising schedules, and approved unpaid requests.`);
   } else {
     const rows = [
       [models.User.collection, students],
@@ -127,7 +130,7 @@ try {
         })), { session, ordered: true });
       }
     });
-    console.log('Created four advising evaluation accounts. All payment requests remain unpaid until wallet settlement or Stripe confirms the card payment.');
+    console.log(`Created ${accounts.length} advising evaluation account(s). All payment requests remain unpaid until wallet settlement or Stripe confirms the card payment.`);
   }
 } catch (error) {
   console.error('Stripe evaluation account setup failed:', error.name === 'ValidationError'

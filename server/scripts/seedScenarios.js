@@ -8,6 +8,7 @@ export const staffAccounts = [
   ...['Nadia Salem','Kareem Mansour','Dina Farouk','Omar ElSayed','Salma Nabil'].map((fullName,i)=>({
     key:'advisor-'+i, fullName, email:'dev.advisor'+(i+1)+'@guc.edu.eg', role:'Advisor', isAdvisingActive:true,
   })),
+  { key:'advisor-ahmed-samir', fullName:'Ahmed Samir', email:'dev.ahmed.samir@guc.edu.eg', isAdvisingActive:false },
 ];
 export const studentGroups = [
   { kind:'normal', role:'Normal Student', semester:3, start:1,

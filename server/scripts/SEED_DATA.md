@@ -1,6 +1,6 @@
 # Users-only development seed
 
-The seed now contains **36 User records and zero records for every other model**.
+The seed now contains **37 User records and zero records for every other model**.
 The initial users-only fixture change left the live Atlas database untouched.
 On October 2, 2026, a separately requested one-time database cleanup removed all
 250 non-user documents from the configured `test` database. All 36 users and their
@@ -71,7 +71,12 @@ passwords. These are fictional identities; no email is sent by the seed.
 
 - Administrator: create/edit terms and create/view/edit/delete catalogue courses.
 - Coordinator: view student details and add/remove/assign/reassign advisors.
-- All five advisors start in the advising roster (`isAdvisingActive: true`) and may log in.
+- The original five advisors start in the advising roster (`isAdvisingActive: true`) and may log in.
+- Ahmed Samir (`dev.ahmed.samir@guc.edu.eg`) is an additional staff account
+  with no role and `isAdvisingActive: false`, ready for a coordinator to add by email.
+  He is absent from the advisor list until Add Advisor assigns his Advisor role.
+  He uses the same development password listed above. Rerunning the seed preserves
+  his roster membership after testing.
 - Basel Nasser starts with no assigned advisor for assignment testing. Other
   advising students reference the saved IDs of advisors 1–3, cycling in name order.
 - Normal students are semester 3; advising students are semester 5; inactive

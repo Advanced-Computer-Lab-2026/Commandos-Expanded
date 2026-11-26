@@ -19,6 +19,7 @@ before(async () => {
   process.env.JWT_SECRET = secret;
   passwordHash = await bcrypt.hash(password, 4);
   mock.method(AcademicTerm, 'findOne', () => ({ select: () => ({ lean: async () => null }) }));
+  mock.method(AcademicTerm, 'find', () => ({ lean: async () => [] }));
   mock.method(User, 'findOne', query => ({ select: async () => users.find(user => user.email === query.email) || null }));
   mock.method(User, 'findById', userId => ({ select: () => {
     const user = users.find(user => user._id === userId) || null;

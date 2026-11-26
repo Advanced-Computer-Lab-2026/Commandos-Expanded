@@ -2,6 +2,7 @@ import { before, beforeEach, after, afterEach, test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import nodemailer from 'nodemailer';
+import bcrypt from 'bcryptjs';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import User from '../models/User.js';
 import AcademicTerm from '../models/AcademicTerm.js';
@@ -9,6 +10,8 @@ import Schedule from '../models/Schedule.js';
 import Notification from '../models/Notification.js';
 import ProbationEmailDelivery from '../models/ProbationEmailDelivery.js';
 import { runDeadlineReminders, runProbationWarnings } from '../services/notificationJobsService.js';
+import { sendDeadlineRemindersOnLogin, sendDeadlineReminderEmail } from '../services/deadlineLoginReminderService.js';
+import { login } from '../controllers/authController.js';
 import { notifyCoordinators } from '../services/coordinatorNotificationService.js';
 import { sendProbationWarningEmail } from '../services/probationEmailService.js';
 import { requestMandatoryRemoval, BachelorProjectSelection } from '../services/bachelorProjectService.js';
@@ -144,6 +147,92 @@ test('121 honors future deadlines, review-ready/reopened states and deadline cha
   await Schedule.updateOne({ student: student._id }, { $set: { status: 'Reopened' } });
   await AcademicTerm.updateOne({ _id: term._id }, { $set: { advisingDeadline: new Date(now.getTime() + 5 * DAY) } });
   await runDeadlineReminders(now); assert.equal(await Notification.countDocuments(), 4);
+});
+
+test('121 login sends fresh advisor notifications and one email digest beyond the scheduled window', async () => {
+  await AcademicTerm.updateOne({ _id: term._id }, { $set: { advisingDeadline: new Date(now.getTime() + 20 * DAY) } });
+  await createSchedule();
+  const other = await user('OtherAdvisor', 'Advisor');
+  const otherStudent = await user('OtherStudent', 'Advising Student', { assignedAdvisor: other._id });
+  await createSchedule({ student: otherStudent._id });
+  const sent = [];
+  const options = { now, sendEmail: async (recipient, reminders) => sent.push({ email: recipient.email, reminders }) };
+  await runDeadlineReminders(now);
+  assert.equal(await Notification.countDocuments(), 0);
+  await sendDeadlineRemindersOnLogin(advisor, options);
+  await sendDeadlineRemindersOnLogin(advisor, options);
+  assert.equal(sent.length, 2);
+  assert(sent.every(mail => mail.email === advisor.email && mail.reminders.length === 1));
+  assert.match(sent[0].reminders[0].message, /Student \(64-12345\)/);
+  assert.equal(await Notification.countDocuments({ recipientId: advisor._id, isRead: false }), 2);
+  assert.equal(await Notification.countDocuments({ recipientId: other._id }), 0);
+  assert.equal(await Notification.countDocuments({ recipientId: coordinator._id }), 0);
+});
+
+test('121 coordinator login is recipient-scoped and summarizes all assigned open schedules', async () => {
+  await createSchedule();
+  const other = await user('OtherCoordinator', 'Coordinator');
+  const sent = [];
+  await sendDeadlineRemindersOnLogin(coordinator, { now, sendEmail: async (recipient, reminders) => sent.push({ recipient, reminders }) });
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].reminders[0].message, /1 assigned advising schedule/);
+  assert.equal(sent[0].reminders[0].actionLink, '/coordinator/students?studentType=Advising%20Student');
+  assert.equal(await Notification.countDocuments({ recipientId: coordinator._id }), 1);
+  assert.equal(await Notification.countDocuments({ recipientId: other._id }), 0);
+  assert.equal(await Notification.countDocuments({ recipientId: advisor._id }), 0);
+});
+
+test('121 login skips completed schedules, past deadlines, unsupported roles and inactive accounts', async () => {
+  await createSchedule({ status: 'Processed' });
+  const sendEmail = async () => assert.fail('No eligible reminder');
+  await sendDeadlineRemindersOnLogin(advisor, { now, sendEmail });
+  await Schedule.updateOne({ student: student._id }, { $set: { status: 'Draft' } });
+  for (const recipient of [student, { ...advisor.toObject(), isActive: false }, { ...advisor.toObject(), isAdvisingActive: false }]) {
+    await sendDeadlineRemindersOnLogin(recipient, { now, sendEmail });
+  }
+  await sendDeadlineRemindersOnLogin(advisor, { now: new Date(now.getTime() + 8 * DAY), sendEmail });
+  assert.equal(await Notification.countDocuments(), 0);
+});
+
+test('121 login keeps in-app reminders when SMTP fails and retries email on the next login', async () => {
+  await createSchedule();
+  mock.method(console, 'warn', () => {});
+  await sendDeadlineRemindersOnLogin(advisor, { now, sendEmail: async () => { throw Error('SMTP unavailable'); } });
+  assert.equal(await Notification.countDocuments({ recipientId: advisor._id }), 1);
+  let sent = 0;
+  await sendDeadlineRemindersOnLogin(advisor, { now, sendEmail: async () => { sent++; } });
+  assert.equal(sent, 1);
+});
+
+test('121 actual login triggers email and notifications only after successful authentication', async () => {
+  await createSchedule();
+  Object.assign(process.env, { SMTP_HOST: 'smtp.test.invalid', SMTP_USER: 'test', SMTP_PASS: 'test', SMTP_PORT: '587', MAIL_FROM: 'test@guc.edu.eg' });
+  const originalSecret = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = 'isolated-login-reminder-test';
+  const sent = [];
+  mock.method(nodemailer, 'createTransport', () => ({ sendMail: async mail => { sent.push(mail); return { accepted: [mail.to], rejected: [] }; }, close() {} }));
+  const comparison = mock.method(bcrypt, 'compare', async () => true);
+  const res = { set() {}, json(body) { assert.ok(body.token); assert.equal(body.user.role, 'Advisor'); } };
+  try {
+    await login({ body: { email: advisor.email, password: 'test-only' } }, res);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, advisor.email);
+    assert.match(sent[0].text, /Africa\/Cairo/);
+    assert.equal(await Notification.countDocuments({ recipientId: advisor._id }), 1);
+    comparison.mock.mockImplementation(async () => false);
+    await assert.rejects(login({ body: { email: advisor.email, password: 'wrong' } }, res), { status: 401 });
+    assert.equal(sent.length, 1);
+  } finally {
+    if (originalSecret === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = originalSecret;
+  }
+});
+
+test('121 email checks SMTP acceptance and closes its transport', async () => {
+  Object.assign(process.env, { SMTP_HOST: 'smtp.test.invalid', SMTP_USER: 'test', SMTP_PASS: 'test', SMTP_PORT: '587', MAIL_FROM: 'test@guc.edu.eg' });
+  let closed = 0;
+  mock.method(nodemailer, 'createTransport', () => ({ sendMail: async () => ({ accepted: [], rejected: [advisor.email] }), close() { closed++; } }));
+  await assert.rejects(sendDeadlineReminderEmail(advisor, [{ message: 'An assigned schedule remains open.' }]), /not accepted/);
+  assert.equal(closed, 1);
 });
 
 test('120 routes all five event contracts only to active coordinators and deduplicates revisions', async () => {

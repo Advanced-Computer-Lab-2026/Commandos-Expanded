@@ -19,37 +19,50 @@ async function insertNotification(recipientId, eventKey, values) {
   }
 }
 
-export async function runDeadlineReminders(now = new Date()) {
-  const terms = await AcademicTerm.find({ isCurrent: true, advisingDeadline: { $gt: now, $lte: new Date(now.getTime() + 7 * DAY) } }).lean();
+export async function runDeadlineReminders(now = new Date(), { recipient = null, loginId = null } = {}) {
+  if (recipient && (!recipient.isActive || !['Advisor', 'Coordinator'].includes(recipient.role)
+    || (recipient.role === 'Advisor' && recipient.isAdvisingActive === false))) return [];
+  const reminders = [];
+  const terms = await AcademicTerm.find({ isCurrent: true, advisingDeadline: { $gt: now,
+    ...(!loginId ? { $lte: new Date(now.getTime() + 7 * DAY) } : {}) } }).lean();
   for (const term of terms) {
     const window = new Date(term.advisingDeadline).getTime() - now.getTime() <= DAY ? '1-day' : '7-day';
-    const advisors = await User.find({ role: 'Advisor', isActive: true, isAdvisingActive: true }).select('_id').lean();
+    const advisors = await User.find({ role: 'Advisor', isActive: true, isAdvisingActive: true,
+      ...(recipient?.role === 'Advisor' ? { _id: recipient._id } : {}) }).select('_id').lean();
     const advisorIds = new Set(advisors.map(a => String(a._id)));
     const students = await User.find({ role: 'Advising Student', isActive: true, assignedAdvisor: { $in: advisors.map(a => a._id) } })
       .select('_id fullName studentId assignedAdvisor').lean();
     const byStudent = new Map(students.map(s => [String(s._id), s]));
     const schedules = await Schedule.find({ term: term._id, scheduleType: 'Advising', status: { $in: ['Draft', 'Reopened', 'Ready for Student Review'] },
       student: { $in: students.map(s => s._id) } }).select('_id student').lean();
-    const key = `deadline:${term._id}:${new Date(term.advisingDeadline).toISOString()}:${window}`;
+    const key = `deadline:${term._id}:${new Date(term.advisingDeadline).toISOString()}:${loginId ? `login:${loginId}` : window}`;
     const deadline = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(term.advisingDeadline));
-    for (const schedule of schedules) {
+    for (const schedule of recipient?.role === 'Coordinator' ? [] : schedules) {
       const student = byStudent.get(String(schedule.student));
       if (!student || !advisorIds.has(String(student.assignedAdvisor))) continue;
-      await insertNotification(student.assignedAdvisor, `${key}:${schedule._id}`, {
+      const values = {
         category: 'Deadline Reminder', title: 'Open advising schedule deadline reminder',
         message: `${student.fullName}${student.studentId ? ` (${student.studentId})` : ''} has an open schedule for ${term.name}. Advising closes ${deadline} (Africa/Cairo).`,
         actionLink: `/advisor/advising-students/${student._id}`, isRead: false,
-      });
+      };
+      await insertNotification(student.assignedAdvisor, `${key}:${schedule._id}`, values);
+      reminders.push(values);
     }
-    if (schedules.length) {
-      const coordinators = await User.find({ role: 'Coordinator', isActive: true }).select('_id').lean();
-      for (const coordinator of coordinators) await insertNotification(coordinator._id, key, {
+    if (schedules.length && recipient?.role !== 'Advisor') {
+      const coordinators = await User.find({ role: 'Coordinator', isActive: true,
+        ...(recipient ? { _id: recipient._id } : {}) }).select('_id').lean();
+      for (const coordinator of coordinators) {
+        const values = {
         category: 'Deadline Reminder', title: 'Open advising schedules require attention',
         message: `${schedules.length} assigned advising schedule(s) remain open for ${term.name}. Advising closes ${deadline} (Africa/Cairo).`,
         actionLink: '/coordinator/students?studentType=Advising%20Student', isRead: false,
-      });
+        };
+        await insertNotification(coordinator._id, key, values);
+        reminders.push(values);
+      }
     }
   }
+  return reminders;
 }
 
 export async function runProbationWarnings(now = new Date(), sendEmail = sendProbationWarningEmail) {

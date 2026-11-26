@@ -3,11 +3,35 @@
 .ed-shell .ed-main .draft-workspace-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line, #dbe2dc); margin: 12px 0 16px; }
 .ed-shell .ed-main .draft-workspace-tabs [role="tab"] { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted, #627169); padding: 10px 2px; box-shadow: none; }
 .ed-shell .ed-main .draft-workspace-tabs [aria-selected="true"] { border-bottom-color: var(--accent, #28584a); color: var(--accent, #28584a); }
-.ed-shell .ed-main .advising-draft-workspace .academic-credit-summary--compact { margin: 12px 0; padding: 12px 0; border-block: 1px solid var(--line, #dbe2dc); }
-.ed-shell .ed-main .advising-draft-workspace .academic-credit-summary--compact dl { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }
-.ed-shell .ed-main .advising-draft-workspace .academic-credit-summary--compact dl > div { display: flex; flex-direction: row; align-items: baseline; gap: 8px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.ed-shell .ed-main .advising-draft-workspace .academic-credit-summary--compact dd { font-size: 18px; margin: 0; }
-.ed-shell .ed-main .advising-draft-workspace .academic-credit-summary--compact .schedule-credit-progress { display: none; }
+.ed-shell .ed-main .advising-draft-workspace .academic-credit-summary--compact {
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.academic-credit-summary--compact .schedule-credit-progress { margin-top: 0; }
+.ed-shell .ed-main .advising-draft-workspace .academic-credit-summary--compact dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 10px 0 0;
+}
+.ed-shell .ed-main .advising-draft-workspace .academic-credit-summary--compact dl > div {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.ed-shell .ed-main .advising-draft-workspace .academic-credit-summary--compact :is(dt, dd) { font-size: 12px; }
+.ed-shell .ed-main .advising-draft-workspace .academic-credit-summary--compact dd { margin: 0; color: var(--ink); }
+
 .ed-shell .ed-main .advising-draft-workspace .draft-validation-compact { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 8px 0; background: transparent; border: 0; }
 .ed-shell .ed-main .advising-draft-workspace .draft-validation-compact p { margin: 0; }
 .ed-shell .ed-main .advising-draft-workspace .draft-validation-compact .success-message { padding: 0; background: transparent; border: 0; }

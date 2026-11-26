@@ -47,3 +47,51 @@
 .ed-shell .slot-detail-badge--lab { background: #e8e7ee; border-color: #9087a4; color: #4f4770; }
 @media (max-width: 480px) { .slot-detail { padding: 18px 18px 22px; } .slot-detail-list > div { grid-template-columns: 1fr; gap: 4px; } }
 .timetable-day-off { position: absolute; top: 12px; left: 0; right: 0; color: var(--sub); text-align: center; font-size: 12px; font-weight: 600; }
+
+.timetable-by-period table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.timetable-by-period :is(thead th, tbody th) {
+  background: var(--sidebar);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.timetable-by-period th:first-child { width: 112px; text-align: left; }
+.timetable-by-period :is(th, td) { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.timetable-by-period tbody td { height: 52px; vertical-align: top; border-left: 1px solid var(--line); }
+.timetable-by-period tbody tr:last-child > * { border-bottom: 0; }
+.timetable-by-period :is(.timetable-period-label, tbody th) {
+  color: light-dark(#000, var(--ink));
+  font-size: 11px;
+  font-weight: 800;
+}
+.timetable-by-period .timetable-period-time {
+  display: block;
+  margin-top: 2px;
+  color: var(--sub);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.timetable-by-period .timetable-period-day-off { color: var(--sub); vertical-align: middle; }
+.ed-shell .ed-main .timetable-by-period button.timetable-slot {
+  position: static;
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-left: 3px solid var(--slot-border, var(--line-strong));
+  background: var(--slot-surface, var(--canvas));
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+}
+.timetable-by-period .timetable-slot + .timetable-slot { margin-top: 4px; }
+.timetable-by-period .timetable-slot-lecture { --slot-surface: var(--lecture-bg); --slot-border: var(--lecture-border); }
+.timetable-by-period .timetable-slot-tutorial { --slot-surface: var(--tutorial-bg); --slot-border: var(--tutorial-border); }
+.timetable-by-period .timetable-slot-lab { --slot-surface: var(--lab-bg); --slot-border: var(--lab-border); }

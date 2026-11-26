@@ -30,7 +30,10 @@ export default function StudentInformation({ student, profilePath, state }) {
       ['Standard allowance', hours(student.standardAllowance)],
       ['Effective allowance', hours(student.creditHourAllowance)],
       ['Planned maximum load', hours(student.plannedSemesterLoad)],
-      ['Bachelor Project eligible', student.bachelorProjectEligibility == null ? 'Not recorded' : student.bachelorProjectEligibility ? 'Yes' : 'No'],
+      ['Bachelor Project eligible', <>
+        {student.bachelorProjectEligibility == null ? 'Not recorded' : student.bachelorProjectEligibility ? 'Yes' : 'No'}
+        {student.bachelorProjectEligibilityReason && <p>{student.bachelorProjectEligibilityReason}</p>}
+      </>],
     ]],
   ];
 

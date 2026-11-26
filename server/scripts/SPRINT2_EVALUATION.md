@@ -7,6 +7,17 @@ All NEW s2qa accounts use password: Sprint2-QA-2026!
 Existing accounts, passwords, grades, history, advisor assignments, and catalogue were preserved.
 Synthetic receipts and audit entries are labelled S2 QA. They do not represent real money or proof that missing lifecycle code executed.
 
+## Mandatory-course evaluation fixtures
+
+Run `node server/scripts/prepareSprint2Evaluation.mjs` against a fresh, isolated Winter test database with the course catalogue and an open advising deadline. Pass `--apply` after the dry run. Rebuild the isolated database to repeat decisions with fresh requests.
+
+| Scenario | Use |
+|---|---|
+| `rpwrepeat` | As `s2qa.removaladvisor@guc.edu.eg`, register the failed `RPW 401` or submit a first-makeup removal request. |
+| `removalapprove` | As coordinator, approve the pending removal with a note and verify that the course, hours, and slot reservations are removed. |
+| `removalreject` | As coordinator, reject the separate pending removal with a note and verify that the course, hours, and slot reservations stay in the draft. |
+| `rosterstudent` | Use `s2qa.rosteradvisor@guc.edu.eg` for advisor-roster removal tests. This student will become unassigned. |
+
 ## Current Stripe payment evaluation accounts
 
 The following four accounts were seeded in the `test` database on 2026-11-20. Each has an advising schedule and one approved request. Laila's successful Stripe test payment has been reconciled and is now Paid, with DE 303 in her schedule. The other three remain available for decline, awaiting-card and wallet cases. Card data stays on Stripe Checkout.

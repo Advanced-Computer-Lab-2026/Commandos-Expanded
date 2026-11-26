@@ -328,26 +328,34 @@ test('Any active advisor can request removal, and the course remains mandatory u
   await markReadyForReview(coordinator, id(student), { expectedVersion: updatedDraft.version });
   assert.equal((await Schedule.findById(schedule._id)).status, 'Ready for Student Review');
 });
-test('A coordinator can reject an unversioned mandatory removal request and save the response note', async () => {
-  await deselectionFixture('Draft');
-  const { insertedId } = await MandatoryRemovalRequest.collection.insertOne({
-    student: student._id, advisor: advisor._id, term: term._id, course: course._id,
-    reasonCategory: 'Makeup Eligibility', reasonDetails: 'First Makeup: The student will take the exam.', status: 'Pending',
+for (const decision of ['Approved', 'Rejected']) {
+  test(`Mandatory removal can be ${decision.toLowerCase()} when the stored request has no version`, async () => {
+    await deselectionFixture('Draft');
+    const { insertedId } = await MandatoryRemovalRequest.collection.insertOne({
+      student: student._id, advisor: advisor._id, course: course._id, term: term._id,
+      reasonCategory: 'Makeup Eligibility', reasonDetails: 'First makeup is available.', status: 'Pending',
+    });
+    const endpoint = `/api/bachelor-project/removal-requests/${id(insertedId)}/review`;
+    const reply = { decision, expectedVersion: 0, responseNote: 'Reviewed the mandatory course.' };
+    const missingNote = await http(coordinator, endpoint, 'POST', { ...reply, responseNote: '' });
+    assert.equal(missingNote.status, 400);
+    const before = await Schedule.findById(schedule._id).lean();
+    const response = await http(coordinator, endpoint, 'POST', reply);
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    const reviewed = await MandatoryRemovalRequest.findById(insertedId).lean();
+    assert.equal(reviewed.__v, 1);
+    assert.equal(reviewed.status, decision);
+    assert.equal(reviewed.coordinatorResponseNote, reply.responseNote);
+    const approved = decision === 'Approved';
+    const saved = await Schedule.findById(schedule._id).lean();
+    const keep = row => !approved || id(row.course) !== id(course);
+    assert.deepEqual(saved.selectedCourses, before.selectedCourses.filter(keep));
+    assert.deepEqual(saved.assignedSlots, before.assignedSlots.filter(keep));
+    assert.equal(saved.totalRegisteredHours, before.totalRegisteredHours - (approved ? course.creditHours : 0));
+    assert.equal((await CourseOffering.findById(offering._id)).slots[0].assignedStudentCount, approved ? 0 : 1);
+    assert.equal((await http(coordinator, endpoint, 'POST', reply)).status, 409);
   });
-  const before = await Schedule.findById(schedule._id).lean();
-  const endpoint = `/api/bachelor-project/removal-requests/${id(insertedId)}/review`;
-  const decision = { decision: 'Rejected', responseNote: 'It has to be mandatory', expectedVersion: 0 };
-  const response = await http(coordinator, endpoint, 'POST', decision);
-  assert.equal(response.status, 200, JSON.stringify(response.body));
-  const saved = await MandatoryRemovalRequest.findById(insertedId).lean();
-  assert.equal(saved.status, 'Rejected');
-  assert.equal(saved.coordinatorResponseNote, decision.responseNote);
-  assert.equal(saved.__v, 1);
-  assert.equal((await http(coordinator, endpoint, 'POST', decision)).status, 409);
-  const after = await Schedule.findById(schedule._id).lean();
-  assert.deepEqual(after.selectedCourses, before.selectedCourses);
-  assert.deepEqual(after.assignedSlots, before.assignedSlots);
-});
+}
 test('Course deselection rejects stale, review-ready and processed updates without releasing seats', async () => {
   await deselectionFixture('Draft');
   await assert.rejects(removeDraftCourse(advisor, id(student), id(course), { expectedVersion: 2 }));
@@ -607,6 +615,10 @@ test('59 GPA probation is authoritative; RPW alone cannot establish bachelor eli
   const details = await http(coordinator, `/api/student-details/${id(student)}`);
   assert.equal(details.status, 200); assert.equal(details.body.student.creditHourAllowance, 23);
   assert.equal(details.body.student.academicStanding, 'Probation'); assert.equal(details.body.student.workflowStatus, 'Draft');
+  const advisorDetails = await http(advisor, `/api/advising/students/${id(student)}`);
+  assert.equal(advisorDetails.status, 200);
+  assert.equal(advisorDetails.body.student.bachelorProjectEligibility, false);
+  assert.equal(advisorDetails.body.student.bachelorProjectEligibilityReason, response.body.bachelorProjectAssessment.reason);
 });
 test('59 complete early curriculum and English permit bachelor project; missing English does not', async () => {
   await User.updateOne({ _id: student._id }, { $set: { completedCourses: completions() } });

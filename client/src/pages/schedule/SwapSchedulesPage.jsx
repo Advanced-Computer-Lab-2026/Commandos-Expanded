@@ -26,7 +26,7 @@ const SwapSchedulesPage = () => {
   const [data, setData] = useState(null);
   const [incoming, setIncoming] = useState([]);
   const [mine, setMine] = useState([]);
-  const [historyStatus, setHistoryStatus] = useState('Active');
+  const [historyStatus, setHistoryStatus] = useState('Open');
   const [selectedSchedule, setSelectedSchedule] = useState(null);
   const [selection, setSelection] = useState({ scope: null, groups: [] });
   const [busyId, setBusyId] = useState(null);
@@ -74,9 +74,9 @@ const SwapSchedulesPage = () => {
   }, [revision]);
 
   const activeRequest = mine.find(item => item.role === 'requester' && item.status === 'Open');
-  const historyStatuses = ['Active', 'Completed', 'Withdrawn', 'Expired'];
+  const historyStatuses = ['Open', 'Completed', 'Withdrawn', 'Expired'];
   if (historyStatus === 'Saved' || mine.some(item => item.status === 'Saved')) historyStatuses.push('Saved');
-  const visibleRequests = mine.filter(item => item.status === (historyStatus === 'Active' ? 'Open' : historyStatus));
+  const visibleRequests = mine.filter(item => item.status === historyStatus);
   const submissionBlocked = closed || Boolean(activeRequest) || Boolean(busyId);
   const eligibleGroups = data?.items ?? [];
   const { groups: requestGroups, scope } = getRequestOptions(data);
@@ -114,12 +114,12 @@ const SwapSchedulesPage = () => {
       const request = await submitSwapRequest(desiredGroups);
       refresh();
       if (!request?.id || request.status !== 'Open') {
-        setSubmitError('The server did not confirm an active request. Check My Swap Requests before trying again.');
+        setSubmitError('The server did not confirm an open request. Check My Swap Requests before trying again.');
         return;
       }
       setMine(previous => [{ ...request, role: 'requester' }, ...previous.filter(item => item.id !== request.id)]);
       setSelection({ scope, groups: [] });
-      setHistoryStatus('Active');
+      setHistoryStatus('Open');
       setActiveTab('mine');
       document.getElementById(`${tabId}-mine-tab`)?.focus();
     } catch (err) {
@@ -155,7 +155,7 @@ const SwapSchedulesPage = () => {
       <fieldset aria-describedby={`${tabId}-group-help`} disabled={submissionBlocked}>
         <legend>Desired groups</legend>
         <p id={`${tabId}-group-help`}>
-          {activeRequest ? 'Withdraw your active request in My Swap Requests before submitting another.'
+          {activeRequest ? 'Withdraw your open request in My Swap Requests before submitting another.'
             : requestGroups.length ? 'Select every group you would be willing to move to.'
               : 'No other groups are eligible for a whole-schedule swap.'}
         </p>
@@ -218,7 +218,7 @@ const SwapSchedulesPage = () => {
       <RequestStatusButtons statuses={historyStatuses} selected={historyStatus} onSelect={setHistoryStatus} label="My swap request status" />
       {!visibleRequests.length ? <p>You have no {historyStatus.toLowerCase()} swap requests for the current term.</p> : <div className="swap-request-list">
         {visibleRequests.map(request => <article key={request.id}>
-          <strong>{request.status === 'Open' ? 'Active' : request.status}</strong>
+          <strong>{request.status}</strong>
           <p id={`${tabId}-request-${request.id}`}>{request.status === 'Completed'
             ? `You moved from group ${request.myGroup} to group ${request.otherGroup}`
             : request.role === 'requester'

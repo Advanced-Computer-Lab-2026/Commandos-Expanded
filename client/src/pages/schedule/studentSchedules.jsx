@@ -53,7 +53,7 @@ const StudentSchedulePage = () => {
         <ScheduleCalendarActions />
       </div>
     </>}
-      {selfSchedule && user?.role === 'Advising Student' && (schedule?.status !== 'Processed' || error) && <p className="schedule-export-unavailable">{unavailableReason}</p>}
+      {selfSchedule && user?.role === 'Advising Student' && !error && schedule?.status !== 'Processed' && <p className="schedule-export-unavailable">{unavailableReason}</p>}
       {selfSchedule && exportError && <p className="form-error" role="alert">{exportError}</p>}
     </>
   );

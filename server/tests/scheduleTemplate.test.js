@@ -14,10 +14,11 @@ import ScheduleTemplate from '../models/ScheduleTemplate.js';
 import Schedule from '../models/Schedule.js';
 import ActivityLog from '../models/ActivityLog.js';
 import Notification from '../models/Notification.js';
+import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 
 process.env.JWT_SECRET = 'isolated-schedule-template-test-secret';
 
-const models = [User, AcademicTerm, Course, CourseOffering, ScheduleTemplate, Schedule, ActivityLog, Notification];
+const models = [User, AcademicTerm, Course, CourseOffering, ScheduleTemplate, Schedule, ActivityLog, Notification, ExtraHoursRequest];
 let replset, server, base, f;
 
 before(async () => {
@@ -341,6 +342,27 @@ describe('Req 30 — normal student cohort-group mapping', () => {
     assert.equal((await assign(template, f.alice, { expectedGroup: 'G14', expectedVersion: 1 })).status, 409);
     assert.equal(await ActivityLog.countDocuments(), 1);
     assert.equal(await Notification.countDocuments(), 1);
+  });
+
+  it('preserves a registered Bachelor Project when assigning a normal student’s draft', async () => {
+    const template = await createTemplate();
+    await Schedule.create({ student: f.alice._id, term: f.term._id, scheduleType: 'Standard', status: 'Draft',
+      allowedCreditHours: 34, selectedCourses: [{ courseCode: 'BACHELOR-PROJECT', courseName: 'Bachelor Project',
+        isBachelorProject: true, creditHours: 0, bachelorSeason: f.term.season }] });
+    assert.equal((await assign(template, f.alice, { expectedVersion: 1 })).status, 409);
+    const payment = await ExtraHoursRequest.create({ student: f.alice._id, advisor: f.coordinator._id, term: f.term._id,
+      requestedCourses: [{ course: f.course._id, creditHours: 6, pricePerHour: 800, subtotal: 4800 }],
+      totalRequestedHours: 6, totalCost: 4800, coordinatorDecision: 'Approved', settlementStatus: 'Paid', isHoursActivated: true });
+    await Schedule.updateOne({ student: f.alice._id, term: f.term._id }, { $push: { selectedCourses: {
+      course: f.course._id, courseCode: f.course.code, creditHours: 6, extraHoursRequest: payment._id,
+    } } });
+    const result = await assign(template, f.alice, { expectedVersion: 1 });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    const schedule = await Schedule.findOne({ student: f.alice._id, term: f.term._id }).lean();
+    assert.equal(schedule.status, 'Processed');
+    assert.equal(schedule.selectedCourses.filter(course => course.isBachelorProject).length, 1);
+    assert.equal(String(schedule.selectedCourses.find(course => !course.isBachelorProject).extraHoursRequest), String(payment._id));
+    assert.ok(schedule.assignedSlots.length > 0);
   });
 
   it('lists only active normal students in the cohort and uses term schedules instead of the global group field', async () => {

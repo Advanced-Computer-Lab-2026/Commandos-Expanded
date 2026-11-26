@@ -1,6 +1,7 @@
 import asyncHandler from '../utils/asyncHandler.js';
 import * as service from '../services/extraHoursWorkflowService.js';
-import { requireActor } from '../utils/advisingRules.js';
+import { requireActor, extraHoursStudentRoles } from '../utils/advisingRules.js';
+import { requireExtraHoursRequester } from '../services/extraHoursEligibilityService.js';
 import User from '../models/User.js';
 import CourseOffering from '../models/CourseOffering.js';
 import Course from '../models/Course.js';
@@ -12,7 +13,7 @@ import { isProbation } from '../services/bachelorProjectService.js';
 
 /* GET /available-courses — Fetches eligible courses for extra hours request */
 export const getAvailableCourses = asyncHandler(async (req, res) => {
-  requireActor(req.user, ['Advisor', 'Coordinator', 'Administrator']);
+  requireActor(req.user, ['Advisor']);
   const { studentId, termId } = req.query;
   if (!studentId || !termId) {
     return res.status(400).json({ message: 'studentId and termId are required query parameters.' });
@@ -25,9 +26,7 @@ export const getAvailableCourses = asyncHandler(async (req, res) => {
   // 1. Fetch student context
   const student = await User.findById(studentId);
   if (!student) return res.status(404).json({ message: 'Student not found.' });
-  if (req.user.role === 'Advisor' && student.assignedAdvisor && String(student.assignedAdvisor) !== String(req.user._id)) {
-    return res.status(403).json({ message: 'You can only request extra hours for an assigned student.' });
-  }
+  requireExtraHoursRequester(req.user, student);
   if (isProbation(student)) return res.status(400).json({ message: 'Probation students cannot receive extra credit hours.' });
 
   // 2. Fetch published offerings for the term
@@ -86,7 +85,7 @@ export const previewRequest = asyncHandler(async (req, res) => {
 
 /* GET /requests — Req 84, 85, 86 */
 export const listRequests = asyncHandler(async (req, res) => {
-  requireActor(req.user, ['Advising Student', 'Advisor', 'Coordinator', 'Administrator']);
+  requireActor(req.user, [...extraHoursStudentRoles, 'Advisor', 'Coordinator', 'Administrator']);
   const requests = await service.listRequests(req.user, req.query);
   res.json(requests);
 });
@@ -104,20 +103,20 @@ export const decideRequest = asyncHandler(async (req, res) => {
 
 /* PATCH /requests/:id/withdraw — Req 96 */
 export const withdrawRequest = asyncHandler(async (req, res) => {
-  requireActor(req.user, ['Advisor']);
+  requireActor(req.user, ['Advisor', 'Coordinator']);
   const request = await service.withdrawRequest(req.user, req.params.id);
   res.json(request);
 });
 
 /* POST /requests/:id/settle — Req 88, 95 */
 export const settleRequest = asyncHandler(async (req, res) => {
-  requireActor(req.user, ['Advising Student']);
+  requireActor(req.user, extraHoursStudentRoles);
   const request = await service.settlePayment(req.user, req.params.id, req.body);
   res.json(request);
 });
 
 /* GET /requests/:id — Req 95 */
 export const getRequestDetails = asyncHandler(async (req, res) => {
-  requireActor(req.user, ['Advising Student', 'Advisor', 'Coordinator', 'Administrator']);
+  requireActor(req.user, [...extraHoursStudentRoles, 'Advisor', 'Coordinator', 'Administrator']);
   res.json(await service.getRequestDetails(req.user, req.params.id));
 });

@@ -1,9 +1,12 @@
 import {sameOfferingGroup, sameTutorial, meetingsOverlap} from './offeringTracks.js';
 const id=value=>String(value?._id??value??'');
 export const registeredCourseCodes = schedule => [...new Set(schedule.selectedCourses.map(item=>item.courseCode || item.course?.code).filter(Boolean))].sort();
+export const taughtCourseCodes = schedule => registeredCourseCodes({
+  selectedCourses: schedule.selectedCourses.filter(item => !item.isBachelorProject),
+});
 export function standardScheduleDestinations(template, current) {
  const codes=[...new Set(template.courseCodes || [])].sort();
- const registered=registeredCourseCodes(current);
+ const registered=taughtCourseCodes(current);
  if (!registered.length || codes.length!==registered.length || codes.some((code,index)=>code!==registered[index])) return [];
  const slots=template.slots || [];
  if(slots.some(slot=>!['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'].includes(slot.day) ||
@@ -22,6 +25,7 @@ export function standardScheduleDestinations(template, current) {
    if(personal.some((slot,index)=>personal.slice(index+1).some(other=>meetingsOverlap(slot,other)))) return [];
    const courses=(template.courseIds||[]).map((course,index)=>({course,courseCode:template.courseCodes[index] || course.code,courseName:course.name}));
    return [{_id:id(template)+'/'+(tutorialNumber??'lecture-only'),templateId:id(template),studyGroup:template.studyGroup,tutorialNumber,
-     term:template.term,scheduleType:'Standard',status:'Published',selectedCourses:courses,assignedSlots:personal}];
+     term:template.term,scheduleType:'Standard',status:'Published',
+     selectedCourses:[...courses,...current.selectedCourses.filter(item=>item.isBachelorProject)],assignedSlots:personal}];
  });
 }

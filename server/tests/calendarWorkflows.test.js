@@ -171,14 +171,18 @@ test('117 swap open and completion notifications are atomic, owner-scoped and sh
   mock.method(Notification,'updateOne',async()=>{throw new Error('Injected write failure');});
   await assert.rejects(createSwapRequest(student._id,{desiredGroups:['2']}),/Injected write failure/);assert.equal(await SwapRequest.countDocuments(),1);
   mock.restoreAll();const request=await createSwapRequest(student._id,{desiredGroups:['2']});assert.equal(await Notification.countDocuments({recipientId:student._id}),1);
+  const savedAlternative = await SwapRequest.create({ requesterStudent: student._id, term: term._id, requesterGroup: '1',
+    requesterSchedule: schedule._id, requesterCourseCodes: [course.code], desiredGroups: ['2'], status: 'Saved' });
   const priorPartnerRequest=await SwapRequest.create({requesterStudent:partner._id,term:term._id,requesterGroup:'2',
     requesterSchedule:partnerSchedule._id,requesterCourseCodes:[course.code],desiredGroups:['1']});
   mock.method(Notification,'updateOne',async()=>{throw new Error('Injected write failure');});
   await assert.rejects(completeSwapRequest(partner._id,request.id),/Injected write failure/);
   assert.equal((await Schedule.findById(schedule._id)).studyGroup,'1');assert.equal((await SwapRequest.findById(request.id)).status,'Open');
   assert.equal((await SwapRequest.findById(priorPartnerRequest._id)).status,'Open');
+  assert.equal((await SwapRequest.findById(savedAlternative.id)).status, 'Saved');
   mock.restoreAll();await completeSwapRequest(partner._id,request.id);assert.equal(await Notification.countDocuments({category:'Schedule Swap'}),3);
   assert.equal((await SwapRequest.findById(priorPartnerRequest._id)).status,'Withdrawn');
+  assert.equal((await SwapRequest.findById(savedAlternative.id)).status, 'Withdrawn');
   assert.equal((await http(partner,path+'/'+request.id+'/complete','POST')).status,409);
   for (const [actor,from,to] of [[student,'1','2'],[partner,'2','1']]) {
     const history=(await http(actor,path+'/mine')).body.items.find(item=>item.id===request.id);
@@ -196,6 +200,57 @@ test('117 swap open and completion notifications are atomic, owner-scoped and sh
   assert.equal((await http(partner,path+'/mine')).body.items.find(item=>item.id===expiring.body.id).status,'Expired');
   assert.equal((await http(partner,path+'/'+expiring.body.id+'/withdraw','POST')).status,409);
 });
+test('a normal student can submit one active schedule swap for multiple groups and replace it after withdrawal', async () => {
+  await User.updateOne({ _id: student._id }, { $set: { major: 'CS', currentSemester: 5 } });
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { studyGroup: '1', 'assignedSlots.0.groupNumber': '1' } });
+  const partner = await makeUser('Partner', 'Normal Student', { major: 'CS', currentSemester: 5 });
+  offering.eligibleMajorGroups = [{ major: 'CS', semester: 5 }];
+  for (const groupNumber of ['2', '3']) {
+    offering.slots.push({ componentType: 'lecture', major: 'CS', groupNumber, day: 'Monday',
+      startTime: '08:30', endTime: '10:00', room: 'C2', maxCapacity: 10, remainingCapacity: 10 });
+  }
+  await offering.save();
+  for (const slot of offering.slots.slice(1)) {
+    const assigned = { ...slot.toObject(), course: course._id, courseOffering: offering._id, slotId: slot._id };
+    await ScheduleTemplate.create({ term: term._id, major: 'CS', semester: 5, studyGroup: slot.groupNumber,
+      courseIds: [course._id], courseCodes: [course.code], slots: [assigned], isPublished: true });
+    if (slot.groupNumber === '2') {
+      await Schedule.create({ student: partner._id, term: term._id, scheduleType: 'Standard', status: 'Processed',
+        allowedCreditHours: 34, studyGroup: '2', selectedCourses: schedule.selectedCourses, assignedSlots: [assigned] });
+    }
+  }
+
+  const path = '/api/eligible-swaps/requests';
+  const submit = groups => http(student, path, 'POST', { desiredGroups: groups });
+  const matches = async () => (await http(partner, path + '/eligible')).body.items.map(item => item.id);
+  const legacy = await SwapRequest.create({ requesterStudent: student._id, term: term._id, requesterGroup: '1',
+    requesterSchedule: schedule._id, requesterCourseCodes: [course.code], desiredGroups: ['2'], status: 'Saved' });
+  assert.deepEqual(await matches(), []);
+  assert.equal((await http(student, path, 'POST', { desiredGroups: ['2'], activate: false })).status, 400);
+
+  const results = await Promise.all([submit(['2', '3']), submit(['2', '3'])]);
+  assert.deepEqual(results.map(response => response.status).sort(), [201, 409], JSON.stringify(results));
+  const active = results.find(response => response.status === 201).body;
+  assert.equal(active.status, 'Open');
+  assert.deepEqual(active.desiredGroups, ['2', '3']);
+  assert.deepEqual(await matches(), [active.id]);
+  assert.equal((await submit(['3'])).status, 409);
+  assert.equal((await http(student, `${path}/${legacy.id}/activate`, 'POST')).status, 404);
+  assert.equal((await http(student, `${path}/${active.id}/deactivate`, 'POST')).status, 404);
+  assert.equal((await http(student, `${path}/${legacy.id}/withdraw`, 'POST')).body.status, 'Withdrawn');
+  assert.deepEqual(await matches(), [active.id]);
+
+  assert.equal((await http(student, `${path}/${active.id}/withdraw`, 'POST')).body.status, 'Withdrawn');
+  assert.deepEqual(await matches(), []);
+  const replacement = await submit(['3']);
+  assert.equal(replacement.status, 201, JSON.stringify(replacement.body));
+  assert.equal(replacement.body.status, 'Open');
+  assert.equal(await SwapRequest.countDocuments({ requesterStudent: student._id, status: 'Open' }), 1);
+  const history = (await http(student, path + '/mine')).body.items;
+  assert.equal(history.find(item => item.id === active.id).status, 'Withdrawn');
+  assert.equal(history.find(item => item.id === replacement.body.id).status, 'Open');
+});
+
 test('117 recipient event contracts enforce student type, active account and deduplication',async()=>{
   for(const event of ['reviewReady','slotDecision','extraHours','payment','deferred','refund','graduationPlan','exitExam']) {
     await User.db.transaction(async session=>{for(const recipient of [student,advising])await notifyStudent({studentId:recipient._id,event,sourceId:course._id,message:'Your own request changed.',session});});

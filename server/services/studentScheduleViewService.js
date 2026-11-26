@@ -53,9 +53,12 @@ export async function loadMySchedule(user, processedOnly = false, registeredCour
   const workflowStatus = scheduleDisplayStatus(schedule);
   const visible = schedule.status === 'Processed' || (user.role === 'Advising Student'
     && schedule.scheduleType === 'Advising' && workflowStatus === 'Ready for Student Review' && completeReviewSchedule(schedule));
-  const coursesVisible = registeredCoursesOnly && user.role === 'Advising Student'
-    && schedule.scheduleType === 'Advising' && schedule.status === 'Draft' && !schedule.reopeningReason && !schedule.processedAt;
+  const normalProjectDraft = registeredCoursesOnly && user.role === 'Normal Student' && schedule.scheduleType === 'Standard'
+    && ['Draft', 'Reopened'].includes(schedule.status) && schedule.selectedCourses.some(row => row.isBachelorProject);
+  const coursesVisible = normalProjectDraft || (registeredCoursesOnly && user.role === 'Advising Student'
+    && schedule.scheduleType === 'Advising' && schedule.status === 'Draft' && !schedule.reopeningReason && !schedule.processedAt);
   if (!visible && !coursesVisible) throw new ApiError(403, 'Your schedule is not yet available for student review.');
+  if (normalProjectDraft) schedule.selectedCourses = schedule.selectedCourses.filter(row => row.isBachelorProject || row.extraHoursRequest);
   return { term, schedule };
 }
 
@@ -115,7 +118,7 @@ export async function getMyRegisteredCourses(user) {
 
 export async function getMyRegisteredCourseSlots(user, courseId) {
   if (typeof courseId !== 'string' || !mongoose.isValidObjectId(courseId)) throw new ApiError(400, 'Invalid course id.');
-  const data = await loadMySchedule(user);
+  const data = await loadMySchedule(user, false, user.role === 'Normal Student');
   const course = summarize(data).courses.find(item => item.id === courseId);
   if (!course) throw new ApiError(404, 'This course is not registered in your current schedule.');
   const slots = (await slotDetails(data.schedule)).filter(slot => slot.courseId === course.id);

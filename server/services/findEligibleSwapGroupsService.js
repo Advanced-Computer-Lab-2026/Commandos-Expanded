@@ -2,7 +2,7 @@ import { slotAllowsMajor, effectiveSlotMajor } from '../utils/slotMajor.js';
 import {hydrateScheduleNumbers} from './scheduleNumbers.js';
 import CourseOffering from '../models/CourseOffering.js';
 import ScheduleTemplate from '../models/ScheduleTemplate.js';
-import {registeredCourseCodes, standardScheduleDestinations} from '../utils/standardScheduleDestinations.js';
+import {registeredCourseCodes, standardScheduleDestinations, taughtCourseCodes} from '../utils/standardScheduleDestinations.js';
 import mongoose from 'mongoose';
 import { deadlineAvailability } from './academicTermService.js';
 import Schedule from '../models/Schedule.js';
@@ -98,7 +98,7 @@ export async function findEligibleSwapGroups(userId, query = {}) {
   if (codes.length !== schedule.selectedCourses.length) throw new ApiError(409, 'Your schedule has missing or duplicate course codes. Contact your coordinator.');
   const templates = await ScheduleTemplate.find({ term: schedule.term, isPublished: true,
     major: student.major, semester: student.currentSemester,
-    $expr: { $setEquals: ['$courseCodes', codes] } })
+    $expr: { $setEquals: ['$courseCodes', taughtCourseCodes(schedule)] } })
     .populate('courseIds', 'code name').populate('slots.course', 'code name').lean();
   const offeringIds=[...new Set(templates.flatMap(template=>template.slots.map(slot=>String(slot.courseOffering))))];
   const offerings=offeringIds.length?await CourseOffering.find({_id:{$in:offeringIds},term:schedule.term,isPublished:true}).select('course slots eligibleMajorGroups').lean():[];

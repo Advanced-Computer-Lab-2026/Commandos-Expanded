@@ -3,25 +3,50 @@ import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import CourseOffering from '../models/CourseOffering.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
+import Schedule from '../models/Schedule.js';
 import { academicResults } from '../utils/academicRecords.js';
 import { normalizeOfferingCode as code } from '../utils/offeringValidation.js';
-import { referenceId as id, cents } from '../utils/advisingRules.js';
+import { referenceId as id, cents, extraHoursStudentRoles, requireActor } from '../utils/advisingRules.js';
 import { ApiError } from '../utils/ApiError.js';
-import { isProbation } from '../utils/creditHourRules.js';
+import { isProbation, standardCreditAllowance } from '../utils/creditHourRules.js';
 import { currentHourPolicy } from './extraHoursLimitService.js';
+import { bachelorEligibility, validateCompanionCourses } from './bachelorProjectService.js';
+import { checkDeadline } from './academicTermService.js';
 export { assessGraduationWithinYear } from './extraHoursLimitService.js';
 
 const active = { coordinatorDecision: { $in: ['Pending', 'Approved'] }, settlementStatus: { $nin: ['Cancelled', 'Refunded'] } };
 const courseId = row => id(row.course) || id(row.courseId);
 
-export async function assessExtraHours({ studentId, termId, courses, excludeRequestId, session = null }) {
-  const student = await User.findOne({ _id: studentId, role: 'Advising Student' }).session(session).lean();
-  if (!student) throw new ApiError(404, 'Advising student not found.');
+export function requireExtraHoursRequester(actor, student) {
+  requireActor(actor, ['Advisor']);
+  if (student.role !== 'Advising Student') throw new ApiError(403, 'Extra-hours requests are available only for advising students.');
+  if (student.assignedAdvisor && id(student.assignedAdvisor) !== id(actor)) {
+    throw new ApiError(403, 'Only the student’s advisor can request advising extra hours.');
+  }
+}
+
+export function assertNormalProjectDraft(student, schedule, term, catalogue) {
+  if (!term?.isCurrent || schedule?.scheduleType !== 'Standard' || !['Draft', 'Reopened'].includes(schedule.status)
+    || !schedule.selectedCourses.some(row => row.isBachelorProject && ['Winter', 'Spring'].includes(row.bachelorSeason))) {
+    throw new ApiError(409, 'Register the Bachelor Project in the current standard draft before requesting or activating accompanying courses.');
+  }
+  checkDeadline(term, 'advising');
+  const eligibility = bachelorEligibility(student, catalogue);
+  if (!eligibility.eligible) throw new ApiError(409, eligibility.reason);
+}
+
+export async function assessExtraHours({ studentId, termId, courses, excludeRequestId, session = null, requester = null }) {
+  const student = await User.findOne({ _id: studentId, role: { $in: extraHoursStudentRoles } }).session(session).lean();
+  if (!student) throw new ApiError(404, 'Student not found.');
+  if (requester) requireExtraHoursRequester(requester, student);
   const term = await AcademicTerm.findById(termId).session(session).lean();
   if (!term) throw new ApiError(404, 'Academic term not found.');
   const otherRequests = await ExtraHoursRequest.find({ student: studentId, term: termId, ...active,
     ...(excludeRequestId ? { _id: { $ne: excludeRequestId } } : {}) }).session(session).lean();
   const catalogue = await Course.find({}).session(session).lean();
+  const normal = student.role === 'Normal Student';
+  const schedule = normal ? await Schedule.findOne({ student: studentId, term: termId }).session(session).lean() : null;
+  if (normal) assertNormalProjectDraft(student, schedule, term, catalogue);
   const offeringRows = await CourseOffering.find({ term: termId, isPublished: true }).session(session).lean();
   const byId = new Map(catalogue.map(course => [id(course), course]));
   const results = academicResults(student, catalogue);
@@ -38,7 +63,7 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
   const reservedCodes = new Set([...reserved.values()].map(row => code(row.courseCode)));
   const checks = [];
   const check = (key, label, passed, message) => checks.push({ key, label, passed: Boolean(passed), message });
-  check('account', 'Student account', student.isActive, student.isActive ? 'Active advising student.' : 'The student account is inactive.');
+  check('account', 'Student account', student.isActive, student.isActive ? 'Active student.' : 'The student account is inactive.');
   check('probation', 'Probation eligibility', !isProbation(student), isProbation(student)
     ? 'Probation students (GPA 3.70 or above, or a probation standing) cannot receive extra hours.' : 'The student is not on probation.');
   const ids = courses.map(row => id(row.courseId ?? row.course));
@@ -65,12 +90,29 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
   }
   const reservedHours = [...reserved.values()].reduce((sum, row) => sum + Number(row.creditHours), 0);
   const selectedCourseHours = items.reduce((sum, row) => sum + row.creditHours, 0);
-  const { graduatingWithinYear, standardAllowance, maxAllowed } = await currentHourPolicy({ student, term, catalogue, session, selectedCourses: [...reserved.values(), ...items] });
-  // All selected course hours are additional to the semester's standard load.
-  const ordinaryHours = standardAllowance;
+  if (normal) {
+    const selected = new Map(schedule.selectedCourses.filter(row => !row.isBachelorProject).map(row => [courseId(row), row]));
+    for (const row of reserved.values()) selected.set(courseId(row), row);
+    for (const row of schedule.selectedCourses.filter(row => !row.isBachelorProject)) {
+      check(`coverage:${courseId(row)}`, 'Paid accompanying courses', reserved.has(courseId(row)),
+        `Remove unapproved course ${row.courseCode} from the draft before requesting accompanying courses.`);
+    }
+    for (const item of items) {
+      check(`duplicate:${courseId(item)}`, 'Unique registration', !schedule.selectedCourses.some(row => courseId(row) === courseId(item)),
+        `${item.courseCode} is already registered in the draft.`);
+      selected.set(courseId(item), item);
+    }
+    try { validateCompanionCourses([...selected.values()], catalogue); }
+    catch (error) { check('projectCompanions', 'Bachelor Project course limits', false, error.message); }
+  }
+  const { graduatingWithinYear, standardAllowance, maxAllowed } = normal
+    ? { graduatingWithinYear: false, standardAllowance: standardCreditAllowance(student), maxAllowed: 34 }
+    : await currentHourPolicy({ student, term, catalogue, session, selectedCourses: [...reserved.values(), ...items] });
+  // The normal Bachelor Project draft has no ordinary taught hours.
+  const ordinaryHours = normal ? 0 : standardAllowance;
   const requestedHours = selectedCourseHours;
-  const projectedTotalHours = standardAllowance + reservedHours + requestedHours;
-  const maxExtraHours = Math.max(0, maxAllowed - standardAllowance);
+  const projectedTotalHours = ordinaryHours + reservedHours + requestedHours;
+  const maxExtraHours = Math.max(0, maxAllowed - ordinaryHours);
   check('hoursLimit', 'Extra-hour allowance', Number.isFinite(projectedTotalHours) && projectedTotalHours <= maxAllowed,
     `Choose fewer courses. Only ${Math.max(0, maxExtraHours - reservedHours)} extra hours are available.`);
   for (const item of items) item.extraCreditHours = item.creditHours;
@@ -78,7 +120,8 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
   const assessment = { eligible: checks.every(row => row.passed), checks, probation: isProbation(student), standardAllowance,
     reservedHours, requestedHours, selectedCourseHours, plannedOrdinaryHours: ordinaryHours,
     plannedSemesterLoad: projectedTotalHours, projectedTotalHours, maxAllowed, maxExtraHours, graduatingWithinYear,
-    graduationBasis: graduatingWithinYear ? 'Remaining catalogue courses fit published offerings, prerequisite order and hour limits within one year.'
+    graduationBasis: normal ? 'All courses alongside the Bachelor Project are charged as extra hours.'
+      : graduatingWithinYear ? 'Remaining catalogue courses fit published offerings, prerequisite order and hour limits within one year.'
       : 'A valid one-year completion plan could not be established from the remaining courses and published terms; the standard allowance plus three-hour limit applies.',
     totalCost, assessedAt: new Date() };
   return { student, term, items, assessment };

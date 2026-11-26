@@ -7,6 +7,8 @@ import { proposedMove } from '../../utils/offeringWorkspace';
 import { flushSync } from 'react-dom';
 import SlotTimeSelect from './SlotTimeSelect';
 import { OFFERING_PERIODS as SLOTS } from '../../utils/offeringPeriods';
+import { offeringInstructorSelectionError } from '../../utils/offeringInstructors';
+import { requiredOfferingComponentsError } from '../../utils/offeringComponents';
 import SlotMajorSelect from './SlotMajorSelect';
 import { eligibleSlotMajors, defaultSlotMajor } from '../../utils/slotMajor';
 import AddSlotControls from './OfferingSlotControls';
@@ -51,6 +53,7 @@ export default function CreateOfferingModal() {
   const [confirmation,setConfirmation] = useState(null);
   const [saved,setSaved] = useState(false);
   const [eligibilityAttempted, setEligibilityAttempted] = useState(false);
+  const [instructorsAttempted, setInstructorsAttempted] = useState(false);
 
   const guard = useUnsavedChanges(!saved && (!!formData.course || !!formData.term || formData.slots.length > 0), () => { setSaved(true); });
 
@@ -116,12 +119,17 @@ export default function CreateOfferingModal() {
   const eligibilityFeedback = offeringEligibilityFeedback(eligibilityInput);
   const eligibilityMessage = eligibilityAttempted ? eligibilityFeedback.message : '';
   const invalidFields = eligibilityAttempted ? eligibilityFeedback.fields : [];
+  const instructorMessage = instructorsAttempted ? offeringInstructorSelectionError(formData.assignedInstructors) : '';
 
   const handleNext = () => {
     setEligibilityAttempted(true);
     setError('');
     try { validateOfferingEligibility(eligibilityInput); }
     catch { return; }
+    if (step === 2) {
+      setInstructorsAttempted(true);
+      if (offeringInstructorSelectionError(formData.assignedInstructors)) return;
+    }
     setStep(s => s + 1);
   };
   const handleBack = () => setStep(s => s - 1);
@@ -131,6 +139,13 @@ export default function CreateOfferingModal() {
     setError('');
     try { validateOfferingEligibility(eligibilityInput); }
     catch { setStep(1); return; }
+    if (offeringInstructorSelectionError(formData.assignedInstructors)) {
+      setInstructorsAttempted(true);
+      setStep(2);
+      return;
+    }
+    const componentError = requiredOfferingComponentsError(selectedCourse, formData.slots);
+    if (componentError) { setError(componentError); return; }
     const slotError = formData.slots.map(slot => offeringSlotDetailsError(slot, selectedCourse, formData.eligibleMajorGroups)).find(Boolean);
     if (slotError) { setError(slotError); return; }
     const conflict = checkSlotConflicts(formData.slots, allTermSlots);
@@ -170,7 +185,7 @@ export default function CreateOfferingModal() {
         </div>
       </div>
 
-      {(eligibilityMessage || error) && <p className="form-error" role="alert">{eligibilityMessage || error}</p>}
+      {step !== 3 && (eligibilityMessage || error) && <p className="form-error" role="alert">{eligibilityMessage || error}</p>}
 
       {step === 1 && (
         <div className="data-card" style={{ padding: '30px', maxWidth: '600px', margin: '0 auto' }}>
@@ -228,6 +243,7 @@ export default function CreateOfferingModal() {
       {step === 2 && (
         <div className="data-card" style={{ padding: '30px', maxWidth: '600px', margin: '0 auto' }}>
           <h2>2. Add instructors</h2>
+          <p className="help">Select at least one lecturer and one instructor.</p>
           <fieldset className="form-grid" style={{ marginTop: '20px' }}>
             <div className="span-two">
               <label style={{ display: 'block', marginBottom: '5px' }}>Assigned Instructors</label>
@@ -256,9 +272,10 @@ export default function CreateOfferingModal() {
               />
             </div>
           </fieldset>
+          <p id="offering-instructor-error" aria-live="polite" style={{ color: 'var(--danger)', fontSize: '13px', margin: '8px 0 0' }}>{instructorMessage}</p>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '30px' }}>
             <button className="secondary" onClick={handleBack}><ChevronLeft size={16} /> Back</button>
-            <button className="primary" onClick={handleNext}>Next step <ChevronRight size={16} /></button>
+            <button className="primary" onClick={handleNext} aria-describedby={instructorMessage ? 'offering-instructor-error' : undefined}>Next step <ChevronRight size={16} /></button>
           </div>
         </div>
       )}
@@ -340,9 +357,10 @@ export default function CreateOfferingModal() {
               allTermSlots={allTermSlots}
             />
 
+            {error && <p id="offering-create-error" className="form-error" role="alert" style={{ marginTop: '16px', fontSize: '13px' }}>{error}</p>}
             <div style={{ display: 'flex', gap: '10px', marginTop: '30px', borderTop: '1px solid var(--line)', paddingTop: '20px' }}>
               <button className="secondary" onClick={handleBack} disabled={saving}>Back</button>
-              <button className="primary" style={{ flex: 1 }} onClick={handleConfirm} disabled={saving}>
+              <button className="primary" style={{ flex: 1 }} onClick={handleConfirm} disabled={saving} aria-describedby={error ? 'offering-create-error' : undefined}>
                 <Check size={16} /> {saving ? 'Saving...' : 'Create offering'}
               </button>
             </div>

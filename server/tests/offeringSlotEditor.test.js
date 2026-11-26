@@ -2,6 +2,26 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { slotKey, replaceEditedSlot } from '../../client/src/utils/offeringSlots.js';
 import { capacitySlots } from '../controllers/courseOfferingController.js';
+import { offeringInstructorSelectionError } from '../../client/src/utils/offeringInstructors.js';
+
+test('offering creation requires a lecturer as well as an instructor', () => {
+  const selected = [
+    { _id: 'amira', fullName: 'Amira Yassin', role: 'Instructor' },
+    { _id: 'ahmed', fullName: 'Ahmed Mostafa', role: 'Instructor' },
+  ];
+  assert.match(offeringInstructorSelectionError([]), /one lecturer and one instructor/);
+  assert.match(offeringInstructorSelectionError(selected), /one lecturer/);
+  assert.match(offeringInstructorSelectionError([{ role: 'Lecturer' }, { role: 'Lecturer' }]), /one instructor/);
+  assert.equal(offeringInstructorSelectionError([...selected, { role: 'Lecturer' }]), '');
+});
+
+test('removing either required role blocks progression again', () => {
+  const selected = [{ role: 'Lecturer' }, { role: 'Instructor' }];
+  assert.equal(offeringInstructorSelectionError(selected), '');
+  assert.match(offeringInstructorSelectionError(selected.slice(0, 1)), /one instructor/);
+  assert.match(offeringInstructorSelectionError(selected.slice(1)), /one lecturer/);
+  assert.match(offeringInstructorSelectionError([{ role: 'Lecturer' }, { role: 'Teaching Assistant' }]), /one instructor/);
+});
 
 for (const componentType of ['lecture', 'tutorial', 'lab']) {
   test(`${componentType}: editing survives earlier deletion without overwriting an occupied slot`, () => {

@@ -9,6 +9,7 @@ import { offeringSlotDetailsError, defaultOfferingGroups } from '../utils/offeri
 import mongoose from 'mongoose';
 import CourseOffering from '../models/CourseOffering.js';
 import AcademicTerm from '../models/AcademicTerm.js';
+import { requiredOfferingComponentsError } from '../../client/src/utils/offeringComponents.js';
 export function validateSlotComponents(course, slots = []) {
   for (const slot of slots) {
     if (!['lecture', 'tutorial', 'lab'].includes(slot.componentType) || !(course?.[slot.componentType + 'Hours'] > 0)) {
@@ -55,6 +56,8 @@ export const createCourseOffering = async (req, res) => {
     const courseRecord = setup.course;
     const effectiveMajorGroups = setup.eligibleMajorGroups;
     validateSlotComponents(courseRecord, slots || []);
+    const componentError = requiredOfferingComponentsError(courseRecord, slots);
+    if (componentError) return res.status(400).json({ message: componentError });
     if (await CourseOffering.exists({ course, term })) {
       return res.status(409).json({ message: 'Course offering already exists for this term.' });
     }

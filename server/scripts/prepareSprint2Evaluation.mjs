@@ -56,6 +56,8 @@ try {
   for (const [key, role, name] of [
     ['admin', 'Administrator', 'S2 QA Administrator'], ['coordinator', 'Coordinator', 'S2 QA Coordinator'],
     ['advisor1', 'Advisor', 'S2 QA Advisor One'], ['advisor2', 'Advisor', 'S2 QA Advisor Two'],
+    ['removaladvisor', 'Advisor', 'S2 QA Course Removal Advisor'],
+    ['rosteradvisor', 'Advisor', 'S2 QA Roster Removal Advisor'],
   ]) staff[key] = add('User', key, { fullName: name, email: `s2qa.${key}@guc.edu.eg`, password: hashedPassword,
     role, isActive: true, isAdvisingActive: role === 'Advisor' });
 
@@ -109,6 +111,10 @@ try {
   for (const key of ['exitnew', 'exitpending', 'exitapproved', 'exitrejected']) users[key] = student(key, `Exit Exam ${key.slice(4)}`, {
     semester: 10, outstanding: ['CSEN 1003'], failed: ['CSEN 1003'], advisor: key === 'exitpending' ? 'advisor2' : 'advisor1' });
   for (const key of ['normal1', 'normal2', 'normal3', 'mismatch']) users[key] = student(key, `Normal ${key}`, { role: 'Normal Student' });
+  users.rpwrepeat = student('rpwrepeat', 'Winter RPW Repeat', { semester: 7, failed: ['RPW 401'], advisor: 'removaladvisor' });
+  users.removalapprove = student('removalapprove', 'Approve Mandatory Removal', { failed: ['CSEN 301'], advisor: 'removaladvisor' });
+  users.removalreject = student('removalreject', 'Reject Mandatory Removal', { failed: ['CSEN 301'], advisor: 'removaladvisor' });
+  users.rosterstudent = student('rosterstudent', 'Roster Removal Student', { advisor: 'rosteradvisor' });
 
   // Future published courses make the graduation builder usable without changing catalogue seasons.
   const nextYear = Number(term.academicYear.slice(0, 4)) + 1;
@@ -128,7 +134,7 @@ try {
 
   const neededCodes = ['CSEN 501', 'CSEN 503', 'CSEN 502', 'MATH 501', 'DMET 501', 'CSEN 605',
     'CHEMP 102', 'PHYSP 301', 'EDPT 201', 'DE 303', 'DE 404', 'ELCT 201', 'CSEN 301',
-    'MATH 103', 'CSEN 102', 'PHYS 101'];
+    'MATH 103', 'CSEN 102', 'PHYS 101', 'RPW 401'];
   const offeringChanges = [];
   const offerings = new Map();
   const days = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -143,14 +149,20 @@ try {
     if (existing) offeringChanges.push({ doc: o, before: await models.CourseOffering.collection.findOne({ _id: existing._id }), expectedVersion: existing.__v ?? 0 });
     // Existing unpublished offerings remain unpublished; choose only existing published ones or newly created ones.
     assert.equal(o.isPublished, true, `Existing ${code} offering is unpublished; refuse to publish it implicitly.`);
-    for (const semester of [3, 5, 7, 10]) if (!o.eligibleMajorGroups.some(g => g.major === 'CS' && g.semester === semester)) {
-      o.eligibleMajorGroups.push({ major: 'CS', semester });
+    const majors = code === 'RPW 401' ? ['CS', 'DMET'] : ['CS'];
+    const semesters = code === 'RPW 401' ? [7] : [3, 5, 7, 10];
+    for (const semester of semesters) {
+      for (const major of majors) {
+        if (!o.eligibleMajorGroups.some(g => g.major === major && g.semester === semester)) {
+          o.eligibleMajorGroups.push({ major, semester });
+        }
+      }
     }
     for (const type of ['lecture', 'tutorial', 'lab'].filter(type => c[`${type}Hours`] > 0)) {
       const p = position++;
       for (const [groupIndex, group] of ['9001', '9002', '9003'].entries()) {
         const maxCapacity = group === '9003' ? 1 : group === '9002' ? 2 : 60;
-        o.slots.push({ _id: id('Slot', `${code}:${type}:${group}`), componentType: type, major: 'CS', groupNumber: group,
+        o.slots.push({ _id: id('Slot', `${code}:${type}:${group}`), componentType: type, major: code === 'RPW 401' ? 'Both' : 'CS', groupNumber: group,
           ...(type !== 'lecture' ? { tutorialNumber: '1' } : {}), day: days[(Math.floor(p / 6) + groupIndex) % 6],
           startTime: times[p % 6], endTime: endTimes[p % 6], room: `S2QA-${neededCodes.indexOf(code) + 1}-${type}-${group}`,
           maxCapacity, assignedStudentCount: 0, remainingCapacity: maxCapacity, instructor: 'S2 QA Evaluation Instructor' });
@@ -205,6 +217,8 @@ try {
     return s;
   }
   schedule('mandatory', []);
+  schedule('rpwrepeat', []);
+  for (const key of ['removalapprove', 'removalreject']) schedule(key, ['CSEN 301'], 'Draft', '9001', true);
   schedule('limit', ['MATH 103', 'CSEN 102', 'PHYS 101', 'MATH 501']); // 23/23 probation hours.
   schedule('draftslots', ['CSEN 501']);
   for (const key of ['review', 'review2']) schedule(key, ['CSEN 501'], 'Ready for Student Review', '9001', true);
@@ -238,6 +252,11 @@ try {
     add('MandatoryRemovalRequest', `mandatory:${status}`, { student: users.mandatory._id, advisor: staff.advisor1._id,
       term: term._id, course: course(code)._id, reasonCategory: 'Makeup Eligibility', reasonDetails: 'S2 QA: first makeup eligibility.', status,
       ...(status !== 'Pending' ? { coordinatorResponseNote: `Seeded ${status.toLowerCase()} evaluation decision.`, reviewedBy: staff.coordinator._id, reviewedAt: now } : {}) });
+  }
+  for (const key of ['removalapprove', 'removalreject']) {
+    add('MandatoryRemovalRequest', key, { student: users[key]._id, advisor: staff.removaladvisor._id,
+      term: term._id, course: course('CSEN 301')._id, reasonCategory: 'Makeup Eligibility',
+      reasonDetails: 'First Makeup: S2 QA fixture for a coordinator decision.', status: 'Pending' });
   }
   for (const [key, status] of [['review', 'Pending'], ['review2', 'Rejected']]) {
     const s = scheduleByKey[key], slot = s.assignedSlots[0];
@@ -373,6 +392,15 @@ try {
       const context = await getBachelorProjectContext(staff.advisor1, ref(users[key]));
       checks[key] = { eligibleForBachelor: context.eligibility.eligible, schedule: context.schedule?.status || 'No draft' };
     }
+    const rpwDraft = await getBachelorProjectContext(staff.removaladvisor, ref(users.rpwrepeat));
+    assert.equal(rpwDraft.permissions.canManageSchedule, true, 'The course removal advisor must manage the RPW draft.');
+    assert.ok(rpwDraft.courseSelection?.mandatoryItems.some(row => row.code === 'RPW 401' && row.eligible && !row.selected),
+      'The Winter RPW repeat must be selectable.');
+    for (const key of ['removalapprove', 'removalreject']) {
+      const draft = await getBachelorProjectContext(staff.removaladvisor, ref(users[key]));
+      assert.ok(draft.courseSelection?.mandatoryItems.some(row => row.code === 'CSEN 301' && row.selected),
+        `${key} must retain the mandatory course before review.`);
+    }
     for (const key of ['exitnew', 'exitpending', 'exitapproved', 'exitrejected']) {
       const result = await getExitExamEligibility(staff.coordinator, ref(users[key]));
       assert.ok(result.eligible, `Exit-exam student ${key} is not eligible: ${result.reason}`);
@@ -410,6 +438,9 @@ try {
       '- Req 40–48: review has a Pending CSEN 501 request. Advisor One/coordinator can compare group 9002 (one seat) and group 9003 (full). review2 belongs to Advisor Two and can submit/withdraw a new request.',
       '- Req 59–60: bachelor is Winter-eligible, bachelorspring has a Spring intention and must be blocked in Winter. mandatory is not eligible. limit is a probation student with a 23-hour ceiling.',
       '- Req 62–74: start has no draft; mandatory has a draft, failed CSEN 301, unattended CHEMP 102, optional preferences, and removal request statuses. limit has exactly 23 mandatory hours and must not accept other courses. draftslots has selected CSEN 501 without slots; add/remove eligible courses and resume drafts.',
+      '- Req 63–64: rpwrepeat has a selectable failed RPW 401 in Winter and no pending removal. Use removaladvisor to register it or submit a first-makeup removal.',
+      '- Req 69: approve removalapprove and reject removalreject as coordinator, with a response note. Both start with a pending request and CSEN 301 registered in an open draft. Approval removes its hours and releases its slots. Rejection retains them.',
+      '- Req 12: use rosteradvisor for roster removal. Only rosterstudent will become unassigned. Keep removaladvisor for the course-removal cases.',
       '- Req 75–78: open draftslots. Choose CSEN 501 components in group 9001; group 9002 has one seat and group 9003 is full. Change/remove slots and verify capacities.',
       '- Req 79–82: these ACTIONS are not implemented. Seeded review/processed/reopened states allow viewing, access-control and request tests, but cannot supply missing validation/process/reopen buttons.',
       '- Req 83–88, 95–96: Coordinator → extra-hours requests has Pending, Approved and Rejected examples across two advisors. Advisor One owns a Pending request for draftslots and can withdraw it. Use other eligible non-scheduled courses for new requests.',

@@ -1030,7 +1030,8 @@ export async function reviewMandatoryRemoval(actor, requestId, body) {
   await User.db.transaction(async session => {
     const request = await MandatoryRemovalRequest.findById(id).session(session);
     if (!request) throw new ApiError(404, 'Removal request not found.');
-    if (request.status !== 'Pending' || (request.__v || 0) !== input.expectedVersion) throw new ApiError(409, 'This request has already changed. Refresh the list.');
+    const version = request.__v ?? 0;
+    if (request.status !== 'Pending' || version !== input.expectedVersion) throw new ApiError(409, 'This request has already changed. Refresh the list.');
     const ctx = await context(actor, ref(request.student), session); editable(ctx); requireCourseDraft(ctx);
     if (ref(request.term) !== ref(ctx.term)) throw new ApiError(409, 'This request belongs to a different academic term.');
     if (input.decision === 'Approved' && ctx.schedule.status === 'Processed') throw new ApiError(409, 'A processed schedule must be reopened before approving removal.');
@@ -1063,7 +1064,8 @@ export async function reviewMandatoryRemoval(actor, requestId, body) {
     }
     // Touch the schedule on rejection too, so concurrent edits cannot silently ignore the decision.
     ctx.schedule.version++; await ctx.schedule.save({ session });
-    request.status = input.decision; request.coordinatorResponseNote = note; request.reviewedBy = actor._id; request.reviewedAt = new Date(); request.__v++;
+    request.status = input.decision; request.coordinatorResponseNote = note; request.reviewedBy = actor._id; request.reviewedAt = new Date();
+    request.__v = version + 1;
     await request.save({ session });
     await audit(actor, ctx.student, ctx.schedule, 'Schedule Updated', session); editable(ctx);
   });

@@ -1,5 +1,5 @@
 import ClickableTableRow from '../common/ClickableTableRow';
-import { formatDateTime } from '../../utils/presentation';
+import { cairoDateKey, formatDateTime } from '../../utils/presentation';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
 import PageNumbers from '../common/PageNumbers';
@@ -983,7 +983,9 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
   const pendingHours = pending.reduce((sum, row) => sum + row.creditHours, 0);
   const consumed = Math.round((options.budget.consumedHours + pendingHours) * 1e6) / 1e6;
   const approvedCoverage = options.registeredApprovedCoverage + pending.reduce((sum, row) => sum + Math.min(row.creditHours, row.approvedExtraHours || 0), 0);
-  const remainingMandatory = (options.mandatoryItems || []).filter(row => !row.selected).length;
+  const outstandingMandatory = (options.mandatoryItems || []).filter(row => !row.selected);
+  const unavailableMandatory = outstandingMandatory.filter(row => !row.eligible && row.unavailableReason);
+  const remainingMandatory = outstandingMandatory.length;
   const canSubmit = !busy && canEdit && consumed <= options.budget.allowedHours
     && (!isOther || options.mandatoryComplete) && (pending.length > 0 || (inline && options.mandatoryComplete));
 
@@ -1024,6 +1026,10 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
       <CreditHoursSummary budget={options.budget} consumed={consumed} compact={inline} />
       {!inline && <h3>{isOther ? 'Eligible non-mandatory courses' : 'Failed and unattended courses'}</h3>}
       {!isOther && !options.mandatoryComplete && <p>{remainingMandatory} mandatory course(s) still need to be registered. Other courses remain locked unless an approved removal applies.</p>}
+      {!isOther && unavailableMandatory.length > 0 && <div role="note" aria-label="Mandatory courses blocking this draft">
+        <p>Resolve these mandatory courses before continuing.</p>
+        <ul>{unavailableMandatory.map(row => <li key={row.id}><strong>{row.code}</strong> · {row.unavailableReason}</li>)}</ul>
+      </div>}
       {isOther && !options.mandatoryComplete && <p className="form-error" role="alert">All failed and unattended mandatory courses must be registered before adding other courses (or have an approved removal request).</p>}
       {options.removedMandatoryCount > 0 && <p className="muted">{options.removedMandatoryCount} course(s) excluded because removal was approved for this term.</p>}
       {options.budget.remainingHours === 0 && <p>No credit hours remain. Additional courses require approved, activated extra hours.</p>}
@@ -1142,8 +1148,8 @@ export function MandatoryRemovalRequestsPage() {
   const invalidDates = draft.dateFrom && draft.dateTo && draft.dateFrom > draft.dateTo;
   const query = search.trim().toLowerCase();
   const filteredRequests = (requests || []).filter(r => {
-    const created = new Date(r.createdAt);
-    const submitted = [created.getFullYear(), String(created.getMonth() + 1).padStart(2, '0'), String(created.getDate()).padStart(2, '0')].join('-');
+    const submitted = cairoDateKey(r.createdAt);
+    if ((dateFrom || dateTo) && !submitted) return false;
     return (!query || [r.universityId, r.courseCode, r.advisorName, r.advisorEmail].some(value => String(value || '').toLowerCase().includes(query)))
       && (!advisorId || r.advisorId === advisorId) && (!status || r.status === status)
       && (!dateFrom || submitted >= dateFrom) && (!dateTo || submitted <= dateTo);

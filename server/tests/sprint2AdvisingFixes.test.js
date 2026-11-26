@@ -21,7 +21,7 @@ import { seedSlotChange } from './helpers/slotChangeApp.js';
 import { getDraftValidation } from '../services/scheduleValidationService.js';
 import { requiredSlotCount } from '../utils/courseSlotRequirements.js';
 import { markReadyForReview, processSchedule } from '../services/scheduleLifecycleService.js';
-import { removeDraftCourse, addDraftCourses, assignDraftSlots } from '../services/bachelorProjectService.js';
+import { removeDraftCourse, addDraftCourses, assignDraftSlots, reviewMandatoryRemoval } from '../services/bachelorProjectService.js';
 
 let database, server, base, advisor, otherAdvisor, coordinator, student, term, course, offering, schedule;
 const id = value => String(value?._id ?? value);
@@ -201,6 +201,29 @@ test('Course deselection remains blocked until mandatory removal is approved', a
   await markReadyForReview(coordinator, id(student), { expectedVersion: 2 });
   assert.equal((await Schedule.findById(schedule._id)).status, 'Ready for Student Review');
 });
+for (const decision of ['Approved', 'Rejected']) {
+  test(`Mandatory removal can be ${decision.toLowerCase()} when the stored request has no version`, async () => {
+    await deselectionFixture('Draft');
+    const { insertedId } = await MandatoryRemovalRequest.collection.insertOne({
+      student: student._id, advisor: advisor._id, course: course._id, term: term._id,
+      reasonCategory: 'Makeup Eligibility', reasonDetails: 'First makeup is available.', status: 'Pending',
+    });
+    const reply = { decision, expectedVersion: 0, responseNote: 'Reviewed the mandatory course.' };
+    await assert.rejects(reviewMandatoryRemoval(coordinator, id(insertedId), { ...reply, responseNote: '' }), /response note/i);
+    const before = await Schedule.findById(schedule._id).lean();
+    await reviewMandatoryRemoval(coordinator, id(insertedId), reply);
+    const reviewed = await MandatoryRemovalRequest.findById(insertedId).lean();
+    assert.equal(reviewed.__v, 1);
+    assert.equal(reviewed.status, decision);
+    assert.equal(reviewed.coordinatorResponseNote, reply.responseNote);
+    const approved = decision === 'Approved';
+    const saved = await Schedule.findById(schedule._id).lean();
+    assert.equal(saved.selectedCourses.some(row => id(row.course) === id(course)), !approved);
+    assert.equal(saved.totalRegisteredHours, before.totalRegisteredHours - (approved ? course.creditHours : 0));
+    assert.equal((await CourseOffering.findById(offering._id)).slots[0].assignedStudentCount, approved ? 0 : 1);
+    await assert.rejects(reviewMandatoryRemoval(coordinator, id(insertedId), reply), /already changed/i);
+  });
+}
 test('Course deselection rejects stale, review-ready and processed updates without releasing seats', async () => {
   await deselectionFixture('Draft');
   await assert.rejects(removeDraftCourse(advisor, id(student), id(course), { expectedVersion: 2 }));

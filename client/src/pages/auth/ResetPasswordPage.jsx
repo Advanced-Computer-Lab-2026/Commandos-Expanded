@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { GraduationCap } from 'lucide-react';
+import { ArrowLeft, KeyRound, Mail } from 'lucide-react';
 import { requestPasswordReset, confirmPasswordReset } from '../../api/authApi';
 import { errorMessage } from '../../api/errorMessage';
 import { useAuth } from '../../context/authSession';
+import AuthPageLayout from '../../components/auth/AuthPageLayout';
+
+const resetSteps = [
+  { label: 'Request your code', icon: Mail },
+  { label: 'Verify and reset', icon: KeyRound },
+];
 
 export default function ResetPasswordPage() {
   const [email, setEmail] = useState('');
@@ -76,12 +82,11 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="admin-login">
-      <div className="login-card">
-        <GraduationCap size={34} />
-        <p className="eyebrow">COMMANDOS · UNIVERSITY SCHEDULING</p>
-        <h1>Reset your password</h1>
-        <p>{step === 'email' ? 'We’ll send a one-time code to your GUC email.' : `Check ${email} for a code. Codes expire after 10 minutes.`}</p>
+    <AuthPageLayout heading={<>Get back to your<br />academic workspace.</>}
+      description="Recover access with your university email." items={resetSteps} currentStep={step === 'email' ? 0 : 1}>
+        <Link className="auth-back-link" to="/login"><ArrowLeft size={15} aria-hidden="true" />Back to sign in</Link>
+        <h1 id="auth-title">Reset your password</h1>
+        <p className="auth-form-description">{step === 'email' ? 'We’ll send a one-time code to your GUC email.' : `Check ${email} for a code. Codes expire after 10 minutes.`}</p>
         {notice && <p className="reset-notice" role="status">{notice}</p>}
         <form aria-busy={busy} onSubmit={event => { event.preventDefault(); if (step === 'email') sendCode(); else resetPassword(); }}>
           <fieldset disabled={busy}>
@@ -103,14 +108,12 @@ export default function ResetPasswordPage() {
             </>}
           </fieldset>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="primary" disabled={busy}>{busy ? 'Please wait…' : step === 'email' ? 'Send reset code' : 'Reset password'}</button>
+          <button type="submit" className="auth-submit" disabled={busy}>{busy ? 'Please wait…' : step === 'email' ? 'Send reset code' : 'Reset password'}</button>
         </form>
         {step === 'code' && <div className="reset-actions">
           <button type="button" disabled={busy || seconds > 0} onClick={sendCode}>{seconds > 0 ? `Resend code in ${seconds}s` : 'Resend code'}</button>
           <button type="button" disabled={busy} onClick={changeEmail}>Change email</button>
         </div>}
-        <p><Link to="/login">Back to sign in</Link></p>
-      </div>
-    </main>
+    </AuthPageLayout>
   );
 }

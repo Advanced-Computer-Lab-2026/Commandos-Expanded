@@ -115,6 +115,7 @@ export async function getStudentDetail(studentId) {
     plannedOrdinaryHours: overview?.plannedOrdinaryHours ?? null,
     plannedSemesterLoad: overview?.plannedSemesterLoad ?? null,
     bachelorProjectEligibility: overview?.bachelorProjectEligible ?? student.bachelorProjectEligibility,
+    bachelorProjectEligibilityReason: overview?.bachelorProjectAssessment?.reason ?? null,
     completedCoursesCount: completedResults(academicResults(student, academicCourses)).length,
     failedCoursesCount: mandatoryCourseState(student, academicCourses).failedCourses.length,
     lastUpdate: studentWithWorkflow.lastUpdate,

@@ -15,7 +15,7 @@ const swapRequestSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ['Open', 'Completed', 'Withdrawn', 'Expired'],
+      enum: ['Saved', 'Open', 'Completed', 'Withdrawn', 'Expired'],
       default: 'Open',
     }, // Req 38[cite: 3]
     completedAt: { type: Date, default: null },

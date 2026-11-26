@@ -60,7 +60,8 @@ function useBachelorProject(studentId) {
       return data;
     } catch (failure) {
       if (lifecycle.active && lifecycle.version === version) {
-        setMutationError(errorMessage(failure, 'Could not save this change.'));
+        const reportError = options.onError || setMutationError;
+        reportError(errorMessage(failure, 'Could not save this change.'));
         try {
           const data = await (options.recover ? options.recover() : getBachelorProjectContext(studentId));
           if (lifecycle.active && lifecycle.version === version) setState({ studentId, data });
@@ -176,9 +177,9 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged, 
     const result = await resource.run(() => removeBachelorProjectFromDraft(studentId, data.schedule.version));
     if (result) { setNotice('Bachelor Project removed from registered courses.'); onDraftChanged?.(); }
   }
-  async function submitRemoval(body) {
+  async function submitRemoval(body, onError) {
     if (!editable) return null;
-    const result = await resource.run(() => requestMandatoryRemoval(studentId, { ...body, expectedVersion: data.schedule.version }));
+    const result = await resource.run(() => requestMandatoryRemoval(studentId, { ...body, expectedVersion: data.schedule.version }), { onError });
     if (result) onDraftChanged?.();
     return result;
   }
@@ -260,7 +261,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged, 
         <div className="schedule-selection-buttons"><button type="button" className="secondary" disabled={resource.busy || !data.availability.allowed || !editable} onClick={() => openCourses('mandatory')}>Select mandatory courses</button></div>
       </div>
     <div className="mandatory-sections">
-    {user.role === 'Advisor' && canEditDraft && data.schedule && data.courseSelection && <details className="academic-project-options"><summary>Request a mandatory-course removal</summary><MandatoryRemovalForm data={data} busy={resource.busy} error={resource.error} onSubmit={submitRemoval} /></details>}
+    {user.role === 'Advisor' && canEditDraft && data.schedule && data.courseSelection && <details className="academic-project-options"><summary>Request a mandatory-course removal</summary><MandatoryRemovalForm data={data} busy={resource.busy} onSubmit={submitRemoval} /></details>}
       <MandatoryCoursesPanel studentId={studentId} termId={data.term?.id} />
     </div>
     </div>
@@ -1078,7 +1079,8 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
   return inline ? form : <Modal title={title} subtitle={subtitle} onClose={onClose} busy={busy}>{form}</Modal>;
 }
 
-function MandatoryRemovalForm({ data, busy, error, onSubmit }) {
+function MandatoryRemovalForm({ data, busy, onSubmit }) {
+  const [error, setError] = useState('');
   const [courseId, setCourseId] = useState('');
   const [category, setCategory] = useState('Makeup Eligibility');
   const [attempt, setAttempt] = useState('First Makeup');
@@ -1094,15 +1096,17 @@ function MandatoryRemovalForm({ data, busy, error, onSubmit }) {
   const secondMakeupEligible = makeupEligible && failedCourseCount >= 1 && failedCourseCount <= 2;
   const editable = data.availability.allowed && (!data.schedule || ['Draft', 'Reopened'].includes(data.schedule.status));
   async function submit(event) {
-    event.preventDefault(); setMessage('');
+    event.preventDefault();
+    setError('');
+    setMessage('');
     const result = await onSubmit({ courseId, reasonCategory: category, reasonDetails: details,
-      ...(category === 'Makeup Eligibility' ? { makeupAttempt: attempt } : {}) });
+      ...(category === 'Makeup Eligibility' ? { makeupAttempt: attempt } : {}) }, setError);
     if (result) { setCourseId(''); setDetails(''); setMessage('Removal request sent to the coordinator. The course remains mandatory until approved.'); }
   }
   return <section className="data-card mandatory-removal-card" style={{ padding: 24 }} aria-label="Mandatory course removal">
     <h2>Request mandatory course removal</h2>
     <p>Request removal of a failed or unattended course. Pending and rejected requests do not remove the course or free its credit hours.</p>
-    {candidates.length ? <form onSubmit={submit}>
+    {candidates.length ? <form className="mandatory-removal-form" onSubmit={submit}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 16 }}>
         <label>Mandatory course<PortalSelect aria-label="Mandatory course" required value={courseId} disabled={busy || !editable} onChange={e => setCourseId(e.target.value)}>
           <option value="">Select a failed or unattended course</option>{candidates.map(c => <option key={c.id} value={c.id}>{c.code} — {c.name} ({c.reasons.join(', ')})</option>)}
@@ -1118,11 +1122,11 @@ function MandatoryRemovalForm({ data, busy, error, onSubmit }) {
       {category === 'Makeup Eligibility' && <p className="muted">A first makeup is available for every failed course. A second makeup is available only when the student has one or two failed courses. Unattended courses are not makeup eligible.</p>}
       {category === 'Restricted Course Pair' && <p className="muted">Identify both courses in the restricted pair and explain why they would be taken in the same term.</p>}
       <button type="submit" className="primary" disabled={busy || !editable || !courseId || !details.trim() || (category === 'Makeup Eligibility' && (!makeupEligible || (attempt === 'Second Makeup' && !secondMakeupEligible)))} >Send removal request</button>
+      {error && <PortalState tone="error" compact title="Removal request could not be sent" description={error} />}
     </form> : <p role="status">{mandatoryCandidates.length === 0
       ? 'This student has no recorded failed or unattended courses with a valid course record, so there is no course to select for removal.'
       : 'Every currently failed or unattended course already has a pending or approved removal request, so none is available for a new request.'} Existing requests are listed below.</p>}
     {message && <p role="status" className="success-message">{message}</p>}
-    {error && <p role="alert" className="form-error">{error}</p>}
     {requests.length > 0 && <div className="table-scroll mandatory-table-scroll" style={{ marginTop: 20 }}><table className="mandatory-requests-table"><thead><tr><th>Course</th><th>Reason</th><th>Status</th><th>Coordinator response</th></tr></thead><tbody>{requests.map(r => <tr key={r.id}><td>{r.courseCode}</td><td>{r.reasonCategory}<p>{r.reasonDetails}</p></td><td>{r.status}</td><td>{r.responseNote || 'Awaiting decision'}</td></tr>)}</tbody></table></div>}
   </section>;
 }

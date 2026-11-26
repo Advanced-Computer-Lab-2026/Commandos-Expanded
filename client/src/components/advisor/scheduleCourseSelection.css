@@ -87,3 +87,11 @@
   background: var(--forest-wash);
   box-shadow: none;
 }
+
+.ed-shell .ed-main .academic-course-planning .mandatory-removal-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.ed-shell .ed-main .mandatory-removal-form > :is(p, .portal-state) { margin: 0; }
+.mandatory-removal-form > button { justify-self: start; }

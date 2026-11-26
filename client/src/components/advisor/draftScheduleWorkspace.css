@@ -94,3 +94,19 @@
 .schedule-processing-summary dl > div + div { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .schedule-processing-summary dt { color: var(--ink); font-weight: 600; }
 .schedule-processing-summary dd { margin: 2px 0 0; color: var(--sub); }
+
+.schedule-reopen-body,
+.schedule-reopen-reason {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.schedule-reopen-body { gap: 16px; }
+.schedule-reopen-body > p:first-child { margin: 0; }
+.schedule-reopen-reason { gap: 8px; }
+.admin-modal .schedule-reopen-reason textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 112px;
+  padding: 10px 12px;
+  resize: vertical;
+}

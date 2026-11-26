@@ -38,3 +38,11 @@
 .ed-shell .ed-schedule-page .normal-schedule-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin:0; }
 .ed-shell .ed-schedule-page .schedule-calendar-feedback { flex-basis:100%; margin:0; font-size:14px; text-align:right; }
 .ed-shell .ed-main:has(.normal-schedule-actions) { padding-top:12px; }
+
+.ed-shell .ed-schedule-page > .schedule-export-note {
+  margin: 12px 0 0;
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ed-shell .ed-schedule-page > .normal-schedule-actions + .portal-state { margin-top: 16px; }

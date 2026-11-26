@@ -36,14 +36,15 @@ async function reversalContext(record, session = null) {
     || cents(record.amount) <= 0 || cents(record.amount) !== cents(request.totalCost)) {
     return { blocked: 'The charge amount does not match the linked request.' };
   }
-  const schedule = await Schedule.findOne({ student: request.student, term: request.term, scheduleType: 'Advising' }).session(session);
+  const schedule = await Schedule.findOne({ student: request.student, term: request.term,
+    $or: [{ scheduleType: 'Advising' }, { scheduleType: 'Standard', 'selectedCourses.isBachelorProject': true }] }).session(session);
   if (!schedule || !['Draft', 'Ready for Student Review'].includes(schedule.status) || schedule.processedAt || schedule.processedBy
     || schedule.reopeningReason || await ActivityLog.exists({
       student: request.student, action: 'Schedule Processed', $or: [
         { 'metadata.schedule': schedule._id }, { 'metadata.term': request.term },
       ],
     }).session(session)) {
-    return { blocked: 'Reversal requires an advising schedule that has not been processed.' };
+    return { blocked: 'Reversal requires a schedule that has not been processed.' };
   }
   if (await FinancialRecord.exists({ request: request._id, recordType: { $in: ['Refund', 'Charge Cancellation'] } }).session(session)) {
     return { blocked: 'This request already has a reversal record.' };
@@ -106,7 +107,7 @@ async function revokeScheduleAdditions(request, schedule, student, term, session
   });
   await releaseReservedExtraHoursSeats(schedule, removedCourses, session);
   schedule.assignedSlots = schedule.assignedSlots.filter(slot => !removedCourses.has(referenceId(slot.course)));
-  const base = creditAllowance(student);
+  const base = schedule.scheduleType === 'Standard' ? 0 : creditAllowance(student);
   const covered = Math.min(Math.max(0, 34 - base),
     remaining.reduce((sum, item) => sum + item.totalRequestedHours, 0),
     [...remainingCourses.values()].reduce((sum, hours) => sum + hours, 0));
@@ -119,7 +120,7 @@ async function revokeScheduleAdditions(request, schedule, student, term, session
   schedule.version += 1;
   await schedule.save({ session });
   // Avoid resetting the workflow for a different term's schedule.
-  if (term.isCurrent) {
+  if (term.isCurrent && schedule.scheduleType === 'Advising') {
     student.creditHourAllowance = base;
     student.workflowStatus = 'Draft';
     student.blockingStep = 'Awaiting Draft Completion';
@@ -138,9 +139,9 @@ export async function reverseStaffFinancialRecord(actor, id, body, { session: ex
     if (blocked) throw new ApiError(409, blocked);
     const refund = action === 'refund';
     const simulated = action === 'cancel-sandbox';
-    const student = await User.findOne({ _id: request.student, role: 'Advising Student' })
+    const student = await User.findOne({ _id: request.student, role: schedule.scheduleType === 'Standard' ? 'Normal Student' : 'Advising Student' })
       .select('walletBalance creditHourAllowance workflowStatus blockingStep currentSemester gpa academicStanding').session(session);
-    if (!student) throw new ApiError(409, 'The advising student account is unavailable.');
+    if (!student) throw new ApiError(409, 'The student account is unavailable.');
 
     if (record.recordType === 'Deferred-Payment Confirmation') await cancelDeferredCharge(record, session);
     await revokeScheduleAdditions(request, schedule, student, term, session);

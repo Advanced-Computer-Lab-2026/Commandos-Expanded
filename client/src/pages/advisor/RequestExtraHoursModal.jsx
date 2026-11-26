@@ -1,3 +1,4 @@
+import PortalState from '../../components/layout/PortalState';
 import { useState, useEffect } from 'react';
 import Modal from '../../components/admin/Modal';
 import './extraHoursRequest.css';
@@ -101,9 +102,9 @@ const RequestExtraHoursModal = ({ studentId, universityId, termId, standardAllow
         {!loading && courses.length > 0 && <small role="status">{visibleCourses.length} of {courses.length} courses</small>}
 
         <div className="course-selection">
-          {loading && <p style={{ textAlign: 'center', opacity: 0.7 }}>Loading eligible courses...</p>}
-          {!loading && !error && courses.length === 0 && <p style={{ textAlign: 'center', opacity: 0.7 }}>No eligible courses found for this student in the current term.</p>}
-          {!loading && courses.length > 0 && visibleCourses.length === 0 && <p>No courses match your search.</p>}
+          {loading && <PortalState tone="loading" compact title="Loading eligible courses" />}
+          {!loading && !error && courses.length === 0 && <PortalState compact title="No eligible courses for this term" />}
+          {!loading && courses.length > 0 && visibleCourses.length === 0 && <PortalState tone="filtered" compact title="No matching courses" description="Try a different course code or name." />}
           {!loading && visibleCourses.map(course => (
             <div key={course.courseCode} className={`course-item ${selectedCourses.find(c => c.courseCode === course.courseCode) ? 'selected' : ''}`}>
               <input

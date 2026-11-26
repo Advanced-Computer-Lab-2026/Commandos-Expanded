@@ -23,7 +23,7 @@ export default function ExitExamStatusCard() {
   }, [reload]);
   const showResponses = resource.data?.items.some(request => request.status !== 'Pending');
   return <section aria-label="My exit-exam requests">
-    {resource.loading && <p role="status">Loading exit-exam requests...</p>}
+    {resource.loading && <PortalState tone="loading" compact title="Loading exit-exam requests" />}
     {resource.error && <div role="alert"><p className="form-error">{resource.error}</p>
       <button type="button" className="secondary" onClick={reload}>Retry</button></div>}
     {resource.data?.items.length === 0 && <PortalState title="No exit-exam requests yet" description="Requests and coordinator decisions will appear here when your advisor submits them." />}

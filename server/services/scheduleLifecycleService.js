@@ -50,7 +50,6 @@ export async function saveDraftSchedule(actor, studentId, body) {
   await Schedule.db.transaction(async session => {
     const student = await User.findOne({ _id: target, role: 'Advising Student' }).session(session);
     if (!student) throw new ApiError(404, 'Advising student not found.');
-    requireScheduleManager(actor, student);
     if (!student.isActive) throw new ApiError(409, 'This student account is inactive.');
     const terms = await AcademicTerm.find({ isCurrent: true }).limit(2).session(session);
     if (terms.length !== 1) {

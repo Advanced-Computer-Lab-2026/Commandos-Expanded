@@ -29,7 +29,7 @@ export default function AcceptedGradPlanPage() {
     <StudentPageTabs label="Graduation plan sections">
     <StudentTabPanel name="plan" label="Accepted Graduation Plan">
     <section aria-label="Accepted graduation plans">
-      {resource.loading && <p role="status">Loading accepted graduation plans...</p>}
+      {resource.loading && <PortalState tone="loading" compact title="Loading accepted graduation plans" />}
       {resource.error && <div role="alert"><p className="form-error">{resource.error}</p>
         <button type="button" className="secondary" onClick={reload}>Retry</button></div>}
       {resource.data?.plans.length === 0 && <PortalState title="Awaiting an accepted plan" description="Your advisor’s plan appears here after coordinator acceptance. No action is needed from you yet." />}

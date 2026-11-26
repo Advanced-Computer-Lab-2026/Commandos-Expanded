@@ -1,11 +1,9 @@
 import client from './axiosClient';
 const path = studentId => '/bachelor-project/students/' + encodeURIComponent(studentId);
 export const getBachelorProjectContext = (studentId, signal) => client.get(path(studentId), { signal }).then(r => r.data);
-export const saveBachelorProjectSeason = (studentId, season, expectedVersion) =>
-  client.put(path(studentId) + '/season', { season, expectedVersion }).then(r => r.data);
 export const createOpenDraft = studentId => client.post(path(studentId) + '/draft', {}).then(r => r.data);
-export const addBachelorProjectToDraft = (studentId, expectedVersion) =>
-  client.post(path(studentId) + '/draft/project', { expectedVersion }).then(r => r.data);
+export const addBachelorProjectToDraft = (studentId, expectedVersion, season) =>
+  client.post(path(studentId) + '/draft/project', { expectedVersion, season }).then(r => r.data);
 export const removeBachelorProjectFromDraft = (studentId, expectedVersion) =>
   client.delete(path(studentId) + '/draft/project', { data: { expectedVersion } }).then(r => r.data);
 

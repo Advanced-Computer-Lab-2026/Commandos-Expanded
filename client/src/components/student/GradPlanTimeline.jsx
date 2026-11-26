@@ -1,5 +1,6 @@
+import PortalState from '../layout/PortalState';
 export default function GradPlanTimeline({ termsPlan = [] }) {
-  if (!termsPlan.length) return <p>No term assignments are recorded in this accepted plan.</p>;
+  if (!termsPlan.length) return <PortalState compact title="No term assignments" description="This accepted plan has no recorded term assignments." />;
   const exitExams = termsPlan.flatMap(term => term.courses).filter(course => course.isExitExam);
   const taughtTerms = termsPlan.map(term => ({ ...term, courses: term.courses.filter(course => !course.isExitExam) })).filter(term => term.courses.length);
   return <>
@@ -17,7 +18,7 @@ export default function GradPlanTimeline({ termsPlan = [] }) {
           <td><strong>{course.courseCode}</strong>{course.courseName && <p>{course.courseName}</p>}</td>
           <td>{course.creditHours ?? 'Unavailable'}</td><td>{course.isExitExam ? 'Approved exit exam' : 'Course attendance'}</td>
         </tr>)}</tbody>
-      </table></div> : <p>No courses assigned in this term.</p>}
+      </table></div> : <PortalState compact title="No courses assigned for this term" />}
     </li>)}
   </ol>}
   </>;

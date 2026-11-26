@@ -1,9 +1,10 @@
+import PortalState from '../layout/PortalState';
 import './registeredCourses.css';
 
 // Columns: course code, course name, assigned slots (Edit Slots), credit hours. Credit hours sit last, at the right edge,
 // so the total in the footer lines up with every course's hours.
 export default function RegisteredCoursesList({ courses = [], totalRegisteredHours = 0, onSelectCourse, viewOnly = false }) {
-  if (!courses.length) return <div className="resource-state"><p>No courses are registered in your current schedule.</p></div>;
+  if (!courses.length) return <PortalState title="No registered courses" description="Your current schedule has no registered courses." />;
 
   return <div className="data-card registered-courses-card">
     <table className="registered-courses-table">

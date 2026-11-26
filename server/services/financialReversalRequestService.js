@@ -6,14 +6,14 @@ import { financialReversalAvailability, reverseStaffFinancialRecord, staffFinanc
 import { notifyCoordinators } from './coordinatorNotificationService.js';
 import { notifyStudent } from './studentNotificationService.js';
 import { ApiError } from '../utils/ApiError.js';
-import { requireActor, referenceId as id, validateId } from '../utils/advisingRules.js';
+import { requireActor, referenceId as id, validateId, extraHoursStudentRoles } from '../utils/advisingRules.js';
 
 const text = value => {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > 500) throw new ApiError(400, 'Enter a reason or response of 1 to 500 characters.');
   return value.trim();
 };
 export async function requestFinancialReversal(actor, recordId, body) {
-  requireActor(actor, ['Advising Student']); validateId(recordId); const reason = text(body?.reason);
+  requireActor(actor, extraHoursStudentRoles); validateId(recordId); const reason = text(body?.reason);
   return FinancialRecord.db.transaction(async session => {
     const record = await FinancialRecord.findOne({ _id: recordId, student: actor._id }).session(session);
     if (!record) throw new ApiError(404, 'Financial record not found.');
@@ -23,7 +23,7 @@ export async function requestFinancialReversal(actor, recordId, body) {
     const extra = await ExtraHoursRequest.findById(record.request).select('term').session(session);
     // Share the lifecycle student lock so a concurrent processing transaction
     // retries and sees the pending reversal rather than missing a new request.
-    const studentLock = await User.updateOne({ _id: actor._id, role: 'Advising Student', isActive: true }, { $inc: { __v: 1 } }, { session, timestamps: false });
+    const studentLock = await User.updateOne({ _id: actor._id, role: actor.role, isActive: true }, { $inc: { __v: 1 } }, { session, timestamps: false });
     if (!studentLock.matchedCount) throw new ApiError(409, 'The student account changed. Refresh and retry.');
     await FinancialRecord.updateOne({ _id: recordId }, { $inc: { __v: 1 } }, { session, timestamps: false });
     const [request] = await FinancialReversalRequest.create([{ student: actor._id, financialRecord: recordId,
@@ -34,8 +34,8 @@ export async function requestFinancialReversal(actor, recordId, body) {
   });
 }
 export async function listFinancialReversalRequests(actor) {
-  requireActor(actor, [...staffFinancialRoles, 'Advising Student']);
-  return FinancialReversalRequest.find(actor.role === 'Advising Student' ? { student: actor._id } : {})
+  requireActor(actor, [...staffFinancialRoles, ...extraHoursStudentRoles]);
+  return FinancialReversalRequest.find(extraHoursStudentRoles.includes(actor.role) ? { student: actor._id } : {})
     .populate('student', 'fullName studentId').populate('financialRecord', 'amount recordType status')
     .populate('reviewedBy', 'fullName').sort({ createdAt: -1, _id: -1 }).lean();
 }

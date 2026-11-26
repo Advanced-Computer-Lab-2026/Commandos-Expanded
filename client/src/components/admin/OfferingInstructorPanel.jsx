@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import { useEffect, useState } from 'react';
 import { Plus, Search, Trash2 } from 'lucide-react';
 import client from '../../api/axiosClient';
@@ -60,7 +61,7 @@ export default function OfferingInstructorPanel({ selected, slots = [], onChange
             </td>
           </tr>;
         })}</tbody>
-      </table></div> : <p role="status" className="offering-instructor-message">{search ? 'No matching instructors. Try another name or email.' : 'No instructors are available.'}</p>}
+      </table></div> : <PortalState compact tone={search ? 'filtered' : 'empty'} title={search ? 'No matching instructors' : 'No instructors available'} description={search ? 'Try another name or email.' : undefined} />}
       <PageNumbers page={page} total={result.total} limit={result.limit} noun="instructors" onPage={setPage} />
     </>}
   </section>;

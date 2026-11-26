@@ -13,7 +13,7 @@ export default function MandatoryCoursesPanel({ studentId, termId }) {
       <ResourceState {...resource} retry={resource.reload} />
       {resource.data && <>
         <p className="muted">{resource.data.term.name} · Mandatory unless an approved removal applies.</p>
-        {resource.data.issues?.length > 0 && <p role="alert">Some failed or unattended results have no matching course record. Contact the coordinator to correct: {resource.data.issues.map(issue => issue.courseCode || 'Unknown course').join(', ')}.</p>}
+        {resource.data.issues?.length > 0 && <PortalState tone="error" compact title="Some results have no matching course record" description={`Contact the coordinator to correct these failed or unattended results: ${resource.data.issues.map(issue => issue.courseCode || 'Unknown course').join(', ')}.`} />}
         {!resource.data.candidates.length ? <PortalState title="No failed or unattended courses" description="There are no mandatory-course candidates in this student’s current record." /> : <div className="table-scroll"><table className="mandatory-table">
           <caption className="sr-only">Mandatory-course candidates and approved removals</caption>
           <thead><tr><th>Course</th><th>Name</th><th>Hours</th><th>Reason</th><th>Status</th></tr></thead>

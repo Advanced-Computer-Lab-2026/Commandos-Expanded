@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import ConfirmDialog from '../layout/ConfirmDialog';
 import { useEffect, useRef, useState } from 'react';
 import Modal from '../admin/Modal';
@@ -35,7 +36,7 @@ export default function EditGradPlanModal({ plan, onClose, onSuccess, onDirtyCha
   }
   return <><Modal title="Edit private graduation plan" onClose={handleClose} busy={busy}>
     {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
-    {!resource.data && !resource.error && <p role="status">Loading draft...</p>}
+    {!resource.data && !resource.error && <PortalState tone="loading" compact title="Loading draft" />}
     {resource.data && <><p>{resource.data.context.student.fullName}</p>
       <PlanTermAssignmentGrid context={resource.data.context} termsPlan={terms} onChange={setTerms} disabled={busy} />
       <SavePrivateDraftButton busy={busy} onSave={save} /></>}

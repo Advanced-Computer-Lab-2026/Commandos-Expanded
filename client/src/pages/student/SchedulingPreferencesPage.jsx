@@ -1,3 +1,4 @@
+import PortalState from '../../components/layout/PortalState';
 import { formatDateTime } from '../../utils/presentation';
 import RefreshButton from '../../components/layout/RefreshButton';
 import { useEffect, useState } from 'react';
@@ -82,7 +83,7 @@ function PreferenceForm({ data }) {
       </div>
       <h3 style={{ marginTop: 20 }}>Priority order</h3>
       <p className="muted">Rank the filled categories, highest priority first. Values within a category have equal priority.</p>
-      {!active.length ? <p>No preferences to rank yet.</p> : <ol className="ranking">{active.map((key, index) => <li key={key} className="ranking-item">
+      {!active.length ? <PortalState compact title="No preferences to rank" description="Select a preference above to include it in your priority order." /> : <ol className="ranking">{active.map((key, index) => <li key={key} className="ranking-item">
         <span className="ranking-arrows" role="group" aria-label={`Change the priority of ${labels[key]}`}>
           <button type="button" className="ranking-arrow" disabled={index === 0} aria-label={`Raise ${labels[key]} priority`} title="Move up" onClick={() => move(key, -1)}><ChevronUp size={16} aria-hidden="true" /></button>
           <button type="button" className="ranking-arrow" disabled={index === active.length - 1} aria-label={`Lower ${labels[key]} priority`} title="Move down" onClick={() => move(key, 1)}><ChevronDown size={16} aria-hidden="true" /></button>

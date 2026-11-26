@@ -10,6 +10,7 @@ const days = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export const referenceId = value => String(value?._id ?? value ?? '');
+export const extraHoursStudentRoles = ['Advising Student', 'Normal Student'];
 
 export function requireActor(actor, roles) {
   if (!actor?._id) throw new ApiError(401, 'Please sign in to continue.');

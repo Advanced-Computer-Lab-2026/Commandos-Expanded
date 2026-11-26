@@ -54,7 +54,7 @@ export default function ExitExamDecisionModal({ request, onClose, onSuccess }) {
     </div>
     {eligibility && <p>{eligibility.reason}</p>}
     {eligibilityError && <p role="alert" className="form-error">{eligibilityError}</p>}
-    {!eligibility && !eligibilityError && <p role="status">Checking current eligibility...</p>}
+    {!eligibility && !eligibilityError && <PortalState tone="loading" compact title="Checking current eligibility" />}
     <fieldset disabled={busy} className="exit-exam-decision-fields">
       <label className="exit-exam-decision-select">Decision<PortalSelect label="Decision" value={decision} onChange={event => setDecision(event.target.value)}>
         <option value="Approved">Approve</option><option value="Rejected">Reject</option></PortalSelect></label>
@@ -79,7 +79,7 @@ export function ExitExamReviewPage() {
       <option value="">All statuses</option>{['Pending', 'Approved', 'Rejected'].map(value => <option key={value}>{value}</option>)}
     </PortalSelect></label>
     </div></div>
-    {notice && <p role="status">{notice}</p>}{resource.loading && <p role="status">Loading requests...</p>}
+    {notice && <p className="success-message" role="status">{notice}</p>}{resource.loading && <PortalState tone="loading" compact title="Loading requests" />}
     {resource.error && <p role="alert" className="form-error">{resource.error}</p>}
     {resource.data?.items.length === 0 && <PortalState tone={status ? "filtered" : "empty"} title={status ? "No matching exit-exam requests" : "No exit-exam requests yet"} description={status ? "No requests match the selected status. Choose all statuses to see other requests." : "Advisor exit-exam requests will appear here when submitted."} actionLabel={status ? "Clear filters" : undefined} onAction={status ? ()=>{setStatus('');setPage(1);} : undefined} />}
     {!!resource.data?.items.length && <section id="exit-exam-requests" className="data-card">

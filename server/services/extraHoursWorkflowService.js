@@ -6,7 +6,7 @@ import { notifyStudent } from './studentNotificationService.js';
 import { chooseSettlement, payMyRequest } from './extraHoursSettlementService.js';
 import { assessExtraHours, assertExtraHoursEligible, extraHoursErrorMessage, lockExtraHoursStudent } from './extraHoursEligibilityService.js';
 import { ApiError } from '../utils/ApiError.js';
-import { cents, requireActor, referenceId as id, validateId } from '../utils/advisingRules.js';
+import { cents, requireActor, referenceId as id, validateId, extraHoursStudentRoles } from '../utils/advisingRules.js';
 import { extraHoursHistory } from './extraHoursHistoryService.js';
 
 const staff = ['Advisor', 'Coordinator', 'Administrator'];
@@ -48,8 +48,7 @@ export async function createRequest(actor, body) {
   const { studentId, termId, courses } = requestInput(body);
   requireActor(actor, ['Advisor']); validateId(studentId); validateId(termId); validateCourses(courses);
   return mongoose.connection.transaction(async session => {
-    const { student, items, assessment } = await assessExtraHours({ studentId, termId, courses, session });
-    if (id(student.assignedAdvisor) !== id(actor)) throw new ApiError(403, 'You can only request extra hours for a student assigned to you.');
+    const { student, items, assessment } = await assessExtraHours({ studentId, termId, courses, session, requester: actor });
     assertExtraHoursEligible(assessment);
     await lockExtraHoursStudent(student, session);
     const [request] = await ExtraHoursRequest.create([{
@@ -67,8 +66,7 @@ export async function createRequest(actor, body) {
 export async function previewRequest(actor, body) {
   const { studentId, termId, courses } = requestInput(body);
   requireActor(actor, ['Advisor']); validateId(studentId); validateId(termId); validateCourses(courses);
-  const { student, items, assessment } = await assessExtraHours({ studentId, termId, courses });
-  if (id(student.assignedAdvisor) !== id(actor)) throw new ApiError(403, 'You can only request extra hours for a student assigned to you.');
+  const { items, assessment } = await assessExtraHours({ studentId, termId, courses, requester: actor });
   return { eligible: assessment.eligible, message: extraHoursErrorMessage(assessment), quote: { plannedOrdinaryHours: assessment.plannedOrdinaryHours, plannedSemesterLoad: assessment.plannedSemesterLoad,
       standardAllowance: assessment.standardAllowance, registeredHours:assessment.registeredHours, reservedHours:assessment.reservedHours, projectedTotalHours:assessment.projectedTotalHours,
       maxAllowed:assessment.maxAllowed, bachelorProject:assessment.bachelorProject, selectedCourseHours:assessment.selectedCourseHours, extraHours: assessment.requestedHours, totalCost: assessment.totalCost, courses: items } };
@@ -83,12 +81,12 @@ export async function requestFilterOptions(actor) {
 }
 
 export async function listRequests(actor, filters = {}) {
-  requireActor(actor, [...staff, 'Advising Student']);
+  requireActor(actor, [...staff, ...extraHoursStudentRoles]);
   if (Object.keys(filters).some(key => !['studentId', 'advisorId', 'decision', 'settlementOption', 'settlementStatus'].includes(key))) {
     throw new ApiError(400, 'Unsupported extra-hours request filter.');
   }
   const query = {};
-  if (actor.role === 'Advising Student') {
+  if (extraHoursStudentRoles.includes(actor.role)) {
     query.student = actor._id;
   } else {
     if (actor.role === 'Advisor') query.advisor = actor._id;
@@ -125,9 +123,9 @@ function filterValues(value, parameter) {
 }
 
 export async function getRequestDetails(actor, requestId) {
-  requireActor(actor, [...staff, 'Advising Student']); validateId(requestId);
+  requireActor(actor, [...staff, ...extraHoursStudentRoles]); validateId(requestId);
   const scope = actor.role === 'Advisor' ? { advisor: actor._id }
-    : actor.role === 'Advising Student' ? { student: actor._id } : {};
+    : extraHoursStudentRoles.includes(actor.role) ? { student: actor._id } : {};
   const request = await populateRequest(ExtraHoursRequest.findOne({ _id: requestId, ...scope })).lean();
   if (!request) throw new ApiError(404, 'Extra-hours request not found.');
   const eligibility = request.coordinatorDecision === 'Pending' ? (await assessRequest(request)).assessment : request.eligibilitySnapshot;
@@ -159,11 +157,11 @@ export async function decideRequest(actor, requestId, { decision, note }) {
 }
 
 export async function withdrawRequest(actor, requestId) {
-  requireActor(actor, ['Advisor']); validateId(requestId);
+  requireActor(actor, ['Advisor', 'Coordinator']); validateId(requestId);
   return mongoose.connection.transaction(async session => {
     const request = await ExtraHoursRequest.findById(requestId).session(session);
     if (!request) throw new ApiError(404, 'Request not found.');
-    if (id(request.advisor) !== id(actor)) throw new ApiError(403, 'Only the requesting advisor can withdraw this request.');
+    if (id(request.advisor) !== id(actor)) throw new ApiError(403, 'Only the staff member who submitted this request can withdraw it.');
     if (request.coordinatorDecision !== 'Pending' || request.settlementStatus !== 'Awaiting Coordinator Approval') throw new ApiError(400, 'Approved or rejected requests cannot be withdrawn.');
     request.coordinatorDecision = 'Rejected'; request.coordinatorResponseNote = 'Withdrawn by requesting Advisor.';
     request.settlementStatus = 'Cancelled'; return request.save({ session });
@@ -171,7 +169,7 @@ export async function withdrawRequest(actor, requestId) {
 }
 
 export async function settlePayment(actor, requestId, { option }) {
-  requireActor(actor, ['Advising Student']);
+  requireActor(actor, extraHoursStudentRoles);
   if (option === 'Deferred Installment') return chooseSettlement(actor, requestId, { choice: 'Defer' });
   if (option === 'Wallet') {
     await chooseSettlement(actor, requestId, { choice: 'Pay Now' });

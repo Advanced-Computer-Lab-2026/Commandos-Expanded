@@ -16,7 +16,7 @@
   .data-card, .activity-card, .student-summary, .student-extra-hours-section, .approved-extra-hours-card,
   .student-schedule-courses-card, .eh-results-card, .eh-toolbar, .eh-request-card, .eh-history-card, .eh-payment-panel,
   .portal-filters, .portal-secondary-panel, .advising-all-filters-panel, .eh-filter-panel, .sc-filters, .student-directory-filters,
-  .audit-filter-panel, .financial-filters, .resource-state, .portal-state, .portal-summary-strip, .academic-credit-summary,
+  .audit-filter-panel, .financial-filters, .resource-state, .portal-state, .portal-summary-strip,
   .academic-workflow-facts, .timetable, .info-strip, .academic-history-section
 ) {
   background-color: var(--paper);
@@ -31,7 +31,6 @@
 
 /* Summary strips and fact grids are boxes now, so their content needs breathing room from the edge. */
 .ed-shell .ed-main .portal-summary-strip { padding: 16px 24px; }
-.ed-shell .ed-main .academic-credit-summary { padding: 16px 24px; }
 .ed-shell .ed-main .academic-workflow-facts { padding: 16px 24px; column-gap: 24px; }
 .ed-shell .ed-main .registered-courses-table caption { padding: 20px 20px 16px; }
 

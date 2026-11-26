@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROLE_NAV, workspaceNavigation } from '../../client/src/components/layout/navigationConfig.js';
-import { formatDate, formatDateTime, formatMoney, statusTone } from '../../client/src/utils/presentation.js';
+import { cairoDateKey, formatDate, formatDateTime, formatMoney, statusTone } from '../../client/src/utils/presentation.js';
 
 test('nested academic routes keep the correct role parent and current-page label',()=>{
   for(const role of ['Advisor','Coordinator','Administrator']) {
@@ -33,6 +33,14 @@ test('presentation formats unambiguous Cairo dates and preserves missing amounts
   assert.match(formatMoney(0),/0\.00/);
   assert.equal(formatMoney(undefined),'—');
   assert.equal(formatMoney('invalid'),'—');
+});
+
+test('the removal queue uses the displayed Cairo day around midnight', () => {
+  assert.equal(cairoDateKey('2026-11-12T21:59:59Z'), '2026-11-12');
+  assert.equal(cairoDateKey('2026-11-12T22:00:00Z'), '2026-11-13');
+  assert.equal(cairoDateKey('2026-11-12T23:38:03.241Z'), '2026-11-13');
+  assert.equal(cairoDateKey(null), '');
+  assert.equal(cairoDateKey('invalid'), '');
 });
 
 test('status variants distinguish unpublished and inactive from their positive counterparts',()=>{

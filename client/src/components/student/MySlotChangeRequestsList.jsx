@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import { formatDateTime as dateLabel } from "../../utils/presentation";
 import PageNumbers from '../common/PageNumbers';
 import { useEffect, useState } from 'react';
@@ -68,11 +69,11 @@ export default function MySlotChangeRequestsList({ refreshKey = 0 }) {
   const data = result.data;
   return <section className="my-slot-change-requests" aria-label="My slot-change requests">
     <RequestStatusButtons statuses={['Pending', 'Approved', 'Rejected', 'Withdrawn']} selected={status} onSelect={changeStatus} label="My slot-change request status" />
-    {result.loading && <p role="status">Loading requests...</p>}
+    {result.loading && <PortalState tone="loading" compact title="Loading requests" />}
     {result.error && <div role="alert"><p className="form-error">{result.error}</p>
       <button type="button" className="secondary" onClick={refresh}>Retry</button></div>}
     {data && <>
-      {!data.items.length && <p role="status">You have no {status.toLowerCase()} slot-change requests.</p>}
+      {!data.items.length && <PortalState compact title={`No ${status.toLowerCase()} slot-change requests`} />}
       {data.items.map(request => <article key={request.id} className="data-card" style={{ padding: 20, marginBottom: 16 }}>
         <h3>{request.course.code}{request.course.name ? ` - ${request.course.name}` : ''}</h3>
         <p><strong>Status: {request.status}</strong> | {labels[request.componentType] || request.componentType}</p>

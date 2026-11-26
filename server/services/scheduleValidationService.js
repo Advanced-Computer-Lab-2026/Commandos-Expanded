@@ -195,7 +195,9 @@ export function inspectDraft(ctx) {
     if (projects.length > 1) add('DUPLICATE_PROJECT', 'The bachelor project is registered more than once.');
     const eligibility = bachelorEligibility(student, courses);
     if (!eligibility.eligible) add('BACHELOR_PROJECT_RULE', eligibility.reason);
-    if (projects.some(p => p.bachelorSeason !== term.season || p.creditHours !== 0)) add('BACHELOR_PROJECT_RULE', 'The bachelor project must match this term and carry no taught-course credit hours.');
+    if (projects.some(p => !['Winter', 'Spring'].includes(p.bachelorSeason) || p.creditHours !== 0)) {
+      add('BACHELOR_PROJECT_RULE', 'The bachelor project needs a Winter or Spring season and must carry zero taught-course credit hours.');
+    }
     try { validateCompanionCourses(selected, courses); } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       add('BACHELOR_PROJECT_RULE', error.message);

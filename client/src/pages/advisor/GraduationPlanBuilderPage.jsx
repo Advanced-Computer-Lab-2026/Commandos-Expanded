@@ -131,7 +131,7 @@ export default function GraduationPlanBuilderPage() {
         <ApprovedPlanExitExams courses={approvedExitExamCourses} />
         <details className="plan-step-rules"><summary>Planning rules</summary><p>{resource.data.notice}</p><p>Published offerings, prerequisite order and term credit-hour limits are checked again when saving. Unfinished plans can be saved privately.</p></details>
       </>}
-      {(studentId || draftId) && !resource.data && !resource.error && <p role="status">Loading remaining courses and planning limits...</p>}
+      {(studentId || draftId) && !resource.data && !resource.error && <PortalState tone="loading" compact title="Loading remaining courses and planning limits" />}
       {resource.error && <p className="form-error" role="alert">{resource.error}</p>}
       {!!placementIssues.length && <div className="form-error" role="alert"><p>Update the selected courses before saving:</p><ul>{placementIssues.map((issue,index) => <li key={index}>{issue}</li>)}</ul></div>}
       <footer className="plan-step-actions">
@@ -146,7 +146,7 @@ export default function GraduationPlanBuilderPage() {
     </div>
     <div className="graduation-plan-panel" role="tabpanel" id={`${tabId}-private-panel`} aria-labelledby={`${tabId}-private-tab`} hidden={activeTab !== 'private'}>
     <section className="private-plans-section">
-      {drafts.loading && <p role="status">Loading drafts...</p>}
+      {drafts.loading && <PortalState tone="loading" compact title="Loading drafts" />}
       {drafts.error && <p role="alert" className="form-error">{drafts.error}</p>}
       {drafts.data?.plans.length === 0 && <PortalState title="No private drafts" description="Open Student and Planning Context to begin a private graduation plan." />}
       {!!drafts.data?.plans.length && <div className="table-scroll"><table className="submitted-plans-table private-plans-table">

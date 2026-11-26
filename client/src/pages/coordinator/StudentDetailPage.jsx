@@ -59,8 +59,8 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
   const canViewCourseSelection = student.studentType === 'Advising Student' && ['Advisor', 'Coordinator'].includes(user.role);
   const view = new URLSearchParams(search);
 
-  if (canViewCourseSelection && view.get('view') === 'courses') {
-    const projectSetup = user.role === 'Coordinator' && view.get('tab') === 'project';
+  if (view.get('view') === 'courses' && canViewCourseSelection) {
+    const projectSetup = view.get('tab') === 'project';
     return <ScheduleCourseSelectionView student={student} studentId={id} profilePath={`${basePath}/${id}`} state={state}
       projectSetup={projectSetup} onDraftChanged={() => setReloadKey(key => key + 1)} />;
   }

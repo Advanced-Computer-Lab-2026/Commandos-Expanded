@@ -13,6 +13,7 @@ const id = value => String(value?._id ?? value ?? '');
 const exactCodes = (a, b) => a.length === b.length && a.every((code, i) => code === b[i]);
 const codeSet = schedule => [...registeredCourseCodes(schedule)].sort();
 const group = value => String(value ?? '').trim();
+const pendingStatuses = ['Open', 'Saved']; // Saved requests from the previous workflow can still be withdrawn or expire.
 
 function validateProcessedStandard(schedule, termId) {
   if (!schedule || schedule.scheduleType !== 'Standard' || schedule.status !== 'Processed' || id(schedule.term) !== id(termId)) {
@@ -25,7 +26,7 @@ function validateProcessedStandard(schedule, termId) {
 
 async function expireOverdue(term, session) {
   if (term?.normalStudentSwapDeadline && new Date() >= new Date(term.normalStudentSwapDeadline)) {
-    await SwapRequest.updateMany({ term: term._id, status: 'Open' }, { $set: { status: 'Expired' } }, { session });
+    await SwapRequest.updateMany({ term: term._id, status: { $in: pendingStatuses } }, { $set: { status: 'Expired' } }, { session });
   }
 }
 
@@ -38,7 +39,39 @@ function scheduleProjection(schedule) {
   };
 }
 
+async function validateDesiredGroups(userId, currentGroup, desiredGroups) {
+  if (desiredGroups.some(value => value === currentGroup)) throw new ApiError(400, 'Your current group cannot be a desired group.');
+  const firstPage = await findEligibleSwapGroups(userId, { page: 1, limit: 100 });
+  const pageCount = Math.ceil(firstPage.total / firstPage.limit);
+  const otherPages = await Promise.all(Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) => findEligibleSwapGroups(userId, { page: index + 2, limit: 100 })));
+  const eligible = new Set([firstPage, ...otherPages].flatMap(page => page.items.map(item => group(item.studyGroup)).filter(value => value && value !== currentGroup)));
+  if (desiredGroups.some(value => !eligible.has(value))) throw new ApiError(400, 'One or more desired groups are no longer eligible. Refresh the available groups and try again.');
+}
+
+function requestSummary(request) {
+  const { status, requesterGroup, desiredGroups, createdAt } = request;
+  return { id: id(request), status, requesterGroup, desiredGroups, createdAt };
+}
+
+async function lockRequestSchedule(userId, term, schedule, session) {
+  const liveTerm = await AcademicTerm.findOne({ _id: term._id, isCurrent: true }).session(session);
+  checkDeadline(liveTerm, 'swap');
+  const liveSchedule = await Schedule.findOne({ _id: schedule._id, student: userId, term: term._id })
+    .populate('selectedCourses.course', 'code').session(session);
+  const liveCodes = validateProcessedStandard(liveSchedule, term._id);
+  if (liveSchedule.version !== schedule.version || group(liveSchedule.studyGroup) !== group(schedule.studyGroup)
+    || !exactCodes(liveCodes, codeSet(schedule))) {
+    throw new ApiError(409, 'Your processed schedule changed. Refresh and try again.');
+  }
+  await Schedule.updateOne({ _id: liveSchedule._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
+}
+
+function notifyRequestOpened(userId, request, session) {
+  return notifyStudent({ studentId: userId, event: 'swapOpen', sourceId: request._id, message: 'Your group-based schedule swap request is open.', session });
+}
+
 export async function createSwapRequest(userId, body) {
+  if (body?.activate === false) throw new ApiError(400, 'Swap requests become active on submission. Refresh the page and submit again.');
   const { schedule, term } = await loadMySchedule({ _id: userId, role: 'Normal Student' });
   if (!schedule || schedule.scheduleType !== 'Standard' || schedule.status !== 'Processed') throw new ApiError(409, 'Only a processed standard schedule can submit a whole-schedule swap request.');
   checkDeadline(term, 'swap');
@@ -49,29 +82,16 @@ export async function createSwapRequest(userId, body) {
     throw new ApiError(400, 'Select one or more desired groups.');
   }
   const desiredGroups = [...new Set(requested.map(group))];
-  if (desiredGroups.some(value => value === currentGroup)) throw new ApiError(400, 'Your current group cannot be a desired group.');
-  const firstPage = await findEligibleSwapGroups(userId, { page: 1, limit: 100 });
-  const pageCount = Math.ceil(firstPage.total / firstPage.limit);
-  const otherPages = await Promise.all(Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) => findEligibleSwapGroups(userId, { page: index + 2, limit: 100 })));
-  const eligible = new Set([firstPage, ...otherPages].flatMap(page => page.items.map(item => group(item.studyGroup)).filter(value => value && value !== currentGroup)));
-  if (desiredGroups.some(value => !eligible.has(value))) throw new ApiError(400, 'One or more desired groups are no longer eligible. Refresh the available groups and try again.');
+  await validateDesiredGroups(userId, currentGroup, desiredGroups);
   const codes = codeSet(schedule);
   if (!codes.length || codes.length !== schedule.selectedCourses.length) throw new ApiError(409, 'Your schedule has missing or duplicate course codes. Contact your coordinator.');
   try {
     return await SwapRequest.db.transaction(async session => {
-      const liveTerm = await AcademicTerm.findOne({ _id: term._id, isCurrent: true }).session(session);
-      checkDeadline(liveTerm, 'swap');
-      const liveSchedule = await Schedule.findOne({ _id: schedule._id, student: userId, term: term._id })
-        .populate('selectedCourses.course', 'code').session(session);
-      const liveCodes = validateProcessedStandard(liveSchedule, term._id);
-      if (liveSchedule.version !== schedule.version || group(liveSchedule.studyGroup) !== currentGroup || !exactCodes(liveCodes, codes)) {
-        throw new ApiError(409, 'Your processed schedule changed. Refresh before submitting a swap request.');
-      }
-      await Schedule.updateOne({ _id: liveSchedule._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
+      await lockRequestSchedule(userId, term, schedule, session);
       const [request] = await SwapRequest.create([{ requesterStudent: userId, term: term._id, requesterGroup: currentGroup,
-        requesterSchedule: schedule._id, requesterCourseCodes: codes, desiredGroups }], { session });
-      await notifyStudent({ studentId: userId, event: 'swapOpen', sourceId: request._id, message: 'Your group-based schedule swap request is open.', session });
-      return { id: id(request), status: request.status, requesterGroup: request.requesterGroup, desiredGroups: request.desiredGroups, createdAt: request.createdAt };
+        requesterSchedule: schedule._id, requesterCourseCodes: codes, desiredGroups, status: 'Open' }], { session });
+      await notifyRequestOpened(userId, request, session);
+      return requestSummary(request);
     });
   } catch (error) {
     if (error?.code === 11000) throw new ApiError(409, 'You already have an open whole-schedule swap request. Withdraw it before submitting another.');
@@ -139,8 +159,9 @@ export async function completeSwapRequest(userId, requestId) {
     if (!request.desiredGroups.includes(group(responder.studyGroup))) throw new ApiError(409, 'Your current group is not one of this request’s desired groups.');
     if (group(request.requesterGroup) !== group(requester.studyGroup)) throw new ApiError(409, 'The requester’s current group changed.');
     const withdrawnAt = new Date();
-    // The responder's former request closes before the replacement swap.
-    await SwapRequest.updateMany({ requesterStudent: userId, term: term._id, status: 'Open' },
+    // Both students are leaving the groups their other requests were saved for.
+    await SwapRequest.updateMany({ _id: { $ne: request._id }, requesterStudent: { $in: [request.requesterStudent, userId] },
+      term: term._id, status: { $in: pendingStatuses } },
       { $set: { status: 'Withdrawn', withdrawnAt, updatedAt: withdrawnAt } }, { session, timestamps: false });
     const completedAt = new Date(Math.max(Date.now(), +withdrawnAt + 1));
     const changed = await SwapRequest.updateOne({ _id: request._id, status: 'Open', term: term._id, requesterSchedule: requester._id },
@@ -161,8 +182,8 @@ export async function completeSwapRequest(userId, requestId) {
 export async function withdrawSwapRequest(userId, requestId) {
   if (!mongoose.isValidObjectId(requestId)) throw new ApiError(400, 'Invalid swap request id.');
   const result = await SwapRequest.db.transaction(async session => {
-    const request = await SwapRequest.findOne({ _id: requestId, requesterStudent: userId, status: 'Open' }).session(session);
-    if (!request) throw new ApiError(409, 'Only your own open swap request can be withdrawn.');
+    const request = await SwapRequest.findOne({ _id: requestId, requesterStudent: userId, status: { $in: pendingStatuses } }).session(session);
+    if (!request) throw new ApiError(409, 'Only your own saved or active swap request can be withdrawn.');
     const term = await AcademicTerm.findById(request.term).session(session);
     const expired = !term || new Date() >= new Date(term.normalStudentSwapDeadline);
     request.status = expired ? 'Expired' : 'Withdrawn';

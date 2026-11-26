@@ -1,3 +1,4 @@
+import PortalState from '../layout/PortalState';
 import { formatDateTime } from '../../utils/presentation';
 import { useId, useState } from 'react';
 import Modal from '../admin/Modal';
@@ -29,7 +30,7 @@ export default function SubmittedPlanModal({ plan, onClose, showResponse = false
               <td>{item.courseName || item.course?.name || 'Not recorded'}</td>
               <td>{item.creditHours ?? item.course?.creditHours ?? 'Not recorded'}</td>
             </tr>)}</tbody></table></div>
-        </div>) : <p>No courses planned for {season}.</p>}
+        </div>) : <PortalState compact title={`No courses planned for ${season}`} />}
       </section>
       <ApprovedPlanExitExams courses={exams.map(item => ({ code:item.courseCode || item.course?.code, name:item.courseName || item.course?.name, creditHours:item.creditHours ?? item.course?.creditHours }))} />
       {showResponse && <section className="submitted-plan-response" aria-label="Coordinator response">

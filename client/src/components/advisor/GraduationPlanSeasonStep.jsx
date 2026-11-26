@@ -1,10 +1,11 @@
+import PortalState from '../layout/PortalState';
 import { useState } from 'react';
 import { coursePlacementReason, planTermKey, plannedCourseId } from '../../utils/graduationPlanEligibility';
 
 export default function GraduationPlanSeasonStep({ context, season, termsPlan, onChange, disabled }) {
   const [search, setSearch] = useState('');
   const term = context.terms.find(item => item.termSeason === season);
-  if (!term) return <p role="alert">No {season} term is available in the planning period.</p>;
+  if (!term) return <PortalState tone="info" compact title={`No ${season} term available`} description="There is no term for this season in the planning period." />;
   const selected = termsPlan.find(item => planTermKey(item) === planTermKey(term))?.courses || [];
   const selectedIds = new Set(selected.map(plannedCourseId));
   const selectedHours = selected.filter(item => !item.isExitExam && !context.remainingCourses.some(course => course.id === plannedCourseId(item) && course.exitExamApproved)).reduce((sum, item) => sum + (context.remainingCourses.find(course => course.id === plannedCourseId(item))?.creditHours || 0), 0);
@@ -28,6 +29,6 @@ export default function GraduationPlanSeasonStep({ context, season, termsPlan, o
         return <tr key={course.id}><td><input type="checkbox" aria-label={`Include ${course.code} in ${season}`} checked={selectedIds.has(course.id)} disabled={disabled} onChange={event => toggle(course, event.target.checked)} /></td>
           <td><strong>{course.code}</strong><span className="cell-subtitle">{course.name}</span>{course.isFailed && <span className="cell-subtitle">Failed course</span>}{reason && <span className="form-error">{reason}</span>}</td><td>{course.creditHours}</td><td>{course.prerequisiteCodes?.join(', ') || 'None'}</td></tr>;
       })}</tbody></table></div>
-    {!courses.length && <p role="status">No eligible {season} courses match. Eligibility uses published offerings, prerequisites, existing selections and the term allowance.</p>}
+    {!courses.length && <PortalState compact title={`No eligible ${season} courses`} description="Eligibility depends on published offerings, prerequisites, existing selections and the term allowance." />}
   </section>;
 }

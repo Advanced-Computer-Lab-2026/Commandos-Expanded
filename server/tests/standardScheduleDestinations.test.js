@@ -21,3 +21,10 @@ test('incomplete tutorial tracks, missing labels, mixed parent groups and clashe
   assert.equal(standardScheduleDestinations({...template,slots},current).length,0);
  }
 });
+test('a Bachelor Project without weekly slots remains on the schedule preview', () => {
+  const project = { courseCode: 'BACHELOR-PROJECT', isBachelorProject: true };
+  const result = standardScheduleDestinations(template, { ...current, selectedCourses: [...current.selectedCourses, project] });
+  assert.equal(result.length, 1);
+  assert.ok(result[0].selectedCourses.includes(project));
+  assert.equal(result[0].assignedSlots.length, 4);
+});

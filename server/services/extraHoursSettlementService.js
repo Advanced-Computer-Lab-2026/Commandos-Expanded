@@ -12,9 +12,10 @@ import Schedule from '../models/Schedule.js';
 import Course from '../models/Course.js';
 import CourseOffering from '../models/CourseOffering.js';
 import { ApiError } from '../utils/ApiError.js';
-import { requireActor, referenceId, validateId } from '../utils/advisingRules.js';
-import { creditAllowance, isProbation, validateCompanionCourses } from './bachelorProjectService.js';
+import { requireActor, referenceId, validateId, extraHoursStudentRoles } from '../utils/advisingRules.js';
+import { creditAllowance, isProbation, validateCompanionCourses, validateProjectCompanionState } from './bachelorProjectService.js';
 import { currentHourPolicy, lockHourPolicy } from './extraHoursLimitService.js';
+import { assertNormalProjectDraft } from './extraHoursEligibilityService.js';
 import { slotAllowsMajor, effectiveSlotMajor } from '../utils/slotMajor.js';
 import { stripeConfiguration, stripeConfigured, stripeProvider, verifyStripeWebhook } from './stripeProvider.js';
 
@@ -51,8 +52,8 @@ async function noPendingGateway(request, session) {
 }
 
 async function settlementContext(request, session) {
-  const student = await User.findOne({ _id: request.student, role: 'Advising Student', isActive: true }).session(session).lean();
-  if (!student) throw new ApiError(409, 'The active advising student account is unavailable.');
+  const student = await User.findOne({ _id: request.student, role: { $in: extraHoursStudentRoles }, isActive: true }).session(session).lean();
+  if (!student) throw new ApiError(409, 'The active student account is unavailable.');
   if (isProbation(student)) throw new ApiError(409, 'Probation students cannot receive extra hours. Ask the Coordinator to review this request.');
   const catalogue = await Course.find({}).session(session).lean();
   const courses = [];
@@ -63,15 +64,20 @@ async function settlementContext(request, session) {
     if (course.creditHours !== item.creditHours) throw new ApiError(409, 'Approved course hours changed. Ask the Coordinator to review the request before settlement.');
     courses.push({ course, item });
   }
-  const schedule = await Schedule.findOne({ student: request.student, term: request.term }).session(session)
-    ?? new Schedule({ student: request.student, term: request.term, scheduleType: 'Advising',
+  const normal = student.role === 'Normal Student';
+  const term = await AcademicTerm.findById(request.term).session(session).lean();
+  if (!term) throw new ApiError(409, 'The request term is no longer available.');
+  let schedule = await Schedule.findOne({ student: request.student, term: request.term }).session(session);
+  if (normal) assertNormalProjectDraft(student, schedule, term, catalogue);
+  if (normal) await validateProjectCompanionState({student, term, courses: catalogue}, schedule.selectedCourses, session);
+  schedule ??= new Schedule({ student: request.student, term: request.term, scheduleType: 'Advising',
       status: 'Draft', studyGroup: student.studyGroup, allowedCreditHours: creditAllowance(student),
       remainingCreditHours: creditAllowance(student) });
-  if (schedule.scheduleType !== 'Advising') throw new ApiError(409, 'The existing schedule is not an advising schedule. Ask the Advisor to review it.');
+  if (!normal && schedule.scheduleType !== 'Advising') throw new ApiError(409, 'The existing schedule is not an advising schedule. Ask the Advisor to review it.');
   if (!['Draft', 'Reopened', 'Ready for Student Review'].includes(schedule.status)) throw new ApiError(409, 'Reopen the processed schedule with a reason before activating extra hours.');
   const existing = new Set(schedule.selectedCourses.map(item => referenceId(item.course)));
   const duplicate = courses.find(({ course }) => existing.has(String(course._id)));
-  if (duplicate) throw new ApiError(409, `Course ${duplicate.course.code} is already in the advising schedule.`);
+  if (duplicate) throw new ApiError(409, `Course ${duplicate.course.code} is already in the schedule.`);
   const requestedHours = courses.reduce((sum, { item, course }) => sum + Number(item.extraCreditHours ?? item.creditHours ?? course.creditHours), 0);
   if (Math.abs(requestedHours - request.totalRequestedHours) > 1e-6) throw new ApiError(409, 'Approved course hours do not match the approved extra-hours total.');
   const additions = courses.map(({ course, item }) => ({
@@ -81,16 +87,14 @@ async function settlementContext(request, session) {
   }));
   const selectedCourses = [...schedule.selectedCourses, ...additions];
   if (selectedCourses.some(row => row.isBachelorProject)) validateCompanionCourses(selectedCourses, catalogue);
-  const term = await AcademicTerm.findById(request.term).session(session).lean();
-  if (!term) throw new ApiError(409, 'The request term is no longer available.');
-  const policy = await currentHourPolicy({ student, term, selectedCourses, catalogue, session });
+  const policy = normal ? { maxAllowed: 34 } : await currentHourPolicy({ student, term, selectedCourses, catalogue, session });
   const total = selectedCourses.reduce((sum, row) => sum + Number(row.creditHours), 0);
   if (!Number.isFinite(total) || total > policy.maxAllowed) throw new ApiError(409, `The current schedule would exceed the ${policy.maxAllowed}-hour maximum. Ask the Advisor to review the draft and request.`);
   const priorApprovals = await ExtraHoursRequest.find({ _id:{ $ne:request._id }, student:request.student, term:request.term,
     coordinatorDecision:'Approved', isHoursActivated:true, settlementStatus:{ $in:['Paid','Deferred to Next Installment'] } }).select('totalRequestedHours').session(session).lean();
   const coveredHours = Math.min(34, creditAllowance(student) + request.totalRequestedHours + priorApprovals.reduce((sum, approval) => sum + approval.totalRequestedHours, 0));
   if (total > coveredHours + 1e-6) throw new ApiError(409, 'The draft changed and now needs more extra hours than this request approves. Ask the Advisor to submit a revised request before settlement.');
-  return { student, schedule, courses, additions, requestedHours, policy, total };
+  return { student, schedule, courses, additions, requestedHours, policy, total, term };
 }
 
 async function activateApprovedCourses(request, session) {
@@ -123,7 +127,8 @@ async function activateApprovedCourses(request, session) {
         endTime: slot.endTime, room: slot.room });
     }
   }
-  const baseAllowance = creditAllowance(student);
+  const normal = student.role === 'Normal Student';
+  const baseAllowance = normal ? 0 : creditAllowance(student);
   const priorApprovals = await ExtraHoursRequest.find({ _id: { $ne: request._id }, student: request.student, term: request.term,
     coordinatorDecision: 'Approved', isHoursActivated: true, settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } }).select('totalRequestedHours').session(session).lean();
   const newAllowance = Math.min(34, baseAllowance + requestedHours + priorApprovals.reduce((sum, approval) => sum + approval.totalRequestedHours, 0));
@@ -137,10 +142,10 @@ async function activateApprovedCourses(request, session) {
   // Keep the metadata of a legitimate reopening; settlement is not reopening.
   schedule.version += 1;
   await schedule.save({ session });
-  const updated = await User.updateOne({ _id: request.student, role: 'Advising Student' },
-    { $inc: { __v: 1 }, $set: { creditHourAllowance: baseAllowance, workflowStatus: 'Draft', blockingStep: 'Awaiting Draft Completion' } },
+  const updated = await User.updateOne({ _id: request.student, role: student.role },
+    { $inc: { __v: 1 }, ...(normal ? {} : { $set: { creditHourAllowance: baseAllowance, workflowStatus: 'Draft', blockingStep: 'Awaiting Draft Completion' } }) },
     { session, runValidators: true });
-  if (updated.modifiedCount !== 1) throw new ApiError(409, 'The advising student account changed during settlement.');
+  if (updated.modifiedCount !== 1) throw new ApiError(409, 'The student account changed during settlement.');
   request.isHoursActivated = true;
 }
 
@@ -148,10 +153,13 @@ async function lockSettlementContext(context, session) {
   await User.updateOne({ _id: context.student._id, isActive: true }, { $inc: { __v: 1 } }, { session, timestamps: false });
   await Course.updateMany({ _id: { $in: context.courses.map(({ course }) => course._id) } }, { $inc: { __v: 1 } }, { session, timestamps: false });
   await lockHourPolicy(context.policy, session);
+  if (context.student.role === 'Normal Student') {
+    await AcademicTerm.updateOne({ _id: context.term._id, isCurrent: true }, { $inc: { __v: 1 } }, { session, timestamps: false });
+  }
 }
 
 export async function startStripeCheckout(actor, requestId, retry = false) {
-  requireActor(actor, ['Advising Student']);
+  requireActor(actor, extraHoursStudentRoles);
   const config = stripeConfiguration();
   const attempt = await ExtraHoursRequest.db.transaction(async session => {
     const request = await ownedRequest(referenceId(actor), requestId, session);
@@ -271,7 +279,7 @@ export async function processStripeWebhook(rawBody, signature) {
 }
 
 export async function getMyStripeAttemptStatus(actor, attemptId) {
-  requireActor(actor, ['Advising Student']);
+  requireActor(actor, extraHoursStudentRoles);
   validateId(attemptId);
   const query = { _id: attemptId, student: referenceId(actor), provider: 'Stripe' };
   let attempt = await PaymentAttempt.findOne(query).select('status failureReason transactionReference gatewayOrderId').lean();
@@ -284,7 +292,7 @@ export async function getMyStripeAttemptStatus(actor, attemptId) {
 }
 
 export async function cancelMyStripeAttempt(actor, attemptId) {
-  requireActor(actor, ['Advising Student']);
+  requireActor(actor, extraHoursStudentRoles);
   validateId(attemptId);
   const config = stripeConfiguration();
   const attempt = await PaymentAttempt.findOne({ _id: attemptId, student: referenceId(actor), provider: 'Stripe' }).lean();
@@ -307,7 +315,7 @@ export async function cancelMyStripeAttempt(actor, attemptId) {
 }
 
 export async function listMyExtraHoursSettlements(actor, options = {}) {
-  requireActor(actor, ['Advising Student']);
+  requireActor(actor, extraHoursStudentRoles);
   const studentId = referenceId(actor);
   const requestFilter = { student: studentId, ...(options.includeDecisions === 'true' ? {} : { coordinatorDecision: 'Approved' }) };
   let requests = await ExtraHoursRequest.find(requestFilter)
@@ -344,7 +352,7 @@ export async function listMyExtraHoursSettlements(actor, options = {}) {
 }
 
 export async function chooseSettlement(actor, requestId, body) {
-  requireActor(actor, ['Advising Student']);
+  requireActor(actor, extraHoursStudentRoles);
   if (!['Pay Now', 'Defer'].includes(body?.choice)) throw new ApiError(400, 'Choose Pay Now or Defer.');
   const studentId = referenceId(actor);
   return ExtraHoursRequest.db.transaction(async session => {
@@ -387,8 +395,8 @@ async function settleWallet(studentId, requestId) {
     const request = await ownedRequest(studentId, requestId, session);
     await noPendingGateway(request, session);
     if (request.paymentChoice !== 'Pay Now' || request.isHoursActivated || !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus)) throw new ApiError(409, 'Choose Pay Now before paying this request.');
-    const user = await User.findOne({ _id: studentId, role: 'Advising Student' }).select('walletBalance').session(session);
-    if (!user) throw new ApiError(404, 'Advising student not found.');
+    const user = await User.findOne({ _id: studentId, role: { $in: extraHoursStudentRoles }, isActive: true }).select('walletBalance').session(session);
+    if (!user) throw new ApiError(404, 'Student not found.');
     if (!Number.isFinite(user.walletBalance) || money(user.walletBalance) < money(request.totalCost)) {
       const previous = await PaymentAttempt.find({ request: request._id }).session(session).lean();
       const attemptNumber = previous.length + 1;
@@ -413,20 +421,20 @@ async function settleWallet(studentId, requestId) {
 }
 
 export async function payMyRequest(actor, requestId, body) {
-  requireActor(actor, ['Advising Student']);
+  requireActor(actor, extraHoursStudentRoles);
   if (body?.method === 'Wallet') return settleWallet(referenceId(actor), requestId);
   if (body?.method === 'Stripe') return startStripeCheckout(actor, requestId, false);
   throw new ApiError(400, 'Choose Wallet or Stripe.');
 }
 
 export async function retryMyPayment(actor, requestId, body) {
-  requireActor(actor, ['Advising Student']);
+  requireActor(actor, extraHoursStudentRoles);
   if (body?.method === 'Stripe') return startStripeCheckout(actor, requestId, true);
   throw new ApiError(400, 'Choose Stripe to retry the payment.');
 }
 
 export async function getMyFinancialDocument(actor, recordId) {
-  requireActor(actor, ['Advising Student']);
+  requireActor(actor, extraHoursStudentRoles);
   validateId(recordId);
   const record = await FinancialRecord.findOne({ _id: recordId, student: referenceId(actor), recordType: { $in: ['Payment Receipt', 'Deferred-Payment Confirmation'] } })
     .populate('request', 'totalRequestedHours').populate('student', 'fullName studentId').populate('linkedInstallment', 'reference outstandingCents label').lean();

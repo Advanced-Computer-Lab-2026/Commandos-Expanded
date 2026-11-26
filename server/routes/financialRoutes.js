@@ -6,6 +6,7 @@ import * as controller from '../controllers/financialController.js';
 import { listStaffFinancialRecords, getStaffFinancialRecord, exportStaffFinancialRecords } from '../services/staffFinancialRecordsService.js';
 import { staffFinancialRoles, reverseStaffFinancialRecord } from '../services/extraHoursReversalService.js';
 import { requestFinancialReversal, listFinancialReversalRequests, decideFinancialReversalRequest } from '../services/financialReversalRequestService.js';
+import { extraHoursStudentRoles } from '../utils/advisingRules.js';
 const router = Router();
 router.post('/stripe/webhook', asyncHandler(controller.stripeWebhook));
 router.use(auth);
@@ -25,7 +26,7 @@ router.get('/records/:id', role(...staffFinancialRoles), asyncHandler(async (req
 router.post('/records/:id/reverse', role(...staffFinancialRoles), asyncHandler(async (req, res) => {
   res.json(await reverseStaffFinancialRecord(req.user, req.params.id, req.body));
 }));
-router.use('/me', role('Advising Student'));
+router.use('/me', role(...extraHoursStudentRoles));
 router.post('/me/documents/:recordId/reversal-request', asyncHandler(async (req, res) => res.status(201).json(await requestFinancialReversal(req.user, req.params.recordId, req.body))));
 router.get('/me/wallet', asyncHandler(async (req, res) => {
   await controller.myWallet(req, res);

@@ -206,6 +206,12 @@ export function validateCompanionCourses(rows, courses) {
   if (core > 2 || humanities > 2) throw new ApiError(409, 'At most two core courses and two humanities may accompany the bachelor project.');
   return companions;
 }
+function projectSeasonRegistrationReason(season, draftSeason) {
+  if (!seasons.includes(season)) return 'Choose Winter or Spring for the Bachelor Project.';
+  if (season !== draftSeason) return `The ${season} Bachelor Project season does not match the current ${draftSeason} draft. Choose ${draftSeason} to register it in this draft.`;
+  return null;
+}
+
 export async function addBachelorProjectToDraft(actor, studentId, body) {
   staff(actor);
   const input = bodyFields(body, ['expectedVersion', 'season']);
@@ -220,7 +226,8 @@ export async function addBachelorProjectToDraft(actor, studentId, body) {
     if (!ctx.value.eligibility.eligible) throw new ApiError(409, ctx.value.eligibility.reason);
     const season = input.season ?? ctx.selection?.season;
     if (!seasons.includes(ctx.term.season)) throw new ApiError(409, 'Bachelor Projects can only be added to Winter or Spring drafts.');
-    if (!seasons.includes(season)) throw new ApiError(409, 'Choose Winter or Spring for the Bachelor Project.');
+    const seasonReason = projectSeasonRegistrationReason(season, ctx.term.season);
+    if (seasonReason) throw new ApiError(409, seasonReason);
     if (schedule.selectedCourses.some(isProject)) throw new ApiError(409, 'The bachelor project is already registered in this term.');
     const approvals = await validateProjectCompanionState(ctx, schedule.selectedCourses, session);
     if (approvals.length) await ExtraHoursRequest.updateMany({ _id: { $in: approvals.map(request => request._id) } }, { $inc: { __v: 1 } }, { session, timestamps: false });
@@ -1123,6 +1130,6 @@ async function projectRegistrationAvailability(ctx) {
     if (error.status !== 409) throw error;
     return denied(error.message);
   }
-  const reason = seasons.includes(ctx.selection?.season) ? null : 'Choose Winter or Spring for the Bachelor Project.';
+  const reason = projectSeasonRegistrationReason(ctx.selection?.season, ctx.term.season);
   return { allowed: !reason, reason, draftBlockReason: null };
 }

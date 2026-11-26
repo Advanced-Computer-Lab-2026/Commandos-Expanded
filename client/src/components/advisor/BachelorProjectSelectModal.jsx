@@ -129,8 +129,11 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged, 
   const registeredProject = data.schedule?.selectedCourses.find(row => row.isBachelorProject);
   const registered = Boolean(registeredProject);
   const season = registeredProject?.bachelorSeason ?? seasonChoice ?? data.selection.season ?? '';
-  const registrationReason = data.projectRegistration?.draftBlockReason
-    || (!season ? 'Choose a season for this registration.' : null);
+  const draftSeason = data.term?.season;
+  const seasonMatchesDraft = season === draftSeason && ['Winter', 'Spring'].includes(season);
+  const seasonReason = !season ? 'Choose a season for this registration.'
+    : !seasonMatchesDraft ? `The ${season} Bachelor Project season does not match the current ${draftSeason} draft. Choose ${draftSeason} to register it in this draft.` : null;
+  const registrationReason = data.projectRegistration?.draftBlockReason || seasonReason;
   const missingEnglish = data.eligibility?.missingEnglish || [];
   const outstandingEarlyCourses = data.eligibility?.outstandingEarlyCourses || [];
   const ineligibilityReasons = [];
@@ -145,7 +148,7 @@ export default function BachelorProjectSelectModal({ studentId, onDraftChanged, 
   const canEditDraft = data.permissions?.canEditDraft === true;
   const editableDraft = data.schedule && ['Draft', 'Reopened'].includes(data.schedule.status);
   const editable = canEditDraft && editableDraft;
-  const canAddProject = editableDraft && !registered && ['Winter', 'Spring'].includes(season)
+  const canAddProject = editableDraft && !registered && seasonMatchesDraft
     && data.projectRegistration?.draftBlockReason === null;
   async function openCourses(phase = 'mandatory') {
     if (!editable) return;

@@ -448,26 +448,42 @@ for (const staffRole of ['Advisor', 'Coordinator']) {
     assert.equal((await http(actor, endpoint, 'DELETE', { expectedVersion: after.version })).status, 404);
   });
 }
-for (const [draftSeason, savedSeason] of [['Winter', 'Winter'], ['Spring', null]]) {
-  test(`Bachelor Project registration in a ${draftSeason} draft allows either project season without saving a preference`, async () => {
+for (const draftSeason of ['Winter', 'Spring']) {
+  test(`60 Bachelor Project registration requires the ${draftSeason} draft season`, async () => {
     await User.updateOne({ _id: student._id }, { $set: { completedCourses: completions() } });
     await AcademicTerm.updateOne({ _id: term._id }, { $set: { season: draftSeason } });
     const actor = otherAdvisor;
     const root = `/api/bachelor-project/students/${id(student)}`;
-    if (savedSeason) assert.equal((await http(actor, root + '/season', 'PUT', { season: savedSeason, expectedVersion: 0 })).status, 200);
+    const project = root + '/draft/project';
+    const oppositeSeason = draftSeason === 'Winter' ? 'Spring' : 'Winter';
+    const saved = await http(actor, root + '/season', 'PUT', { season: oppositeSeason, expectedVersion: 0 });
+    assert.equal(saved.status, 200);
     const before = (await http(actor, root)).body;
-    assert.equal(before.projectRegistration.allowed, Boolean(savedSeason));
+    assert.equal(before.projectRegistration.allowed, false);
+    assert.match(before.projectRegistration.reason, /does not match/);
     assert.equal(before.projectRegistration.draftBlockReason, null);
 
-    const season = draftSeason === 'Winter' ? 'Spring' : 'Winter';
-    const project = root + '/draft/project';
     assert.equal((await http(actor, project, 'POST', { season: 'Summer', expectedVersion: 1 })).status, 400);
-    const added = await http(actor, project, 'POST', { season, expectedVersion: 1 });
+    for (const payload of [{ expectedVersion: 1 }, { season: oppositeSeason, expectedVersion: 1 }]) {
+      const mismatch = await http(actor, project, 'POST', payload);
+      assert.equal(mismatch.status, 409);
+      assert.match(mismatch.body.message, /does not match/);
+    }
+    const unchanged = await Schedule.findById(schedule._id).lean();
+    assert.equal(unchanged.version, 1);
+    assert.equal(unchanged.selectedCourses.length, 0);
+
+    const added = await http(actor, project, 'POST', { season: draftSeason, expectedVersion: 1 });
     assert.equal(added.status, 200, JSON.stringify(added.body));
     assert.deepEqual(added.body.selection, before.selection);
-    assert.equal(added.body.schedule.selectedCourses.find(row => row.isBachelorProject).bachelorSeason, season);
-    const validation = await getDraftValidation(advisor, id(student));
+    assert.equal(added.body.schedule.selectedCourses.find(row => row.isBachelorProject).bachelorSeason, draftSeason);
+    let validation = await getDraftValidation(advisor, id(student));
     assert.equal(validation.issues.some(issue => issue.code === 'BACHELOR_PROJECT_RULE'), false);
+
+    // Legacy schedules with a mismatch must be corrected before review or processing.
+    await Schedule.updateOne({ _id: schedule._id }, { $set: { 'selectedCourses.0.bachelorSeason': oppositeSeason } });
+    validation = await getDraftValidation(advisor, id(student));
+    assert.ok(validation.issues.some(issue => issue.code === 'BACHELOR_PROJECT_RULE' && /does not match/.test(issue.message)));
   });
 }
 
@@ -502,6 +518,46 @@ async function lateSemester() {
   await User.updateOne({ _id: student._id }, { $set: { currentSemester: 8 } });
   await CourseOffering.updateOne({ _id: offering._id }, { $set: { eligibleMajorGroups: [{ major: 'CS', semester: 8 }] } });
 }
+
+test('79 explains an approval for the wrong course when the draft fits the overall hours limit', async () => {
+  await User.updateOne({ _id: student._id }, { $set: { currentSemester: 7 } });
+  const [ordinary, selected, other] = await Course.insertMany([
+    ['QA79-BASE', 'Ordinary hours', 28],
+    ['QA79-SELECTED', 'Selected extra course', 2],
+    ['QA79-SPARE', 'Unregistered extra course', 2],
+  ].map(([code, name, creditHours]) => ({
+    code, name, creditHours, totalHours: creditHours, courseType: 'core', offeringSeason: 'Winter',
+  })));
+  await Schedule.updateOne({ _id: schedule._id }, { $set: {
+    selectedCourses: [ordinary, selected].map(row => ({
+      course: row._id, courseCode: row.code, courseName: row.name, creditHours: row.creditHours,
+    })),
+    totalRegisteredHours: 30,
+  } });
+  const request = await ExtraHoursRequest.create({
+    student: student._id, advisor: advisor._id, term: term._id, totalRequestedHours: 2, totalCost: 1600,
+    coordinatorDecision: 'Approved', settlementStatus: 'Paid', isHoursActivated: true,
+    requestedCourses: [{ course: other._id, courseCode: other.code, creditHours: 2, pricePerHour: 800, subtotal: 1600 }],
+  });
+  const issues = async () => (await getDraftValidation(advisor, id(student))).issues.filter(issue => issue.code === 'CREDIT_HOUR_LIMIT');
+
+  const validation = await getDraftValidation(advisor, id(student));
+  assert.equal(validation.budget.allowedHours, 30);
+  assert.equal(validation.budget.totalRegisteredHours, 30);
+  const blocker = validation.issues.find(issue => issue.code === 'CREDIT_HOUR_LIMIT');
+  assert.match(blocker.message, /selected courses need 2 more approved extra credit hours/i);
+  assert.match(blocker.message, /unregistered courses: QA79-SPARE/);
+  assert.doesNotMatch(blocker.message, /exceed/);
+
+  await ExtraHoursRequest.updateOne({ _id: request._id }, { $set: {
+    'requestedCourses.0.course': selected._id, 'requestedCourses.0.courseCode': selected.code,
+  } });
+  assert.deepEqual(await issues(), []);
+
+  await ExtraHoursRequest.updateOne({ _id: request._id }, { $set: { isHoursActivated: false } });
+  const [overLimit] = await issues();
+  assert.match(overLimit.message, /Registered hours \(30\) exceed the allowed maximum of 28/);
+});
 
 const rawExtraRequest = () => submit();
 

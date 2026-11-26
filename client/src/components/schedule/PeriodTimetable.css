@@ -32,3 +32,11 @@
   .period-timetable tr { break-inside:avoid; }
   .ed-shell .ed-main .period-session, .period-session { print-color-adjust:exact; -webkit-print-color-adjust:exact; font-size:11px; padding:5px; }
 }
+
+.ed-shell .ed-main .period-timetable--compact th, .period-timetable--compact th {
+  color: light-dark(#000, var(--ink));
+  font-size: 11px;
+  font-weight: 800;
+}
+.period-timetable--compact thead span { margin-top: 2px; color: var(--sub); font-size: 11px; font-weight: 400; }
+.ed-shell .ed-main .period-timetable--compact td, .period-timetable--compact td { height: 52px; }

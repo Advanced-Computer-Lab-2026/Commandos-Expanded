@@ -14,7 +14,8 @@ import { ApiError } from '../utils/ApiError.js';
  */
 export async function getRequestContext(actor, studentId) {
   requireActor(actor, ['Advisor', 'Coordinator']);
-  return getExitExamEligibility(actor, studentId);
+  const context = await getExitExamEligibility(actor, studentId);
+  return { ...context, requestExists: Boolean(await ExitExamRequest.exists({ student: studentId })) };
 }
 
 function fields(body, allowed) {
@@ -33,14 +34,14 @@ export async function createExitExamRequest(actor, body) {
   validateId(body.studentId); validateId(body.courseId);
   const reason = note(body.reasonWhyCannotBeRepeated, 'An explanation of why the course cannot be repeated');
   return ExitExamRequest.db.transaction(async session => {
-    // All creation/decision paths lock the same student, serializing duplicates
-    // even across advisors without introducing a conflicting model/index.
+    // Serialize request creation with decisions for the same student.
     const lock = await User.updateOne({ _id: body.studentId, role: 'Advising Student' }, { $inc: { __v: 1 } }, { session });
     if (!lock.matchedCount) throw new ApiError(404, 'Advising student not found.');
     const eligibility = await getExitExamEligibility(actor, body.studentId);
     if (!eligibility.eligible || eligibility.course?.id !== body.courseId) throw new ApiError(409, eligibility.reason);
-    const exists = await ExitExamRequest.exists({ student: body.studentId, course: body.courseId, status: { $in: ['Pending', 'Approved'] } }).session(session);
-    if (exists) throw new ApiError(409, 'A pending or approved exit-exam request already exists for this course.');
+    if (await ExitExamRequest.exists({ student: body.studentId }).session(session)) {
+      throw new ApiError(409, 'Only one exit-exam request may be sent per student. This student already has a request.');
+    }
     const [request] = await ExitExamRequest.create([{ student: body.studentId, advisor: actor._id, course: body.courseId,
       reasonWhyCannotBeRepeated: reason, status: 'Pending' }], { session });
     await notifyCoordinators({ type: 'exitExam', requestId: request._id, studentId: body.studentId, session });

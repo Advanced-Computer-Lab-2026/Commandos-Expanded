@@ -10,6 +10,7 @@ export default function GradPlanTimeline({ termsPlan = [] }) {
     </section>}
     {taughtTerms.length > 0 && <ol aria-label="Accepted graduation-plan terms" style={{ paddingLeft: 24 }}>
     {taughtTerms.map((term, index) => <li key={term.id || `${term.academicYear}:${term.termSeason}:${index}`} style={{ marginBottom: 24 }}>
+      <h3>{term.termSeason} {term.academicYear}</h3>
       <p>Taught credit hours: <strong>{term.courses.reduce((sum, course) => sum + (course.creditHours || 0), 0)}</strong></p>
       {term.courses.length ? <div className="table-scroll"><table>
         <caption className="sr-only">Courses for {term.termSeason} {term.academicYear}</caption>

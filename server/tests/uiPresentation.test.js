@@ -2,6 +2,38 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROLE_NAV, workspaceNavigation } from '../../client/src/components/layout/navigationConfig.js';
 import { cairoDateKey, formatDate, formatDateTime, formatMoney, statusTone } from '../../client/src/utils/presentation.js';
+import { unresolvedRejectedExitExams, planPlacementIssues } from '../../client/src/utils/graduationPlanEligibility.js';
+
+test('rejected exit-exam courses stay visible with a reason until a valid taught-course placement exists', () => {
+  const term = { academicYear: '2026/2027', termSeason: 'Spring', creditHourLimit: 6 };
+  const course = { id: 'failed', code: 'CSEN 1003', name: 'Compiler', creditHours: 4,
+    offeringSeason: 'Spring', availableTerms: [], prerequisiteCodes: [], exitExamStatus: 'Rejected', exitExamApproved: false,
+    exitExamRejectionNote: 'A repeat is required.' };
+  const context = { terms: [term], remainingCourses: [course], satisfiedPrerequisiteCodes: [] };
+  assert.match(unresolvedRejectedExitExams(context, [])[0].placementReason, /No published offering/);
+  course.availableTerms = ['2026/2027:Spring'];
+  assert.match(unresolvedRejectedExitExams(context, [])[0].placementReason, /Not assigned/);
+  const terms = [{ ...term, courses: [{ course: course.id, isExitExam: false }] }];
+  assert.deepEqual(unresolvedRejectedExitExams(context, terms), []);
+  context.terms[0].creditHourLimit = 3;
+  assert.match(unresolvedRejectedExitExams(context, terms)[0].placementReason, /credit-hour limit/);
+  context.terms[0].creditHourLimit = 6;
+  course.prerequisiteCodes = ['REQUIRED'];
+  assert.match(unresolvedRejectedExitExams(context, terms)[0].placementReason, /Prerequisites/);
+});
+
+test('stale exam flags cannot resolve a rejected course or suppress its placement issue', () => {
+  const term = { academicYear: '2026/2027', termSeason: 'Spring', creditHourLimit: 6 };
+  const course = { id: 'failed', code: 'CSEN 1003', creditHours: 4, offeringSeason: 'Spring', availableTerms: ['2026/2027:Spring'],
+    prerequisiteCodes: [], exitExamStatus: 'Rejected', exitExamApproved: false };
+  const context = { terms: [term], remainingCourses: [course], satisfiedPrerequisiteCodes: [] };
+  const terms = [{ ...term, courses: [{ course: 'failed', isExitExam: true }] }];
+  assert.equal(unresolvedRejectedExitExams(context, terms).length, 1);
+  assert.match(planPlacementIssues(context, terms)[0], /not approved/);
+  course.exitExamApproved = true;
+  assert.deepEqual(unresolvedRejectedExitExams(context, terms), []);
+  assert.deepEqual(planPlacementIssues(context, terms), []);
+});
 
 test('nested academic routes keep the correct role parent and current-page label',()=>{
   for(const role of ['Advisor','Coordinator','Administrator']) {

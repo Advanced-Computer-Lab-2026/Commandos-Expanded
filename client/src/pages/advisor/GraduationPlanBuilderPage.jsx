@@ -2,6 +2,7 @@ import { useAuth } from '../../context/authSession';
 import GraduationPlanStudentPicker from '../../components/advisor/GraduationPlanStudentPicker';
 import GraduationPlanSeasonStep from '../../components/advisor/GraduationPlanSeasonStep';
 import ApprovedPlanExitExams from '../../components/advisor/ApprovedPlanExitExams';
+import UnresolvedPlanExitExams from '../../components/advisor/UnresolvedPlanExitExams';
 import { planPlacementIssues } from '../../utils/graduationPlanEligibility';
 import './graduationPlanWizard.css';
 import { flushSync } from 'react-dom';
@@ -59,6 +60,26 @@ export default function GraduationPlanBuilderPage() {
     }).catch(error => { if (!controller.signal.aborted) setResource({ key: `${studentId}:${draftId}`, data: null, error: error.response?.data?.message || 'Could not load planning information.' }); });
     return () => controller.abort();
   }, [studentId, draftId]);
+
+  const planningStudentId = resource.data?.student.id;
+  useEffect(() => {
+    if (!planningStudentId) return;
+    let controller;
+    let generation = 0;
+    function refresh() {
+      if (document.hidden) return;
+      controller?.abort();
+      controller = new AbortController();
+      const request = ++generation;
+      getGraduationPlanContext(planningStudentId, controller.signal).then(data => {
+        if (!controller.signal.aborted && request === generation) setResource(previous => previous.key === resourceKey ? { ...previous, data } : previous);
+      }).catch(() => { /* Keep the loaded context and unsaved selections; submission always revalidates on the server. */ });
+    }
+    window.addEventListener('focus', refresh);
+    window.addEventListener('workspace:refresh', refresh);
+    const timer = window.setInterval(refresh, 30000);
+    return () => { generation++; controller?.abort(); window.clearInterval(timer); window.removeEventListener('focus', refresh); window.removeEventListener('workspace:refresh', refresh); };
+  }, [planningStudentId, resourceKey]);
 
   const dirty = !!resource.data && (editing ? JSON.stringify(editableTerms(terms)) !== JSON.stringify(editableTerms(editing.termsPlan)) : terms.some(term => term.courses.length));
   const guard = useUnsavedChanges(dirty || busy, () => { setTerms(editing ? editableTerms(editing.termsPlan) : []); }, ({ currentLocation, nextLocation }) => {
@@ -127,6 +148,7 @@ export default function GraduationPlanBuilderPage() {
       </> : resource.data && <>
         <div className="plan-step-identity"><strong>{resource.data.student.fullName}</strong><span>ID {resource.data.student.studentId || 'Not recorded'}</span><span>{resource.data.student.major} · Semester {resource.data.student.currentSemester}</span><span>Advisor {user.fullName}</span></div>
         {editing?.coordinatorNote && <p>Coordinator feedback: {editing.coordinatorNote}</p>}
+        <UnresolvedPlanExitExams context={resource.data} termsPlan={terms} />
         {planningTerm && <GraduationPlanSeasonStep key={`${planningTerm.academicYear}:${planningTerm.termSeason}`} context={resource.data} season={planningTerm.termSeason} termsPlan={terms} onChange={setTerms} disabled={busy} />}
         <ApprovedPlanExitExams courses={approvedExitExamCourses} />
         <details className="plan-step-rules"><summary>Planning rules</summary><p>{resource.data.notice}</p><p>Published offerings, prerequisite order and term credit-hour limits are checked again when saving. Unfinished plans can be saved privately.</p></details>

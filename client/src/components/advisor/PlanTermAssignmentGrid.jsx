@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import PortalSelect from '../common/PortalSelect';
 import { useId, useState } from 'react';
 import { autoAssignGraduationPlan } from '../../utils/autoAssignGraduationPlan';
+import UnresolvedPlanExitExams from './UnresolvedPlanExitExams';
 const keyOf = term => `${term.academicYear}:${term.termSeason}`;
 const idOf = item => String(item.course?._id ?? item.course);
 
@@ -34,6 +35,7 @@ export default function PlanTermAssignmentGrid({ context, termsPlan, onChange, d
   const visibleCourses = taughtCourses.filter(course => `${course.code} ${course.name}`.toLowerCase().includes(search.toLowerCase()));
   const assignedCount = context.remainingCourses.length - unassigned.length;
   return <fieldset disabled={disabled} className="plan-workspace plan-context-workspace"><legend className="sr-only">Assign remaining courses</legend>
+    <UnresolvedPlanExitExams context={context} termsPlan={termsPlan} />
     <div className="plan-progress-band" role="status"><strong>{context.remainingCourses.length} remaining courses</strong><span>{assignedCount} assigned</span><span>{unassigned.length} unassigned</span></div>
     <div className="plan-planning-columns">
       <section className="plan-course-table-section" aria-labelledby={`${sectionId}-courses`}>

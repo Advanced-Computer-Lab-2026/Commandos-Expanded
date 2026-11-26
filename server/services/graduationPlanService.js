@@ -61,12 +61,15 @@ async function planningContext(actor, studentId, session = null) {
   const failedIds = new Set((student.failedCourses || []).map(id));
   const failedCodes = new Set(results.filter(row => row.outcome === 'Failed').map(row => row.courseCode));
   const [exams, futureTerms, extraRequests] = await Promise.all([
-    ExitExamRequest.find({ student: studentId, status: 'Approved' }).select('course').session(session).lean(),
+    ExitExamRequest.find({ student: studentId, status: { $in: ['Pending', 'Approved', 'Rejected'] } })
+      .select('course status coordinatorResponseNote createdAt').sort({ createdAt: -1, _id: -1 }).session(session).lean(),
     AcademicTerm.find().select('academicYear season').session(session).lean(),
     ExtraHoursRequest.find({ student: studentId, coordinatorDecision: 'Approved', isHoursActivated: true,
       settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } }).select('term totalRequestedHours').session(session).lean(),
   ]);
-  const examIds = new Set(exams.map(exam => id(exam.course)));
+  const examIds = new Set(exams.filter(exam => exam.status === 'Approved').map(exam => id(exam.course)));
+  const latestExams = new Map();
+  for (const exam of exams) if (!latestExams.has(id(exam.course))) latestExams.set(id(exam.course), exam);
   const terms = [];
   let year = Number(current.academicYear.slice(0, 4)), seasonIndex = seasons.indexOf(current.season);
   for (let index = 0; index < 3; index++) {
@@ -95,6 +98,9 @@ async function planningContext(actor, studentId, session = null) {
         .map(termKey),
       isFailed: failedIds.has(id(course)) || failedCodes.has(course.code),
       exitExamApproved: remaining.length === 1 && (failedIds.has(id(course)) || failedCodes.has(course.code)) && examIds.has(id(course)),
+      exitExamStatus: latestExams.get(id(course))?.status ?? null,
+      exitExamRejectionNote: !examIds.has(id(course)) && latestExams.get(id(course))?.status === 'Rejected'
+        ? latestExams.get(id(course)).coordinatorResponseNote : null,
     })),
     satisfiedPrerequisiteCodes: [...new Set([...completedCodes, ...currentCodes,
       ...catalogue.filter(course => currentIds.has(id(course))).map(course => course.code)])].filter(Boolean),
@@ -116,16 +122,23 @@ export async function getExitExamEligibility(actor, studentId) {
   const course = context.remainingCourses.length === 1 ? context.remainingCourses[0] : null;
   if (course && (!Number.isFinite(course.creditHours) || course.creditHours < 0)) throw new ApiError(409, 'Invalid catalogue credit hours.');
   const prerequisitesMet = course?.prerequisiteCodes.every(code => context.satisfiedPrerequisiteCodes.includes(code));
-  const regularPlacement = course && prerequisitesMet && context.terms.some(term => course.creditHours <= term.creditHourLimit
+  const springPlacement = course && prerequisitesMet && context.terms.some(term => term.termSeason === 'Spring' && course.creditHours <= term.creditHourLimit
     && course.availableTerms.includes(termKey(term))
     && (course.offeringSeason === term.termSeason || course.offeringSeason === 'All'
       || (course.offeringSeason === 'Both' && term.termSeason !== 'Summer')));
-  const eligible = Boolean(course?.isFailed && !regularPlacement);
+  const semester = context.student.currentSemester;
+  const finalYearOrLater = Number.isSafeInteger(semester) && semester >= 9;
+  const evenSemester = semester % 2 === 0;
+  const winterCourse = course?.offeringSeason === 'Winter';
+  const eligible = Boolean(course?.isFailed && finalYearOrLater && (evenSemester || winterCourse || !springPlacement));
   return { student: context.student, terms: context.terms, course, eligible,
     reason: !course ? 'The student must have exactly one remaining course.'
       : !course.isFailed ? 'The remaining course must be a failed course.'
-        : regularPlacement ? 'The remaining failed course has a valid placement in the next three terms.'
-          : 'The single remaining failed course has no valid placement in the next three terms.' };
+        : !finalYearOrLater ? 'Exit-exam requests require Semester 9 or later.'
+          : evenSemester ? `The student is in Semester ${semester} and has only one remaining failed course, so an exit exam may be requested.`
+            : winterCourse ? `The student is in Semester ${semester} and the only remaining failed course is a Winter course, so an exit exam may be requested.`
+              : springPlacement ? 'The only remaining failed course has a valid Spring placement. Assign it to Spring instead of requesting an exit exam.'
+                : 'The only remaining failed course has no valid Spring placement, so an exit exam may be requested.' };
 }
 
 // Reusable by Req 107: strict=true rejects any missing remaining-course assignment.
@@ -161,7 +174,9 @@ export async function validateGraduationPlan(actor, studentId, input, strict = f
       if (!course || seen.has(courseId)) throw new ApiError(400, 'Select each remaining course at most once.');
       if (item.isExitExam !== undefined && typeof item.isExitExam !== 'boolean') throw new ApiError(400, 'Invalid exit-exam selection.');
       const isExitExam = item.isExitExam === true;
-      if (isExitExam && !course.exitExamApproved) throw new ApiError(400, 'Only the single remaining failed course with an approved exit exam can use that option.');
+      if (isExitExam && !course.exitExamApproved) throw new ApiError(400, course.exitExamStatus === 'Rejected'
+        ? `${course.code}: the exit-exam request was rejected. Only an approved exit exam can replace a taught course; place this course in a valid planning term before submitting.`
+        : 'Only the single remaining failed course with an approved exit exam can use that option.');
       if (!isExitExam && !(course.offeringSeason === raw.termSeason || course.offeringSeason === 'All'
         || (course.offeringSeason === 'Both' && raw.termSeason !== 'Summer'))) {
         throw new ApiError(400, `${course.code} is not offered in ${raw.termSeason}.`);
@@ -189,6 +204,9 @@ export async function validateGraduationPlan(actor, studentId, input, strict = f
     for (const planned of term.courses) satisfied.add(planned.courseCode);
   }
   const unassignedCourses = context.remainingCourses.filter(course => !seen.has(course.id));
+  const rejectedUnassigned = unassignedCourses.filter(course => course.exitExamStatus === 'Rejected' && !course.exitExamApproved);
+  if (strict && rejectedUnassigned.length) throw new ApiError(400,
+    `${rejectedUnassigned.map(course => course.code).join(', ')}: the exit-exam request was rejected. Place ${rejectedUnassigned.length === 1 ? 'this course' : 'these courses'} in a valid planning term before submitting. You can still save an unfinished private draft.`);
   if (strict && unassignedCourses.length) throw new ApiError(400, 'Assign every remaining course before finalizing the plan.');
   return { termsPlan: normalized.map(({ position: _position, ...term }) => term),
     unassignedCourses, complete: unassignedCourses.length === 0, context };

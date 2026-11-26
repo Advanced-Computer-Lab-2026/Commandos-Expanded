@@ -1,0 +1,680 @@
+SPRINT 2 ACCOUNT TEST GUIDE
+Database: test2. Snapshot: 26 November 2026. All 82 Sprint 2 rows are included from the requirements workbook.
+Shared password for the listed accounts: DevOnly-Commandos-2026!
+Account mapping is not a claim that every requirement and edge case has passed a full end-to-end test.
+No code or database records were changed for this mapping.
+
+RECOMMENDED ORDER
+Normal swaps: 39 -> 35 -> 36 -> 37 -> 38.
+Slot changes: 42 -> 40 -> 43-47 -> 48 -> 41. Use separate pending requests for different outcomes.
+Mandatory removal: 65-68 -> 64 if creating another request -> 69; keep two requests for approval/rejection.
+Drafts: 59/62-79 -> 80 -> 81 -> 82. demo.complete-draft is a valid zero-taught-hour Bachelor Project draft.
+Payments: 84-88 -> 96 on the withdrawal-only case -> 90 -> 91 and 92 on separate students -> 94/95/97-101/127 -> 102 before processing.
+Plans: 103/104/106 -> 107 -> 110-113 -> 114. Delete the spare Basel draft only after update/save tests.
+Exit exams: 108 -> 109 -> plan Exit Exam representation/submission -> 115.
+Notifications and exports can be checked alongside these actions. Assignment tests should be last or assignments restored.
+Decisions, payments, withdrawals, processing and deletion consume the prepared initial state. Use the saved demonstration dump to repeat from the original state when needed.
+
+SETUP GAPS
+Stripe: test secret key, webhook signing secret and a running webhook listener are required.
+Calendar: real Google consent is required.
+Req 118: login-warning account exists, but automatic completed-assessment delivery is not fully staged; probationAssessmentTerm is null.
+Req 120: the financial-reversal request subtype has no Pending fixture and needs separate setup.
+Req 121: reminder windows are time-dependent; no reminder is due on 26 November for a 16 December deadline.
+Some boundary cases, including exact mandatory allowance exhaustion and final-seat races, need their own controlled preconditions.
+
+REQ 24: duplicate course offerings from a selected previous Winter, Spring or Summer term into a target academic term
+LOGIN: dev.admin@guc.edu.eg
+STUDENT/CASE: No student account needed
+PAGE: Course offerings / duplicate offerings
+TEST: Winter 2025 -> Winter 2030; Spring 2026 -> Spring 2030; Summer 2027 -> Summer 2028. Inspect copied courses/instructors/groups/meeting structure; copies must be unpublished, assigned counts zero, remaining capacity recalculated. Repeat to verify duplicates are skipped.
+SETUP: Targets currently contain no offerings. Summer 2027 is earlier than its selected target, although both are future terms. Test conflict flags with a deliberately conflicting target offering only in an isolated scenario.
+READINESS: Changes offerings
+
+REQ 35: submit a whole-schedule swap request by selecting one or more desired group numbers before the deadline
+LOGIN: eval.ahmed.khaled@student.guc.edu.eg
+STUDENT/CASE: eval.ahmed.khaled@student.guc.edu.eg; eval.hassan.ibrahim@student.guc.edu.eg
+PAGE: Schedule swaps / Preview eligible schedule
+TEST: Submit a request for group 9003 while previewing it. Current group 9001 and registered subjects must be fixed. Verify a second active request is refused.
+SETUP: Ahmed already has an Open request. Perform 39 first, then 35; save 37 until after viewing the open requests.
+READINESS: Sequence required
+
+REQ 36: view open whole-schedule swap requests that I am eligible to complete
+LOGIN: eval.hassan.ibrahim@student.guc.edu.eg
+STUDENT/CASE: eval.ahmed.khaled@student.guc.edu.eg; eval.hassan.ibrahim@student.guc.edu.eg; eval.yassin.emad@student.guc.edu.eg
+PAGE: Schedule swaps / Requests you can complete
+TEST: Hassan can see Ahmed’s Open 9001 -> 9003 request anonymously. Yassin has a different course set and must not see it.
+SETUP: Do before completing the swap.
+READINESS: Ready
+
+REQ 37: complete an eligible open whole-schedule swap request and move into the requester's current group
+LOGIN: eval.hassan.ibrahim@student.guc.edu.eg
+STUDENT/CASE: eval.ahmed.khaled@student.guc.edu.eg; eval.hassan.ibrahim@student.guc.edu.eg
+PAGE: Schedule swaps / Requests you can complete
+TEST: Complete Ahmed’s request. Both students’ groups and all slots must exchange atomically without changing subjects. Repeat completion must fail.
+SETUP: Do after 35/36/39. Completion consumes the Open request and may withdraw the responder’s own Open request.
+READINESS: Changes requests
+
+REQ 38: view my submitted or completed whole-schedule swap requests, their group details and statuses
+LOGIN: eval.ahmed.khaled@student.guc.edu.eg; eval.hassan.ibrahim@student.guc.edu.eg
+STUDENT/CASE: eval.ahmed.khaled@student.guc.edu.eg; eval.hassan.ibrahim@student.guc.edu.eg
+PAGE: Schedule swaps / My Swap Requests
+TEST: Inspect Open, Completed, Withdrawn and Expired tabs, group details and the completed outcome.
+SETUP: Current examples include Open requests and existing Completed/Withdrawn/Expired history.
+READINESS: Ready
+
+REQ 39: withdraw my own open whole-schedule swap request
+LOGIN: eval.ahmed.khaled@student.guc.edu.eg
+STUDENT/CASE: eval.ahmed.khaled@student.guc.edu.eg
+PAGE: Schedule swaps / My Swap Requests
+TEST: Withdraw Ahmed’s own Open request. Verify it becomes Withdrawn and cannot be withdrawn again; recreate it under 35 for the matching test.
+SETUP: Recommended normal-student sequence: 39 -> 35 -> 36 -> 37 -> 38.
+READINESS: Changes requests
+
+REQ 40: request a change to one assigned lecture, tutorial or lab slot in my completed schedule before it is processed and include an optional preference note
+LOGIN: habiba.sherif@student.guc.edu.eg
+STUDENT/CASE: habiba.sherif@student.guc.edu.eg
+PAGE: Slot change request / Request
+TEST: Choose an assigned course/component/current slot and submit an optional preference note. Only Ready for Student Review schedules before the advising deadline may submit.
+SETUP: Habiba has existing Pending requests. Withdraw one under 42 first to reuse that exact slot, or select a component without a Pending request.
+READINESS: Sequence required
+
+REQ 41: view my slot-change requests, their statuses and the Advisor or Coordinator response
+LOGIN: eval.laila.samir@student.guc.edu.eg; habiba.sherif@student.guc.edu.eg; mostafa.wael@student.guc.edu.eg
+STUDENT/CASE: eval.laila.samir@student.guc.edu.eg; habiba.sherif@student.guc.edu.eg; mostafa.wael@student.guc.edu.eg
+PAGE: Slot change request / My slot requests
+TEST: Inspect Pending, Approved, Rejected and Withdrawn cases. Approved details must show the replacement slot and response.
+SETUP: Laila Samir already has Pending, Approved, Rejected and Withdrawn records. New outcomes for Habiba/Mostafa can be generated under 42/48.
+READINESS: Ready
+
+REQ 42: withdraw my pending slot-change request
+LOGIN: mostafa.wael@student.guc.edu.eg
+STUDENT/CASE: mostafa.wael@student.guc.edu.eg
+PAGE: Slot change request / My slot requests
+TEST: Withdraw one Pending request; a decided or already withdrawn request cannot be withdrawn again.
+SETUP: Mostafa has separate lecture/tutorial Pending requests. Keep another request for rejection/review.
+READINESS: Changes requests
+
+REQ 43: view a list of advising-student slot-change requests
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: habiba.sherif@student.guc.edu.eg; mostafa.wael@student.guc.edu.eg
+PAGE: Slot changes
+TEST: Nadia sees her assigned students’ requests; Coordinator sees all. Compare with Dina to check ownership scoping.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 44: search advising-student slot-change requests using a student ID, student name or course code
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: habiba.sherif@student.guc.edu.eg; mostafa.wael@student.guc.edu.eg
+PAGE: Slot changes / Search
+TEST: Search by name, student ID and course code, such as CHEMP 102 for Habiba.
+SETUP: Use the live student ID displayed in the row or the Accounts sheet.
+READINESS: Ready
+
+REQ 45: filter advising-student slot-change requests by request status, Advisor, course and submission date
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: habiba.sherif@student.guc.edu.eg; mostafa.wael@student.guc.edu.eg
+PAGE: Slot changes / Filters
+TEST: Combine status, Advisor, course and submission-date filters; verify results and preserved filter selections.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 46: view and select an advising-student slot-change request from the displayed search or filter results to open its details
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: habiba.sherif@student.guc.edu.eg; mostafa.wael@student.guc.edu.eg
+PAGE: Slot changes / Click a row
+TEST: Open the request details from filtered results; confirm it opens the request, not the Students page.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 47: compare the student's current slot with available alternatives, remaining seats and timetable clashes
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: habiba.sherif@student.guc.edu.eg; mostafa.wael@student.guc.edu.eg
+PAGE: Slot-change details / Available replacement slots
+TEST: Compare current meeting, remaining seats, eligible alternatives, full slots and clashes. A selectable replacement exists in the pending fixture set.
+SETUP: Select a Pending request; decided requests no longer need alternative-slot comparison.
+READINESS: Ready
+
+REQ 48: approve or reject an advising-student slot-change request and provide an optional response note
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: habiba.sherif@student.guc.edu.eg; mostafa.wael@student.guc.edu.eg
+PAGE: Slot-change details / Accept or Reject
+TEST: Approve a Habiba request using an eligible replacement. Reject a separate Mostafa request with a note. Verify capacities and assignments change only on approval, and status stays Ready for Student Review.
+SETUP: Use separate requests for approval, rejection and withdrawal. Last-seat concurrency requires two browser sessions and a one-seat alternative.
+READINESS: Changes requests
+
+REQ 59: view an advising student's advising reason, system-calculated credit-hour allowance, schedule status and bachelor-project eligibility
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg; dev.admin@guc.edu.eg
+STUDENT/CASE: youssef.salaheldin@student.guc.edu.eg; rami.fawzy@student.guc.edu.eg; tamer.hisham@student.guc.edu.eg; hossam.khalil@student.guc.edu.eg; rana.hany@student.guc.edu.eg
+PAGE: Students / View Student Information; Select Schedule Courses / Bachelor Project
+TEST: Compare advising reason, calculated allowance and workflow. Youssef: GPA 3.90, Semester 7 probation, effective allowance 21. Rami: Semester 7, standard 28. Tamer: Semester 9, standard 24. Hossam: Bachelor eligible; Rana: RPW missing.
+SETUP: Check displayed calculated values, rather than relying on legacy cached account fields.
+READINESS: Ready
+
+REQ 60: add the bachelor project to an eligible student's schedule and select whether it will be taken in Winter or Spring
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: demo.complete-draft@student.guc.edu.eg; hossam.khalil@student.guc.edu.eg; rana.hany@student.guc.edu.eg
+PAGE: Student record / Select Schedule Courses / Bachelor Project
+TEST: Use the completed demo draft to inspect a valid Winter Bachelor Project. Remove and add it again to test registration; reject invalid season/eligibility. Companion courses must follow extra-hours approval and settlement.
+SETUP: demo.complete-draft already has the project. Remove it before testing Add. Hossam’s schedule is Processed and must be reopened before editing. A full 2-core + 2-humanities positive fixture has not been separately verified.
+READINESS: Sequence required
+
+REQ 62: create an open draft schedule for an advising student
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: youssef.salaheldin@student.guc.edu.eg
+PAGE: Students / Student record / Create Draft Schedule
+TEST: Create Youssef’s missing draft. Absence of preferences must not block it. View submitted preferences on Maya’s existing draft for the preferences branch.
+SETUP: Youssef currently has no schedule. Maya preferences: eval.maya.saleh@student.guc.edu.eg.
+READINESS: Changes schedules
+
+REQ 63: select the mandatory courses to include in an advising student's schedule
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: kassem.fouad@student.guc.edu.eg; mazen.adel@student.guc.edu.eg
+PAGE: Select Schedule Courses / Mandatory Courses
+TEST: Select offered failed/unattended mandatory courses first and inspect consumed and remaining hours. Other courses must stay blocked until mandatory selection is resolved.
+SETUP: Winter excludes even-semester courses. Exact allowance exhaustion by mandatory courses alone is a boundary fixture not separately verified.
+READINESS: Ready
+
+REQ 64: request the removal of a mandatory course and provide the reason
+LOGIN: dev.advisor1@guc.edu.eg
+STUDENT/CASE: kassem.fouad@student.guc.edu.eg; mazen.adel@student.guc.edu.eg
+PAGE: Select Schedule Courses / Mandatory course removal
+TEST: Create a new first-makeup removal request for a different failed course, e.g. Kassem’s CSEN 503. Include a reason. Check the limited second-makeup rule separately.
+SETUP: Existing Pending examples: Kassem / CSEN 501; Mazen / CSEN 503. Do not submit a duplicate for those exact combinations. >157-hour and restricted-pair branches need their qualifying student records checked first.
+READINESS: Sequence required
+
+REQ 65: view a list of mandatory-course removal requests
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: kassem.fouad@student.guc.edu.eg; mazen.adel@student.guc.edu.eg
+PAGE: Course removal requests
+TEST: View the mandatory-removal list with Pending, Approved and Rejected cases.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 66: search mandatory-course removal requests using a student ID, course code or Advisor's name or GUC email
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: kassem.fouad@student.guc.edu.eg; mazen.adel@student.guc.edu.eg
+PAGE: Course removal requests
+TEST: Search by student ID, course code, Advisor name and GUC email.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 67: filter mandatory-course removal requests by Advisor, request status and submission date
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: kassem.fouad@student.guc.edu.eg; mazen.adel@student.guc.edu.eg
+PAGE: Course removal requests
+TEST: Combine Advisor, status and submission-date filters.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 68: view and select a mandatory-course removal request from the displayed search or filter results to open its details
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: kassem.fouad@student.guc.edu.eg; mazen.adel@student.guc.edu.eg
+PAGE: Course removal requests
+TEST: Click a result row and verify the correct removal request details open.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 69: approve or reject a mandatory-course removal request and provide a response note
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: kassem.fouad@student.guc.edu.eg; mazen.adel@student.guc.edu.eg
+PAGE: Course-removal request details
+TEST: Approve Kassem / CSEN 501 and reject Mazen / CSEN 503 with response notes. Approval removes the mandatory designation and any unprocessed selection/reserved slots; rejection leaves it mandatory.
+SETUP: Use two separate Pending requests. Perform list/search/filter checks first.
+READINESS: Changes requests
+
+REQ 70: view the other courses an advising student is eligible to take in the selected term
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: salma.adel@student.guc.edu.eg
+PAGE: Select Schedule Courses / Other Eligible Courses
+TEST: Inspect term-eligible courses; completed courses, unmet prerequisites and courses from the wrong season must be excluded.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 71: add an eligible non-mandatory course to an advising student's draft schedule
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: salma.adel@student.guc.edu.eg
+PAGE: Select Schedule Courses / Other Eligible Courses
+TEST: Add one listed eligible non-mandatory course after mandatory selection is complete. Confirm it appears in the draft and consumes hours.
+SETUP: Select the course from the live eligible list; prerequisites and published offerings remain authoritative.
+READINESS: Changes schedules
+
+REQ 72: remove a non-mandatory course from an advising student's draft schedule
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: salma.adel@student.guc.edu.eg
+PAGE: Select Schedule Courses / Other Eligible Courses
+TEST: Deselect the non-mandatory course added under 71. Preserve other selections, release any reserved slots and recalculate hours.
+SETUP: Run after 71.
+READINESS: Sequence required
+
+REQ 73: view the selected, allowed, extra and remaining credit hours while building an advising student's schedule
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: salma.adel@student.guc.edu.eg; rami.fawzy@student.guc.edu.eg
+PAGE: Select Schedule Courses / Hours summary
+TEST: Watch selected, allowed, approved extra and remaining hours while adding/removing courses. Rami provides a near-allowance example.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 74: save an advising student's incomplete schedule as a draft and continue editing it later
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: salma.adel@student.guc.edu.eg
+PAGE: Create/Open Draft Schedule
+TEST: Save an incomplete draft, leave and reopen it. Courses/preferences already selected must remain; missing slots should still be reported.
+SETUP: Salma’s existing draft contains selected courses with no assigned slots.
+READINESS: Changes schedules
+
+REQ 75: select a chosen course and view its available lecture, tutorial and lab slots with remaining capacities
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: salma.adel@student.guc.edu.eg; kassem.fouad@student.guc.edu.eg
+PAGE: Open Draft Schedule / Courses & Slots
+TEST: Choose a registered course and inspect lecture/tutorial/lab options and remaining capacities. CSEN 501 is a useful multi-component course after selecting it for Kassem.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 76: assign a student's lecture, tutorial and lab slots for a selected course
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: salma.adel@student.guc.edu.eg; kassem.fouad@student.guc.edu.eg
+PAGE: Open Draft Schedule / Courses & Slots
+TEST: Assign required slots. Verify the required count per component, clash prevention and seat decrement.
+SETUP: Full slots exist. The exact final-seat race needs two sessions and a currently one-seat slot.
+READINESS: Changes schedules
+
+REQ 77: change a student's assigned lecture, tutorial or lab slot
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: salma.adel@student.guc.edu.eg
+PAGE: Open Draft Schedule / Courses & Slots
+TEST: Change an assigned slot. Verify old seat released, new seat reserved, and full/clashing replacements rejected.
+SETUP: Run after assigning slots under 76.
+READINESS: Sequence required
+
+REQ 78: remove a student's assigned lecture, tutorial or lab slot
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: salma.adel@student.guc.edu.eg
+PAGE: Open Draft Schedule / Courses & Slots
+TEST: Remove one assigned slot. Verify seat release and preservation of the other slots/courses.
+SETUP: Run after 76/77.
+READINESS: Sequence required
+
+REQ 79: view all validation issues in a draft schedule before processing it
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: kassem.fouad@student.guc.edu.eg; salma.adel@student.guc.edu.eg
+PAGE: Open Draft Schedule / Validation Issues
+TEST: Validate incomplete drafts and inspect missing mandatory courses/slots and other blocking issues. Nothing should be processed while issues remain.
+SETUP: These fixtures demonstrate missing-course/slot blockers. Specific unpublished-offering, prerequisite or oversubscription branches need controlled changes or their own fixtures.
+READINESS: Ready
+
+REQ 80: mark a completed and valid advising schedule as Ready for Student Review
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: demo.complete-draft@student.guc.edu.eg
+PAGE: Open Draft Schedule
+TEST: Validate the completed Bachelor Project draft, then mark it Ready for Student Review. Student visibility and slot-change eligibility must follow the new state.
+SETUP: This is a legitimate zero-taught-hour Bachelor Project draft; it has no invented weekly project slots.
+READINESS: Changes schedules
+
+REQ 81: process a valid advising schedule
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: demo.complete-draft@student.guc.edu.eg; habiba.sherif@student.guc.edu.eg; demo.extra-approve@student.guc.edu.eg
+PAGE: Open Draft/Processed Schedule
+TEST: Process the completed demo schedule after 80. Verify final schedule access/download. Habiba’s Pending slot requests and the Pending extra-hours case demonstrate processing blockers.
+SETUP: Keep the completed demo schedule free of unresolved approvals/payments. Do not process the wallet/deferral fixtures before testing Req 102.
+READINESS: Sequence required
+
+REQ 82: reopen a processed advising schedule and provide a reason
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: adam.walid@student.guc.edu.eg; demo.reopened@student.guc.edu.eg
+PAGE: Open Processed Schedule / Reopen
+TEST: Reopen Adam’s processed schedule with a reason. Check it becomes Draft and is hidden from the student until marked ready again. Inspect demo.reopened as an existing outcome.
+SETUP: demo.reopened is already Draft with preserved processing/reopening history; process it first if testing reopening it again.
+READINESS: Changes schedules
+
+REQ 83: request extra credit hours for an advising student and specify the courses and requested hours
+LOGIN: dev.advisor1@guc.edu.eg
+STUDENT/CASE: tamer.hisham@student.guc.edu.eg; rami.fawzy@student.guc.edu.eg; youssef.salaheldin@student.guc.edu.eg
+PAGE: Student record / Request Extra Hours
+TEST: Tamer: request unregistered CSEN 502 (6h), optionally CSEN 703 (4h), with a 24h base and one-year graduation eligibility. Rami: MATH 501 (4h) adds 2 extra hours to a 26h draft, total 30, at repeat pricing. Youssef must be blocked for probation.
+SETUP: New hours: EGP 800/hour; repeated hours: EGP 1,000/hour. Exclude registered/completed courses. A selected course that fits ordinary remaining allowance must produce an error. New requests consume this test’s initial state.
+READINESS: Changes requests
+
+REQ 84: view all extra-hours requests and their details
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: demo.extra-approve@student.guc.edu.eg; demo.extra-reject@student.guc.edu.eg; demo.extra-withdraw@student.guc.edu.eg
+PAGE: Extra-hours requests
+TEST: Inspect requesting Advisor, courses/hours, current eligibility, itemized cost, decision, settlement and submission date.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 85: search extra-hours requests using a student ID
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: demo.extra-approve@student.guc.edu.eg; demo.extra-reject@student.guc.edu.eg; demo.extra-withdraw@student.guc.edu.eg
+PAGE: Extra-hours requests
+TEST: Search by a demo student’s ID, e.g. 99-98501.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 86: filter extra-hours requests by requesting Advisor, Coordinator decision, settlement option and settlement status
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: demo.extra-approve@student.guc.edu.eg; demo.extra-reject@student.guc.edu.eg; demo.extra-withdraw@student.guc.edu.eg
+PAGE: Extra-hours requests
+TEST: Combine requesting Advisor, decision, settlement option and settlement status filters.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 87: approve or reject an extra-hours request and provide a response note
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: demo.extra-approve@student.guc.edu.eg; demo.extra-reject@student.guc.edu.eg
+PAGE: Extra-hours request details / Coordinator Decision
+TEST: Approve demo.extra-approve; reject demo.extra-reject with a note. Approval must make the request payable without activating hours/courses.
+SETUP: Separate cases are prepared for the two decisions.
+READINESS: Changes requests
+
+REQ 88: view a Coordinator-approved extra-hours request with its courses, credit hours, price per hour, subtotals and total cost
+LOGIN: demo.wallet-enough@student.guc.edu.eg
+STUDENT/CASE: demo.wallet-enough@student.guc.edu.eg
+PAGE: Extra-hours payment / Payment Request and Documents
+TEST: Inspect approved CSEN 502, 6 extra hours, EGP 800/hour, EGP 4,800 total.
+SETUP: Already approved and Awaiting Payment Choice.
+READINESS: Ready
+
+REQ 90: choose to pay an approved extra-hours request now or add its amount to my next university installment
+LOGIN: demo.wallet-enough@student.guc.edu.eg; demo.defer@student.guc.edu.eg
+STUDENT/CASE: demo.wallet-enough@student.guc.edu.eg; demo.defer@student.guc.edu.eg
+PAGE: Extra-hours payment / Payment Request and Documents
+TEST: Verify Pay now versus Add to next installment and confirmation behavior. No activation occurs until payment or confirmed deferral.
+SETUP: Use wallet-enough for pay-now and demo.defer for installment choice. Do not consume demo.defer before 92.
+READINESS: Changes settlement
+
+REQ 91: choose my wallet or a third-party payment gateway and pay the approved extra-hours amount now
+LOGIN: demo.wallet-enough@student.guc.edu.eg; demo.wallet-low@student.guc.edu.eg; demo.card@student.guc.edu.eg
+STUDENT/CASE: demo.wallet-enough@student.guc.edu.eg; demo.wallet-low@student.guc.edu.eg; demo.card@student.guc.edu.eg
+PAGE: Extra-hours payment / Pay now
+TEST: Wallet-enough has EGP 12,000 for a EGP 4,800 charge. Wallet-low has EGP 100 and must fail without activation. demo.card is ready for a new Stripe test checkout once configured.
+SETUP: Wallet branches were verified with rollback. Stripe test keys and webhook listener are still required. No card data should be stored.
+READINESS: Wallet ready; Stripe setup
+
+REQ 92: confirm that the approved extra-hours amount will be added to my next university installment
+LOGIN: demo.defer@student.guc.edu.eg
+STUDENT/CASE: demo.defer@student.guc.edu.eg
+PAGE: Extra-hours payment / Add to next installment
+TEST: Confirm deferral of EGP 4,800 with EGP 0 wallet. Inspect confirmation popup and actual installment outstanding amount; courses and six approved extra hours activate immediately without wallet/gateway charge.
+SETUP: Confirmation consumes the Awaiting Payment Choice state. There is no due-date requirement. Keep schedule unprocessed for later cancellation under 102.
+READINESS: Changes settlement
+
+REQ 93: retry a failed or cancelled third-party gateway payment
+LOGIN: demo.card-retry@student.guc.edu.eg
+STUDENT/CASE: demo.card-retry@student.guc.edu.eg
+PAGE: Extra-hours payment / Retry card payment
+TEST: Inspect the seeded Failed attempt, then retry through Stripe Checkout.
+SETUP: The failure is explicitly a DEMO fixture, not proof of a real Stripe decline. Real retry is blocked until test key, signing secret and listener are available.
+READINESS: Stripe setup required
+
+REQ 94: view and download a payment receipt or deferred-payment confirmation
+LOGIN: laila.fawzy@student.guc.edu.eg; eval.hana.mahmoud@student.guc.edu.eg
+STUDENT/CASE: laila.fawzy@student.guc.edu.eg; eval.hana.mahmoud@student.guc.edu.eg
+PAGE: Extra-hours payment / Payment Request and Documents
+TEST: Download Laila Fawzy’s paid receipt and Hana Mahmoud’s deferred-payment confirmation. Check method/reference versus installment/amount-due fields.
+SETUP: Hana has an actual linked installment (INST-f26b0ce8-8f2c-4f3c-9c2b-6c5b71db8465), outstanding EGP 3,200. Fresh documents also appear after 91/92.
+READINESS: Ready
+
+REQ 95: view the status and decision history of an extra-hours request
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg; demo.card-retry@student.guc.edu.eg; laila.fawzy@student.guc.edu.eg; eval.hana.mahmoud@student.guc.edu.eg
+STUDENT/CASE: demo.extra-approve@student.guc.edu.eg; demo.card-retry@student.guc.edu.eg; laila.fawzy@student.guc.edu.eg; eval.hana.mahmoud@student.guc.edu.eg
+PAGE: Advisor request history; Coordinator request details; Student payment history/events
+TEST: Compare decisions and Awaiting Payment Choice/Paid/Deferred/Failed/Cancelled/Refunded histories. Each user must see only permitted records.
+SETUP: The UI no longer requires a dedicated Request History tab; use the displayed decision and settlement events/history sections.
+READINESS: Ready
+
+REQ 96: withdraw an extra-hours request before Coordinator approval
+LOGIN: dev.advisor1@guc.edu.eg
+STUDENT/CASE: demo.extra-withdraw@student.guc.edu.eg
+PAGE: Student record / View Extra-Hours Requests
+TEST: Withdraw demo.extra-withdraw while Pending. Verify an approved/rejected/settled request cannot use this action.
+SETUP: Nadia owns this request. Do not approve it first.
+READINESS: Changes requests
+
+REQ 97: view my extra-hours payment and deferred-charge history including each record's settlement option and status
+LOGIN: laila.fawzy@student.guc.edu.eg; eval.hana.mahmoud@student.guc.edu.eg; eval.ali.hatem@student.guc.edu.eg
+STUDENT/CASE: laila.fawzy@student.guc.edu.eg; eval.hana.mahmoud@student.guc.edu.eg; eval.ali.hatem@student.guc.edu.eg
+PAGE: Extra-hours payment / Payment and deferred-charge history
+TEST: Inspect own payment, deferral and refund history with dates, option, status and references.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 98: view a list of extra-hours financial records
+LOGIN: dev.coordinator@guc.edu.eg; dev.admin@guc.edu.eg
+STUDENT/CASE: laila.fawzy@student.guc.edu.eg; eval.hana.mahmoud@student.guc.edu.eg; eval.ali.hatem@student.guc.edu.eg
+PAGE: Financial records
+TEST: View paid, deferred, refunded and cancelled financial records and their linked students/requests.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 99: search extra-hours financial records using a student ID, request ID, transaction reference or deferred-charge reference
+LOGIN: dev.coordinator@guc.edu.eg; dev.admin@guc.edu.eg
+STUDENT/CASE: laila.fawzy@student.guc.edu.eg; eval.hana.mahmoud@student.guc.edu.eg; eval.ali.hatem@student.guc.edu.eg
+PAGE: Financial records
+TEST: Search by a student ID, request ID or reference. Example deferred reference: EVAL-DEFER-90-10009.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 100: filter extra-hours financial records by date, settlement option and status
+LOGIN: dev.coordinator@guc.edu.eg; dev.admin@guc.edu.eg
+STUDENT/CASE: laila.fawzy@student.guc.edu.eg; eval.hana.mahmoud@student.guc.edu.eg; eval.ali.hatem@student.guc.edu.eg
+PAGE: Financial records
+TEST: Combine date, settlement-option and status filters.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 101: view and select an extra-hours financial record from the displayed search or filter results to open its details
+LOGIN: dev.coordinator@guc.edu.eg; dev.admin@guc.edu.eg
+STUDENT/CASE: laila.fawzy@student.guc.edu.eg; eval.hana.mahmoud@student.guc.edu.eg; eval.ali.hatem@student.guc.edu.eg
+PAGE: Financial records
+TEST: Click a result row and verify payment/request/courses/record details.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 102: refund a paid extra-hours charge or cancel an unpaid deferred charge for an eligible cancelled request
+LOGIN: dev.coordinator@guc.edu.eg; dev.admin@guc.edu.eg
+STUDENT/CASE: demo.wallet-enough@student.guc.edu.eg; demo.defer@student.guc.edu.eg
+PAGE: Financial records / Record details / Request / Cancel or refund
+TEST: After 91, refund demo.wallet-enough once to its wallet. After 92, cancel demo.defer’s unpaid deferred charge once; installment outstanding decreases without wallet credit. Both revoke the linked approved additions and retain reversal history.
+SETUP: Run after settling 91/92, before processing those schedules. Repeating a reversal must be blocked.
+READINESS: Sequence required
+
+REQ 103: create a graduation plan and assign every remaining course to the next Winter, Spring or Summer term
+LOGIN: dev.advisor1@guc.edu.eg
+STUDENT/CASE: nader.essam@student.guc.edu.eg; demo.exit-new@student.guc.edu.eg
+PAGE: Graduation plans / Student and Planning Context
+TEST: Search Nader and create a new private plan; place his four remaining Spring courses in the upcoming Spring term. Leave unused Summer/Winter empty. The approved-exit-exam variant follows 108/109.
+SETUP: Nader already has a separate Submitted plan. Create/edit the private plan for this test, not that read-only submitted plan.
+READINESS: Changes plans
+
+REQ 104: update a graduation plan that I created while it is still a draft
+LOGIN: dev.advisor1@guc.edu.eg
+STUDENT/CASE: basel.hany@student.guc.edu.eg; nader.essam@student.guc.edu.eg
+PAGE: Graduation plans / My Private Plans / Edit
+TEST: Edit a private draft and preserve prior selections across term steps. A Submitted plan must remain read-only.
+SETUP: Basel already has an unfinished private draft; Nader’s new draft follows 103. Delete only after update/save checks.
+READINESS: Changes plans
+
+REQ 105: delete a graduation plan that I created while it is still a draft
+LOGIN: dev.advisor1@guc.edu.eg
+STUDENT/CASE: basel.hany@student.guc.edu.eg
+PAGE: Graduation plans / My Private Plans / Delete
+TEST: Delete Basel’s own private draft; a Submitted plan cannot be deleted.
+SETUP: Do after 104/106 because it consumes this draft.
+READINESS: Changes plans
+
+REQ 106: save an unfinished graduation plan as a private draft
+LOGIN: dev.advisor1@guc.edu.eg
+STUDENT/CASE: basel.hany@student.guc.edu.eg
+PAGE: Graduation plans / Save
+TEST: Save an unfinished private plan and verify it stays private from Coordinator, student and another Advisor (Dina).
+SETUP: Basel’s remaining load is too large for a one-year completed plan; he is useful for partial-save versus final-submission validation.
+READINESS: Changes plans
+
+REQ 107: submit a finalized graduation plan
+LOGIN: dev.advisor1@guc.edu.eg
+STUDENT/CASE: nader.essam@student.guc.edu.eg; demo.exit-new@student.guc.edu.eg
+PAGE: Graduation plans / My Private Plans / Submit
+TEST: Submit the completed private plan created under 103. Reject submission with an unassigned course. After exit-exam approval, the single failed course may instead appear as an Exit Exam with zero taught hours.
+SETUP: Use the new Nader draft from 103, not an existing Submitted plan. Approved exit-exam variant requires 108/109 first.
+READINESS: Sequence required
+
+REQ 108: request an exit exam for an advising student who has exactly one remaining failed course that cannot be repeated before graduation
+LOGIN: dev.advisor1@guc.edu.eg
+STUDENT/CASE: demo.exit-new@student.guc.edu.eg
+PAGE: Exit-exam request
+TEST: Search Demo New Exit Exam and request CSEN 704 with an explanation of why it cannot be placed in the upcoming three terms.
+SETUP: Exactly one remaining failed course and no existing request are prepared. A request consumes the fresh state.
+READINESS: Changes requests
+
+REQ 109: approve or reject an exit-exam request and provide a response note
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: s2qa.nov25-exit-approve@student.guc.edu.eg; s2qa.nov25-exit-reject@student.guc.edu.eg; demo.exit-new@student.guc.edu.eg
+PAGE: Exit-exam requests / Click a row
+TEST: Approve the existing approve fixture and reject the separate reject fixture with response notes. For the Nadia-owned end-to-end path, decide demo.exit-new after 108.
+SETUP: Existing QA pending requests were created by s2qa.advisor1@guc.edu.eg. Coordinator may review all.
+READINESS: Changes requests
+
+REQ 110: view submitted graduation plans and their statuses
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: nader.essam@student.guc.edu.eg; seif.ashraf@student.guc.edu.eg; basel.hany@student.guc.edu.eg
+PAGE: Graduation plans / My Submitted Plans or Coordinator Graduation plans
+TEST: Inspect Submitted/Accepted outcomes. Nadia sees her own submissions; Coordinator sees all; Basel’s private draft must be excluded.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 111: filter submitted graduation plans by status, Advisor and submission date
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: nader.essam@student.guc.edu.eg; seif.ashraf@student.guc.edu.eg; s2qa.nov25-plan-reject@student.guc.edu.eg
+PAGE: Graduation plans / Filters
+TEST: Filter by status, Advisor and submission date. Private drafts must remain excluded.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 112: search submitted graduation plans using a student ID or Advisor's name or GUC email
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: nader.essam@student.guc.edu.eg; s2qa.nov25-plan-reject@student.guc.edu.eg
+PAGE: Graduation plans / Search
+TEST: Search by student ID or Advisor name/email, including Nadia and S2 QA Advisor One.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 113: accept or reject a submitted graduation plan and provide a response note
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: nader.essam@student.guc.edu.eg; s2qa.nov25-plan-reject@student.guc.edu.eg
+PAGE: Graduation plans / Click submitted row / Coordinator decision
+TEST: Accept Nader’s verified valid Submitted plan. Reject the separate QA plan with a note; it returns to its creator’s private drafts for correction and resubmission.
+SETUP: To continue editing the rejected QA plan, use s2qa.advisor1@guc.edu.eg, not Nadia. Acceptance/rejection consumes Submitted state.
+READINESS: Changes plans
+
+REQ 114: view my accepted graduation plan
+LOGIN: seif.ashraf@student.guc.edu.eg; nader.essam@student.guc.edu.eg
+STUDENT/CASE: seif.ashraf@student.guc.edu.eg; nader.essam@student.guc.edu.eg
+PAGE: Graduation plan & exit exams / Accepted Graduation Plan
+TEST: Seif can already view an Accepted plan, including approved CSEN 704 Exit Exam. Nader’s accepted plan appears after 113; unaccepted plans must stay hidden.
+SETUP: Prepared fixture available.
+READINESS: Ready
+
+REQ 115: view the status and Coordinator response for an exit-exam request submitted for me
+LOGIN: seif.ashraf@student.guc.edu.eg; s2qa.nov25-exit-approve@student.guc.edu.eg; s2qa.nov25-exit-reject-after-electives@student.guc.edu.eg
+STUDENT/CASE: seif.ashraf@student.guc.edu.eg; s2qa.nov25-exit-approve@student.guc.edu.eg; s2qa.nov25-exit-reject-after-electives@student.guc.edu.eg
+PAGE: Graduation plan & exit exams / My Exit Exams
+TEST: Compare Approved (Seif), Pending (QA approve fixture) and Rejected (QA reject-after-electives fixture) with the Coordinator response.
+SETUP: If 109 has already decided the pending QA example, use the new Pending demo.exit-new request created under 108.
+READINESS: Ready
+
+REQ 116: connect my account to a supported third-party calendar using OAuth and synchronize my processed schedule
+LOGIN: eval.ahmed.khaled@student.guc.edu.eg; adam.walid@student.guc.edu.eg
+STUDENT/CASE: eval.ahmed.khaled@student.guc.edu.eg; adam.walid@student.guc.edu.eg
+PAGE: My schedule / Connect to Google Calendar
+TEST: Connect with the demonstrating user’s Google account and synchronize the processed schedule. Inspect recurring events, teaching-period dates, Cairo timezone, course/type/room/instructor, and resync/disconnect behavior.
+SETUP: App OAuth configuration passes checks; real Google consent and provider access are required. Test Adam before Req 82 reopens him, or process his schedule again first. No connection is preauthorized and no calendar password is stored.
+READINESS: Google consent required
+
+REQ 117: receive notifications about open or completed group-based schedule swaps, advising schedule review and slot-change decisions, schedule processing or reopening, extra-hours decisions, payments, deferred charges, refunds, graduation-plan decisions and exit-exam decisions
+LOGIN: eval.ahmed.khaled@student.guc.edu.eg; habiba.sherif@student.guc.edu.eg; demo.extra-approve@student.guc.edu.eg; demo.wallet-enough@student.guc.edu.eg; demo.complete-draft@student.guc.edu.eg; seif.ashraf@student.guc.edu.eg
+STUDENT/CASE: eval.ahmed.khaled@student.guc.edu.eg; habiba.sherif@student.guc.edu.eg; demo.extra-approve@student.guc.edu.eg; demo.wallet-enough@student.guc.edu.eg; demo.complete-draft@student.guc.edu.eg; seif.ashraf@student.guc.edu.eg
+PAGE: Notification bell
+TEST: Observe relevant own-account notifications after swap completion, slot decision, extra-hours decision, wallet/deferral settlement, schedule processing/reopening and plan/exit decisions.
+SETUP: Trigger the corresponding action from another logged-in session. Account selection depends on the event; unrelated student notifications must not appear.
+READINESS: Sequence required
+
+REQ 118: receive a warning email after remaining on probation for two consecutive semesters
+LOGIN: youssef.salaheldin@student.guc.edu.eg
+STUDENT/CASE: youssef.salaheldin@student.guc.edu.eg
+PAGE: Probation email / student login
+TEST: Youssef Omar has GPA 3.90, consecutive-probation count 2 and a login-warning flag. His password is now the shared demo password.
+SETUP: SMTP authentication is verified, but his probationAssessmentTerm is null and there are no warning-delivery job records. Login warning can be exercised; automatic after-completed-second-semester delivery needs a qualifying completed assessment linked and a deliverable authorized GUC inbox.
+READINESS: Partial fixture / email setup
+
+REQ 119: receive notifications when I am assigned an advising student or when an assigned student submits or withdraws a slot-change request
+LOGIN: dev.advisor1@guc.edu.eg; dev.advisor2@guc.edu.eg
+STUDENT/CASE: habiba.sherif@student.guc.edu.eg; demo.complete-draft@student.guc.edu.eg
+PAGE: Advisor notification bell; Coordinator Advisor assignments
+TEST: For slot events, submit/withdraw Habiba’s request as the student and view Nadia’s bell. For assignment, Coordinator can reassign a demo student to Dina; Dina should receive the assignment notice.
+SETUP: Assignment changes permissions. Do it after schedule/plan tests, then restore Nadia where applicable.
+READINESS: Sequence required
+
+REQ 120: receive notifications when a graduation plan is submitted or when an exit-exam, mandatory-course removal, extra-hours or financial-reversal request requires action
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: demo.extra-approve@student.guc.edu.eg; kassem.fouad@student.guc.edu.eg; demo.exit-new@student.guc.edu.eg; nader.essam@student.guc.edu.eg
+PAGE: Coordinator notification bell
+TEST: Observe notices after extra-hours/removal submissions, exit-exam request submission and graduation-plan submission.
+SETUP: The financial-reversal-request subtype has no Pending fixture (financialreversalrequests is empty), and the student refund-request UI was removed. It needs a separate supported submission/API fixture; direct Req 102 reversal is a different action.
+READINESS: Partial fixture
+
+REQ 121: receive reminders before the advising deadline for assigned schedules that remain open
+LOGIN: dev.advisor1@guc.edu.eg; dev.coordinator@guc.edu.eg
+STUDENT/CASE: demo.complete-draft@student.guc.edu.eg; demo.reopened@student.guc.edu.eg
+PAGE: Notification bell / deadline reminders
+TEST: Nadia receives assigned-open-schedule reminders; Coordinator receives the open-schedule summary. Verify seven-day and one-day windows and deduplication.
+SETUP: Current advising deadline: 16 Dec 2026, 01:59 Cairo. Windows begin 9 Dec and 15 Dec respectively. On 26 Nov no reminder is due. Use a controlled clock or isolated near-deadline fixture, not a different account.
+READINESS: Time-controlled test
+
+REQ 122: view a pending-work dashboard showing every student's workflow status, blocking step and requests awaiting action, grouped by student type, request type and Advisor
+LOGIN: dev.coordinator@guc.edu.eg
+STUDENT/CASE: eval.ahmed.khaled@student.guc.edu.eg; habiba.sherif@student.guc.edu.eg; demo.extra-approve@student.guc.edu.eg; kassem.fouad@student.guc.edu.eg; nader.essam@student.guc.edu.eg
+PAGE: Review queue / pending-work dashboard
+TEST: Group/filter by student type, request type and Advisor. Check derived blocking steps for swaps, draft/review, approvals, settlement, processing and graduation plans.
+SETUP: Workflow statuses are derived, not manually editable. Completing tests changes the dashboard counts.
+READINESS: Ready
+
+REQ 123: view the automatically recorded history of schedule processing and reopening actions
+LOGIN: dev.coordinator@guc.edu.eg; dev.admin@guc.edu.eg
+STUDENT/CASE: demo.reopened@student.guc.edu.eg; adam.walid@student.guc.edu.eg
+PAGE: Schedule audit; Student record / Schedule Processing History
+TEST: Inspect global processing/reopening history and the chosen student’s processing history, including version, staff name/email/role, Cairo date/time and reopening reason.
+SETUP: demo.reopened has actual processing/reopening events from dataset preparation. Older records supply other dates/students/staff.
+READINESS: Ready
+
+REQ 124: filter the schedule activity history by action type and date range
+LOGIN: dev.coordinator@guc.edu.eg; dev.admin@guc.edu.eg
+STUDENT/CASE: demo.reopened@student.guc.edu.eg; adam.walid@student.guc.edu.eg
+PAGE: Schedule audit; Student record / Schedule Processing History
+TEST: Filter by Schedule Processed versus Schedule Reopened and by date range.
+SETUP: demo.reopened has actual processing/reopening events from dataset preparation. Older records supply other dates/students/staff.
+READINESS: Ready
+
+REQ 125: search the schedule activity history using a student ID or staff member's name or GUC email
+LOGIN: dev.coordinator@guc.edu.eg; dev.admin@guc.edu.eg
+STUDENT/CASE: demo.reopened@student.guc.edu.eg; adam.walid@student.guc.edu.eg
+PAGE: Schedule audit; Student record / Schedule Processing History
+TEST: Search using student ID, staff name or staff GUC email, e.g. Hassan Adel / dev.coordinator@guc.edu.eg.
+SETUP: demo.reopened has actual processing/reopening events from dataset preparation. Older records supply other dates/students/staff.
+READINESS: Ready
+
+REQ 126: export the displayed schedule activity history
+LOGIN: dev.coordinator@guc.edu.eg; dev.admin@guc.edu.eg
+STUDENT/CASE: demo.reopened@student.guc.edu.eg; adam.walid@student.guc.edu.eg
+PAGE: Schedule audit; Student record / Schedule Processing History
+TEST: Export the filtered/displayed activity history and compare rows with the selected filters.
+SETUP: demo.reopened has actual processing/reopening events from dataset preparation. Older records supply other dates/students/staff.
+READINESS: Ready
+
+REQ 127: export filtered extra-hours financial records
+LOGIN: dev.coordinator@guc.edu.eg; dev.admin@guc.edu.eg
+STUDENT/CASE: laila.fawzy@student.guc.edu.eg; eval.hana.mahmoud@student.guc.edu.eg; eval.ali.hatem@student.guc.edu.eg
+PAGE: Financial records / Export CSV
+TEST: Apply date, settlement-option and status filters, export CSV and compare with displayed financial records.
+SETUP: Prepared fixture available.
+READINESS: Ready

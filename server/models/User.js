@@ -31,7 +31,7 @@ const userSchema = new mongoose.Schema(
     studentType: { type: String, enum: ['Normal Student', 'Advising Student'] },
     major: { type: String, enum: ['CS', 'DMET', null] },
     faculty: { type: String, default: 'MET' },
-    currentSemester: { type: Number, min: 1, max: 10 },
+    currentSemester: { type: Number, min: 1, validate: { validator: Number.isSafeInteger, message: 'Current semester must be a positive whole number.' } },
     gpa: { type: Number, min: 0.7, max: 5.0 }, // GUC Scale: >= 3.70 is probation
     academicStanding: {
       type: String,

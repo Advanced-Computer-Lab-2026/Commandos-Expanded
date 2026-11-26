@@ -33,7 +33,28 @@ export function planPlacementIssues(context, termsPlan) {
     if (!course) return ['A selected course is no longer in the remaining courses.'];
     // The server normalizes a prior taught-course selection to the approved exam.
     if (course.exitExamApproved) return [];
+    if (item.isExitExam) return [`${course.code}: an exit exam is not approved. Select a valid taught-course placement instead.`];
     const reason = coursePlacementReason(context, termsPlan, course, context.terms.find(row => planTermKey(row) === planTermKey(term)));
     return reason ? [`${course.code}: ${reason}`] : [];
   }));
+}
+
+export function unresolvedRejectedExitExams(context, termsPlan) {
+  return context.remainingCourses.filter(course => course.exitExamStatus === 'Rejected' && !course.exitExamApproved).flatMap(course => {
+    const placement = termsPlan.find(term => term.courses.some(item => plannedCourseId(item) === course.id));
+    const entry = placement?.courses.find(item => plannedCourseId(item) === course.id);
+    const term = context.terms.find(term => placement && planTermKey(term) === planTermKey(placement));
+    if (entry && !entry.isExitExam && !coursePlacementReason(context, termsPlan, course, term)) return [];
+    let reason;
+    if (entry?.isExitExam) reason = 'The rejected exit exam cannot cover this course. Replace the exam entry with a valid taught-course placement.';
+    else if (placement) reason = coursePlacementReason(context, termsPlan, course, term);
+    else if (!course.availableTerms?.length) reason = 'No published offering is available in the next three planning terms. An Administrator must make a valid offering available before this course can be placed.';
+    else {
+      const options = context.terms.filter(term => !coursePlacementReason(context, termsPlan, course, term));
+      reason = options.length ? `Not assigned. Select a taught-course placement in ${options.map(term => `${term.termSeason} ${term.academicYear}`).join(' or ')}.`
+        : [...new Set(context.terms.filter(term => course.availableTerms.includes(planTermKey(term)))
+          .map(term => coursePlacementReason(context, termsPlan, course, term)))].join(' ') || 'No valid taught-course placement is currently available. Check offering seasons, prerequisites and term credit-hour limits.';
+    }
+    return [{ ...course, placementReason: reason }];
+  });
 }

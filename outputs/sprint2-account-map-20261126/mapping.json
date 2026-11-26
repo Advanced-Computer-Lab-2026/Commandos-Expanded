@@ -1,0 +1,1845 @@
+{
+  "snapshot": "2026-11-26",
+  "requirements": [
+    {
+      "req": 24,
+      "feature": "duplicate course offerings from a selected previous Winter, Spring or Summer term into a target academic term",
+      "login": "dev.admin@guc.edu.eg",
+      "students": "",
+      "page": "Course offerings / duplicate offerings",
+      "action": "Winter 2025 -> Winter 2030; Spring 2026 -> Spring 2030; Summer 2027 -> Summer 2028. Inspect copied courses/instructors/groups/meeting structure; copies must be unpublished, assigned counts zero, remaining capacity recalculated. Repeat to verify duplicates are skipped.",
+      "setup": "Targets currently contain no offerings. Summer 2027 is earlier than its selected target, although both are future terms. Test conflict flags with a deliberately conflicting target offering only in an isolated scenario.",
+      "readiness": "Changes offerings"
+    },
+    {
+      "req": 35,
+      "feature": "submit a whole-schedule swap request by selecting one or more desired group numbers before the deadline",
+      "login": "eval.ahmed.khaled@student.guc.edu.eg",
+      "students": "eval.ahmed.khaled@student.guc.edu.eg\neval.hassan.ibrahim@student.guc.edu.eg",
+      "page": "Schedule swaps / Preview eligible schedule",
+      "action": "Submit a request for group 9003 while previewing it. Current group 9001 and registered subjects must be fixed. Verify a second active request is refused.",
+      "setup": "Ahmed already has an Open request. Perform 39 first, then 35; save 37 until after viewing the open requests.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 36,
+      "feature": "view open whole-schedule swap requests that I am eligible to complete",
+      "login": "eval.hassan.ibrahim@student.guc.edu.eg",
+      "students": "eval.ahmed.khaled@student.guc.edu.eg\neval.hassan.ibrahim@student.guc.edu.eg\neval.yassin.emad@student.guc.edu.eg",
+      "page": "Schedule swaps / Requests you can complete",
+      "action": "Hassan can see Ahmed’s Open 9001 -> 9003 request anonymously. Yassin has a different course set and must not see it.",
+      "setup": "Do before completing the swap.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 37,
+      "feature": "complete an eligible open whole-schedule swap request and move into the requester's current group",
+      "login": "eval.hassan.ibrahim@student.guc.edu.eg",
+      "students": "eval.ahmed.khaled@student.guc.edu.eg\neval.hassan.ibrahim@student.guc.edu.eg",
+      "page": "Schedule swaps / Requests you can complete",
+      "action": "Complete Ahmed’s request. Both students’ groups and all slots must exchange atomically without changing subjects. Repeat completion must fail.",
+      "setup": "Do after 35/36/39. Completion consumes the Open request and may withdraw the responder’s own Open request.",
+      "readiness": "Changes requests"
+    },
+    {
+      "req": 38,
+      "feature": "view my submitted or completed whole-schedule swap requests, their group details and statuses",
+      "login": "eval.ahmed.khaled@student.guc.edu.eg\neval.hassan.ibrahim@student.guc.edu.eg",
+      "students": "eval.ahmed.khaled@student.guc.edu.eg\neval.hassan.ibrahim@student.guc.edu.eg",
+      "page": "Schedule swaps / My Swap Requests",
+      "action": "Inspect Open, Completed, Withdrawn and Expired tabs, group details and the completed outcome.",
+      "setup": "Current examples include Open requests and existing Completed/Withdrawn/Expired history.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 39,
+      "feature": "withdraw my own open whole-schedule swap request",
+      "login": "eval.ahmed.khaled@student.guc.edu.eg",
+      "students": "eval.ahmed.khaled@student.guc.edu.eg",
+      "page": "Schedule swaps / My Swap Requests",
+      "action": "Withdraw Ahmed’s own Open request. Verify it becomes Withdrawn and cannot be withdrawn again; recreate it under 35 for the matching test.",
+      "setup": "Recommended normal-student sequence: 39 -> 35 -> 36 -> 37 -> 38.",
+      "readiness": "Changes requests"
+    },
+    {
+      "req": 40,
+      "feature": "request a change to one assigned lecture, tutorial or lab slot in my completed schedule before it is processed and include an optional preference note",
+      "login": "habiba.sherif@student.guc.edu.eg",
+      "students": "habiba.sherif@student.guc.edu.eg",
+      "page": "Slot change request / Request",
+      "action": "Choose an assigned course/component/current slot and submit an optional preference note. Only Ready for Student Review schedules before the advising deadline may submit.",
+      "setup": "Habiba has existing Pending requests. Withdraw one under 42 first to reuse that exact slot, or select a component without a Pending request.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 41,
+      "feature": "view my slot-change requests, their statuses and the Advisor or Coordinator response",
+      "login": "eval.laila.samir@student.guc.edu.eg\nhabiba.sherif@student.guc.edu.eg\nmostafa.wael@student.guc.edu.eg",
+      "students": "eval.laila.samir@student.guc.edu.eg\nhabiba.sherif@student.guc.edu.eg\nmostafa.wael@student.guc.edu.eg",
+      "page": "Slot change request / My slot requests",
+      "action": "Inspect Pending, Approved, Rejected and Withdrawn cases. Approved details must show the replacement slot and response.",
+      "setup": "Laila Samir already has Pending, Approved, Rejected and Withdrawn records. New outcomes for Habiba/Mostafa can be generated under 42/48.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 42,
+      "feature": "withdraw my pending slot-change request",
+      "login": "mostafa.wael@student.guc.edu.eg",
+      "students": "mostafa.wael@student.guc.edu.eg",
+      "page": "Slot change request / My slot requests",
+      "action": "Withdraw one Pending request; a decided or already withdrawn request cannot be withdrawn again.",
+      "setup": "Mostafa has separate lecture/tutorial Pending requests. Keep another request for rejection/review.",
+      "readiness": "Changes requests"
+    },
+    {
+      "req": 43,
+      "feature": "view a list of advising-student slot-change requests",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "habiba.sherif@student.guc.edu.eg\nmostafa.wael@student.guc.edu.eg",
+      "page": "Slot changes",
+      "action": "Nadia sees her assigned students’ requests; Coordinator sees all. Compare with Dina to check ownership scoping.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 44,
+      "feature": "search advising-student slot-change requests using a student ID, student name or course code",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "habiba.sherif@student.guc.edu.eg\nmostafa.wael@student.guc.edu.eg",
+      "page": "Slot changes / Search",
+      "action": "Search by name, student ID and course code, such as CHEMP 102 for Habiba.",
+      "setup": "Use the live student ID displayed in the row or the Accounts sheet.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 45,
+      "feature": "filter advising-student slot-change requests by request status, Advisor, course and submission date",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "habiba.sherif@student.guc.edu.eg\nmostafa.wael@student.guc.edu.eg",
+      "page": "Slot changes / Filters",
+      "action": "Combine status, Advisor, course and submission-date filters; verify results and preserved filter selections.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 46,
+      "feature": "view and select an advising-student slot-change request from the displayed search or filter results to open its details",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "habiba.sherif@student.guc.edu.eg\nmostafa.wael@student.guc.edu.eg",
+      "page": "Slot changes / Click a row",
+      "action": "Open the request details from filtered results; confirm it opens the request, not the Students page.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 47,
+      "feature": "compare the student's current slot with available alternatives, remaining seats and timetable clashes",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "habiba.sherif@student.guc.edu.eg\nmostafa.wael@student.guc.edu.eg",
+      "page": "Slot-change details / Available replacement slots",
+      "action": "Compare current meeting, remaining seats, eligible alternatives, full slots and clashes. A selectable replacement exists in the pending fixture set.",
+      "setup": "Select a Pending request; decided requests no longer need alternative-slot comparison.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 48,
+      "feature": "approve or reject an advising-student slot-change request and provide an optional response note",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "habiba.sherif@student.guc.edu.eg\nmostafa.wael@student.guc.edu.eg",
+      "page": "Slot-change details / Accept or Reject",
+      "action": "Approve a Habiba request using an eligible replacement. Reject a separate Mostafa request with a note. Verify capacities and assignments change only on approval, and status stays Ready for Student Review.",
+      "setup": "Use separate requests for approval, rejection and withdrawal. Last-seat concurrency requires two browser sessions and a one-seat alternative.",
+      "readiness": "Changes requests"
+    },
+    {
+      "req": 59,
+      "feature": "view an advising student's advising reason, system-calculated credit-hour allowance, schedule status and bachelor-project eligibility",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg\ndev.admin@guc.edu.eg",
+      "students": "youssef.salaheldin@student.guc.edu.eg\nrami.fawzy@student.guc.edu.eg\ntamer.hisham@student.guc.edu.eg\nhossam.khalil@student.guc.edu.eg\nrana.hany@student.guc.edu.eg",
+      "page": "Students / View Student Information; Select Schedule Courses / Bachelor Project",
+      "action": "Compare advising reason, calculated allowance and workflow. Youssef: GPA 3.90, Semester 7 probation, effective allowance 21. Rami: Semester 7, standard 28. Tamer: Semester 9, standard 24. Hossam: Bachelor eligible; Rana: RPW missing.",
+      "setup": "Check displayed calculated values, rather than relying on legacy cached account fields.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 60,
+      "feature": "add the bachelor project to an eligible student's schedule and select whether it will be taken in Winter or Spring",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "demo.complete-draft@student.guc.edu.eg\nhossam.khalil@student.guc.edu.eg\nrana.hany@student.guc.edu.eg",
+      "page": "Student record / Select Schedule Courses / Bachelor Project",
+      "action": "Use the completed demo draft to inspect a valid Winter Bachelor Project. Remove and add it again to test registration; reject invalid season/eligibility. Companion courses must follow extra-hours approval and settlement.",
+      "setup": "demo.complete-draft already has the project. Remove it before testing Add. Hossam’s schedule is Processed and must be reopened before editing. A full 2-core + 2-humanities positive fixture has not been separately verified.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 62,
+      "feature": "create an open draft schedule for an advising student",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "youssef.salaheldin@student.guc.edu.eg",
+      "page": "Students / Student record / Create Draft Schedule",
+      "action": "Create Youssef’s missing draft. Absence of preferences must not block it. View submitted preferences on Maya’s existing draft for the preferences branch.",
+      "setup": "Youssef currently has no schedule. Maya preferences: eval.maya.saleh@student.guc.edu.eg.",
+      "readiness": "Changes schedules"
+    },
+    {
+      "req": 63,
+      "feature": "select the mandatory courses to include in an advising student's schedule",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "kassem.fouad@student.guc.edu.eg\nmazen.adel@student.guc.edu.eg",
+      "page": "Select Schedule Courses / Mandatory Courses",
+      "action": "Select offered failed/unattended mandatory courses first and inspect consumed and remaining hours. Other courses must stay blocked until mandatory selection is resolved.",
+      "setup": "Winter excludes even-semester courses. Exact allowance exhaustion by mandatory courses alone is a boundary fixture not separately verified.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 64,
+      "feature": "request the removal of a mandatory course and provide the reason",
+      "login": "dev.advisor1@guc.edu.eg",
+      "students": "kassem.fouad@student.guc.edu.eg\nmazen.adel@student.guc.edu.eg",
+      "page": "Select Schedule Courses / Mandatory course removal",
+      "action": "Create a new first-makeup removal request for a different failed course, e.g. Kassem’s CSEN 503. Include a reason. Check the limited second-makeup rule separately.",
+      "setup": "Existing Pending examples: Kassem / CSEN 501; Mazen / CSEN 503. Do not submit a duplicate for those exact combinations. >157-hour and restricted-pair branches need their qualifying student records checked first.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 65,
+      "feature": "view a list of mandatory-course removal requests",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "kassem.fouad@student.guc.edu.eg\nmazen.adel@student.guc.edu.eg",
+      "page": "Course removal requests",
+      "action": "View the mandatory-removal list with Pending, Approved and Rejected cases.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 66,
+      "feature": "search mandatory-course removal requests using a student ID, course code or Advisor's name or GUC email",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "kassem.fouad@student.guc.edu.eg\nmazen.adel@student.guc.edu.eg",
+      "page": "Course removal requests",
+      "action": "Search by student ID, course code, Advisor name and GUC email.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 67,
+      "feature": "filter mandatory-course removal requests by Advisor, request status and submission date",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "kassem.fouad@student.guc.edu.eg\nmazen.adel@student.guc.edu.eg",
+      "page": "Course removal requests",
+      "action": "Combine Advisor, status and submission-date filters.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 68,
+      "feature": "view and select a mandatory-course removal request from the displayed search or filter results to open its details",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "kassem.fouad@student.guc.edu.eg\nmazen.adel@student.guc.edu.eg",
+      "page": "Course removal requests",
+      "action": "Click a result row and verify the correct removal request details open.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 69,
+      "feature": "approve or reject a mandatory-course removal request and provide a response note",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "kassem.fouad@student.guc.edu.eg\nmazen.adel@student.guc.edu.eg",
+      "page": "Course-removal request details",
+      "action": "Approve Kassem / CSEN 501 and reject Mazen / CSEN 503 with response notes. Approval removes the mandatory designation and any unprocessed selection/reserved slots; rejection leaves it mandatory.",
+      "setup": "Use two separate Pending requests. Perform list/search/filter checks first.",
+      "readiness": "Changes requests"
+    },
+    {
+      "req": 70,
+      "feature": "view the other courses an advising student is eligible to take in the selected term",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "salma.adel@student.guc.edu.eg",
+      "page": "Select Schedule Courses / Other Eligible Courses",
+      "action": "Inspect term-eligible courses; completed courses, unmet prerequisites and courses from the wrong season must be excluded.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 71,
+      "feature": "add an eligible non-mandatory course to an advising student's draft schedule",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "salma.adel@student.guc.edu.eg",
+      "page": "Select Schedule Courses / Other Eligible Courses",
+      "action": "Add one listed eligible non-mandatory course after mandatory selection is complete. Confirm it appears in the draft and consumes hours.",
+      "setup": "Select the course from the live eligible list; prerequisites and published offerings remain authoritative.",
+      "readiness": "Changes schedules"
+    },
+    {
+      "req": 72,
+      "feature": "remove a non-mandatory course from an advising student's draft schedule",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "salma.adel@student.guc.edu.eg",
+      "page": "Select Schedule Courses / Other Eligible Courses",
+      "action": "Deselect the non-mandatory course added under 71. Preserve other selections, release any reserved slots and recalculate hours.",
+      "setup": "Run after 71.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 73,
+      "feature": "view the selected, allowed, extra and remaining credit hours while building an advising student's schedule",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "salma.adel@student.guc.edu.eg\nrami.fawzy@student.guc.edu.eg",
+      "page": "Select Schedule Courses / Hours summary",
+      "action": "Watch selected, allowed, approved extra and remaining hours while adding/removing courses. Rami provides a near-allowance example.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 74,
+      "feature": "save an advising student's incomplete schedule as a draft and continue editing it later",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "salma.adel@student.guc.edu.eg",
+      "page": "Create/Open Draft Schedule",
+      "action": "Save an incomplete draft, leave and reopen it. Courses/preferences already selected must remain; missing slots should still be reported.",
+      "setup": "Salma’s existing draft contains selected courses with no assigned slots.",
+      "readiness": "Changes schedules"
+    },
+    {
+      "req": 75,
+      "feature": "select a chosen course and view its available lecture, tutorial and lab slots with remaining capacities",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "salma.adel@student.guc.edu.eg\nkassem.fouad@student.guc.edu.eg",
+      "page": "Open Draft Schedule / Courses & Slots",
+      "action": "Choose a registered course and inspect lecture/tutorial/lab options and remaining capacities. CSEN 501 is a useful multi-component course after selecting it for Kassem.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 76,
+      "feature": "assign a student's lecture, tutorial and lab slots for a selected course",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "salma.adel@student.guc.edu.eg\nkassem.fouad@student.guc.edu.eg",
+      "page": "Open Draft Schedule / Courses & Slots",
+      "action": "Assign required slots. Verify the required count per component, clash prevention and seat decrement.",
+      "setup": "Full slots exist. The exact final-seat race needs two sessions and a currently one-seat slot.",
+      "readiness": "Changes schedules"
+    },
+    {
+      "req": 77,
+      "feature": "change a student's assigned lecture, tutorial or lab slot",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "salma.adel@student.guc.edu.eg",
+      "page": "Open Draft Schedule / Courses & Slots",
+      "action": "Change an assigned slot. Verify old seat released, new seat reserved, and full/clashing replacements rejected.",
+      "setup": "Run after assigning slots under 76.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 78,
+      "feature": "remove a student's assigned lecture, tutorial or lab slot",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "salma.adel@student.guc.edu.eg",
+      "page": "Open Draft Schedule / Courses & Slots",
+      "action": "Remove one assigned slot. Verify seat release and preservation of the other slots/courses.",
+      "setup": "Run after 76/77.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 79,
+      "feature": "view all validation issues in a draft schedule before processing it",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "kassem.fouad@student.guc.edu.eg\nsalma.adel@student.guc.edu.eg",
+      "page": "Open Draft Schedule / Validation Issues",
+      "action": "Validate incomplete drafts and inspect missing mandatory courses/slots and other blocking issues. Nothing should be processed while issues remain.",
+      "setup": "These fixtures demonstrate missing-course/slot blockers. Specific unpublished-offering, prerequisite or oversubscription branches need controlled changes or their own fixtures.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 80,
+      "feature": "mark a completed and valid advising schedule as Ready for Student Review",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "demo.complete-draft@student.guc.edu.eg",
+      "page": "Open Draft Schedule",
+      "action": "Validate the completed Bachelor Project draft, then mark it Ready for Student Review. Student visibility and slot-change eligibility must follow the new state.",
+      "setup": "This is a legitimate zero-taught-hour Bachelor Project draft; it has no invented weekly project slots.",
+      "readiness": "Changes schedules"
+    },
+    {
+      "req": 81,
+      "feature": "process a valid advising schedule",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "demo.complete-draft@student.guc.edu.eg\nhabiba.sherif@student.guc.edu.eg\ndemo.extra-approve@student.guc.edu.eg",
+      "page": "Open Draft/Processed Schedule",
+      "action": "Process the completed demo schedule after 80. Verify final schedule access/download. Habiba’s Pending slot requests and the Pending extra-hours case demonstrate processing blockers.",
+      "setup": "Keep the completed demo schedule free of unresolved approvals/payments. Do not process the wallet/deferral fixtures before testing Req 102.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 82,
+      "feature": "reopen a processed advising schedule and provide a reason",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "adam.walid@student.guc.edu.eg\ndemo.reopened@student.guc.edu.eg",
+      "page": "Open Processed Schedule / Reopen",
+      "action": "Reopen Adam’s processed schedule with a reason. Check it becomes Draft and is hidden from the student until marked ready again. Inspect demo.reopened as an existing outcome.",
+      "setup": "demo.reopened is already Draft with preserved processing/reopening history; process it first if testing reopening it again.",
+      "readiness": "Changes schedules"
+    },
+    {
+      "req": 83,
+      "feature": "request extra credit hours for an advising student and specify the courses and requested hours",
+      "login": "dev.advisor1@guc.edu.eg",
+      "students": "tamer.hisham@student.guc.edu.eg\nrami.fawzy@student.guc.edu.eg\nyoussef.salaheldin@student.guc.edu.eg",
+      "page": "Student record / Request Extra Hours",
+      "action": "Tamer: request unregistered CSEN 502 (6h), optionally CSEN 703 (4h), with a 24h base and one-year graduation eligibility. Rami: MATH 501 (4h) adds 2 extra hours to a 26h draft, total 30, at repeat pricing. Youssef must be blocked for probation.",
+      "setup": "New hours: EGP 800/hour; repeated hours: EGP 1,000/hour. Exclude registered/completed courses. A selected course that fits ordinary remaining allowance must produce an error. New requests consume this test’s initial state.",
+      "readiness": "Changes requests"
+    },
+    {
+      "req": 84,
+      "feature": "view all extra-hours requests and their details",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "demo.extra-approve@student.guc.edu.eg\ndemo.extra-reject@student.guc.edu.eg\ndemo.extra-withdraw@student.guc.edu.eg",
+      "page": "Extra-hours requests",
+      "action": "Inspect requesting Advisor, courses/hours, current eligibility, itemized cost, decision, settlement and submission date.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 85,
+      "feature": "search extra-hours requests using a student ID",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "demo.extra-approve@student.guc.edu.eg\ndemo.extra-reject@student.guc.edu.eg\ndemo.extra-withdraw@student.guc.edu.eg",
+      "page": "Extra-hours requests",
+      "action": "Search by a demo student’s ID, e.g. 99-98501.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 86,
+      "feature": "filter extra-hours requests by requesting Advisor, Coordinator decision, settlement option and settlement status",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "demo.extra-approve@student.guc.edu.eg\ndemo.extra-reject@student.guc.edu.eg\ndemo.extra-withdraw@student.guc.edu.eg",
+      "page": "Extra-hours requests",
+      "action": "Combine requesting Advisor, decision, settlement option and settlement status filters.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 87,
+      "feature": "approve or reject an extra-hours request and provide a response note",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "demo.extra-approve@student.guc.edu.eg\ndemo.extra-reject@student.guc.edu.eg",
+      "page": "Extra-hours request details / Coordinator Decision",
+      "action": "Approve demo.extra-approve; reject demo.extra-reject with a note. Approval must make the request payable without activating hours/courses.",
+      "setup": "Separate cases are prepared for the two decisions.",
+      "readiness": "Changes requests"
+    },
+    {
+      "req": 88,
+      "feature": "view a Coordinator-approved extra-hours request with its courses, credit hours, price per hour, subtotals and total cost",
+      "login": "demo.wallet-enough@student.guc.edu.eg",
+      "students": "demo.wallet-enough@student.guc.edu.eg",
+      "page": "Extra-hours payment / Payment Request and Documents",
+      "action": "Inspect approved CSEN 502, 6 extra hours, EGP 800/hour, EGP 4,800 total.",
+      "setup": "Already approved and Awaiting Payment Choice.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 90,
+      "feature": "choose to pay an approved extra-hours request now or add its amount to my next university installment",
+      "login": "demo.wallet-enough@student.guc.edu.eg\ndemo.defer@student.guc.edu.eg",
+      "students": "demo.wallet-enough@student.guc.edu.eg\ndemo.defer@student.guc.edu.eg",
+      "page": "Extra-hours payment / Payment Request and Documents",
+      "action": "Verify Pay now versus Add to next installment and confirmation behavior. No activation occurs until payment or confirmed deferral.",
+      "setup": "Use wallet-enough for pay-now and demo.defer for installment choice. Do not consume demo.defer before 92.",
+      "readiness": "Changes settlement"
+    },
+    {
+      "req": 91,
+      "feature": "choose my wallet or a third-party payment gateway and pay the approved extra-hours amount now",
+      "login": "demo.wallet-enough@student.guc.edu.eg\ndemo.wallet-low@student.guc.edu.eg\ndemo.card@student.guc.edu.eg",
+      "students": "demo.wallet-enough@student.guc.edu.eg\ndemo.wallet-low@student.guc.edu.eg\ndemo.card@student.guc.edu.eg",
+      "page": "Extra-hours payment / Pay now",
+      "action": "Wallet-enough has EGP 12,000 for a EGP 4,800 charge. Wallet-low has EGP 100 and must fail without activation. demo.card is ready for a new Stripe test checkout once configured.",
+      "setup": "Wallet branches were verified with rollback. Stripe test keys and webhook listener are still required. No card data should be stored.",
+      "readiness": "Wallet ready; Stripe setup"
+    },
+    {
+      "req": 92,
+      "feature": "confirm that the approved extra-hours amount will be added to my next university installment",
+      "login": "demo.defer@student.guc.edu.eg",
+      "students": "demo.defer@student.guc.edu.eg",
+      "page": "Extra-hours payment / Add to next installment",
+      "action": "Confirm deferral of EGP 4,800 with EGP 0 wallet. Inspect confirmation popup and actual installment outstanding amount; courses and six approved extra hours activate immediately without wallet/gateway charge.",
+      "setup": "Confirmation consumes the Awaiting Payment Choice state. There is no due-date requirement. Keep schedule unprocessed for later cancellation under 102.",
+      "readiness": "Changes settlement"
+    },
+    {
+      "req": 93,
+      "feature": "retry a failed or cancelled third-party gateway payment",
+      "login": "demo.card-retry@student.guc.edu.eg",
+      "students": "demo.card-retry@student.guc.edu.eg",
+      "page": "Extra-hours payment / Retry card payment",
+      "action": "Inspect the seeded Failed attempt, then retry through Stripe Checkout.",
+      "setup": "The failure is explicitly a DEMO fixture, not proof of a real Stripe decline. Real retry is blocked until test key, signing secret and listener are available.",
+      "readiness": "Stripe setup required"
+    },
+    {
+      "req": 94,
+      "feature": "view and download a payment receipt or deferred-payment confirmation",
+      "login": "laila.fawzy@student.guc.edu.eg\neval.hana.mahmoud@student.guc.edu.eg",
+      "students": "laila.fawzy@student.guc.edu.eg\neval.hana.mahmoud@student.guc.edu.eg",
+      "page": "Extra-hours payment / Payment Request and Documents",
+      "action": "Download Laila Fawzy’s paid receipt and Hana Mahmoud’s deferred-payment confirmation. Check method/reference versus installment/amount-due fields.",
+      "setup": "Hana has an actual linked installment (INST-f26b0ce8-8f2c-4f3c-9c2b-6c5b71db8465), outstanding EGP 3,200. Fresh documents also appear after 91/92.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 95,
+      "feature": "view the status and decision history of an extra-hours request",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg\ndemo.card-retry@student.guc.edu.eg\nlaila.fawzy@student.guc.edu.eg\neval.hana.mahmoud@student.guc.edu.eg",
+      "students": "demo.extra-approve@student.guc.edu.eg\ndemo.card-retry@student.guc.edu.eg\nlaila.fawzy@student.guc.edu.eg\neval.hana.mahmoud@student.guc.edu.eg",
+      "page": "Advisor request history; Coordinator request details; Student payment history/events",
+      "action": "Compare decisions and Awaiting Payment Choice/Paid/Deferred/Failed/Cancelled/Refunded histories. Each user must see only permitted records.",
+      "setup": "The UI no longer requires a dedicated Request History tab; use the displayed decision and settlement events/history sections.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 96,
+      "feature": "withdraw an extra-hours request before Coordinator approval",
+      "login": "dev.advisor1@guc.edu.eg",
+      "students": "demo.extra-withdraw@student.guc.edu.eg",
+      "page": "Student record / View Extra-Hours Requests",
+      "action": "Withdraw demo.extra-withdraw while Pending. Verify an approved/rejected/settled request cannot use this action.",
+      "setup": "Nadia owns this request. Do not approve it first.",
+      "readiness": "Changes requests"
+    },
+    {
+      "req": 97,
+      "feature": "view my extra-hours payment and deferred-charge history including each record's settlement option and status",
+      "login": "laila.fawzy@student.guc.edu.eg\neval.hana.mahmoud@student.guc.edu.eg\neval.ali.hatem@student.guc.edu.eg",
+      "students": "laila.fawzy@student.guc.edu.eg\neval.hana.mahmoud@student.guc.edu.eg\neval.ali.hatem@student.guc.edu.eg",
+      "page": "Extra-hours payment / Payment and deferred-charge history",
+      "action": "Inspect own payment, deferral and refund history with dates, option, status and references.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 98,
+      "feature": "view a list of extra-hours financial records",
+      "login": "dev.coordinator@guc.edu.eg\ndev.admin@guc.edu.eg",
+      "students": "laila.fawzy@student.guc.edu.eg\neval.hana.mahmoud@student.guc.edu.eg\neval.ali.hatem@student.guc.edu.eg",
+      "page": "Financial records",
+      "action": "View paid, deferred, refunded and cancelled financial records and their linked students/requests.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 99,
+      "feature": "search extra-hours financial records using a student ID, request ID, transaction reference or deferred-charge reference",
+      "login": "dev.coordinator@guc.edu.eg\ndev.admin@guc.edu.eg",
+      "students": "laila.fawzy@student.guc.edu.eg\neval.hana.mahmoud@student.guc.edu.eg\neval.ali.hatem@student.guc.edu.eg",
+      "page": "Financial records",
+      "action": "Search by a student ID, request ID or reference. Example deferred reference: EVAL-DEFER-90-10009.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 100,
+      "feature": "filter extra-hours financial records by date, settlement option and status",
+      "login": "dev.coordinator@guc.edu.eg\ndev.admin@guc.edu.eg",
+      "students": "laila.fawzy@student.guc.edu.eg\neval.hana.mahmoud@student.guc.edu.eg\neval.ali.hatem@student.guc.edu.eg",
+      "page": "Financial records",
+      "action": "Combine date, settlement-option and status filters.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 101,
+      "feature": "view and select an extra-hours financial record from the displayed search or filter results to open its details",
+      "login": "dev.coordinator@guc.edu.eg\ndev.admin@guc.edu.eg",
+      "students": "laila.fawzy@student.guc.edu.eg\neval.hana.mahmoud@student.guc.edu.eg\neval.ali.hatem@student.guc.edu.eg",
+      "page": "Financial records",
+      "action": "Click a result row and verify payment/request/courses/record details.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 102,
+      "feature": "refund a paid extra-hours charge or cancel an unpaid deferred charge for an eligible cancelled request",
+      "login": "dev.coordinator@guc.edu.eg\ndev.admin@guc.edu.eg",
+      "students": "demo.wallet-enough@student.guc.edu.eg\ndemo.defer@student.guc.edu.eg",
+      "page": "Financial records / Record details / Request / Cancel or refund",
+      "action": "After 91, refund demo.wallet-enough once to its wallet. After 92, cancel demo.defer’s unpaid deferred charge once; installment outstanding decreases without wallet credit. Both revoke the linked approved additions and retain reversal history.",
+      "setup": "Run after settling 91/92, before processing those schedules. Repeating a reversal must be blocked.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 103,
+      "feature": "create a graduation plan and assign every remaining course to the next Winter, Spring or Summer term",
+      "login": "dev.advisor1@guc.edu.eg",
+      "students": "nader.essam@student.guc.edu.eg\ndemo.exit-new@student.guc.edu.eg",
+      "page": "Graduation plans / Student and Planning Context",
+      "action": "Search Nader and create a new private plan; place his four remaining Spring courses in the upcoming Spring term. Leave unused Summer/Winter empty. The approved-exit-exam variant follows 108/109.",
+      "setup": "Nader already has a separate Submitted plan. Create/edit the private plan for this test, not that read-only submitted plan.",
+      "readiness": "Changes plans"
+    },
+    {
+      "req": 104,
+      "feature": "update a graduation plan that I created while it is still a draft",
+      "login": "dev.advisor1@guc.edu.eg",
+      "students": "basel.hany@student.guc.edu.eg\nnader.essam@student.guc.edu.eg",
+      "page": "Graduation plans / My Private Plans / Edit",
+      "action": "Edit a private draft and preserve prior selections across term steps. A Submitted plan must remain read-only.",
+      "setup": "Basel already has an unfinished private draft; Nader’s new draft follows 103. Delete only after update/save checks.",
+      "readiness": "Changes plans"
+    },
+    {
+      "req": 105,
+      "feature": "delete a graduation plan that I created while it is still a draft",
+      "login": "dev.advisor1@guc.edu.eg",
+      "students": "basel.hany@student.guc.edu.eg",
+      "page": "Graduation plans / My Private Plans / Delete",
+      "action": "Delete Basel’s own private draft; a Submitted plan cannot be deleted.",
+      "setup": "Do after 104/106 because it consumes this draft.",
+      "readiness": "Changes plans"
+    },
+    {
+      "req": 106,
+      "feature": "save an unfinished graduation plan as a private draft",
+      "login": "dev.advisor1@guc.edu.eg",
+      "students": "basel.hany@student.guc.edu.eg",
+      "page": "Graduation plans / Save",
+      "action": "Save an unfinished private plan and verify it stays private from Coordinator, student and another Advisor (Dina).",
+      "setup": "Basel’s remaining load is too large for a one-year completed plan; he is useful for partial-save versus final-submission validation.",
+      "readiness": "Changes plans"
+    },
+    {
+      "req": 107,
+      "feature": "submit a finalized graduation plan",
+      "login": "dev.advisor1@guc.edu.eg",
+      "students": "nader.essam@student.guc.edu.eg\ndemo.exit-new@student.guc.edu.eg",
+      "page": "Graduation plans / My Private Plans / Submit",
+      "action": "Submit the completed private plan created under 103. Reject submission with an unassigned course. After exit-exam approval, the single failed course may instead appear as an Exit Exam with zero taught hours.",
+      "setup": "Use the new Nader draft from 103, not an existing Submitted plan. Approved exit-exam variant requires 108/109 first.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 108,
+      "feature": "request an exit exam for an advising student who has exactly one remaining failed course that cannot be repeated before graduation",
+      "login": "dev.advisor1@guc.edu.eg",
+      "students": "demo.exit-new@student.guc.edu.eg",
+      "page": "Exit-exam request",
+      "action": "Search Demo New Exit Exam and request CSEN 704 with an explanation of why it cannot be placed in the upcoming three terms.",
+      "setup": "Exactly one remaining failed course and no existing request are prepared. A request consumes the fresh state.",
+      "readiness": "Changes requests"
+    },
+    {
+      "req": 109,
+      "feature": "approve or reject an exit-exam request and provide a response note",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "s2qa.nov25-exit-approve@student.guc.edu.eg\ns2qa.nov25-exit-reject@student.guc.edu.eg\ndemo.exit-new@student.guc.edu.eg",
+      "page": "Exit-exam requests / Click a row",
+      "action": "Approve the existing approve fixture and reject the separate reject fixture with response notes. For the Nadia-owned end-to-end path, decide demo.exit-new after 108.",
+      "setup": "Existing QA pending requests were created by s2qa.advisor1@guc.edu.eg. Coordinator may review all.",
+      "readiness": "Changes requests"
+    },
+    {
+      "req": 110,
+      "feature": "view submitted graduation plans and their statuses",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "nader.essam@student.guc.edu.eg\nseif.ashraf@student.guc.edu.eg\nbasel.hany@student.guc.edu.eg",
+      "page": "Graduation plans / My Submitted Plans or Coordinator Graduation plans",
+      "action": "Inspect Submitted/Accepted outcomes. Nadia sees her own submissions; Coordinator sees all; Basel’s private draft must be excluded.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 111,
+      "feature": "filter submitted graduation plans by status, Advisor and submission date",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "nader.essam@student.guc.edu.eg\nseif.ashraf@student.guc.edu.eg\ns2qa.nov25-plan-reject@student.guc.edu.eg",
+      "page": "Graduation plans / Filters",
+      "action": "Filter by status, Advisor and submission date. Private drafts must remain excluded.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 112,
+      "feature": "search submitted graduation plans using a student ID or Advisor's name or GUC email",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "nader.essam@student.guc.edu.eg\ns2qa.nov25-plan-reject@student.guc.edu.eg",
+      "page": "Graduation plans / Search",
+      "action": "Search by student ID or Advisor name/email, including Nadia and S2 QA Advisor One.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 113,
+      "feature": "accept or reject a submitted graduation plan and provide a response note",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "nader.essam@student.guc.edu.eg\ns2qa.nov25-plan-reject@student.guc.edu.eg",
+      "page": "Graduation plans / Click submitted row / Coordinator decision",
+      "action": "Accept Nader’s verified valid Submitted plan. Reject the separate QA plan with a note; it returns to its creator’s private drafts for correction and resubmission.",
+      "setup": "To continue editing the rejected QA plan, use s2qa.advisor1@guc.edu.eg, not Nadia. Acceptance/rejection consumes Submitted state.",
+      "readiness": "Changes plans"
+    },
+    {
+      "req": 114,
+      "feature": "view my accepted graduation plan",
+      "login": "seif.ashraf@student.guc.edu.eg\nnader.essam@student.guc.edu.eg",
+      "students": "seif.ashraf@student.guc.edu.eg\nnader.essam@student.guc.edu.eg",
+      "page": "Graduation plan & exit exams / Accepted Graduation Plan",
+      "action": "Seif can already view an Accepted plan, including approved CSEN 704 Exit Exam. Nader’s accepted plan appears after 113; unaccepted plans must stay hidden.",
+      "setup": "",
+      "readiness": "Ready"
+    },
+    {
+      "req": 115,
+      "feature": "view the status and Coordinator response for an exit-exam request submitted for me",
+      "login": "seif.ashraf@student.guc.edu.eg\ns2qa.nov25-exit-approve@student.guc.edu.eg\ns2qa.nov25-exit-reject-after-electives@student.guc.edu.eg",
+      "students": "seif.ashraf@student.guc.edu.eg\ns2qa.nov25-exit-approve@student.guc.edu.eg\ns2qa.nov25-exit-reject-after-electives@student.guc.edu.eg",
+      "page": "Graduation plan & exit exams / My Exit Exams",
+      "action": "Compare Approved (Seif), Pending (QA approve fixture) and Rejected (QA reject-after-electives fixture) with the Coordinator response.",
+      "setup": "If 109 has already decided the pending QA example, use the new Pending demo.exit-new request created under 108.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 116,
+      "feature": "connect my account to a supported third-party calendar using OAuth and synchronize my processed schedule",
+      "login": "eval.ahmed.khaled@student.guc.edu.eg\nadam.walid@student.guc.edu.eg",
+      "students": "eval.ahmed.khaled@student.guc.edu.eg\nadam.walid@student.guc.edu.eg",
+      "page": "My schedule / Connect to Google Calendar",
+      "action": "Connect with the demonstrating user’s Google account and synchronize the processed schedule. Inspect recurring events, teaching-period dates, Cairo timezone, course/type/room/instructor, and resync/disconnect behavior.",
+      "setup": "App OAuth configuration passes checks; real Google consent and provider access are required. Test Adam before Req 82 reopens him, or process his schedule again first. No connection is preauthorized and no calendar password is stored.",
+      "readiness": "Google consent required"
+    },
+    {
+      "req": 117,
+      "feature": "receive notifications about open or completed group-based schedule swaps, advising schedule review and slot-change decisions, schedule processing or reopening, extra-hours decisions, payments, deferred charges, refunds, graduation-plan decisions and exit-exam decisions",
+      "login": "eval.ahmed.khaled@student.guc.edu.eg\nhabiba.sherif@student.guc.edu.eg\ndemo.extra-approve@student.guc.edu.eg\ndemo.wallet-enough@student.guc.edu.eg\ndemo.complete-draft@student.guc.edu.eg\nseif.ashraf@student.guc.edu.eg",
+      "students": "eval.ahmed.khaled@student.guc.edu.eg\nhabiba.sherif@student.guc.edu.eg\ndemo.extra-approve@student.guc.edu.eg\ndemo.wallet-enough@student.guc.edu.eg\ndemo.complete-draft@student.guc.edu.eg\nseif.ashraf@student.guc.edu.eg",
+      "page": "Notification bell",
+      "action": "Observe relevant own-account notifications after swap completion, slot decision, extra-hours decision, wallet/deferral settlement, schedule processing/reopening and plan/exit decisions.",
+      "setup": "Trigger the corresponding action from another logged-in session. Account selection depends on the event; unrelated student notifications must not appear.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 118,
+      "feature": "receive a warning email after remaining on probation for two consecutive semesters",
+      "login": "youssef.salaheldin@student.guc.edu.eg",
+      "students": "youssef.salaheldin@student.guc.edu.eg",
+      "page": "Probation email / student login",
+      "action": "Youssef Omar has GPA 3.90, consecutive-probation count 2 and a login-warning flag. His password is now the shared demo password.",
+      "setup": "SMTP authentication is verified, but his probationAssessmentTerm is null and there are no warning-delivery job records. Login warning can be exercised; automatic after-completed-second-semester delivery needs a qualifying completed assessment linked and a deliverable authorized GUC inbox.",
+      "readiness": "Partial fixture / email setup"
+    },
+    {
+      "req": 119,
+      "feature": "receive notifications when I am assigned an advising student or when an assigned student submits or withdraws a slot-change request",
+      "login": "dev.advisor1@guc.edu.eg\ndev.advisor2@guc.edu.eg",
+      "students": "habiba.sherif@student.guc.edu.eg\ndemo.complete-draft@student.guc.edu.eg",
+      "page": "Advisor notification bell; Coordinator Advisor assignments",
+      "action": "For slot events, submit/withdraw Habiba’s request as the student and view Nadia’s bell. For assignment, Coordinator can reassign a demo student to Dina; Dina should receive the assignment notice.",
+      "setup": "Assignment changes permissions. Do it after schedule/plan tests, then restore Nadia where applicable.",
+      "readiness": "Sequence required"
+    },
+    {
+      "req": 120,
+      "feature": "receive notifications when a graduation plan is submitted or when an exit-exam, mandatory-course removal, extra-hours or financial-reversal request requires action",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "demo.extra-approve@student.guc.edu.eg\nkassem.fouad@student.guc.edu.eg\ndemo.exit-new@student.guc.edu.eg\nnader.essam@student.guc.edu.eg",
+      "page": "Coordinator notification bell",
+      "action": "Observe notices after extra-hours/removal submissions, exit-exam request submission and graduation-plan submission.",
+      "setup": "The financial-reversal-request subtype has no Pending fixture (financialreversalrequests is empty), and the student refund-request UI was removed. It needs a separate supported submission/API fixture; direct Req 102 reversal is a different action.",
+      "readiness": "Partial fixture"
+    },
+    {
+      "req": 121,
+      "feature": "receive reminders before the advising deadline for assigned schedules that remain open",
+      "login": "dev.advisor1@guc.edu.eg\ndev.coordinator@guc.edu.eg",
+      "students": "demo.complete-draft@student.guc.edu.eg\ndemo.reopened@student.guc.edu.eg",
+      "page": "Notification bell / deadline reminders",
+      "action": "Nadia receives assigned-open-schedule reminders; Coordinator receives the open-schedule summary. Verify seven-day and one-day windows and deduplication.",
+      "setup": "Current advising deadline: 16 Dec 2026, 01:59 Cairo. Windows begin 9 Dec and 15 Dec respectively. On 26 Nov no reminder is due. Use a controlled clock or isolated near-deadline fixture, not a different account.",
+      "readiness": "Time-controlled test"
+    },
+    {
+      "req": 122,
+      "feature": "view a pending-work dashboard showing every student's workflow status, blocking step and requests awaiting action, grouped by student type, request type and Advisor",
+      "login": "dev.coordinator@guc.edu.eg",
+      "students": "eval.ahmed.khaled@student.guc.edu.eg\nhabiba.sherif@student.guc.edu.eg\ndemo.extra-approve@student.guc.edu.eg\nkassem.fouad@student.guc.edu.eg\nnader.essam@student.guc.edu.eg",
+      "page": "Review queue / pending-work dashboard",
+      "action": "Group/filter by student type, request type and Advisor. Check derived blocking steps for swaps, draft/review, approvals, settlement, processing and graduation plans.",
+      "setup": "Workflow statuses are derived, not manually editable. Completing tests changes the dashboard counts.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 123,
+      "feature": "view the automatically recorded history of schedule processing and reopening actions",
+      "login": "dev.coordinator@guc.edu.eg\ndev.admin@guc.edu.eg",
+      "students": "demo.reopened@student.guc.edu.eg\nadam.walid@student.guc.edu.eg",
+      "page": "Schedule audit; Student record / Schedule Processing History",
+      "action": "Inspect global processing/reopening history and the chosen student’s processing history, including version, staff name/email/role, Cairo date/time and reopening reason.",
+      "setup": "demo.reopened has actual processing/reopening events from dataset preparation. Older records supply other dates/students/staff.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 124,
+      "feature": "filter the schedule activity history by action type and date range",
+      "login": "dev.coordinator@guc.edu.eg\ndev.admin@guc.edu.eg",
+      "students": "demo.reopened@student.guc.edu.eg\nadam.walid@student.guc.edu.eg",
+      "page": "Schedule audit; Student record / Schedule Processing History",
+      "action": "Filter by Schedule Processed versus Schedule Reopened and by date range.",
+      "setup": "demo.reopened has actual processing/reopening events from dataset preparation. Older records supply other dates/students/staff.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 125,
+      "feature": "search the schedule activity history using a student ID or staff member's name or GUC email",
+      "login": "dev.coordinator@guc.edu.eg\ndev.admin@guc.edu.eg",
+      "students": "demo.reopened@student.guc.edu.eg\nadam.walid@student.guc.edu.eg",
+      "page": "Schedule audit; Student record / Schedule Processing History",
+      "action": "Search using student ID, staff name or staff GUC email, e.g. Hassan Adel / dev.coordinator@guc.edu.eg.",
+      "setup": "demo.reopened has actual processing/reopening events from dataset preparation. Older records supply other dates/students/staff.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 126,
+      "feature": "export the displayed schedule activity history",
+      "login": "dev.coordinator@guc.edu.eg\ndev.admin@guc.edu.eg",
+      "students": "demo.reopened@student.guc.edu.eg\nadam.walid@student.guc.edu.eg",
+      "page": "Schedule audit; Student record / Schedule Processing History",
+      "action": "Export the filtered/displayed activity history and compare rows with the selected filters.",
+      "setup": "demo.reopened has actual processing/reopening events from dataset preparation. Older records supply other dates/students/staff.",
+      "readiness": "Ready"
+    },
+    {
+      "req": 127,
+      "feature": "export filtered extra-hours financial records",
+      "login": "dev.coordinator@guc.edu.eg\ndev.admin@guc.edu.eg",
+      "students": "laila.fawzy@student.guc.edu.eg\neval.hana.mahmoud@student.guc.edu.eg\neval.ali.hatem@student.guc.edu.eg",
+      "page": "Financial records / Export CSV",
+      "action": "Apply date, settlement-option and status filters, export CSV and compare with displayed financial records.",
+      "setup": "",
+      "readiness": "Ready"
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Marian Saad",
+      "role": "Administrator",
+      "email": "dev.admin@guc.edu.eg",
+      "studentId": "",
+      "major": "",
+      "semester": "",
+      "advisor": "",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Hassan Adel",
+      "role": "Coordinator",
+      "email": "dev.coordinator@guc.edu.eg",
+      "studentId": "",
+      "major": "",
+      "semester": "",
+      "advisor": "",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Dina Farouk",
+      "role": "Advisor",
+      "email": "dev.advisor2@guc.edu.eg",
+      "studentId": "",
+      "major": "",
+      "semester": "",
+      "advisor": "",
+      "active": "Active",
+      "advisingRoster": "Active",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Nadia Salem",
+      "role": "Advisor",
+      "email": "dev.advisor1@guc.edu.eg",
+      "studentId": "",
+      "major": "",
+      "semester": "",
+      "advisor": "",
+      "active": "Active",
+      "advisingRoster": "Active",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Ahmed Khaled",
+      "role": "Normal Student",
+      "email": "eval.ahmed.khaled@student.guc.edu.eg",
+      "studentId": "91-10005",
+      "major": "CS",
+      "semester": 5,
+      "advisor": "",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Hassan Ibrahim",
+      "role": "Normal Student",
+      "email": "eval.hassan.ibrahim@student.guc.edu.eg",
+      "studentId": "91-10015",
+      "major": "CS",
+      "semester": 5,
+      "advisor": "",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Yassin Emad",
+      "role": "Normal Student",
+      "email": "eval.yassin.emad@student.guc.edu.eg",
+      "studentId": "91-10025",
+      "major": "CS",
+      "semester": 5,
+      "advisor": "",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Adam Walid",
+      "role": "Advising Student",
+      "email": "adam.walid@student.guc.edu.eg",
+      "studentId": "97-80008",
+      "major": "CS",
+      "semester": 9,
+      "advisor": "Salma Nabil",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Ali Hatem",
+      "role": "Advising Student",
+      "email": "eval.ali.hatem@student.guc.edu.eg",
+      "studentId": "90-10001",
+      "major": "CS",
+      "semester": 5,
+      "advisor": "Dina Farouk",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Basel Hany",
+      "role": "Advising Student",
+      "email": "basel.hany@student.guc.edu.eg",
+      "studentId": "99-98403",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Demo Card Payment",
+      "role": "Advising Student",
+      "email": "demo.card@student.guc.edu.eg",
+      "studentId": "99-98507",
+      "major": "CS",
+      "semester": 9,
+      "advisor": "Dina Farouk",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Demo Completed Draft",
+      "role": "Advising Student",
+      "email": "demo.complete-draft@student.guc.edu.eg",
+      "studentId": "99-98509",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Demo Extra Hours Approve",
+      "role": "Advising Student",
+      "email": "demo.extra-approve@student.guc.edu.eg",
+      "studentId": "99-98501",
+      "major": "CS",
+      "semester": 9,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Demo Extra Hours Reject",
+      "role": "Advising Student",
+      "email": "demo.extra-reject@student.guc.edu.eg",
+      "studentId": "99-98502",
+      "major": "CS",
+      "semester": 9,
+      "advisor": "Dina Farouk",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Demo Extra Hours Withdraw",
+      "role": "Advising Student",
+      "email": "demo.extra-withdraw@student.guc.edu.eg",
+      "studentId": "99-98503",
+      "major": "CS",
+      "semester": 9,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Demo Failed Card Retry",
+      "role": "Advising Student",
+      "email": "demo.card-retry@student.guc.edu.eg",
+      "studentId": "99-98508",
+      "major": "CS",
+      "semester": 9,
+      "advisor": "Dina Farouk",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Demo Insufficient Wallet",
+      "role": "Advising Student",
+      "email": "demo.wallet-low@student.guc.edu.eg",
+      "studentId": "99-98505",
+      "major": "CS",
+      "semester": 9,
+      "advisor": "Dina Farouk",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Demo New Exit Exam",
+      "role": "Advising Student",
+      "email": "demo.exit-new@student.guc.edu.eg",
+      "studentId": "99-98511",
+      "major": "CS",
+      "semester": 10,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Demo Next Installment",
+      "role": "Advising Student",
+      "email": "demo.defer@student.guc.edu.eg",
+      "studentId": "99-98506",
+      "major": "CS",
+      "semester": 9,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Demo Reopened Schedule",
+      "role": "Advising Student",
+      "email": "demo.reopened@student.guc.edu.eg",
+      "studentId": "99-98510",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Demo Sufficient Wallet",
+      "role": "Advising Student",
+      "email": "demo.wallet-enough@student.guc.edu.eg",
+      "studentId": "99-98504",
+      "major": "CS",
+      "semester": 9,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Habiba Sherif",
+      "role": "Advising Student",
+      "email": "habiba.sherif@student.guc.edu.eg",
+      "studentId": "97-80003",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Hana Mahmoud",
+      "role": "Advising Student",
+      "email": "eval.hana.mahmoud@student.guc.edu.eg",
+      "studentId": "90-10009",
+      "major": "CS",
+      "semester": 9,
+      "advisor": "Omar ElSayed",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Hossam Khalil",
+      "role": "Advising Student",
+      "email": "hossam.khalil@student.guc.edu.eg",
+      "studentId": "98-81006",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Kassem Fouad",
+      "role": "Advising Student",
+      "email": "kassem.fouad@student.guc.edu.eg",
+      "studentId": "98-81002",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Laila Fawzy",
+      "role": "Advising Student",
+      "email": "laila.fawzy@student.guc.edu.eg",
+      "studentId": "98-99211",
+      "major": "CS",
+      "semester": 5,
+      "advisor": "Dina Farouk",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Laila Samir",
+      "role": "Advising Student",
+      "email": "eval.laila.samir@student.guc.edu.eg",
+      "studentId": "90-10007",
+      "major": "CS",
+      "semester": 5,
+      "advisor": "Kareem Mansour",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Mazen Adel",
+      "role": "Advising Student",
+      "email": "mazen.adel@student.guc.edu.eg",
+      "studentId": "98-81004",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Mostafa Wael",
+      "role": "Advising Student",
+      "email": "mostafa.wael@student.guc.edu.eg",
+      "studentId": "97-80002",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Nader Essam",
+      "role": "Advising Student",
+      "email": "nader.essam@student.guc.edu.eg",
+      "studentId": "99-98401",
+      "major": "CS",
+      "semester": 10,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Rami Fawzy",
+      "role": "Advising Student",
+      "email": "rami.fawzy@student.guc.edu.eg",
+      "studentId": "99-98302",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Rana Hany",
+      "role": "Advising Student",
+      "email": "rana.hany@student.guc.edu.eg",
+      "studentId": "98-81003",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Salma Adel",
+      "role": "Advising Student",
+      "email": "salma.adel@student.guc.edu.eg",
+      "studentId": "97-80004",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Seif Ashraf",
+      "role": "Advising Student",
+      "email": "seif.ashraf@student.guc.edu.eg",
+      "studentId": "99-98402",
+      "major": "CS",
+      "semester": 10,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Sprint 2 QA exit approve",
+      "role": "Advising Student",
+      "email": "s2qa.nov25-exit-approve@student.guc.edu.eg",
+      "studentId": "99-93503",
+      "major": "CS",
+      "semester": 10,
+      "advisor": "S2 QA Advisor One",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Sprint 2 QA exit reject",
+      "role": "Advising Student",
+      "email": "s2qa.nov25-exit-reject@student.guc.edu.eg",
+      "studentId": "99-93504",
+      "major": "CS",
+      "semester": 10,
+      "advisor": "S2 QA Advisor One",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Sprint 2 QA exit reject after electives",
+      "role": "Advising Student",
+      "email": "s2qa.nov25-exit-reject-after-electives@student.guc.edu.eg",
+      "studentId": "99-93514",
+      "major": "CS",
+      "semester": 10,
+      "advisor": "S2 QA Advisor One",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Sprint 2 QA plan reject",
+      "role": "Advising Student",
+      "email": "s2qa.nov25-plan-reject@student.guc.edu.eg",
+      "studentId": "99-93502",
+      "major": "CS",
+      "semester": 10,
+      "advisor": "S2 QA Advisor One",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Tamer Hisham",
+      "role": "Advising Student",
+      "email": "tamer.hisham@student.guc.edu.eg",
+      "studentId": "99-98301",
+      "major": "CS",
+      "semester": 9,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    },
+    {
+      "name": "Youssef Omar",
+      "role": "Advising Student",
+      "email": "youssef.salaheldin@student.guc.edu.eg",
+      "studentId": "91-10002",
+      "major": "CS",
+      "semester": 7,
+      "advisor": "Nadia Salem",
+      "active": "Active",
+      "advisingRoster": "",
+      "password": "DevOnly-Commandos-2026!"
+    }
+  ],
+  "state": {
+    "terms": [
+      {
+        "name": "Winter 2026",
+        "id": "cb11f557d2a89066bbd5df1a",
+        "season": "Winter",
+        "year": "2026/2027",
+        "current": true,
+        "deadline": "2026-12-15T23:59:00.000Z",
+        "offerings": 36
+      },
+      {
+        "name": "Winter 2028",
+        "id": "6af65650d366a8dc8c21b880",
+        "season": "Winter",
+        "year": "2028/2029",
+        "current": false,
+        "deadline": "2027-11-13T21:59:00.000Z",
+        "offerings": 27
+      },
+      {
+        "name": "Spring 2027",
+        "id": "6af7b0ac766ba7a332a7e346",
+        "season": "Spring",
+        "year": "2026/2027",
+        "current": false,
+        "deadline": "2027-02-12T23:59:59.000Z",
+        "offerings": 5
+      },
+      {
+        "name": "Summer 2027",
+        "id": "6af7b4dba6cf7cd69e4e4070",
+        "season": "Summer",
+        "year": "2026/2027",
+        "current": false,
+        "deadline": "2027-07-30T23:59:59.000Z",
+        "offerings": 3
+      },
+      {
+        "name": "Winter 2029",
+        "id": "6b06c96884fab50758480020",
+        "season": "Winter",
+        "year": "2029/2030",
+        "current": false,
+        "deadline": "2029-10-21T21:59:00.000Z",
+        "offerings": 27
+      },
+      {
+        "name": "Spring 2026",
+        "id": "6b06cbcd37e2ec6bce4f5029",
+        "season": "Spring",
+        "year": "2025/2026",
+        "current": false,
+        "deadline": "2026-03-01T21:59:00.000Z",
+        "offerings": 4
+      },
+      {
+        "name": "Spring 2029",
+        "id": "6b07937784da26b3305416fe",
+        "season": "Spring",
+        "year": "2028/2029",
+        "current": false,
+        "deadline": "2029-02-12T23:59:00.000Z",
+        "offerings": 5
+      },
+      {
+        "name": "Spring 2030",
+        "id": "6b07938584da26b3305416ff",
+        "season": "Spring",
+        "year": "2029/2030",
+        "current": false,
+        "deadline": "2030-02-12T23:59:00.000Z",
+        "offerings": 0
+      },
+      {
+        "name": "Summer 2028",
+        "id": "6b0793b484da26b330541700",
+        "season": "Summer",
+        "year": "2027/2028",
+        "current": false,
+        "deadline": "2028-07-30T23:59:59.000Z",
+        "offerings": 0
+      },
+      {
+        "name": "Summer 2029",
+        "id": "6b0793bb84da26b330541701",
+        "season": "Summer",
+        "year": "2028/2029",
+        "current": false,
+        "deadline": "2029-07-30T23:59:59.000Z",
+        "offerings": 3
+      },
+      {
+        "name": "Summer 2030",
+        "id": "6b0793c484da26b330541702",
+        "season": "Summer",
+        "year": "2029/2030",
+        "current": false,
+        "deadline": "2030-07-30T23:59:59.000Z",
+        "offerings": 1
+      },
+      {
+        "name": "Winter 2030",
+        "id": "6b0793d884da26b330541703",
+        "season": "Winter",
+        "year": "2030/2031",
+        "current": false,
+        "deadline": "2030-10-21T21:59:00.000Z",
+        "offerings": 0
+      },
+      {
+        "name": "Spring 2028",
+        "id": "6b086671c03a0f4cfb7b32be",
+        "season": "Spring",
+        "year": "2028/2029",
+        "current": false,
+        "deadline": "2029-03-16T21:59:00.000Z",
+        "offerings": 0
+      },
+      {
+        "name": "Winter 2025",
+        "id": "6b088f01da4bd526adec5d84",
+        "season": "Winter",
+        "year": "2025/2026",
+        "current": false,
+        "deadline": "2025-12-15T00:00:00.000Z",
+        "offerings": 10
+      }
+    ],
+    "probation": [
+      {
+        "email": "eval.nour.ahmed@student.guc.edu.eg",
+        "semester": 7,
+        "gpa": 3.88,
+        "count": 1,
+        "assessment": null
+      },
+      {
+        "email": "youssef.salaheldin@student.guc.edu.eg",
+        "semester": 7,
+        "gpa": 3.9,
+        "count": 2,
+        "onLogin": true,
+        "assessment": null
+      },
+      {
+        "email": "kassem.fouad@student.guc.edu.eg",
+        "semester": 7,
+        "gpa": 4.01,
+        "count": 1,
+        "assessment": null
+      },
+      {
+        "email": "rana.hany@student.guc.edu.eg",
+        "semester": 7,
+        "gpa": 3.93,
+        "count": 1,
+        "assessment": null
+      },
+      {
+        "email": "mazen.adel@student.guc.edu.eg",
+        "semester": 7,
+        "gpa": 4.05,
+        "count": 1,
+        "assessment": null
+      },
+      {
+        "email": "omar.fouad@student.guc.edu.eg",
+        "semester": 7,
+        "gpa": 3.96,
+        "count": 1,
+        "assessment": null
+      }
+    ],
+    "staff": [
+      {
+        "name": "S2 QA Advisor One",
+        "email": "s2qa.advisor1@guc.edu.eg",
+        "active": true,
+        "roster": true
+      },
+      {
+        "name": "Hadwa Pasha",
+        "email": "hadwa.hassan@guc.edu.eg",
+        "active": true,
+        "roster": true
+      },
+      {
+        "name": "Nadia Salem",
+        "email": "dev.advisor1@guc.edu.eg",
+        "active": true,
+        "roster": true
+      },
+      {
+        "name": "Dina Farouk",
+        "email": "dev.advisor2@guc.edu.eg",
+        "active": true,
+        "roster": true
+      },
+      {
+        "name": "Salma Nabil",
+        "email": "dev.advisor5@guc.edu.eg",
+        "active": true,
+        "roster": true
+      },
+      {
+        "name": "S2 QA Advisor Two",
+        "email": "s2qa.advisor2@guc.edu.eg",
+        "active": true,
+        "roster": true
+      },
+      {
+        "name": "Kareem Mansour",
+        "email": "dev.advisor3@guc.edu.eg",
+        "active": true,
+        "roster": true
+      },
+      {
+        "name": "Omar ElSayed",
+        "email": "dev.advisor4@guc.edu.eg",
+        "active": true,
+        "roster": true
+      },
+      {
+        "name": "Marian Saad",
+        "email": "dev.admin@guc.edu.eg",
+        "active": true,
+        "roster": false
+      },
+      {
+        "name": "S2 QA Administrator",
+        "email": "s2qa.admin@guc.edu.eg",
+        "active": true,
+        "roster": false
+      },
+      {
+        "name": "Hassan Adel",
+        "email": "dev.coordinator@guc.edu.eg",
+        "active": true,
+        "roster": false
+      },
+      {
+        "name": "S2 QA Coordinator",
+        "email": "s2qa.coordinator@guc.edu.eg",
+        "active": true,
+        "roster": false
+      },
+      {
+        "name": "Ahmed Samir",
+        "email": "dev.ahmed.samir@guc.edu.eg",
+        "active": true,
+        "roster": true
+      }
+    ],
+    "pending": {
+      "slot": [
+        {
+          "id": "6b087053d73c7523f7d3713d",
+          "email": "eval.laila.samir@student.guc.edu.eg",
+          "course": "96056a42a8516bb98969fadf",
+          "type": "lecture"
+        },
+        {
+          "id": "6b088db98d6a084112c9ef5e",
+          "email": "mostafa.wael@student.guc.edu.eg",
+          "course": "26b17dced207aad54c1216e9",
+          "type": "lecture"
+        },
+        {
+          "id": "6b088dbc8d6a084112c9ef69",
+          "email": "mostafa.wael@student.guc.edu.eg",
+          "course": "26b17dced207aad54c1216e9",
+          "type": "tutorial"
+        },
+        {
+          "id": "6b088dbf8d6a084112c9ef6f",
+          "email": "habiba.sherif@student.guc.edu.eg",
+          "course": "88fba3a81504639340451fad",
+          "type": "lab"
+        },
+        {
+          "id": "6b088dc18d6a084112c9ef75",
+          "email": "habiba.sherif@student.guc.edu.eg",
+          "course": "358705f96e0498ae4be0ce3c",
+          "type": "lecture"
+        }
+      ],
+      "mandatory": [
+        {
+          "id": "6b088da88d6a084112c9ef40",
+          "email": "kassem.fouad@student.guc.edu.eg",
+          "course": "e57d0efc5e99c358879b4463"
+        },
+        {
+          "id": "6b088dae8d6a084112c9ef42",
+          "email": "mazen.adel@student.guc.edu.eg",
+          "course": "96056a42a8516bb98969fadf"
+        }
+      ],
+      "extra": [
+        {
+          "id": "5d262cd76d613754ae71298f",
+          "email": "eval.omar.yassin@student.guc.edu.eg"
+        },
+        {
+          "id": "6b083ca879b87e7d658aa3b3",
+          "email": "kareem.ashraf.elsayed@student.guc.edu.eg"
+        },
+        {
+          "id": "6b083ca979b87e7d658aa3e5",
+          "email": "farida.amr.elgendy@student.guc.edu.eg"
+        },
+        {
+          "id": "6b088d5b8d6a084112c9eb27",
+          "email": "demo.extra-approve@student.guc.edu.eg"
+        },
+        {
+          "id": "6b088d5e8d6a084112c9eb85",
+          "email": "demo.extra-reject@student.guc.edu.eg"
+        },
+        {
+          "id": "6b088d628d6a084112c9ebe3",
+          "email": "demo.extra-withdraw@student.guc.edu.eg"
+        }
+      ],
+      "plan": [
+        {
+          "id": "6b06c96b84fab50758480059",
+          "email": "s2qa.nov25-plan-accept@student.guc.edu.eg",
+          "advisor": "s2qa.advisor1@guc.edu.eg"
+        },
+        {
+          "id": "6b06c96c84fab50758480094",
+          "email": "s2qa.nov25-plan-reject@student.guc.edu.eg",
+          "advisor": "s2qa.advisor1@guc.edu.eg"
+        },
+        {
+          "id": "6b06cbda37e2ec6bce4f50a3",
+          "email": "s2qa.nov25-plan-reject-after-electives@student.guc.edu.eg",
+          "advisor": "s2qa.advisor1@guc.edu.eg"
+        },
+        {
+          "id": "6b0857701f03a8389d15f336",
+          "email": "nader.essam@student.guc.edu.eg",
+          "advisor": "dev.advisor1@guc.edu.eg"
+        }
+      ],
+      "exit": [
+        {
+          "id": "6b06c96e84fab507584800d0",
+          "email": "s2qa.nov25-exit-approve@student.guc.edu.eg",
+          "advisor": "s2qa.advisor1@guc.edu.eg"
+        },
+        {
+          "id": "6b06c96f84fab5075848010a",
+          "email": "s2qa.nov25-exit-reject@student.guc.edu.eg",
+          "advisor": "s2qa.advisor1@guc.edu.eg"
+        },
+        {
+          "id": "6b06cbe237e2ec6bce4f50e2",
+          "email": "s2qa.nov25-exit-approve-after-electives@student.guc.edu.eg",
+          "advisor": "s2qa.advisor1@guc.edu.eg"
+        }
+      ]
+    },
+    "preferences": [
+      {
+        "email": "eval.maya.saleh@student.guc.edu.eg",
+        "student": "174df42ed71790f372a72be6"
+      },
+      {
+        "email": "adam.walid@student.guc.edu.eg",
+        "student": "f1e6578291d28770f5218d70"
+      },
+      {
+        "email": "eval.ali.hatem@student.guc.edu.eg",
+        "student": "e722d4b62299d3c355291265"
+      },
+      {
+        "email": "eval.ziad.mostafa@student.guc.edu.eg",
+        "student": "cd0dd137dad5896961e2a69b"
+      },
+      {
+        "email": "eval.laila.samir@student.guc.edu.eg",
+        "student": "1ca1cdf3609fa3eb99b1de17"
+      }
+    ],
+    "financial": [
+      {
+        "id": "44c3a722641e5c042bac261e",
+        "email": "eval.laila.samir@student.guc.edu.eg",
+        "type": "Payment Receipt",
+        "status": "Completed",
+        "amount": 3200,
+        "ref": "EVAL-PAID-90-10007"
+      },
+      {
+        "id": "5cd1dfa249466db780d5805d",
+        "email": "eval.hana.mahmoud@student.guc.edu.eg",
+        "type": "Deferred-Payment Confirmation",
+        "status": "Deferred",
+        "amount": 3200,
+        "ref": "EVAL-DEFER-90-10009",
+        "installment": "6b0834e080397be760ff21bf"
+      },
+      {
+        "id": "9b89d855124e73c4adf97a28",
+        "email": "malak.hesham@student.guc.edu.eg",
+        "type": "Payment Receipt",
+        "status": "Refunded",
+        "amount": 3200,
+        "ref": "EVAL-PAID-97-80007"
+      },
+      {
+        "id": "6af67fb0e8e38fb9d3fe2de1",
+        "email": "eval.ali.hatem@student.guc.edu.eg",
+        "type": "Payment Receipt",
+        "status": "Refunded",
+        "amount": 3200,
+        "ref": "WAL-D726F7CC412567E7"
+      },
+      {
+        "id": "6af6805be8e38fb9d3fe2dec",
+        "email": "eval.ali.hatem@student.guc.edu.eg",
+        "type": "Refund",
+        "status": "Refunded",
+        "amount": 3200,
+        "ref": "WAL-D726F7CC412567E7"
+      },
+      {
+        "id": "6af7960e6e379fcec8ff8d02",
+        "email": "eval.ahmed.mohamed@student.guc.edu.eg",
+        "type": "Deferred-Payment Confirmation",
+        "status": "Cancelled",
+        "amount": 8000,
+        "ref": "DEF-A9F6622D94A56623"
+      },
+      {
+        "id": "6af7acff1b922121432c9f22",
+        "email": "eval.ahmed.mohamed@student.guc.edu.eg",
+        "type": "Charge Cancellation",
+        "status": "Cancelled",
+        "amount": 8000,
+        "ref": "DEF-A9F6622D94A56623"
+      },
+      {
+        "id": "6af7ad441b922121432c9f31",
+        "email": "malak.hesham@student.guc.edu.eg",
+        "type": "Refund",
+        "status": "Refunded",
+        "amount": 3200,
+        "ref": "EVAL-PAID-97-80007"
+      },
+      {
+        "id": "6b00aff1292bd4d01e5a39b5",
+        "email": "laila.fawzy@student.guc.edu.eg",
+        "type": "Payment Receipt",
+        "status": "Completed",
+        "amount": 3200,
+        "ref": "STRIPE-pi_3UdySnCpwFp3CZkW1aqJdNQ1"
+      },
+      {
+        "id": "6b083185185e290babd5e6f4",
+        "email": "rami.fawzy@student.guc.edu.eg",
+        "type": "Deferred-Payment Confirmation",
+        "status": "Cancelled",
+        "amount": 2400,
+        "ref": "DEF-3008630276B5D432",
+        "installment": "6b0834e180397be760ff21c1"
+      },
+      {
+        "id": "6b08384a1f03a8389d15da4d",
+        "email": "tamer.hisham@student.guc.edu.eg",
+        "type": "Payment Receipt",
+        "status": "Refunded",
+        "amount": 8000,
+        "ref": "WAL-60889D3F45CD88ED",
+        "installment": null
+      },
+      {
+        "id": "6b0838941f03a8389d15dc3b",
+        "email": "tamer.hisham@student.guc.edu.eg",
+        "type": "Refund",
+        "status": "Refunded",
+        "amount": 8000,
+        "ref": "WAL-60889D3F45CD88ED",
+        "installment": null
+      },
+      {
+        "id": "6b0839011f03a8389d15e01e",
+        "email": "rami.fawzy@student.guc.edu.eg",
+        "type": "Charge Cancellation",
+        "status": "Cancelled",
+        "amount": 2400,
+        "ref": "DEF-3008630276B5D432",
+        "installment": "6b0834e180397be760ff21c1"
+      },
+      {
+        "id": "6b083ca779b87e7d658aa350",
+        "email": "youssef.karim.elmasry@student.guc.edu.eg",
+        "type": "Deferred-Payment Confirmation",
+        "status": "Deferred",
+        "amount": 7200,
+        "ref": "QA-BP-97-80440"
+      },
+      {
+        "id": "6b083ca879b87e7d658aa383",
+        "email": "laila.mostafa.elkholy@student.guc.edu.eg",
+        "type": "Deferred-Payment Confirmation",
+        "status": "Deferred",
+        "amount": 7200,
+        "ref": "QA-BP-97-80441"
+      },
+      {
+        "id": "6b0884818a442570d731b7f9",
+        "email": "nourhan.samir@student.guc.edu.eg",
+        "type": "Payment Receipt",
+        "status": "Completed",
+        "amount": 3200,
+        "ref": "STRIPE-pi_3Ug84TCpwFp3CZkW1OLGu66J"
+      }
+    ],
+    "installments": [
+      {
+        "id": "6b0834e080397be760ff21bf",
+        "email": "eval.hana.mahmoud@student.guc.edu.eg",
+        "reference": "INST-f26b0ce8-8f2c-4f3c-9c2b-6c5b71db8465",
+        "outstanding": 320000
+      },
+      {
+        "id": "6b0834e180397be760ff21c1",
+        "email": "rami.fawzy@student.guc.edu.eg",
+        "reference": "INST-9ca0765b-4f9a-4e2c-a994-7f17c8d4973c",
+        "outstanding": 0
+      }
+    ],
+    "warningDeliveryRecords": 0
+  }
+}

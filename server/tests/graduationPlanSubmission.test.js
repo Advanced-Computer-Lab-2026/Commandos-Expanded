@@ -11,7 +11,7 @@ import AcademicTerm from '../models/AcademicTerm.js';
 import GraduationPlan from '../models/GraduationPlan.js';
 import ExitExamRequest from '../models/ExitExamRequest.js';
 import Notification from '../models/Notification.js';
-import { createGraduationDraft, getGraduationPlanContext, submitGraduationPlan, updateGraduationDraft, deleteGraduationDraft, getMyAcceptedGraduationPlans } from '../services/graduationPlanService.js';
+import { createGraduationDraft, getGraduationPlanContext, getMyGraduationDraft, submitGraduationPlan, updateGraduationDraft, deleteGraduationDraft, getMyAcceptedGraduationPlans } from '../services/graduationPlanService.js';
 import { getRequestContext, createExitExamRequest, decideExitExamRequest, listExitExamRequests, listMyExitExamRequests } from '../services/exitExamService.js';
 import { decideGraduationPlan, resubmitGraduationPlan, getSubmittedPlans, getMySubmittedPlans } from '../services/gradPlanGovernanceService.js';
 
@@ -38,7 +38,7 @@ beforeEach(async () => {
   [advisor, other, coordinator, student] = await Promise.all([user('Advisor', 'Advisor'), user('Other', 'Advisor'), user('Coordinator', 'Coordinator'), user('Student', 'Advising Student')]);
   course = await Course.create({ code: 'FAILED101', name: 'Remaining failed course', major: 'CS', faculty: 'MET',
     creditHours: 4, totalHours: 4, lectureHours: 4, courseType: 'core', offeringSeason: 'Winter' });
-  await User.updateOne({ _id: student._id }, { $set: { major: 'CS', currentSemester: 8, creditHourAllowance: 2, gpa: 2, failedCourses: [course._id] } });
+  await User.updateOne({ _id: student._id }, { $set: { major: 'CS', currentSemester: 10, creditHourAllowance: 2, gpa: 2, failedCourses: [course._id] } });
   await AcademicTerm.create({ name: 'Current Winter', academicYear: '2026/2027', season: 'Winter', isCurrent: true,
     termStartDate: '2026-09-01', termEndDate: '2027-02-01', teachingStartDate: '2026-09-15', teachingEndDate: '2027-01-15',
     advisingDeadline: '2027-01-01', normalStudentSwapDeadline: '2027-01-01' });
@@ -64,11 +64,11 @@ async function approvedRequest() {
   return decideExitExamRequest(coordinator, id(request), decisionBody(request));
 }
 
-test('108 eligibility requires exactly one remaining failed course with no valid placement', async () => {
+test('108 Semester 10 permits the single failed course even with a valid taught placement', async () => {
   assert.equal((await getRequestContext(advisor, id(student))).eligible, true);
   await Course.updateOne({ _id: course._id }, { $set: { creditHours: 2 } });
-  assert.equal((await getRequestContext(advisor, id(student))).eligible, false);
-  await assert.rejects(createExitExamRequest(advisor, requestBody()), { status: 409 });
+  assert.equal((await getRequestContext(advisor, id(student))).eligible, true);
+  assert.equal((await createExitExamRequest(advisor, requestBody())).request.status, 'Pending');
 });
 test('108 rejects more than one remaining course', async () => {
   await Course.create({ code: 'OTHER', name: 'Another remaining course', major: 'CS', creditHours: 2, totalHours: 2, courseType: 'core', offeringSeason: 'All' });
@@ -84,6 +84,77 @@ test('108 rejects a remaining course that has not failed', async () => {
   await User.updateOne({ _id: student._id }, { $set: { failedCourses: [] } });
   await assert.rejects(createExitExamRequest(advisor, requestBody()), { status: 409 });
 });
+
+async function publishSpringCourse() {
+  const term = await AcademicTerm.create({ name: 'Upcoming Spring', academicYear: '2026/2027', season: 'Spring',
+    termStartDate: '2027-02-01', termEndDate: '2027-06-30', teachingStartDate: '2027-02-15', teachingEndDate: '2027-06-15',
+    advisingDeadline: '2027-03-01', normalStudentSwapDeadline: '2027-03-01' });
+  await Course.updateOne({ _id: course._id }, { $set: { offeringSeason: 'Spring', creditHours: 2 } });
+  await CourseOffering.create({ course: course._id, term: term._id, academicYear: term.academicYear, season: 'Spring', isPublished: true });
+  return term;
+}
+
+for (const semester of [9, 11, 13]) {
+  test(`108 Semester ${semester} allows a Winter exit exam even with a published Winter offering`, async () => {
+    await User.updateOne({ _id: student._id }, { $set: { currentSemester: semester } }, { runValidators: true });
+    await Course.updateOne({ _id: course._id }, { $set: { creditHours: 2 } });
+    assert.equal((await getRequestContext(advisor, id(student))).eligible, true);
+    assert.equal((await createExitExamRequest(advisor, requestBody())).request.status, 'Pending');
+  });
+  test(`108 Semester ${semester} requires a valid Spring placement before considering an exit exam`, async () => {
+    await User.updateOne({ _id: student._id }, { $set: { currentSemester: semester } }, { runValidators: true });
+    const term = await publishSpringCourse();
+    assert.equal((await getRequestContext(advisor, id(student))).eligible, false);
+    await assert.rejects(createExitExamRequest(advisor, requestBody()), { status: 409 });
+    await CourseOffering.updateOne({ course: course._id, term: term._id }, { $set: { isPublished: false } });
+    assert.equal((await getRequestContext(advisor, id(student))).eligible, true);
+    assert.equal((await createExitExamRequest(advisor, requestBody())).request.status, 'Pending');
+  });
+}
+
+for (const semester of [10, 12, 14]) {
+  test(`108 Semester ${semester} allows the only failed course despite a valid Spring placement`, async () => {
+    await User.updateOne({ _id: student._id }, { $set: { currentSemester: semester } }, { runValidators: true });
+    await publishSpringCourse();
+    const { request } = await createExitExamRequest(advisor, requestBody());
+    assert.equal((await decideExitExamRequest(coordinator, id(request), decisionBody(request))).request.status, 'Approved');
+    const { plan } = await emptyDraft();
+    const submitted = await submitGraduationPlan(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString() });
+    assert.equal(submitted.plan.termsPlan[0].courses[0].isExitExam, true);
+  });
+}
+
+test('108 rejects earlier semesters and multiple remaining failed courses', async () => {
+  await User.updateOne({ _id: student._id }, { $set: { currentSemester: 8 } });
+  await assert.rejects(createExitExamRequest(advisor, requestBody()), { status: 409 });
+  await User.updateOne({ _id: student._id }, { $set: { currentSemester: 11 } }, { runValidators: true });
+  const second = await Course.create({ code: 'SECOND101', name: 'Another failed course', major: 'CS', faculty: 'MET', creditHours: 2, totalHours: 2, courseType: 'core', offeringSeason: 'Winter' });
+  await User.updateOne({ _id: student._id }, { $push: { failedCourses: second._id } });
+  await assert.rejects(createExitExamRequest(advisor, requestBody()), { status: 409 });
+});
+
+test('109 rejection allows normal Spring placement and still blocks an unresolved submission', async () => {
+  const { request } = await createExitExamRequest(advisor, requestBody());
+  await decideExitExamRequest(coordinator, id(request), decisionBody(request, 'Rejected'));
+  const { plan } = await emptyDraft();
+  await assert.rejects(submitGraduationPlan(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString() }), { status: 400 });
+  await publishSpringCourse();
+  const updated = await updateGraduationDraft(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString(), requireComplete: true,
+    termsPlan: [{ academicYear: '2026/2027', termSeason: 'Spring', courses: [{ course: id(course), isExitExam: false }] }] });
+  const submitted = await submitGraduationPlan(advisor, id(plan), { updatedAt: updated.plan.updatedAt.toISOString() });
+  assert.equal(submitted.plan.status, 'Submitted');
+  assert.equal(submitted.plan.termsPlan[0].courses[0].isExitExam, false);
+});
+
+test('108 odd-semester Spring placement respects the hour limit and prerequisites', async () => {
+  await User.updateOne({ _id: student._id }, { $set: { currentSemester: 11 } }, { runValidators: true });
+  await publishSpringCourse();
+  assert.equal((await getRequestContext(advisor, id(student))).eligible, false);
+  await Course.updateOne({ _id: course._id }, { $set: { creditHours: 4 } });
+  assert.equal((await getRequestContext(advisor, id(student))).eligible, true);
+  await Course.updateOne({ _id: course._id }, { $set: { creditHours: 2, prerequisiteCodes: ['UNFINISHED101'] } });
+  assert.equal((await getRequestContext(advisor, id(student))).eligible, true);
+});
 test('108 validates explanation, course identity, and protected fields', async () => {
   for (const patch of [{ reasonWhyCannotBeRepeated: ' ' }, { reasonWhyCannotBeRepeated: 'x'.repeat(2001) }, { status: 'Approved' }, { courseId: 'invalid' }]) {
     await assert.rejects(createExitExamRequest(advisor, { ...requestBody(), ...patch }), { status: 400 });
@@ -98,11 +169,30 @@ test('108 persists authenticated creator and Pending status', async () => {
   assert.equal(notice.actionLink, '/coordinator/exit-exams');
   assert.match(notice.eventKey, new RegExp(id(request)));
 });
-test('108 concurrent requests across advisors cannot create duplicates', async () => {
+test('108 permits only one request per student across concurrent advisors', async () => {
   const results = await Promise.allSettled([createExitExamRequest(advisor, requestBody()), createExitExamRequest(other, requestBody())]);
   assert.equal(results.filter(item => item.status === 'fulfilled').length, 1);
   assert.equal(await ExitExamRequest.countDocuments(), 1);
   assert.equal(await Notification.countDocuments({ category: 'Exit Exam' }), 1);
+});
+
+test('108 blocks another request after approval without losing the approval', async () => {
+  const approved = await approvedRequest();
+  await assert.rejects(createExitExamRequest(advisor, requestBody()), { status: 409 });
+  assert.equal((await getRequestContext(other, id(student))).requestExists, true);
+  assert.equal((await ExitExamRequest.findById(approved.request._id)).status, 'Approved');
+  assert.equal((await getGraduationPlanContext(advisor, id(student))).remainingCourses[0].exitExamApproved, true);
+});
+
+test('108 blocks another request after rejection, including for a different course', async () => {
+  const { request } = await createExitExamRequest(advisor, requestBody());
+  await decideExitExamRequest(coordinator, id(request), decisionBody(request, 'Rejected'));
+  await assert.rejects(createExitExamRequest(advisor, requestBody()), { status: 409 });
+  await Course.updateOne({ _id: course._id }, { $set: { major: 'DMET' } });
+  const replacement = await Course.create({ code: 'OTHER101', name: 'Another failed course', major: 'CS', faculty: 'MET', creditHours: 4, totalHours: 4, courseType: 'core', offeringSeason: 'Winter' });
+  await User.updateOne({ _id: student._id }, { $set: { failedCourses: [replacement._id] } });
+  await assert.rejects(createExitExamRequest(other, { ...requestBody(), courseId: id(replacement) }), { status: 409 });
+  assert.equal(await ExitExamRequest.countDocuments(), 1);
 });
 test('109 approval persists note, coordinator identity and decision date', async () => {
   const { request } = await approvedRequest();
@@ -119,7 +209,7 @@ test('109 requires coordinator role and a response note', async () => {
 });
 test('109 rechecks eligibility at approval but can reject an obsolete request', async () => {
   const { request } = await createExitExamRequest(advisor, requestBody());
-  await Course.updateOne({ _id: course._id }, { $set: { creditHours: 2 } });
+  await User.updateOne({ _id: student._id }, { $set: { currentSemester: 8 } });
   await assert.rejects(decideExitExamRequest(coordinator, id(request), decisionBody(request)), { status: 409 });
   assert.equal((await decideExitExamRequest(coordinator, id(request), decisionBody(request, 'Rejected'))).request.status, 'Rejected');
 });
@@ -208,6 +298,51 @@ test('107 pending/rejected exam requests cannot satisfy incomplete plan', async 
   await assert.rejects(submitGraduationPlan(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString() }), { status: 400 });
   await decideExitExamRequest(coordinator, id(request), decisionBody(request, 'Rejected'));
   await assert.rejects(submitGraduationPlan(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString() }), { status: 400 });
+});
+
+test('107 rejected exit exam keeps the course unresolved until a valid taught placement is saved', async () => {
+  await CourseOffering.updateMany({}, { $set: { isPublished: false } });
+  const { request } = await createExitExamRequest(advisor, requestBody());
+  await decideExitExamRequest(coordinator, id(request), { ...decisionBody(request, 'Rejected'), note: 'Arrange a taught-course repeat.' });
+  const context = await getGraduationPlanContext(advisor, id(student));
+  assert.equal(context.remainingCourses[0].exitExamStatus, 'Rejected');
+  assert.equal(context.remainingCourses[0].exitExamApproved, false);
+  assert.equal(context.remainingCourses[0].exitExamRejectionNote, 'Arrange a taught-course repeat.');
+  assert.deepEqual(context.remainingCourses[0].availableTerms, []);
+  const saved = await emptyDraft();
+  assert.equal(saved.complete, false);
+  await assert.rejects(submitGraduationPlan(advisor, id(saved.plan), { updatedAt: saved.plan.updatedAt.toISOString() }),
+    error => error.status === 400 && /FAILED101.*rejected/.test(error.message) && /valid planning term/.test(error.message));
+  await assert.rejects(updateGraduationDraft(advisor, id(saved.plan), { updatedAt: saved.plan.updatedAt.toISOString(),
+    termsPlan: [{ ...context.terms[0], courses: [{ course: id(course), isExitExam: true }] }] }), /rejected/);
+  assert.equal((await GraduationPlan.findById(saved.plan._id)).status, 'Private Draft');
+
+  await User.updateOne({ _id: student._id }, { $set: { creditHourAllowance: 4 } });
+  await CourseOffering.updateMany({}, { $set: { isPublished: true } });
+  const updated = await updateGraduationDraft(advisor, id(saved.plan), { updatedAt: saved.plan.updatedAt.toISOString(), requireComplete: true,
+    termsPlan: [{ academicYear: '2027/2028', termSeason: 'Winter', courses: [{ course: id(course), isExitExam: false }] }] });
+  assert.equal(updated.complete, true);
+  const submitted = await submitGraduationPlan(advisor, id(updated.plan), { updatedAt: updated.plan.updatedAt.toISOString() });
+  assert.equal(submitted.plan.status, 'Submitted');
+  assert.equal(submitted.plan.termsPlan[0].courses[0].isExitExam, false);
+  assert.equal(submitted.plan.termsPlan[0].totalCreditHours, 4);
+});
+
+test('rejection context follows the latest request and does not expose another advisor’s private draft', async () => {
+  const { request } = await createExitExamRequest(advisor, requestBody());
+  await decideExitExamRequest(coordinator, id(request), { ...decisionBody(request, 'Rejected'), note: 'Review the placement.' });
+  const { plan } = await emptyDraft();
+  await assert.rejects(getMyGraduationDraft(other, id(plan)), { status: 404 });
+  await assert.rejects(getGraduationPlanContext(student, id(student)), { status: 403 });
+  // Legacy history may contain multiple requests; new requests are now limited to one per student.
+  const next = await ExitExamRequest.create({ student: student._id, advisor: advisor._id, course: course._id, reasonWhyCannotBeRepeated: reason });
+  const pending = await getGraduationPlanContext(advisor, id(student));
+  assert.equal(pending.remainingCourses[0].exitExamStatus, 'Pending');
+  assert.equal(pending.remainingCourses[0].exitExamRejectionNote, null);
+  await decideExitExamRequest(coordinator, id(next), decisionBody(next));
+  const approved = await getGraduationPlanContext(advisor, id(student));
+  assert.equal(approved.remainingCourses[0].exitExamApproved, true);
+  assert.equal(approved.remainingCourses[0].exitExamRejectionNote, null);
 });
 test('107 submits valid regular allocation and rejects subsequent edit/delete', async () => {
   await Course.updateOne({ _id: course._id }, { $set: { creditHours: 2 } });

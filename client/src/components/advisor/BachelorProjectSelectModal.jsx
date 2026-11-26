@@ -427,9 +427,13 @@ export function AdvisingDraftSchedulePage() {
           onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />} />
 
       {draftSetup && <ScheduleSteps current="schedule" mandatoryComplete={mandatoryComplete} busy={resource.busy} onChange={changeStep} />}
-      {canManage && <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability} onChanged={resource.reload} />}
+      {canManage && <ScheduleLifecycleControls studentId={studentId} schedule={schedule} busy={resource.busy} availability={data.availability}
+        onChanged={resource.reload} onShowValidation={() => {
+          setWorkspaceTab('validation');
+          document.getElementById('draft-validation-tab')?.focus();
+        }} />}
       <div className="draft-workspace-summary">
-        <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} />
+        <CreditHoursSummary budget={courseBudget} consumed={courseBudget.consumedHours} compact={user.role === 'Coordinator'} />
       </div>
 
       {notice && <p className="success-message" role="status" style={{ margin: '8px 0 16px' }}>{notice}</p>}
@@ -454,6 +458,7 @@ export function AdvisingDraftSchedulePage() {
       </div>
       <section id="draft-schedule-panel" role="tabpanel" aria-labelledby="draft-schedule-tab" hidden={workspaceTab !== 'schedule'}>
           <TimetableGrid
+            compact
             slots={schedule.assignedSlots || []}
             showCourseName
             showDaysOff={['Processed', 'Ready for Student Review'].includes(schedule.status)}
@@ -940,12 +945,21 @@ function CreditHoursSummary({ budget, consumed, compact = false }) {
   const base = budget.baseAllowance ?? allowed;
   const extra = budget.approvedExtraHours ?? 0;
   const remaining = Math.max(0, Math.round((allowed - consumed) * 1e6) / 1e6);
-  return <section className={`academic-credit-summary${compact ? ' academic-credit-summary--compact' : ''}`} aria-label="Credit hours summary"><dl>{[
-    ['Allowed (base)', base, 'Allowed credit hours'], ['Approved extra', extra, 'Approved extra credit hours'],
-    ['Total allowed', allowed, 'Total allowed credit hours'], ['Selected (registered)', consumed, 'Selected credit hours'],
+  const breakdown = <dl>{[
+    ['Allowed (base)', base, 'Allowed credit hours'],
+    ['Approved extra', extra, 'Approved extra credit hours'],
+    ['Total allowed', allowed, 'Total allowed credit hours'],
+    ['Selected (registered)', consumed, 'Selected credit hours'],
     ['Remaining', remaining, 'Remaining credit hours'],
-  ].map(([label, value, aria]) => <div key={label}><dt>{label}</dt><dd aria-label={aria}>{value}</dd></div>)}</dl>
-    <div className="schedule-credit-progress"><p>{consumed} / {allowed} credit hours used ({remaining} remaining)</p><progress value={Math.min(Math.max(consumed, 0), allowed)} max={allowed > 0 ? allowed : 1} aria-label={`${consumed} of ${allowed} credit hours used, ${remaining} remaining`} /></div>
+  ].map(([label, value, aria]) => <div key={label}><dt>{label}</dt><dd aria-label={aria}>{value}</dd></div>)}</dl>;
+
+  return <section className={`academic-credit-summary${compact ? ' academic-credit-summary--compact' : ''}`} aria-label="Credit hours summary">
+    {!compact && breakdown}
+    <div className="schedule-credit-progress">
+      <p>{consumed} / {allowed} credit hours used{!compact && ` (${remaining} remaining)`}</p>
+      <progress value={Math.min(Math.max(consumed, 0), allowed)} max={allowed > 0 ? allowed : 1} aria-label={`${consumed} of ${allowed} credit hours used, ${remaining} remaining`} />
+    </div>
+    {compact && breakdown}
     {consumed > allowed && <p className="form-error" role="alert">This draft exceeds its current credit-hour allowance.</p>}
   </section>;
 
@@ -1002,7 +1016,7 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
 
   const form = <form className={inline ? 'schedule-step-form data-card' : 'modal-body'} style={inline ? undefined : { padding: 24 }} onSubmit={save}>
       {inline && <h2>{isOther ? 'Non-mandatory courses' : 'Mandatory courses & credit hours'}</h2>}
-      <CreditHoursSummary budget={options.budget} consumed={consumed} />
+      <CreditHoursSummary budget={options.budget} consumed={consumed} compact={inline} />
       {!inline && <h3>{isOther ? 'Eligible non-mandatory courses' : 'Failed and unattended courses'}</h3>}
       {!isOther && !options.mandatoryComplete && <p>{remainingMandatory} mandatory course(s) still need to be registered. Other courses remain locked unless an approved removal applies.</p>}
       {isOther && !options.mandatoryComplete && <p className="form-error" role="alert">All failed and unattended mandatory courses must be registered before adding other courses (or have an approved removal request).</p>}

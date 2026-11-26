@@ -103,11 +103,10 @@ test('Curriculum meeting counts enforce batch limits atomically and forbid zero-
   assert((await CourseOffering.findById(offering._id)).slots.every(s => s.remainingCapacity === 5));
   assert.equal((await assign([0, 1])).schedule.assignedSlots.length, 2);
 });
-test('Schedule ownership preserves other-advisor reads but denies every editing endpoint', async () => {
+test('Draft editing does not grant lifecycle transitions or Bachelor Project removal', async () => {
   const root = `/api/bachelor-project/students/${id(student)}`;
   const lifecycle = `/api/schedule-lifecycle/students/${id(student)}/draft`;
   const validation = `/api/schedule-validation/students/${id(student)}/draft`;
-  const slotId = id(new mongoose.Types.ObjectId());
   for (const path of [root, `${root}/draft/courses`, lifecycle, validation]) {
     const response = await http(otherAdvisor, path);
     assert.equal(response.status, 200, path);
@@ -115,17 +114,7 @@ test('Schedule ownership preserves other-advisor reads but denies every editing 
   }
   const before = await Schedule.findById(schedule._id).lean();
   const mutations = [
-    [root + '/draft', 'POST', {}],
-    [root + '/season', 'PUT', { season: 'Winter', expectedVersion: 0 }],
-    [root + '/draft/project', 'POST', { expectedVersion: 1 }],
     [root + '/draft/project', 'DELETE', { expectedVersion: 1 }],
-    [root + '/draft/courses', 'POST', { expectedVersion: 1, phase: 'mandatory', courseIds: [id(course)] }],
-    [root + '/draft/courses/' + id(course), 'DELETE', { expectedVersion: 1 }],
-    [root + '/draft/slots', 'POST', { expectedVersion: 1, courseId: id(course), slotIds: [slotId] }],
-    [root + '/draft/slots/' + slotId, 'PUT', { expectedVersion: 1, newSlotId: slotId }],
-    [root + '/draft/slots/' + slotId, 'DELETE', { expectedVersion: 1 }],
-    [root + '/draft/removal-requests', 'POST', { expectedVersion: 1, courseId: id(course), reasonCategory: 'Makeup Eligibility', makeupAttempt: 'First Makeup', reasonDetails: 'Test' }],
-    [lifecycle, 'PUT', { expectedVersion: 1 }],
     [lifecycle, 'PUT', { action: 'process', expectedVersion: 1 }],
     [lifecycle, 'PUT', { action: 'reopen', expectedVersion: 1, reason: 'Test ownership' }],
     [validation + '/validate', 'POST', { expectedVersion: 1 }],
@@ -135,17 +124,142 @@ test('Schedule ownership preserves other-advisor reads but denies every editing 
   assert.deepEqual(await Schedule.findById(schedule._id).lean(), before);
   assert.equal(await mongoose.connection.collection('activitylogs').countDocuments(), 0);
 });
-test('Schedule ownership follows reassignment, protects unassigned students and permits coordinators', async () => {
+
+test('An advisor can register the Bachelor Project for another advisor’s student or an unassigned student', async () => {
   const root = `/api/bachelor-project/students/${id(student)}`;
-  assert.equal((await http(advisor, root)).body.permissions.canManageSchedule, true);
-  await User.updateOne({ _id: student._id }, { $set: { assignedAdvisor: otherAdvisor._id } });
-  assert.equal((await http(advisor, root + '/draft', 'POST', {})).status, 403);
-  assert.equal((await http(otherAdvisor, root + '/draft', 'POST', {})).status, 200);
+  const project = `${root}/draft/project`;
+  const season = `${root}/season`;
+  assert.equal((await http(otherAdvisor, season, 'PUT', { season: 'Winter', expectedVersion: 0 })).status, 409);
+  assert.equal((await http(otherAdvisor, project, 'POST', { expectedVersion: 1 })).status, 409);
+  await User.updateOne({ _id: student._id }, { $set: { completedCourses: completions() } });
+
+  const selection = await http(otherAdvisor, season, 'PUT', { season: 'Winter', expectedVersion: 0 });
+  assert.equal(selection.status, 200, JSON.stringify(selection.body));
+  assert.equal(selection.body.permissions.canManageSchedule, false);
+  assert.equal(selection.body.projectRegistration.allowed, true);
+  const added = await http(otherAdvisor, project, 'POST', { expectedVersion: 1 });
+  assert.equal(added.status, 200, JSON.stringify(added.body));
+  assert.equal(added.body.schedule.selectedCourses.filter(row => row.isBachelorProject).length, 1);
+  assert.equal(id((await User.findById(student._id)).assignedAdvisor), id(advisor));
+  assert.equal((await http(otherAdvisor, project, 'DELETE', { expectedVersion: added.body.schedule.version })).status, 403);
+  assert.equal((await http(otherAdvisor, project, 'POST', { expectedVersion: added.body.schedule.version })).status, 409);
+
+  const removed = await http(coordinator, project, 'DELETE', { expectedVersion: added.body.schedule.version });
+  assert.equal(removed.status, 200);
   await User.updateOne({ _id: student._id }, { $set: { assignedAdvisor: null } });
-  assert.equal((await http(advisor, root + '/draft', 'POST', {})).status, 403);
-  assert.equal((await http(otherAdvisor, root + '/draft', 'POST', {})).status, 403);
-  assert.equal((await http(coordinator, root + '/season', 'PUT', { season: 'Winter', expectedVersion: 0 })).status, 409); // Eligibility still applies.
-  assert.equal((await http(coordinator, root + '/draft', 'POST', {})).status, 200);
+  const unassigned = await http(otherAdvisor, project, 'POST', { expectedVersion: removed.body.schedule.version });
+  assert.equal(unassigned.status, 200, JSON.stringify(unassigned.body));
+  assert.equal(unassigned.body.schedule.selectedCourses.filter(row => row.isBachelorProject).length, 1);
+  assert.equal((await User.findById(student._id)).assignedAdvisor, null);
+});
+
+test('Normal students cannot register a Bachelor Project with or without a Standard draft', async () => {
+  await User.updateOne({ _id: student._id }, { $set: {
+    role: 'Normal Student', studentType: 'Normal Student', assignedAdvisor: null, completedCourses: completions(),
+  } });
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { scheduleType: 'Standard' } });
+  const root = `/api/bachelor-project/students/${id(student)}`;
+  for (const actor of [advisor, coordinator]) {
+    assert.equal((await http(actor, root)).status, 404);
+    assert.equal((await http(actor, root + '/season', 'PUT', { season: 'Winter', expectedVersion: 0 })).status, 404);
+    assert.equal((await http(actor, root + '/draft/project', 'POST', { season: 'Spring', expectedVersion: 1 })).status, 404);
+  }
+  const draft = await Schedule.findById(schedule._id);
+  assert.equal(draft.selectedCourses.length, 0);
+  assert.equal(draft.version, 1);
+  await Schedule.deleteOne({ _id: schedule._id });
+  const response = await http(coordinator, root + '/draft/project', 'POST', { season: 'Spring', expectedVersion: 0 });
+  assert.equal(response.status, 404);
+  assert.equal(await Schedule.countDocuments({ student: student._id }), 0);
+});
+
+for (const method of ['Wallet', 'Defer']) test(`Existing normal Bachelor Project requests retain approval and ${method} settlement`, async () => {
+  await User.updateOne({ _id: student._id }, { $set: {
+    role: 'Normal Student', studentType: 'Normal Student', assignedAdvisor: null, completedCourses: completions(), walletBalance: 4000,
+  } });
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { scheduleType: 'Standard', selectedCourses: [
+    { courseCode: 'BACHELOR-PROJECT', courseName: 'Bachelor Project', creditHours: 0, isBachelorProject: true, bachelorSeason: 'Spring' },
+  ] } });
+  const input = { studentId: id(student), termId: id(term), courses: [{ courseId: id(course) }] };
+  const requests = '/api/extra-hours/requests';
+  for (const actor of [advisor, coordinator, student]) {
+    assert.equal((await http(actor, requests, 'POST', input)).status, 403);
+    assert.equal((await http(actor, requests + '/preview', 'POST', input)).status, 403);
+    assert.equal((await http(actor, `/api/extra-hours/available-courses?studentId=${id(student)}&termId=${id(term)}`)).status, 403);
+  }
+  assert.equal(await ExtraHoursRequest.countDocuments(), 0);
+  const existing = await ExtraHoursRequest.create({ student: student._id, advisor: coordinator._id, term: term._id,
+    requestedCourses: [{ course: course._id, courseCode: course.code, creditHours: 3, extraCreditHours: 3, pricePerHour: 800, subtotal: 2400 }],
+    totalRequestedHours: 3, totalCost: 2400, plannedOrdinaryHours: 0, plannedSemesterLoad: 3 });
+  const requestId = id(existing);
+  const payment = `/api/financial/me/extra-hours/${requestId}`;
+  const other = await user('OtherNormal', 'Normal Student');
+  assert.equal((await http(other, payment + '/choice', 'POST', { choice: 'Defer' })).status, 404);
+  assert.equal((await http(student, payment + '/choice', 'POST', { choice: 'Defer' })).status, 409);
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
+
+  const approved = await http(coordinator, `${requests}/${requestId}/decide`, 'PATCH', { decision: 'Approved', note: 'Reviewed companion course.' });
+  assert.equal(approved.status, 200, JSON.stringify(approved.body));
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
+  if (method === 'Wallet') assert.equal((await http(student, payment + '/choice', 'POST', { choice: 'Pay Now' })).status, 200);
+  const settled = method === 'Wallet' ? await http(student, payment + '/pay', 'POST', { method })
+    : await http(student, payment + '/choice', 'POST', { choice: method });
+  assert.equal(settled.status, 200, JSON.stringify(settled.body));
+  const saved = await Schedule.findById(schedule._id);
+  assert.equal(saved.scheduleType, 'Standard');
+  assert.equal(saved.selectedCourses.length, 2);
+  assert.equal(id(saved.selectedCourses.find(row => !row.isBachelorProject).extraHoursRequest), requestId);
+  assert.equal(saved.extraCreditHours, 3);
+  const registered = await http(student, '/api/student-schedule-view/registered-courses');
+  assert.equal(registered.status, 200);
+  assert.deepEqual(registered.body.courses.map(row => row.courseCode), ['BACHELOR-PROJECT', course.code]);
+  const balance = await http(student, '/api/financial/me/wallet');
+  assert.equal(balance.body.balance, method === 'Wallet' ? 1600 : 4000);
+  const records = await http(student, '/api/financial/me/history');
+  assert.equal(records.body.items.length, 1);
+  const record = records.body.items[0];
+  const reversal = await http(student, `/api/financial/me/documents/${record.id}/reversal-request`, 'POST', { reason: 'Remove this companion course.' });
+  assert.equal(reversal.status, 201, JSON.stringify(reversal.body));
+  assert.equal((await http(coordinator, `/api/financial/reversal-requests/${reversal.body._id}/decision`, 'POST', { decision: 'Approved', note: 'Approved.' })).status, 200);
+  assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
+  assert.equal((await User.findById(student._id)).walletBalance, 4000);
+});
+
+test('An advisor can create and edit an open draft for another advisor’s student or an unassigned student', async () => {
+  const root = `/api/bachelor-project/students/${id(student)}`;
+  const { optional } = await deselectionFixture('Draft');
+  await Schedule.deleteOne({ _id: schedule._id });
+  const created = await http(otherAdvisor, root + '/draft', 'POST', {});
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  assert.equal(created.body.permissions.canEditDraft, true);
+  assert.equal(created.body.permissions.canManageSchedule, false);
+  assert.equal(created.body.courseSelection.mandatoryItems.find(row => row.id === id(course)).eligible, true);
+
+  const mandatory = await http(otherAdvisor, root + '/draft/courses', 'POST', {
+    expectedVersion: created.body.schedule.version, phase: 'mandatory', courseIds: [id(course)],
+  });
+  assert.equal(mandatory.status, 200, JSON.stringify(mandatory.body));
+  assert.equal(mandatory.body.courseSelection.mandatoryComplete, true);
+  const nonMandatory = await http(otherAdvisor, root + '/draft/courses', 'POST', {
+    expectedVersion: mandatory.body.schedule.version, phase: 'other', courseIds: [id(optional)],
+  });
+  assert.equal(nonMandatory.status, 200, JSON.stringify(nonMandatory.body));
+  const assigned = await http(otherAdvisor, root + '/draft/slots', 'POST', {
+    expectedVersion: nonMandatory.body.schedule.version, courseId: id(course), slotIds: offering.slots.map(id),
+  });
+  assert.equal(assigned.status, 200, JSON.stringify(assigned.body));
+  const saved = await http(otherAdvisor, `/api/schedule-lifecycle/students/${id(student)}/draft`, 'PUT', {
+    expectedVersion: assigned.body.schedule.version,
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal(saved.body.schedule.selectedCourses.length, 2);
+  assert.equal(saved.body.schedule.assignedSlots.length, 2);
+  assert.equal(id((await User.findById(student._id)).assignedAdvisor), id(advisor));
+
+  const unassigned = await user('UnassignedDraft', 'Advising Student', { studentType: 'Advising Student', studentId: '64-1235', major: 'CS', currentSemester: 5 });
+  const unassignedRoot = `/api/bachelor-project/students/${id(unassigned)}/draft`;
+  assert.equal((await http(otherAdvisor, unassignedRoot, 'POST', {})).status, 201);
+  assert.equal((await http(coordinator, unassignedRoot, 'POST', {})).status, 200);
 });
 async function deselectionFixture(status) {
   const optional = await Course.create({ code: 'OPTION201', name: 'Optional test course', creditHours: 2, totalHours: 2, lectureHours: 2, courseType: 'core', offeringSeason: 'Both', faculty: 'MET', major: 'CS', recommendedSemester: 3 });
@@ -191,15 +305,48 @@ for (const status of ['Draft', 'Reopened']) for (const mandatory of [true, false
     }
   });
 }
-test('Course deselection remains blocked until mandatory removal is approved', async () => {
+test('Any active advisor can request removal, and the course remains mandatory until coordinator approval', async () => {
   await deselectionFixture('Draft');
   await removeDraftCourse(advisor, id(student), id(course), { expectedVersion: 1 });
-  const request = await MandatoryRemovalRequest.create({ student: student._id, advisor: advisor._id, course: course._id,
-    term: term._id, reasonCategory: 'Makeup Eligibility', reasonDetails: 'First makeup is available.', status: 'Pending' });
-  await assert.rejects(markReadyForReview(coordinator, id(student), { expectedVersion: 2 }));
-  request.status = 'Approved'; request.coordinatorResponseNote = 'Mandatory exclusion approved.'; await request.save();
-  await markReadyForReview(coordinator, id(student), { expectedVersion: 2 });
+  const endpoint = `/api/bachelor-project/students/${id(student)}/draft/removal-requests`;
+  const body = { expectedVersion: 2, courseId: id(course), reasonCategory: 'Makeup Eligibility', makeupAttempt: 'First Makeup', reasonDetails: 'The student will take the first makeup exam.' };
+  const submitted = await http(otherAdvisor, endpoint, 'POST', body);
+  assert.equal(submitted.status, 201, JSON.stringify(submitted.body));
+  const request = submitted.body.courseSelection.removalRequests.find(row => row.courseId === id(course));
+  assert.equal(request.status, 'Pending');
+  assert.equal(request.advisorId, id(otherAdvisor));
+  assert.equal(request.reasonDetails, 'First Makeup: ' + body.reasonDetails);
+  assert.equal(submitted.body.courseSelection.mandatoryComplete, false);
+  assert.equal(id((await User.findById(student._id)).assignedAdvisor), id(advisor));
+  await assert.rejects(markReadyForReview(coordinator, id(student), { expectedVersion: submitted.body.schedule.version }));
+  const review = `/api/bachelor-project/removal-requests/${request.id}/review`;
+  const decision = { decision: 'Approved', responseNote: 'Mandatory exclusion approved.', expectedVersion: request.version };
+  assert.equal((await http(otherAdvisor, review, 'POST', decision)).status, 403);
+  const approved = await http(coordinator, review, 'POST', decision);
+  assert.equal(approved.status, 200, JSON.stringify(approved.body));
+  const updatedDraft = await Schedule.findById(schedule._id);
+  await markReadyForReview(coordinator, id(student), { expectedVersion: updatedDraft.version });
   assert.equal((await Schedule.findById(schedule._id)).status, 'Ready for Student Review');
+});
+test('A coordinator can reject an unversioned mandatory removal request and save the response note', async () => {
+  await deselectionFixture('Draft');
+  const { insertedId } = await MandatoryRemovalRequest.collection.insertOne({
+    student: student._id, advisor: advisor._id, term: term._id, course: course._id,
+    reasonCategory: 'Makeup Eligibility', reasonDetails: 'First Makeup: The student will take the exam.', status: 'Pending',
+  });
+  const before = await Schedule.findById(schedule._id).lean();
+  const endpoint = `/api/bachelor-project/removal-requests/${id(insertedId)}/review`;
+  const decision = { decision: 'Rejected', responseNote: 'It has to be mandatory', expectedVersion: 0 };
+  const response = await http(coordinator, endpoint, 'POST', decision);
+  assert.equal(response.status, 200, JSON.stringify(response.body));
+  const saved = await MandatoryRemovalRequest.findById(insertedId).lean();
+  assert.equal(saved.status, 'Rejected');
+  assert.equal(saved.coordinatorResponseNote, decision.responseNote);
+  assert.equal(saved.__v, 1);
+  assert.equal((await http(coordinator, endpoint, 'POST', decision)).status, 409);
+  const after = await Schedule.findById(schedule._id).lean();
+  assert.deepEqual(after.selectedCourses, before.selectedCourses);
+  assert.deepEqual(after.assignedSlots, before.assignedSlots);
 });
 test('Course deselection rejects stale, review-ready and processed updates without releasing seats', async () => {
   await deselectionFixture('Draft');
@@ -234,6 +381,29 @@ for (const staffRole of ['Advisor', 'Coordinator']) {
     assert.equal((await http(actor, endpoint, 'DELETE', { expectedVersion: after.version })).status, 404);
   });
 }
+for (const [draftSeason, savedSeason] of [['Winter', 'Winter'], ['Spring', null]]) {
+  test(`Bachelor Project registration in a ${draftSeason} draft allows either project season without saving a preference`, async () => {
+    await User.updateOne({ _id: student._id }, { $set: { completedCourses: completions() } });
+    await AcademicTerm.updateOne({ _id: term._id }, { $set: { season: draftSeason } });
+    const actor = otherAdvisor;
+    const root = `/api/bachelor-project/students/${id(student)}`;
+    if (savedSeason) assert.equal((await http(actor, root + '/season', 'PUT', { season: savedSeason, expectedVersion: 0 })).status, 200);
+    const before = (await http(actor, root)).body;
+    assert.equal(before.projectRegistration.allowed, Boolean(savedSeason));
+    assert.equal(before.projectRegistration.draftBlockReason, null);
+
+    const season = draftSeason === 'Winter' ? 'Spring' : 'Winter';
+    const project = root + '/draft/project';
+    assert.equal((await http(actor, project, 'POST', { season: 'Summer', expectedVersion: 1 })).status, 400);
+    const added = await http(actor, project, 'POST', { season, expectedVersion: 1 });
+    assert.equal(added.status, 200, JSON.stringify(added.body));
+    assert.deepEqual(added.body.selection, before.selection);
+    assert.equal(added.body.schedule.selectedCourses.find(row => row.isBachelorProject).bachelorSeason, season);
+    const validation = await getDraftValidation(advisor, id(student));
+    assert.equal(validation.issues.some(issue => issue.code === 'BACHELOR_PROJECT_RULE'), false);
+  });
+}
+
 test('Bachelor project removal preserves the season and allows registration again', async () => {
   await User.updateOne({ _id: student._id }, { $set: { completedCourses: completions() } });
   const root = `/api/bachelor-project/students/${id(student)}`;
@@ -340,6 +510,8 @@ test('83 selection preview enforces advisor ownership, role and valid input', as
   const body = { studentId: id(student), termId: id(term), courses: [{ courseId: id(course) }] };
   for (const actor of [student, coordinator, otherAdvisor]) {
     assert.equal((await http(actor, '/api/extra-hours/requests/preview', 'POST', body)).status, 403);
+    assert.equal((await http(actor, '/api/extra-hours/requests', 'POST', body)).status, 403);
+    assert.equal((await http(actor, `/api/extra-hours/available-courses?studentId=${id(student)}&termId=${id(term)}`)).status, 403);
   }
   assert.equal((await http(advisor, '/api/extra-hours/requests/preview', 'POST', { ...body, courses: [] })).status, 400);
   assert.equal(await ExtraHoursRequest.countDocuments(), 0);

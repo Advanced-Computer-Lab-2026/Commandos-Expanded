@@ -35,6 +35,9 @@ const english = ['AS102', 'SM101', 'CPS402', 'RPW401'];
 const ref = value => String(value?._id ?? value ?? '');
 const norm = normalizeOfferingCode;
 const isProject = row => row.isBachelorProject === true;
+const isEditableProjectDraft = schedule =>
+  schedule?.scheduleType === 'Advising'
+  && ['Draft', 'Reopened'].includes(schedule.status);
 const allowsStudent = (slot, offering, student) => student.major
   ? slotAllowsMajor(slot, student.major, offering.eligibleMajorGroups)
   : effectiveSlotMajor(slot, offering.eligibleMajorGroups) === 'Both';
@@ -85,15 +88,15 @@ function publicSchedule(schedule, courses = []) {
       creditHours: row.creditHours, isBachelorProject: row.isBachelorProject, bachelorSeason: row.bachelorSeason })),
     totalRegisteredHours: schedule.totalRegisteredHours, allowedCreditHours: schedule.allowedCreditHours, remainingCreditHours: schedule.remainingCreditHours, extraCreditHours: schedule.extraCreditHours };
 }
-async function context(actor, studentId, session = null) {
+async function context(actor, studentId, session = null, { editDraft = false } = {}) {
   staff(actor);
   const student = await User.findOne({ _id: objectId(studentId), role: 'Advising Student' })
     .select('fullName studentId role isActive assignedAdvisor faculty major currentSemester gpa academicStanding academicResults completedCourses failedCourses unattendedCourses completedHours')
     .session(session).lean();
   if (!student) throw new ApiError(404, 'Advising student not found.');
   if (session) {
-    requireScheduleManager(actor, student);
-    // Serialize every schedule mutation against concurrent advisor reassignment.
+    if (!editDraft) requireScheduleManager(actor, student);
+    // Serialize schedule mutations against concurrent student changes.
     await User.updateOne({ _id: student._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
   }
   const terms = await AcademicTerm.find({ isCurrent: true }).limit(2).session(session).lean();
@@ -108,7 +111,7 @@ async function context(actor, studentId, session = null) {
     try { assertTermEditable(term); } catch (error) { availability = { allowed: false, reason: error.message }; }
   }
   if (!student.isActive) availability = { allowed: false, reason: 'This student account is inactive.' };
-  const value = { permissions: { canManageSchedule: canManageAdvisingSchedule(actor, student) }, student: { id: student._id, fullName: student.fullName, studentId: student.studentId },
+  const value = { permissions: { canEditDraft: student.role === 'Advising Student', canManageSchedule: canManageAdvisingSchedule(actor, student) }, student: { id: student._id, fullName: student.fullName, studentId: student.studentId },
     eligibility, selection: selection ? { season: selection.season, version: selection.version } : { season: null, version: 0 },
     term: term ? { id: term._id, name: term.name, season: term.season } : null,
     availability, schedule: publicSchedule(schedule, courses) };
@@ -124,8 +127,12 @@ function editable(ctx) {
   checkDeadline(ctx.term, 'advising');
   assertTermEditable(ctx.term);
 }
+function projectScheduleBlock(ctx) {
+  if (!ctx.value.schedule) return 'Create an advising draft before adding the Bachelor Project.';
+  return isEditableProjectDraft(ctx.schedule) ? null : 'Open an editable advising draft before adding the Bachelor Project.';
+}
 async function lockStudentAndTerm(ctx, session, update = {}) {
-  const touched = await User.updateOne({ _id: ctx.student._id, role: 'Advising Student', isActive: true },
+  const touched = await User.updateOne({ _id: ctx.student._id, role: ctx.student.role, isActive: true },
     { $inc: { __v: 1 }, ...update, $set: { bachelorProjectEligibility: ctx.value.eligibility.eligible, ...(update.$set || {}) } }, { session, timestamps: false, runValidators: true });
   if (touched.matchedCount !== 1) throw new ApiError(409, 'The student account changed. Refresh before continuing.');
   await AcademicTerm.updateOne({ _id: ctx.term._id, isCurrent: true }, { $inc: { __v: 1 } }, { session, timestamps: false });
@@ -141,7 +148,10 @@ export async function saveBachelorProjectSeason(actor, studentId, body) {
   enumeration(input.season, seasons, 'bachelor-project season');
   if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 0) throw new ApiError(400, 'The current season version is required.');
   await User.db.transaction(async session => {
-    const ctx = await context(actor, studentId, session); editable(ctx);
+    const ctx = await context(actor, studentId, session, { editDraft: true }); editable(ctx);
+    if (!ctx.value.permissions.canManageSchedule && !isEditableProjectDraft(ctx.schedule)) {
+      throw new ApiError(409, 'Open an editable draft before setting its Bachelor Project season.');
+    }
     if (!ctx.value.eligibility.eligible) throw new ApiError(409, ctx.value.eligibility.reason);
     if ((ctx.selection?.version ?? 0) !== input.expectedVersion) throw new ApiError(409, 'The selected season changed. Refresh before saving.');
     const project = ctx.schedule?.selectedCourses.find(isProject);
@@ -161,7 +171,7 @@ export async function createOpenDraft(actor, studentId, body) {
   try {
     await User.db.transaction(async session => {
       created = false;
-      const ctx = await context(actor, studentId, session); editable(ctx);
+      const ctx = await context(actor, studentId, session, { editDraft: true }); editable(ctx);
       if (ctx.schedule) {
         if (ctx.schedule.scheduleType !== 'Advising' || !['Draft', 'Reopened'].includes(ctx.schedule.status)) throw new ApiError(409, 'This term already has a review-ready or processed schedule. It must be reopened through the schedule workflow.');
         return; // Idempotent: opening an existing draft never replaces it.
@@ -198,23 +208,27 @@ export function validateCompanionCourses(rows, courses) {
 }
 export async function addBachelorProjectToDraft(actor, studentId, body) {
   staff(actor);
-  const input = bodyFields(body, ['expectedVersion']);
-  if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) throw new ApiError(400, 'The current draft version is required.');
+  const input = bodyFields(body, ['expectedVersion', 'season']);
+  if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 0) throw new ApiError(400, 'The current schedule version is required.');
+  if (input.season !== undefined) enumeration(input.season, seasons, 'bachelor-project season');
   await User.db.transaction(async session => {
-    const ctx = await context(actor, studentId, session); editable(ctx);
-    const schedule = ctx.schedule;
-    if (!schedule || schedule.scheduleType !== 'Advising' || !['Draft', 'Reopened'].includes(schedule.status)) throw new ApiError(409, 'Create or open an editable advising draft first.');
-    if (schedule.version !== input.expectedVersion) throw new ApiError(409, 'The draft changed. Refresh before adding the project.');
+    const ctx = await context(actor, studentId, session, { editDraft: true }); editable(ctx);
+    const blocked = projectScheduleBlock(ctx);
+    if (blocked) throw new ApiError(409, blocked);
+    const { schedule } = ctx;
+    if (schedule.version !== input.expectedVersion) throw new ApiError(409, 'The schedule changed. Refresh before adding the project.');
     if (!ctx.value.eligibility.eligible) throw new ApiError(409, ctx.value.eligibility.reason);
-    if (!ctx.selection || ctx.selection.season !== ctx.term.season) throw new ApiError(409, 'Select a bachelor-project season matching this draft term.');
-    if (schedule.selectedCourses.some(isProject)) throw new ApiError(409, 'The bachelor project is already registered in this draft.');
-    const approvals = await validateProjectCompanionState(ctx, ctx.schedule.selectedCourses, session);
+    const season = input.season ?? ctx.selection?.season;
+    if (!seasons.includes(ctx.term.season)) throw new ApiError(409, 'Bachelor Projects can only be added to Winter or Spring drafts.');
+    if (!seasons.includes(season)) throw new ApiError(409, 'Choose Winter or Spring for the Bachelor Project.');
+    if (schedule.selectedCourses.some(isProject)) throw new ApiError(409, 'The bachelor project is already registered in this term.');
+    const approvals = await validateProjectCompanionState(ctx, schedule.selectedCourses, session);
     if (approvals.length) await ExtraHoursRequest.updateMany({ _id: { $in: approvals.map(request => request._id) } }, { $inc: { __v: 1 } }, { session, timestamps: false });
     await lockStudentAndTerm(ctx, session);
     // Registration-only entry: no invented catalogue course, teaching credits, offering or weekly slots.
     // The existing registered-courses reader displays cached names and counts taught credits.
     schedule.selectedCourses.push({ courseCode: 'BACHELOR-PROJECT', courseName: 'Bachelor Project',
-      creditHours: 0, isBachelorProject: true, bachelorSeason: ctx.selection.season });
+      creditHours: 0, isBachelorProject: true, bachelorSeason: season });
     schedule.version++;
     await schedule.save({ session });
     await audit(actor, ctx.student, schedule, 'Schedule Updated', session);
@@ -254,7 +268,7 @@ async function activeExtraApprovals(ctx, session) {
   return ExtraHoursRequest.find({ student: ctx.student._id, term: ctx.term._id, coordinatorDecision: 'Approved',
     isHoursActivated: true, settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } }).session(session).lean();
 }
-async function validateProjectCompanionState(ctx, rows, session, existingApprovals = null) {
+export async function validateProjectCompanionState(ctx, rows, session, existingApprovals = null) {
   const companions = validateCompanionCourses(rows, ctx.courses);
   if (!companions.length) return [];
   if (isProbation(ctx.student)) throw new ApiError(409, 'Probation students cannot activate extra-hour courses alongside the bachelor project.');
@@ -419,7 +433,7 @@ export async function addDraftCourses(actor, studentId, body) {
   const ids = input.courseIds.map(id => ref(objectId(id)));
   if (new Set(ids).size !== ids.length) throw new ApiError(400, 'Duplicate courses are not allowed.');
   await User.db.transaction(async session => {
-    const ctx = await context(actor, studentId, session); editable(ctx); requireCourseDraft(ctx);
+    const ctx = await context(actor, studentId, session, { editDraft: true }); editable(ctx); requireCourseDraft(ctx);
     if (!['Draft', 'Reopened'].includes(ctx.schedule.status)) throw new ApiError(409, 'Only an open draft or reopened schedule can be edited.');
     if (ctx.schedule.version !== input.expectedVersion) throw new ApiError(409, 'The draft changed. Refresh before selecting courses.');
     const rules = await draftCourseRules(ctx, session);
@@ -471,7 +485,7 @@ export async function removeDraftCourse(actor, studentId, courseIdParam, body) {
   }
   const targetId = ref(objectId(courseIdParam));
   await User.db.transaction(async session => {
-    const ctx = await context(actor, studentId, session);
+    const ctx = await context(actor, studentId, session, { editDraft: true });
     editable(ctx);
     requireCourseDraft(ctx);
     if (!['Draft', 'Reopened'].includes(ctx.schedule.status)) {
@@ -665,7 +679,7 @@ export async function assignDraftSlots(actor, studentId, body) {
   if (new Set(slotIdsToAssign).size !== slotIdsToAssign.length) throw new ApiError(400, 'The same slot cannot be assigned twice.');
 
   await User.db.transaction(async session => {
-    const ctx = await context(actor, studentId, session);
+    const ctx = await context(actor, studentId, session, { editDraft: true });
     editable(ctx);
     requireCourseDraft(ctx);
     if (!['Draft', 'Reopened'].includes(ctx.schedule.status)) {
@@ -776,7 +790,7 @@ export async function changeDraftSlot(actor, studentId, slotIdParam, body) {
   const newSlotId = ref(objectId(input.newSlotId));
 
   await User.db.transaction(async session => {
-    const ctx = await context(actor, studentId, session);
+    const ctx = await context(actor, studentId, session, { editDraft: true });
     editable(ctx);
     requireCourseDraft(ctx);
     if (!['Draft', 'Reopened'].includes(ctx.schedule.status)) {
@@ -903,7 +917,7 @@ export async function removeDraftSlot(actor, studentId, slotIdParam, body) {
   const targetAssignedId = ref(objectId(slotIdParam));
 
   await User.db.transaction(async session => {
-    const ctx = await context(actor, studentId, session);
+    const ctx = await context(actor, studentId, session, { editDraft: true });
     editable(ctx);
     requireCourseDraft(ctx);
     if (!['Draft', 'Reopened'].includes(ctx.schedule.status)) {
@@ -988,7 +1002,7 @@ export async function requestMandatoryRemoval(actor, studentId, body) {
   const details = requestText(input.reasonDetails, 'Removal reason');
   if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) throw new ApiError(400, 'The current draft version is required.');
   await User.db.transaction(async session => {
-    const ctx = await context(actor, studentId, session); editable(ctx); requireCourseDraft(ctx);
+    const ctx = await context(actor, studentId, session, { editDraft: true }); editable(ctx); requireCourseDraft(ctx);
     if (!['Draft', 'Reopened'].includes(ctx.schedule.status) || ctx.schedule.version !== input.expectedVersion) throw new ApiError(409, 'Open or refresh the editable draft before requesting removal.');
     const rules = await draftCourseRules(ctx, session);
     const candidate = rules.mandatoryItems.find(c => c.id === courseId);
@@ -1030,7 +1044,8 @@ export async function reviewMandatoryRemoval(actor, requestId, body) {
   await User.db.transaction(async session => {
     const request = await MandatoryRemovalRequest.findById(id).session(session);
     if (!request) throw new ApiError(404, 'Removal request not found.');
-    if (request.status !== 'Pending' || (request.__v || 0) !== input.expectedVersion) throw new ApiError(409, 'This request has already changed. Refresh the list.');
+    const version = request.__v ?? 0;
+    if (request.status !== 'Pending' || version !== input.expectedVersion) throw new ApiError(409, 'This request has already changed. Refresh the list.');
     const ctx = await context(actor, ref(request.student), session); editable(ctx); requireCourseDraft(ctx);
     if (ref(request.term) !== ref(ctx.term)) throw new ApiError(409, 'This request belongs to a different academic term.');
     if (input.decision === 'Approved' && ctx.schedule.status === 'Processed') throw new ApiError(409, 'A processed schedule must be reopened before approving removal.');
@@ -1063,7 +1078,11 @@ export async function reviewMandatoryRemoval(actor, requestId, body) {
     }
     // Touch the schedule on rejection too, so concurrent edits cannot silently ignore the decision.
     ctx.schedule.version++; await ctx.schedule.save({ session });
-    request.status = input.decision; request.coordinatorResponseNote = note; request.reviewedBy = actor._id; request.reviewedAt = new Date(); request.__v++;
+    request.status = input.decision;
+    request.coordinatorResponseNote = note;
+    request.reviewedBy = actor._id;
+    request.reviewedAt = new Date();
+    request.__v = version + 1;
     await request.save({ session });
     await audit(actor, ctx.student, ctx.schedule, 'Schedule Updated', session); editable(ctx);
   });
@@ -1072,19 +1091,19 @@ export async function reviewMandatoryRemoval(actor, requestId, body) {
 
 
 async function projectRegistrationAvailability(ctx) {
-  const denied = reason => ({ allowed: false, reason });
-  if (!ctx.value.permissions.canManageSchedule) return denied('Only the assigned advisor or a coordinator may manage this schedule.');
+  const denied = reason => ({ allowed: false, reason, draftBlockReason: reason });
   if (!ctx.value.availability.allowed) return denied(ctx.value.availability.reason);
-  if (ctx.schedule && (ctx.schedule.scheduleType !== 'Advising' || !['Draft', 'Reopened'].includes(ctx.schedule.status))) return denied('Reopen the schedule before adding the Bachelor Project.');
+  const blocked = projectScheduleBlock(ctx);
+  if (blocked) return denied(blocked);
   if (ctx.schedule?.selectedCourses.some(isProject)) return denied('Bachelor Project is already registered.');
   if (!ctx.value.eligibility.eligible) return denied(ctx.value.eligibility.reason);
-  if (!ctx.selection) return denied('A Bachelor Project season has not been recorded for this student.');
-  if (ctx.selection.season !== ctx.term.season) return denied('The recorded Bachelor Project season (' + ctx.selection.season + ') does not match the current draft term (' + ctx.term.season + ').');
+  if (!seasons.includes(ctx.term.season)) return denied('Bachelor Projects can only be added to Winter or Spring drafts.');
   try {
-    await validateProjectCompanionState(ctx, ctx.schedule?.selectedCourses || [], null);
+    await validateProjectCompanionState(ctx, ctx.schedule?.selectedCourses ?? [], null);
   } catch (error) {
     if (error.status !== 409) throw error;
     return denied(error.message);
   }
-  return { allowed: true, reason: null };
+  const reason = seasons.includes(ctx.selection?.season) ? null : 'Choose Winter or Spring for the Bachelor Project.';
+  return { allowed: !reason, reason, draftBlockReason: null };
 }

@@ -4,7 +4,7 @@ import GraduationPlan from '../models/GraduationPlan.js';
 import ExitExamRequest from '../models/ExitExamRequest.js';
 import { pagination, enumeration, searchText, objectId } from '../utils/adminValidation.js';
 import { deriveWorkflow } from '../utils/studentWorkflowRules.js';
-import { loadWorkflowRecords, effectiveSwap } from './studentWorkflowRecords.js';
+import { loadWorkflowRecords, effectiveSwap, findCurrentWorkflowSwap } from './studentWorkflowRecords.js';
 export { deriveWorkflow } from '../utils/studentWorkflowRules.js';
 
 const id = value => String(value?._id ?? value ?? '');
@@ -38,7 +38,7 @@ export async function listWorkflowDashboard(query = {}) {
   let items = students.map(student => {
     const schedule = schedules.find(s => id(s.student) === id(student));
     const requests = requestRows.filter(r => id(r.student) === id(student));
-    const swap = swaps.find(r => [id(r.requesterStudent), id(r.responderStudent)].includes(id(student)));
+    const swap = findCurrentWorkflowSwap(swaps, id(student));
     // Expiration is derived even if nobody has opened the swap listing to persist it yet.
     const currentSwap = effectiveSwap(swap, term);
     const workflow = deriveWorkflow(student, schedule, requests, currentSwap);

@@ -12,7 +12,10 @@ import Schedule from '../models/Schedule.js';
 import User from '../models/User.js';
 import ActivityLog from '../models/ActivityLog.js';
 import Notification from '../models/Notification.js';
+import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
+import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import { requiredSlotCount } from '../utils/courseSlotRequirements.js';
+import { validateProjectCompanionState } from './bachelorProjectService.js';
 import { ApiError } from '../utils/ApiError.js';
 import { objectId, bodyFields, text, enumeration, number, pagination, searchText, revision } from '../utils/adminValidation.js';
 
@@ -29,6 +32,21 @@ const populate = [
 const id = value => objectId(value instanceof mongoose.Types.ObjectId ? String(value) : value);
 const slotKey = slot => String(slot.courseOffering) + ':' + String(slot.slotId);
 const snapshot = (slot, fallbackMajor = 'Both') => JSON.stringify(['course', 'courseOffering', 'slotId', 'major', 'componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'].map(key => String(key === 'major' ? slot.major || fallbackMajor : slot[key] ?? '')));
+
+async function templateCourses(courses, schedule, student, session) {
+  const selected = courses.map(course => ({ course: course._id, courseCode: course.code, courseName: course.name,
+    creditHours: course.creditHours, isMandatory: course.courseType === 'core' }));
+  const projects = schedule?.selectedCourses.filter(course => course.isBachelorProject) ?? [];
+  if (projects.length) {
+    const existing = new Map(schedule.selectedCourses.filter(row => !row.isBachelorProject).map(row => [String(row.course), row]));
+    if (selected.length !== existing.size || selected.some(row => !existing.has(String(row.course)))) {
+      throw new ApiError(409, 'For a Bachelor Project schedule, choose a template containing exactly the registered accompanying courses.');
+    }
+    await validateProjectCompanionState({ student, term: { _id: schedule.term }, courses }, schedule.selectedCourses, session);
+    for (const row of selected) row.extraHoursRequest = existing.get(String(row.course)).extraHoursRequest;
+  }
+  return [...selected, ...projects];
+}
 
 function semester(value) {
   number(value, 'Semester', 1, true);
@@ -295,7 +313,7 @@ async function syncTemplateSchedules(template, built, session, actor) {
         throw new ApiError(409, 'The updated template has no matching tutorial/lab track for an assigned student.');
       }
     }
-    const selectedCourses = built.courses.map(course => ({ course: course._id, courseCode: course.code, courseName: course.name, creditHours: course.creditHours, isMandatory: course.courseType === 'core' }));
+    const selectedCourses = await templateCourses(built.courses, schedule, student, session);
     const total = selectedCourses.reduce((sum, course) => sum + course.creditHours, 0);
     // Each student reads fresh capacities so allocations made earlier in this transaction are included.
     await changeSeats(schedule.assignedSlots, personalSlots, new Map(), session);
@@ -392,16 +410,28 @@ export async function assignStudentGroup(templateId, studentId, body, actor) {
       }
     }
     if (built.values.slots.some(slot => slot.componentType !== 'lecture') && !personalSlots.some(slot => slot.componentType !== 'lecture')) throw new ApiError(400, 'Choose a tutorial number included in this template.');
+    const hasProject = schedule?.selectedCourses.some(row => row.isBachelorProject);
+    if (hasProject) {
+      const scope = { student: student._id, term: template.term };
+      if (await ExtraHoursRequest.exists({ ...scope, coordinatorDecision: { $in: ['Pending', 'Approved'] },
+        isHoursActivated: { $ne: true }, settlementStatus: { $nin: ['Cancelled', 'Refunded'] } }).session(session)
+        || await FinancialReversalRequest.exists({ ...scope, status: 'Pending' }).session(session)) {
+        throw new ApiError(409, 'Resolve pending extra-hours requests and reversals before processing this Bachelor Project schedule.');
+      }
+    }
+    const selectedCourses = await templateCourses(built.courses, schedule, student, session);
     // Conflicting template edits and assignments retry against a fresh published record.
     await ScheduleTemplate.updateOne({ _id: template._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
-    await changeSeats(schedule?.status === 'Processed' ? schedule.assignedSlots : [], personalSlots, built.offerings, session);
+    const reserved = schedule?.status === 'Processed' ? schedule.assignedSlots
+      : schedule?.assignedSlots.filter(slot => slot.capacityReserved) ?? [];
+    await changeSeats(reserved, personalSlots, built.offerings, session);
     const total = built.courses.reduce((sum, course) => sum + course.creditHours, 0);
-    const allowed = student.creditHourAllowance ?? 34;
+    const allowed = hasProject ? 0 : student.creditHourAllowance ?? 34;
     const values = {
       student: student._id, term: template.term, sourceTemplate: template._id,
       scheduleType: 'Standard', status: 'Processed', studyGroup: template.studyGroup, tutorialNumber,
       version: schedule ? schedule.version + 1 : 1,
-      selectedCourses: built.courses.map(course => ({ course: course._id, courseCode: course.code, courseName: course.name, creditHours: course.creditHours, isMandatory: course.courseType === 'core' })),
+      selectedCourses,
       assignedSlots: personalSlots,
       totalRegisteredHours: total, allowedCreditHours: allowed,
       extraCreditHours: Math.max(0, total - allowed), remainingCreditHours: Math.max(0, allowed - total),

@@ -10,6 +10,11 @@ export function effectiveSwap(swap, term, now = new Date()) {
     ? { ...swap, status: 'Expired' } : swap;
 }
 
+export function findCurrentWorkflowSwap(swaps, studentId) {
+  const matching = swaps.filter(row => [row.requesterStudent, row.responderStudent].some(value => String(value) === studentId));
+  return matching.find(row => row.status === 'Open') ?? matching[0];
+}
+
 // Read the same current-term actions for directory, profile and dashboard projections.
 // These records stay internal; callers select their own public response fields.
 export async function loadWorkflowRecords(ids, term) {
@@ -17,7 +22,8 @@ export async function loadWorkflowRecords(ids, term) {
   const scope = { student: { $in: ids }, term: term._id };
   const [schedules, swaps, slots, extras, removals, reversals] = await Promise.all([
     Schedule.find(scope).sort({ updatedAt: -1 }).lean(),
-    SwapRequest.find({ term: term._id, $or: [{ requesterStudent: { $in: ids } }, { responderStudent: { $in: ids } }] })
+    SwapRequest.find({ term: term._id, status: { $ne: 'Saved' },
+      $or: [{ requesterStudent: { $in: ids } }, { responderStudent: { $in: ids } }] })
       .sort({ updatedAt: -1, _id: -1 }).lean(),
     SlotChangeRequest.find(scope).lean(), ExtraHoursRequest.find(scope).lean(),
     MandatoryRemovalRequest.find(scope).lean(), FinancialReversalRequest.find(scope).lean(),

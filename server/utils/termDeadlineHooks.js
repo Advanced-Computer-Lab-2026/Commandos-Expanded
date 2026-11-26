@@ -6,7 +6,7 @@ import { ApiError } from './ApiError.js';
 export function termDeadlineHooks(schema, kind) {
   async function enforce(record, session) {
     if (!record) return;
-    const relevant = kind === 'swap' ? ['Open', 'Completed'].includes(record.status ?? 'Open')
+    const relevant = kind === 'swap' ? ['Saved', 'Open', 'Completed'].includes(record.status ?? 'Open')
       : kind === 'preference' ? true
       : kind === 'slotChange' ? ['Pending', 'Approved'].includes(record.status ?? 'Pending')
       : record.scheduleType === 'Advising';

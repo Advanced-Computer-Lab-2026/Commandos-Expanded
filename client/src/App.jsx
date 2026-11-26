@@ -182,9 +182,9 @@ const router = createBrowserRouter(createRoutesFromElements(
                   <Route path="request-slot-change" element={<RequestSlotChangePage />} />
                   <Route path="graduation-plan" element={<AcceptedGradPlanPage />} />
                   <Route path="transcript" element={<TranscriptPage />} />
-                  <Route path="wallet" element={<WalletPage />} />
-                  <Route path="extra-hours-payment" element={<ExtraHoursSettlementPage />} />
                 </Route>
+                <Route path="wallet" element={<WalletPage />} />
+                <Route path="extra-hours-payment" element={<ExtraHoursSettlementPage />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="schedule" element={<StudentSchedulePage />} />
                 <Route element={<ProtectedRoute roles={['Normal Student']} />}>

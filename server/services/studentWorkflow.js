@@ -1,6 +1,6 @@
 import AcademicTerm from '../models/AcademicTerm.js';
 import { deriveWorkflow } from '../utils/studentWorkflowRules.js';
-import { loadWorkflowRecords, effectiveSwap } from './studentWorkflowRecords.js';
+import { loadWorkflowRecords, effectiveSwap, findCurrentWorkflowSwap } from './studentWorkflowRecords.js';
 
 export const normalStatuses = ['Schedule Assigned', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired'];
 export const advisingStatuses = ['Not Started', 'Draft', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval', 'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed', 'Reopened'];
@@ -34,7 +34,7 @@ export async function withStudentWorkflows(students) {
   return students.map(student => {
     const studentId = String(student._id || student.id);
     const schedule = schedules.find(row => String(row.student) === studentId);
-    const swap = swaps.find(row => [row.requesterStudent, row.responderStudent].some(value => String(value) === studentId));
+    const swap = findCurrentWorkflowSwap(swaps, studentId);
     return workflowFor(student, schedule, effectiveSwap(swap, term), requests.filter(row => String(row.student) === studentId));
   });
 }

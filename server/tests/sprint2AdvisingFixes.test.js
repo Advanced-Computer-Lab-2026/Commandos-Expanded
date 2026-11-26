@@ -17,6 +17,7 @@ import SlotChangeRequest from '../models/SlotChangeRequest.js';
 import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import { CORE_CURRICULUM, UNIVERSAL_OFFERING_CODES } from '../utils/offeringValidation.js';
 import { assessGraduationWithinYear } from '../services/extraHoursEligibilityService.js';
+import { standardCreditAllowance } from '../utils/creditHourRules.js';
 import { seedSlotChange } from './helpers/slotChangeApp.js';
 import { getDraftValidation } from '../services/scheduleValidationService.js';
 import { requiredSlotCount } from '../utils/courseSlotRequirements.js';
@@ -44,7 +45,7 @@ beforeEach(async () => {
   term = await AcademicTerm.create({ name: 'Fixes term', academicYear: '2026/2027', season: 'Winter', isCurrent: true,
     termStartDate: new Date(now - day), termEndDate: new Date(now + 90 * day), teachingStartDate: new Date(now), teachingEndDate: new Date(now + 89 * day),
     advisingDeadline: new Date(now + 30 * day), normalStudentSwapDeadline: new Date(now + 30 * day) });
-  course = await Course.create({ code: 'AUDIT701', name: 'Extra course', creditHours: 3, totalHours: 3, lectureHours: 3, courseType: 'core', offeringSeason: 'Both' });
+  course = await Course.create({ code: 'AUDIT701', name: 'Extra course', creditHours: 3, totalHours: 3, lectureHours: 3, recommendedSemester: 5, courseType: 'core', offeringSeason: 'Both' });
   offering = await CourseOffering.create({ course: course._id, term: term._id, academicYear: term.academicYear, season: term.season, isPublished: true, eligibleMajorGroups: [{ major: 'CS', semester: 5 }] });
   schedule = await Schedule.create({ student: student._id, term: term._id, scheduleType: 'Advising', status: 'Draft', allowedCreditHours: 30 });
 });
@@ -57,7 +58,65 @@ async function http(actor, path, method = 'GET', body) {
   const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(actor ? { Authorization: `Bearer ${jwt.sign({ id: id(actor) }, process.env.JWT_SECRET)}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   return { status: response.status, body: await response.json() };
 }
-const submit = (rows = [{ courseId: id(course) }]) => http(advisor, '/api/extra-hours/requests', 'POST', { studentId: id(student), termId: id(term), courses: rows });
+
+for (const season of ['Winter', 'Spring']) for (const reason of ['failedCourses', 'unattendedCourses']) for (const role of ['Advisor', 'Coordinator']) {
+  test(`63 ${role} can select only ${season === 'Winter' ? 'odd' : 'even'}-semester ${reason} in ${season}`, async () => {
+    await AcademicTerm.updateOne({ _id: term._id }, { $set: { season } });
+    const odd = await Course.create({ code:'PARITY301', name:'Odd course', recommendedSemester:3, creditHours:3, totalHours:3, courseType:'core', offeringSeason:'Both' });
+    const even = await Course.create({ code:'PARITY401', name:'Even course', recommendedSemester:4, creditHours:3, totalHours:3, courseType:'core', offeringSeason:'Both' });
+    // Even malformed legacy offerings must not bypass the curriculum check.
+    for (const row of [odd, even]) await CourseOffering.create({ course:row._id, term:term._id, academicYear:term.academicYear, season, isPublished:true, eligibleMajorGroups:[{ major:'CS', semester:season === 'Winter' ? 5 : 4 }] });
+    await User.updateOne({ _id:student._id }, { $set:{ [reason]:[odd._id, even._id] } });
+    const actor = role === 'Advisor' ? advisor : coordinator;
+    const root = `/api/bachelor-project/students/${id(student)}/draft/courses`;
+    const listing = await http(actor, root);
+    assert.equal(listing.status,200);
+    const allowed = season === 'Winter' ? odd : even, blocked = season === 'Winter' ? even : odd;
+    const rows = listing.body.courseSelection.mandatoryItems;
+    assert.equal(rows.find(row => row.id === id(allowed)).eligible,true);
+    assert.equal(rows.find(row => row.id === id(allowed)).matchesTermSeason,true);
+    assert.equal(rows.find(row => row.id === id(blocked)).eligible,false);
+    assert.equal(rows.find(row => row.id === id(blocked)).matchesTermSeason,false);
+    assert.match(rows.find(row => row.id === id(blocked)).unavailableReason, new RegExp(`${season} allows only`));
+    const rejected = await http(actor, root, 'POST', { expectedVersion:1, phase:'mandatory', courseIds:[id(blocked),id(allowed)] });
+    assert.equal(rejected.status,409);
+    assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length,0);
+    assert.equal((await http(actor, root, 'POST', { expectedVersion:1, phase:'mandatory', courseIds:[id(allowed)] })).status,200);
+  });
+}
+
+test('63 uses the curriculum semester rather than course-code digits or incorrect catalogue placement',async()=>{
+  await Course.updateOne({ _id:course._id }, { $set:{ code:'CSEN 605', recommendedSemester:6 } });
+  await User.updateOne({ _id:student._id }, { $set:{ failedCourses:[course._id] } });
+  const root = `/api/bachelor-project/students/${id(student)}/draft/courses`;
+  const winter = await http(advisor,root);
+  assert.equal(winter.body.courseSelection.mandatoryItems[0].eligible,true); // CSEN605 belongs to semester 5.
+  await AcademicTerm.updateOne({ _id:term._id }, { $set:{ season:'Spring' } });
+  const spring = await http(advisor,root);
+  assert.match(spring.body.courseSelection.mandatoryItems[0].unavailableReason,/Spring allows only even/);
+});
+
+test('63 course lists order curriculum semesters first, then course codes within a semester',async()=>{
+  const rows = [];
+  for (const [code, recommendedSemester] of [['AAA701',7],['ZZZ301',3],['BBB301',3],['CSEN 605',9]]) {
+    const row = await Course.create({ code, name:code, recommendedSemester, creditHours:3, totalHours:3, courseType:'core', offeringSeason:'Winter' });
+    await CourseOffering.create({ course:row._id, term:term._id, academicYear:term.academicYear, season:'Winter', isPublished:true, eligibleMajorGroups:[{major:'CS',semester:3}] });
+    rows.push(row);
+  }
+  await User.updateOne({_id:student._id},{$set:{currentSemester:7,failedCourses:rows.map(row=>row._id)}});
+  const root = `/api/bachelor-project/students/${id(student)}/draft/courses`;
+  const mandatory = (await http(advisor,root)).body.courseSelection.mandatoryItems;
+  assert.deepEqual(mandatory.map(row=>row.code),['BBB301','ZZZ301','CSEN 605','AAA701']);
+  assert.deepEqual(mandatory.map(row=>row.curriculumSemester),[3,3,5,7]);
+  await User.updateOne({_id:student._id},{$set:{failedCourses:[]}});
+  const other = (await http(coordinator,root)).body.courseSelection.otherItems.filter(row=>rows.some(course=>id(course)===row.id));
+  assert.deepEqual(other.map(row=>row.code),mandatory.map(row=>row.code));
+});
+async function fullOrdinaryLoadIfEmpty() {
+  const draft = await Schedule.findOne({ student: student._id, term: term._id });
+  if (draft && !draft.selectedCourses.length) await setScheduledHours(standardCreditAllowance(await User.findById(student._id)));
+}
+const submit = async (rows = [{ courseId: id(course) }]) => { await fullOrdinaryLoadIfEmpty(); return http(advisor, '/api/extra-hours/requests', 'POST', { studentId: id(student), termId: id(term), courses: rows }); };
 const decide = (request, decision = 'Approved', note = 'Reviewed current eligibility') => http(coordinator, `/api/extra-hours/requests/${id(request)}/decide`, 'PATCH', { decision, note });
 const overview = () => http(advisor, `/api/advising-overview/student/${id(student)}/overview`);
 for (const component of ['lecture', 'tutorial', 'lab']) {
@@ -266,14 +325,12 @@ async function lateSemester() {
   await CourseOffering.updateOne({ _id: offering._id }, { $set: { eligibleMajorGroups: [{ major: 'CS', semester: 8 }] } });
 }
 
-const rawExtraRequest = () => http(advisor, '/api/extra-hours/requests', 'POST', {
-  studentId: id(student), termId: id(term), courses: [{ courseId: id(course) }],
-});
+const rawExtraRequest = () => submit();
 
 for (const hours of [2, 3, 4, 6]) test(`83 non-graduating student: ${hours} additional course hours ${hours <= 3 ? 'accepted' : 'rejected'}`, async () => {
   await User.updateOne({ _id: student._id }, { $set: { currentSemester: 7 } });
   await Course.updateOne({ _id: course._id }, { $set: { creditHours: hours } });
-  await Schedule.deleteMany({ student: student._id });
+  await setScheduledHours(28);
   const body = { studentId: id(student), termId: id(term), courses: [{ courseId: id(course) }] };
   const preview = await http(advisor, '/api/extra-hours/requests/preview', 'POST', body);
   assert.equal(preview.status, 200);
@@ -308,13 +365,13 @@ test('83 two- and three-hour courses together exceed the non-graduating increase
   assert.equal(response.status, 400);
 });
 
-test('83 a custom planned load cannot bypass the assumed standard allowance', async () => {
+test('83 client-supplied planned loads cannot override the actual registered courses', async () => {
   await Course.updateOne({ _id: course._id }, { $set: { creditHours: 6 } });
   const body = { studentId: id(student), termId: id(term), courses: [{ courseId: id(course) }], plannedSemesterLoad: 31 };
   for (const path of ['/api/extra-hours/requests/preview', '/api/extra-hours/requests']) {
     const response = await http(advisor, path, 'POST', body);
     assert.equal(response.status, 400);
-    assert.match(response.body.message, /standard allowance is assumed/);
+    assert.match(response.body.message, /registered courses determine the actual load/);
   }
 });
 
@@ -322,13 +379,14 @@ test('83 selection preview reports a short error and recovery without creating r
   await User.updateOne({ _id: student._id }, { $set: { currentSemester: 7 } });
   const body = { studentId: id(student), termId: id(term), courses: [{ courseId: id(course) }] };
   const preview = () => http(advisor, '/api/extra-hours/requests/preview', 'POST', body);
+  await setScheduledHours(28);
   const emptyDraft = await preview();
   assert.equal(emptyDraft.status, 200);
   assert.equal(emptyDraft.body.eligible, true);
   await setScheduledHours(28);
   await Course.updateOne({ _id: course._id }, { $set: { creditHours: 5 } });
-  assert.equal((await preview()).body.message, 'Choose fewer courses. Only 3 extra hours are available.');
-  assert.equal((await rawExtraRequest()).body.message, 'Choose fewer courses. Only 3 extra hours are available.');
+  assert.equal((await preview()).body.message, 'Choose fewer courses. Only 3 additional course hours are available.');
+  assert.equal((await rawExtraRequest()).body.message, 'Choose fewer courses. Only 3 additional course hours are available.');
   await Course.updateOne({ _id: course._id }, { $set: { creditHours: 3 } });
   assert.equal((await preview()).body.eligible, true);
   assert.equal(await ExtraHoursRequest.countDocuments(), 0);
@@ -344,13 +402,13 @@ test('83 selection preview enforces advisor ownership, role and valid input', as
   assert.equal((await http(advisor, '/api/extra-hours/requests/preview', 'POST', { ...body, courses: [] })).status, 400);
   assert.equal(await ExtraHoursRequest.countDocuments(), 0);
 });
-for (const normalHours of [0, 27]) test(`83 rejects five extra hours regardless of the existing schedule (${normalHours}/28)`, async () => {
+for (const normalHours of [0, 27]) test(`83 prevents invalid extra-hour requests for an actual load of ${normalHours}/28`, async () => {
   await User.updateOne({ _id: student._id }, { $set: { currentSemester: 7 } });
   await setScheduledHours(normalHours);
   await Course.updateOne({ _id: course._id }, { $set: { creditHours: 5 } });
   const response = await rawExtraRequest();
   assert.equal(response.status, 400, JSON.stringify(response.body));
-  assert.ok(response.body.details.eligibility.checks.some(row => row.key === 'hoursLimit' && !row.passed));
+  assert.ok(response.body.details.eligibility.checks.some(row => row.key === (normalHours ? 'hoursLimit' : 'extraHoursNeeded') && !row.passed));
   assert.equal(await ExtraHoursRequest.countDocuments(), 0);
   assert.equal(await Notification.countDocuments(), 0);
 });
@@ -370,9 +428,9 @@ test('83 semester seven permits three additional hours, rejects five, and counts
   assert.equal(next.status, 400);
 });
 
-test('83 already activated requests still consume the extra-hour allowance without a saved schedule', async () => {
-  await Schedule.deleteMany({ student: student._id });
+test('83 a missing schedule does not imply a full ordinary load even after an activated request', async () => {
   const request = await rawExtraRequest();
+  await Schedule.deleteMany({ student: student._id });
   assert.equal(request.status, 201);
   await ExtraHoursRequest.updateOne({ _id: request.body._id }, { $set: {
     coordinatorDecision: 'Approved', settlementStatus: 'Paid', isHoursActivated: true,
@@ -381,26 +439,25 @@ test('83 already activated requests still consume the extra-hour allowance witho
   await CourseOffering.create({ course: another._id, term: term._id, academicYear: term.academicYear, season: term.season, isPublished: true, eligibleMajorGroups: [{ major: 'CS', semester: 5 }] });
   const response = await http(advisor, '/api/extra-hours/requests', 'POST', { studentId: id(student), termId: id(term), courses: [{ courseId: id(another) }] });
   assert.equal(response.status, 400);
-  assert.equal(response.body.details.eligibility.projectedTotalHours, 34);
+  assert.equal(response.body.details.eligibility.projectedTotalHours, 1);
   assert.equal(response.body.details.eligibility.maxAllowed, 33);
 });
 
-test('87 approval does not depend on a saved schedule or its hours', async () => {
+test('87 rejects a quotation when the original registered load disappears', async () => {
   const request = (await rawExtraRequest()).body;
   await Schedule.deleteMany({ student: student._id });
   const response = await decide(request);
-  assert.equal(response.status, 200, JSON.stringify(response.body));
-  assert.equal((await ExtraHoursRequest.findById(request._id)).coordinatorDecision, 'Approved');
+  assert.equal(response.status, 409, JSON.stringify(response.body));
+  assert.equal((await ExtraHoursRequest.findById(request._id)).coordinatorDecision, 'Pending');
 });
 
-for (const state of ['missing', 'Draft', 'Processed']) test(`83 request and preview are independent of schedule state: ${state}`, async () => {
+for (const state of ['missing', 'Draft', 'Processed']) test(`83 picker excludes current registrations for schedule state: ${state}`, async () => {
   if (state === 'missing') await Schedule.deleteMany({ student: student._id });
   else await Schedule.updateOne({ _id: schedule._id }, { $set: { status: state, selectedCourses: [{ course: course._id, courseCode: course.code, creditHours: 40 }] } });
-  const path = `/api/extra-hours/available-courses?studentId=${id(student)}&termId=${id(term)}`;
-  assert.ok((await http(advisor, path)).body.some(row => row.courseCode === course.code));
-  const request = await rawExtraRequest();
-  assert.equal(request.status, 201, JSON.stringify(request.body));
-  assert.equal(request.body.eligibilitySnapshot.projectedTotalHours, 33);
+  const available = await http(advisor, `/api/extra-hours/available-courses?studentId=${id(student)}&termId=${id(term)}`);
+  assert.equal(available.body.some(row => row.courseCode === course.code), state === 'missing');
+  const request = await rawExtraRequest(); assert.equal(request.status, state === 'missing' ? 400 : 409);
+  assert.equal(await ExtraHoursRequest.countDocuments(), 0);
 });
 
 test('83 course picker excludes unmet code/ID prerequisites and permits them after passing', async () => {
@@ -418,7 +475,8 @@ test('83 course picker excludes unmet code/ID prerequisites and permits them aft
   assert.equal((await http(advisor, path)).body.length, 0);
 });
 
-test('83 settlement allows a valid approval without filling the standard allowance', async () => {
+test('83 settlement consumes unused ordinary allowance before approving extra hours', async () => {
+  await setScheduledHours(29);
   const request = (await rawExtraRequest()).body;
   assert.equal((await decide(request)).status, 200);
   const response = await http(student, `/api/financial/me/extra-hours/${request._id}/choice`, 'POST', { choice: 'Defer' });
@@ -497,16 +555,17 @@ test('83 real remaining-course feasibility permits the one-year exception', asyn
   await CourseOffering.create({ course: baseCourse._id, term: term._id, academicYear: term.academicYear, season: 'Winter', isPublished: true, eligibleMajorGroups: [{ major: 'CS', semester: 8 }] });
   await Schedule.updateOne({ _id: schedule._id }, { $set: { selectedCourses: [{ course: baseCourse._id, courseCode: baseCourse.code, creditHours: 24 }], totalRegisteredHours: 24 } });
   await Course.updateOne({ _id: course._id }, { $set: { creditHours: 6 } });
-  await Schedule.deleteMany({ student: student._id });
   const response = await submit(); assert.equal(response.status, 201, JSON.stringify(response.body));
   assert.equal(response.body.eligibilitySnapshot.graduatingWithinYear, true); assert.equal(response.body.eligibilitySnapshot.projectedTotalHours, 30);
   assert.equal(response.body.eligibilitySnapshot.maxAllowed, 34);
 });
 
-test('83 a one-year graduate can request up to 34 total hours without a schedule', async () => {
+test('83 a one-year graduate can reach 34 based on actual registered hours', async () => {
   await lateSemester();
   await User.updateOne({ _id: student._id }, { $set: { completedCourses: completions() } });
-  await Schedule.deleteMany({ student: student._id });
+  const baseCourse = await Course.create({ code: 'BASE800', name: 'Base courses', creditHours: 24, totalHours: 24, courseType: 'core', offeringSeason: 'Winter' });
+  await CourseOffering.create({ course: baseCourse._id, term: term._id, academicYear: term.academicYear, season: 'Winter', isPublished: true, eligibleMajorGroups: [{ major: 'CS', semester: 8 }] });
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { selectedCourses: [{ course: baseCourse._id, courseCode: baseCourse.code, creditHours: 24 }], totalRegisteredHours: 24 } });
   await Course.updateOne({ _id: course._id }, { $set: { creditHours: 10 } });
   const allowed = await rawExtraRequest();
   assert.equal(allowed.status, 201, JSON.stringify(allowed.body));

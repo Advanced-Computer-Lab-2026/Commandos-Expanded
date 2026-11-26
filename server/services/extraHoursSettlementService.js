@@ -1,3 +1,4 @@
+import { addDeferredCharge } from './universityInstallmentService.js';
 import crypto from 'node:crypto';
 import { notifyStudent } from './studentNotificationService.js';
 import mongoose from 'mongoose';
@@ -19,7 +20,7 @@ import { stripeConfiguration, stripeConfigured, stripeProvider, verifyStripeWebh
 
 const money = value => Math.round(Number(value) * 100);
 const reference = prefix => `${prefix}-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
-const publicRequestFields = 'student term requestedCourses totalRequestedHours plannedOrdinaryHours plannedSemesterLoad totalCost coordinatorDecision coordinatorResponseNote settlementStatus settlementOption paymentChoice isHoursActivated nextInstallmentTerm createdAt reviewedAt updatedAt';
+const publicRequestFields = 'student term requestedCourses totalRequestedHours plannedOrdinaryHours plannedSemesterLoad totalCost coordinatorDecision coordinatorResponseNote settlementStatus settlementOption paymentChoice isHoursActivated nextInstallmentTerm nextInstallment createdAt reviewedAt updatedAt';
 
 function safeRequest(request) {
   return {
@@ -28,7 +29,7 @@ function safeRequest(request) {
     coordinatorDecision: request.coordinatorDecision, coordinatorResponseNote: request.coordinatorResponseNote,
     settlementStatus: request.settlementStatus, settlementOption: request.settlementOption,
     paymentChoice: request.paymentChoice, isHoursActivated: request.isHoursActivated,
-    nextInstallmentTerm: request.nextInstallmentTerm, createdAt: request.createdAt, reviewedAt: request.reviewedAt, updatedAt: request.updatedAt,
+    nextInstallmentTerm: request.nextInstallmentTerm, nextInstallment: request.nextInstallment ?? null, createdAt: request.createdAt, reviewedAt: request.reviewedAt, updatedAt: request.updatedAt,
   };
 }
 
@@ -47,12 +48,6 @@ async function noPendingGateway(request, session) {
   const pending = await PaymentAttempt.findOne({ request: request._id, provider: 'Stripe', status: 'Pending' })
     .select('provider').session(session ?? null).lean();
   if (pending) throw new ApiError(409, `A ${pending.provider} payment is awaiting provider confirmation. Refresh its status before starting another settlement.`);
-}
-
-async function nextInstallment(currentTerm, session) {
-  const next = await AcademicTerm.findOne({ termStartDate: { $gt: currentTerm.termEndDate } })
-    .sort({ termStartDate: 1, _id: 1 }).session(session ?? null).lean();
-  return next ? `${next.name} (${next.academicYear})` : `Next installment after ${currentTerm.name}`;
 }
 
 async function settlementContext(request, session) {
@@ -91,6 +86,10 @@ async function settlementContext(request, session) {
   const policy = await currentHourPolicy({ student, term, selectedCourses, catalogue, session });
   const total = selectedCourses.reduce((sum, row) => sum + Number(row.creditHours), 0);
   if (!Number.isFinite(total) || total > policy.maxAllowed) throw new ApiError(409, `The current schedule would exceed the ${policy.maxAllowed}-hour maximum. Ask the Advisor to review the draft and request.`);
+  const priorApprovals = await ExtraHoursRequest.find({ _id:{ $ne:request._id }, student:request.student, term:request.term,
+    coordinatorDecision:'Approved', isHoursActivated:true, settlementStatus:{ $in:['Paid','Deferred to Next Installment'] } }).select('totalRequestedHours').session(session).lean();
+  const coveredHours = Math.min(34, creditAllowance(student) + request.totalRequestedHours + priorApprovals.reduce((sum, approval) => sum + approval.totalRequestedHours, 0));
+  if (total > coveredHours + 1e-6) throw new ApiError(409, 'The draft changed and now needs more extra hours than this request approves. Ask the Advisor to submit a revised request before settlement.');
   return { student, schedule, courses, additions, requestedHours, policy, total };
 }
 
@@ -315,7 +314,7 @@ export async function listMyExtraHoursSettlements(actor, options = {}) {
     .select(publicRequestFields).populate('term', 'name academicYear season').sort({ updatedAt: -1, _id: -1 }).lean();
   const requestIds = requests.map(item => item._id);
   let [records, attempts, reversals] = await Promise.all([
-    FinancialRecord.find({ student: studentId, request: { $in: requestIds } }).select('request amount recordType settlementOption status transactionReference deferredChargeReference linkedInstallmentTerm paymentMethod confirmationDate createdAt').sort({ createdAt: -1 }).lean(),
+    FinancialRecord.find({ student: studentId, request: { $in: requestIds } }).select('request amount recordType settlementOption status transactionReference deferredChargeReference linkedInstallmentTerm linkedInstallment paymentMethod confirmationDate createdAt').populate('linkedInstallment', 'reference outstandingCents label').sort({ createdAt: -1 }).lean(),
     PaymentAttempt.find({ student: studentId, request: { $in: requestIds } }).select('request attemptNumber provider status transactionReference failureReason attemptedAt').sort({ attemptedAt: -1 }).lean(),
     FinancialReversalRequest.find({ student: studentId, request: { $in: requestIds }, status: 'Pending' })
       .select('financialRecord status').lean(),
@@ -330,7 +329,7 @@ export async function listMyExtraHoursSettlements(actor, options = {}) {
       }));
       [requests, records, attempts] = await Promise.all([
         ExtraHoursRequest.find(requestFilter).select(publicRequestFields).populate('term', 'name academicYear season').sort({ updatedAt: -1, _id: -1 }).lean(),
-        FinancialRecord.find({ student: studentId, request: { $in: requestIds } }).select('request amount recordType settlementOption status transactionReference deferredChargeReference linkedInstallmentTerm paymentMethod confirmationDate createdAt').sort({ createdAt: -1 }).lean(),
+        FinancialRecord.find({ student: studentId, request: { $in: requestIds } }).select('request amount recordType settlementOption status transactionReference deferredChargeReference linkedInstallmentTerm linkedInstallment paymentMethod confirmationDate createdAt').populate('linkedInstallment', 'reference outstandingCents label').sort({ createdAt: -1 }).lean(),
         PaymentAttempt.find({ student: studentId, request: { $in: requestIds } }).select('request attemptNumber provider status transactionReference failureReason attemptedAt').sort({ attemptedAt: -1 }).lean(),
       ]);
     }
@@ -365,18 +364,20 @@ export async function chooseSettlement(actor, requestId, body) {
     }
     const term = await AcademicTerm.findById(request.term).session(session).lean();
     if (!term) throw new ApiError(409, 'The request term is no longer available.');
-    const installment = await nextInstallment(term, session);
+    const recordId = new mongoose.Types.ObjectId();
+    const installment = await addDeferredCharge(request, recordId, term, session);
     await activateApprovedCourses(request, session);
     request.paymentChoice = 'Defer';
     request.settlementOption = 'Deferred Installment';
     request.settlementStatus = 'Deferred to Next Installment';
-    request.nextInstallmentTerm = installment;
+    request.nextInstallmentTerm = installment.label;
+    request.nextInstallment = installment._id;
     await request.save({ session });
-    const [record] = await FinancialRecord.create([{ student: studentId, request: request._id, amount: request.totalCost,
+    const [record] = await FinancialRecord.create([{ _id: recordId, student: studentId, request: request._id, amount: request.totalCost,
       recordType: 'Deferred-Payment Confirmation', settlementOption: 'Deferred Installment', status: 'Deferred',
-      deferredChargeReference: reference('DEF'), linkedInstallmentTerm: installment, confirmationDate: new Date(), paymentMethod: 'Deferred to university installment' }], { session });
+      deferredChargeReference: reference('DEF'), linkedInstallmentTerm: installment.label, linkedInstallment: installment._id, confirmationDate: new Date(), paymentMethod: 'Deferred to university installment' }], { session });
     await notifyStudent({ studentId, event: 'deferred', sourceId: record._id,
-      message: `Your extra-hours charge of EGP ${request.totalCost.toFixed(2)} was deferred to ${installment}. This is an amount due, not a paid receipt.`, session });
+      message: `Your extra-hours charge of EGP ${request.totalCost.toFixed(2)} was deferred to ${installment.label}. This is an amount due, not a paid receipt.`, session });
     return safeRequest(request);
   });
 }
@@ -428,7 +429,7 @@ export async function getMyFinancialDocument(actor, recordId) {
   requireActor(actor, ['Advising Student']);
   validateId(recordId);
   const record = await FinancialRecord.findOne({ _id: recordId, student: referenceId(actor), recordType: { $in: ['Payment Receipt', 'Deferred-Payment Confirmation'] } })
-    .populate('request', 'totalRequestedHours').populate('student', 'fullName studentId').lean();
+    .populate('request', 'totalRequestedHours').populate('student', 'fullName studentId').populate('linkedInstallment', 'reference outstandingCents label').lean();
   if (!record) throw new ApiError(404, 'Payment document not found.');
   const paid = record.recordType === 'Payment Receipt';
   if (record.status === 'Refunded' || record.status === 'Cancelled') throw new ApiError(409, 'This charge was reversed.');
@@ -438,6 +439,9 @@ export async function getMyFinancialDocument(actor, recordId) {
     studentName: record.student?.fullName || 'Student', studentId: record.student?.studentId || null,
     amount: record.amount, paymentMethod: paid ? record.paymentMethod || record.settlementOption : null,
     transactionReference: paid ? record.transactionReference : null,
-    installment: paid ? null : record.linkedInstallmentTerm, deferredChargeReference: paid ? null : record.deferredChargeReference,
+    installment: paid ? null : record.linkedInstallmentTerm,
+    installmentId: !paid && record.linkedInstallment ? referenceId(record.linkedInstallment) : null,
+    installmentReference: !paid ? record.linkedInstallment?.reference ?? null : null,
+    installmentOutstandingAmount: !paid && record.linkedInstallment ? record.linkedInstallment.outstandingCents / 100 : null, deferredChargeReference: paid ? null : record.deferredChargeReference,
     confirmationDate: record.confirmationDate || record.createdAt, courseHours: record.request?.totalRequestedHours ?? null };
 }

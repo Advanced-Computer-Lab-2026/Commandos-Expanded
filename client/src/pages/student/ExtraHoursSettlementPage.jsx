@@ -1,17 +1,18 @@
+import ApprovedExtraHoursCostCard from '../../components/student/ApprovedExtraHoursCostCard';
+import '../../components/student/approvedExtraHours.css';
 import PaymentDocuments from '../../components/student/PaymentDocuments';
 import StudentPageTabs, { StudentTabPanel } from '../../components/student/StudentPageTabs';
 import { formatDateTime } from '../../utils/presentation';
-import StatusBadge from '../../components/layout/StatusBadge';
 import PortalState from '../../components/layout/PortalState';
 import { formatMoney } from '../../utils/presentation';
 import { useCallback, useEffect, useState } from 'react';
 import { getMyExtraHoursSettlements, getMyFinancialHistory, chooseExtraHoursSettlement, payExtraHoursRequest, retryExtraHoursPayment, getStripeAttemptStatus, cancelStripeAttempt } from '../../api/advisingApi';
 import '../../components/advising/advising.css';
 import './ExtraHoursSettlementPage.css';
-import FinancialReversalRequests from '../../components/advising/FinancialReversalRequests';
 import ConfirmInstallmentDialog from '../../components/student/ConfirmInstallmentDialog';
 
 const money = formatMoney;
+const recordLabels = { 'Payment Receipt':'Payment receipt', 'Deferred-Payment Confirmation':'Deferred-payment confirmation', Refund:'Refund', 'Charge Cancellation':'Charge cancellation' };
 
 export default function ExtraHoursSettlementPage() {
   const [activeTab, setActiveTab] = useState('request');
@@ -20,7 +21,6 @@ export default function ExtraHoursSettlementPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
-  const [reversalRevision, setReversalRevision] = useState(0);
   const [stripeAvailable, setStripeAvailable] = useState(false);
   const [stripeNotice, setStripeNotice] = useState('');
   const [deferRequest, setDeferRequest] = useState(null);
@@ -85,7 +85,7 @@ export default function ExtraHoursSettlementPage() {
   const run = async (key, action) => {
     setBusy(key); setError('');
     try { await action(); await reload(); }
-    catch (failure) { setError(failure.response?.data?.message || 'The settlement action could not be completed.'); }
+    catch (failure) { await reload(); setError(failure.response?.data?.message || 'The settlement action could not be completed.'); }
     finally { setBusy(''); }
   };
   const startStripeCheckout = async id => {
@@ -93,11 +93,13 @@ export default function ExtraHoursSettlementPage() {
     setBusy(id); setError(''); setStripeNotice('');
     try {
       const request = requests.find(item => item.id === id);
+      if (request && !request.paymentChoice) await chooseExtraHoursSettlement(id, 'Pay Now');
       const result = request?.settlementStatus === 'Failed'
         ? await retryExtraHoursPayment(id, 'Stripe')
         : await payExtraHoursRequest(id, 'Stripe');
       window.location.assign(result.checkoutUrl);
     } catch (failure) {
+      await reload();
       setError(failure.response?.data?.message || 'Could not open Stripe test checkout.');
       setBusy('');
     }
@@ -112,93 +114,85 @@ export default function ExtraHoursSettlementPage() {
     } catch (failure) { setDeferError(failure.response?.data?.message || 'Could not add this charge to your next installment.'); }
     finally { setBusy(''); }
   };
+  const reversalHistory = requests.flatMap(request => (request.records || [])
+    .filter(record => ['Refund', 'Charge Cancellation'].includes(record.recordType))
+    .map(record => ({ ...record, term:request.term, confirmationDate:record.confirmationDate || record.createdAt })));
+  const financialHistory = [...new Map([...history, ...reversalHistory].map(record => [record.id, record])).values()]
+    .sort((a, b) => new Date(b.confirmationDate) - new Date(a.confirmationDate));
   return <div className="advising-content extra-hours-settlement-page">
-    <div className="page-heading eh-page-heading"><div><p className="eyebrow">STUDENT WORKSPACE</p><h1>Extra-hours payment</h1>
-      <p>Choose when and how to settle an approved extra-hours request.</p></div>
-    </div>
     {import.meta.env.DEV && stripeAvailable && <p className="info-strip"><strong>Stripe test mode</strong> · Card details are entered on Stripe; the app marks a request paid only after Stripe confirms it.</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {stripeNotice && <p className="info-strip" role="status">{stripeNotice}</p>}
     <StudentPageTabs label="Extra-hours payment sections" selectedTab={activeTab} onTabChange={setActiveTab}>
-    <StudentTabPanel name="request" label="Payment Request and Document">
+    <StudentTabPanel name="request" label="Payment Request and Documents">
     {loading ? <p role="status">Loading approved requests…</p> : requests.length === 0 ? <PortalState title="No payments due" description="Approved extra-hours requests will appear here when they are ready for settlement." /> : <div style={{ display: 'grid', gap: 16 }}>
       {requests.map(request => {
         const id = request.id;
+        const documents = (request.records || []).filter(record => ['Payment Receipt', 'Deferred-Payment Confirmation'].includes(record.recordType));
         const waitingChoice = request.settlementStatus === 'Awaiting Payment Choice';
         const canChoose = request.coordinatorDecision === 'Approved' && waitingChoice && !request.paymentChoice;
         const pendingGateway = request.attempts?.some(attempt => attempt.status === 'Pending');
         const canPay = waitingChoice && request.paymentChoice === 'Pay Now' && !pendingGateway;
         const canRetry = request.settlementStatus === 'Failed' && request.paymentChoice === 'Pay Now' && request.settlementOption === 'Payment Gateway' && !pendingGateway;
-        return <section id={requests[0] === request ? 'extra-hours-requests' : undefined} className="data-card eh-request-card" key={id}>
-          <div className="eh-request-header">
-            <div><p className="eh-kicker">EXTRA HOURS REQUEST</p><h2 className="eh-request-title">{request.coordinatorDecision === 'Approved' ? 'Payment request' : 'Request decision'}</h2>
-              <p className="eh-summary">{request.term?.name || 'Academic term'} <span>·</span> {money(request.totalCost)} <span>·</span> {request.totalRequestedHours} extra hours</p></div>
-            <StatusBadge>{request.coordinatorDecision !== 'Approved' ? request.coordinatorDecision : request.settlementStatus}</StatusBadge>
-          </div>
+        return <section id={requests[0] === request ? 'extra-hours-requests' : undefined} className="eh-request-group" key={id}>
+          <ApprovedExtraHoursCostCard request={request} actions={(canChoose || canPay || pendingGateway || canRetry) ? <>
           {canChoose && <div className="eh-actions">
-            <button type="button" className="eh-button eh-button-primary" disabled={busy === id} onClick={() => run(id, () => chooseExtraHoursSettlement(id, 'Pay Now'))}>Pay now</button>
-            <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
+            <button type="button" className="eh-button eh-button-primary" disabled={!!busy} onClick={() => run(id, async () => { await chooseExtraHoursSettlement(id, 'Pay Now'); await payExtraHoursRequest(id, 'Wallet'); })}>Pay with wallet</button>
+            {stripeAvailable && <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => startStripeCheckout(id)}>Pay by card</button>}
+            <button type="button" className="eh-button eh-button-installment" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
           </div>}
           {canPay && <div className="eh-payment-panel eh-payment-methods">
             <p>Select a payment method. Successful payment activates the approved courses and extra credit hours.</p>
-            <button type="button" className="eh-button eh-button-primary" disabled={busy === id} onClick={() => run(id, () => payExtraHoursRequest(id, 'Wallet'))}>Pay with wallet</button>
+            <button type="button" className="eh-button eh-button-primary" disabled={!!busy} onClick={() => run(id, () => payExtraHoursRequest(id, 'Wallet'))}>Pay with wallet</button>
             {stripeAvailable && <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => startStripeCheckout(id)}>Pay by card</button>}
             {!stripeAvailable && <p className="eh-card-availability">Card payment is unavailable because Stripe test checkout is not configured on the API.</p>}
-            <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
+            <button type="button" className="eh-button eh-button-installment" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
           </div>}
           {pendingGateway && <div className="eh-payment-panel"><p role="status">Payment is awaiting gateway confirmation. Reload this page to check the result.</p></div>}
           {canRetry && <div className="eh-payment-panel eh-payment-methods">
             <p role="status">The previous card payment was declined or cancelled. You can retry with Stripe.</p>
             <div className="eh-retry-actions">
-              <button type="button" className="eh-button eh-button-secondary" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
+              <button type="button" className="eh-button eh-button-installment" disabled={!!busy} onClick={() => askToDefer(request)}>Add to next installment</button>
               {stripeAvailable && <button type="button" className="eh-button eh-button-primary" disabled={!!busy} onClick={() => startStripeCheckout(id)}>Retry card payment</button>}
             </div>
           </div>}
-          <StudentPageTabs label={`Payment request details for ${request.term?.name || 'academic term'} (${id})`}>
-            <StudentTabPanel name="courses" label="Courses & Charges">
-          <ul className="eh-course-list">{request.requestedCourses.map((course, index) => <li key={`${course.courseCode}-${index}`}>
-            <strong>{course.courseCode}</strong><span>{course.creditHours} course hours · {course.extraCreditHours ?? course.creditHours} billable hours</span><span>{Number.isFinite(course.pricePerHour) ? `${money(course.pricePerHour)} / hour` : 'Rate not recorded'}</span><span>{money(course.subtotal)}</span>
-          </li>)}</ul>
-            </StudentTabPanel>
-            <StudentTabPanel name="response" label="Coordinator Response">
-          {request.coordinatorResponseNote ? <p className="eh-coordinator-note"><strong>Coordinator note</strong>{request.coordinatorResponseNote}</p> : <p>No coordinator response note was recorded.</p>}
-            </StudentTabPanel>
-            <StudentTabPanel name="request-history" label="Request History">
-          <div className="eh-request-history">
-            <p>Submitted: {request.createdAt ? formatDateTime(request.createdAt) : 'Not recorded'}</p>
-            <p>Coordinator decision: {request.coordinatorDecision}{request.reviewedAt ? ` · ${formatDateTime(request.reviewedAt)}` : ''}</p>
-            <p>Current settlement: {request.coordinatorDecision === 'Approved' ? request.settlementStatus : 'Not available until approval'}</p>
-            <ul>{request.attempts?.map(attempt => <li key={`${attempt.attemptNumber}:${attempt.attemptedAt}`}>{formatDateTime(attempt.attemptedAt)} · {attempt.provider} · {attempt.status}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul>
-          </div>
-          {request.attempts?.length > 0 && <details className="eh-attempt-history"><summary>Payment attempts ({request.attempts.length})</summary><ul>{request.attempts.map(attempt => <li key={attempt.id}><strong>{attempt.provider}</strong> · {attempt.status === 'Completed' ? 'Approved' : attempt.status === 'Failed' ? 'Declined' : attempt.status}{attempt.transactionReference ? ` · ${attempt.transactionReference}` : ''}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}</li>)}</ul></details>}
-            </StudentTabPanel>
-            <StudentTabPanel name="documents" label="Payment Documents">
-          {request.records?.length > 0 ? <PaymentDocuments records={request.records} onViewReversal={() => setActiveTab('refunds')}
-            onReversalSubmitted={() => { setReversalRevision(value => value + 1); return reload(); }} /> : <p>No payment documents are available for this request yet.</p>}
-            </StudentTabPanel>
-          </StudentPageTabs>
+          </> : null} />
+          <section aria-label="Payment documents">
+          {documents.length > 0 ? <PaymentDocuments records={documents} showHeading={false} /> : <p>No payment documents are available for this request yet.</p>}
+          </section>
 
         </section>;
       })}
     </div>}
     </StudentTabPanel>
-    <StudentTabPanel name="refunds" label="Refunds & cancellations"><FinancialReversalRequests revision={reversalRevision} /></StudentTabPanel>
     <StudentTabPanel name="history" label="Payment and deferred-charge history">
     {!loading && <section className="data-card eh-history-card" aria-labelledby="financial-history-heading">
       <h2 className="section-title" id="financial-history-heading">Payment and deferred-charge history</h2>
-      {!history.length ? <PortalState title="No payment history yet" description="Receipts and deferred charges will appear here after a settlement is recorded." /> : <div className="table-scroll"><table>
+      {!financialHistory.length ? <PortalState title="No payment history yet" description="Receipts and deferred charges will appear here after a settlement is recorded." /> : <div className="table-scroll"><table>
         <caption className="sr-only">Your extra-hours payment receipts and deferred charges</caption>
         <thead><tr><th>Date</th><th>Academic term</th><th>Record</th><th>Amount</th><th>Settlement option</th><th>Status</th><th>Reference</th></tr></thead>
-        <tbody>{history.map(item => <tr key={item.id}>
+        <tbody>{financialHistory.map(item => <tr key={item.id}>
           <td>{formatDateTime(item.confirmationDate)}</td>
           <td>{item.term?.name || 'Term unavailable'}</td>
-          <td>{item.recordType === 'Payment Receipt' ? 'Payment receipt' : 'Deferred-payment confirmation'}</td>
+          <td>{recordLabels[item.recordType] || item.recordType}</td>
           <td>{money(item.amount)}</td>
           <td>{item.paymentMethod || item.settlementOption}</td>
           <td>{item.status}</td>
           <td>{item.transactionReference || item.deferredChargeReference || '—'}</td>
         </tr>)}</tbody>
       </table></div>}
+      {requests.length > 0 && <details className="eh-attempt-history">
+        <summary>Decision and settlement events</summary>
+        {requests.map(request => <section key={request.id} aria-label={`Payment events for ${request.term?.name || 'academic term'} (${request.id})`}>
+          <h3>{request.term?.name || 'Academic term'} · {money(request.totalCost)}</h3>
+          <p>Submitted: {request.createdAt ? formatDateTime(request.createdAt) : 'Not recorded'}</p>
+          <p>Coordinator decision: {request.coordinatorDecision}{request.reviewedAt ? ` · ${formatDateTime(request.reviewedAt)}` : ''}</p>
+          <p>Current settlement: {request.coordinatorDecision === 'Approved' ? request.settlementStatus : 'Not available until approval'}</p>
+          {request.attempts?.length > 0 && <ul>{request.attempts.map(attempt => <li key={attempt.id || `${attempt.attemptNumber}:${attempt.attemptedAt}`}>
+            {formatDateTime(attempt.attemptedAt)} · {attempt.provider} · {attempt.status}{attempt.transactionReference ? ` · ${attempt.transactionReference}` : ''}{attempt.failureReason ? ` · ${attempt.failureReason}` : ''}
+          </li>)}</ul>}
+        </section>)}
+      </details>}
     </section>}
     </StudentTabPanel>
     </StudentPageTabs>

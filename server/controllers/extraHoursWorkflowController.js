@@ -5,6 +5,8 @@ import User from '../models/User.js';
 import CourseOffering from '../models/CourseOffering.js';
 import Course from '../models/Course.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
+import Schedule from '../models/Schedule.js';
+import { registeredCourseState } from '../utils/extraHoursQuote.js';
 import mongoose from 'mongoose';
 import { academicResults } from '../utils/academicRecords.js';
 import { normalizeOfferingCode as normalizeCode } from '../utils/offeringValidation.js';
@@ -25,7 +27,7 @@ export const getAvailableCourses = asyncHandler(async (req, res) => {
   // 1. Fetch student context
   const student = await User.findById(studentId);
   if (!student) return res.status(404).json({ message: 'Student not found.' });
-  if (req.user.role === 'Advisor' && student.assignedAdvisor && String(student.assignedAdvisor) !== String(req.user._id)) {
+  if (req.user.role === 'Advisor' && String(student.assignedAdvisor || '') !== String(req.user._id)) {
     return res.status(403).json({ message: 'You can only request extra hours for an assigned student.' });
   }
   if (isProbation(student)) return res.status(400).json({ message: 'Probation students cannot receive extra credit hours.' });
@@ -38,6 +40,7 @@ export const getAvailableCourses = asyncHandler(async (req, res) => {
 
   // 3. Academic history determines eligibility and repeat pricing.
   const catalogue = await Course.find({}).lean();
+  const registered = registeredCourseState(await Schedule.findOne({ student:studentId, term:termId }).lean(), catalogue);
   const byId = new Map(catalogue.map(course => [String(course._id), course]));
   const results = academicResults(student, catalogue);
   const passed = new Set(results.filter(row => row.outcome === 'Passed').map(row => normalizeCode(row.courseCode)));
@@ -52,6 +55,7 @@ export const getAvailableCourses = asyncHandler(async (req, res) => {
     if (!offering.course) return false;
     if (offering.course.isDeleted || passed.has(normalizeCode(offering.course.code))) return false;
     if (reserved.has(String(offering.course._id))) return false;
+    if (registered.ids.has(String(offering.course._id)) || registered.codes.has(normalizeCode(offering.course.code))) return false;
     if (offering.course.faculty !== student.faculty || ![student.major, 'Both', 'None'].includes(offering.course.major)) return false;
     const prerequisites = [...(offering.course.prerequisiteCodes || []).map(normalizeCode),
       ...(offering.course.prerequisites || []).map(ref => normalizeCode(byId.get(String(ref))?.code))];

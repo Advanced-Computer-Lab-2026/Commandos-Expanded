@@ -1,4 +1,4 @@
-import ClickableTableRow, { RecordRowHint } from '../../components/common/ClickableTableRow';
+import ClickableTableRow from '../../components/common/ClickableTableRow';
 import SubmittedPlanModal from '../../components/advisor/SubmittedPlanModal';
 import PageNumbers from '../../components/common/PageNumbers';
 import StatusBadge from '../../components/layout/StatusBadge';
@@ -51,12 +51,7 @@ export default function GradPlanReviewListPage() {
 
   return (
     <div className="graduation-plans-page">
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">COORDINATION</p>
-          <h1>Submitted graduation plans</h1>
-          <p>Review submitted plans and their current statuses.</p>
-        </div>
+      <div className="page-heading page-heading-actions-only">
         <div className="portal-page-actions"><Link className="secondary" to="/coordinator/exit-exams">Review exit-exam requests</Link>
         </div>
       </div>
@@ -117,10 +112,10 @@ export default function GradPlanReviewListPage() {
               </thead>
               <tbody>
                 {plans.map((plan) => (
-                  <ClickableTableRow key={plan._id} onOpen={() => setViewingPlan(plan)} label={`View plan for ${plan.student?.fullName || 'student'}`}>
+                  <ClickableTableRow key={plan._id} className={plan.status === 'Submitted' ? 'request-needs-review' : ''} onOpen={() => setViewingPlan(plan)} label={`View plan for ${plan.student?.fullName || 'student'}`}>
                     <td>{plan.student?.fullName ?? 'Unknown student'}<span className="cell-subtitle">{plan.student?.studentId ?? '—'}</span></td>
                     <td>{plan.advisor?.fullName ?? 'Unknown advisor'}<span className="cell-subtitle">{plan.advisor?.email ?? '—'}</span></td>
-                    <td><StatusBadge>{plan.status}</StatusBadge>{plan.returnedForCorrection && <span className="cell-subtitle">Returned for correction</span>}{plan.status === 'Submitted' && <RecordRowHint pending />}</td>
+                    <td><StatusBadge>{plan.status}</StatusBadge>{plan.returnedForCorrection && <span className="cell-subtitle">Returned for correction</span>}</td>
                     <td>{plan.snapshotUnavailable ? 'Earlier plan details not recorded' : termCount(plan)}</td>
                     <td>{plan.submittedAt ? displayDate(plan.submittedAt) : 'Not submitted'}</td>
                   </ClickableTableRow>

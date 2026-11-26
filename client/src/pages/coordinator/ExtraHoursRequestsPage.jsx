@@ -71,14 +71,6 @@ const ExtraHoursRequestsPage = () => {
 
   return (
     <div className="extra-hours-page eh-requests-page">
-      <header className="eh-page-heading">
-        <div>
-          <p className="eh-eyebrow">COORDINATOR WORKSPACE</p>
-          <h1>Extra-hours requests</h1>
-          <p>Review applications, verify course charges, and record your decision.</p>
-        </div>
-      </header>
-
       <RequestFilterToolbar value={studentSearch} onSearch={value => { setStudentSearch(value); updateStudentFilter(value); }} label="Search by student ID" placeholder="Search by student ID">
         <ExtraHoursFilterPanel filters={filters} options={filterOptions} onFilterChange={next => { setPage(1); setLoading(true); setFilters(next); }} />
       </RequestFilterToolbar>

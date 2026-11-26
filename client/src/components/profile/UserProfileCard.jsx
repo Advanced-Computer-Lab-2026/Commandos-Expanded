@@ -51,7 +51,7 @@ export default function UserProfileCard({ profile }) {
       {profile.role === 'Advising Student' && <Card icon={Clock} title="Advising hours" wide>
         <dl className="profile-stats">
           <Stat label="Standard allowance" value={profile.standardAllowance} empty="Not recorded" />
-          <Stat label="Assumed ordinary-course hours" value={profile.plannedOrdinaryHours} empty="Not set" />
+          <Stat label="Current registered hours" value={profile.plannedOrdinaryHours} empty="Not set" />
           <Stat label="Assumed total hours" value={profile.plannedSemesterLoad} empty="Not set" total />
         </dl>
       </Card>}

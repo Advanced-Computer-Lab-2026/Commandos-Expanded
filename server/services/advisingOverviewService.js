@@ -15,7 +15,7 @@ export async function getStudentOverview(studentId) {
   const student = await User.findOne({ _id: studentId, role: 'Advising Student' }).lean();
   if (!student) throw new ApiError(404, 'Advising student not found.');
   const [courses, term] = await Promise.all([
-    Course.find({ isDeleted: { $ne: true } }).lean(), AcademicTerm.findOne({ isCurrent: true }).select('_id').lean(),
+    Course.find({ isDeleted: { $ne: true } }).lean(), AcademicTerm.findOne({ isCurrent: true }).lean(),
   ]);
   const eligibility = bachelorEligibility(student, courses);
   const reasons = new Set((student.advisingReasons || []).filter(reason => reason !== 'Probation'));
@@ -43,7 +43,7 @@ export async function getStudentOverview(studentId) {
     academicStanding: isProbation(student) ? 'Probation' : 'Good Academic Standing',
     advisingReasons: [...reasons],
     calculatedAllowance: creditAllowance(student),
-    ...summarizeHourPlan(student, extras),
+    ...summarizeHourPlan(student, extras, schedule),
     bachelorProjectEligible: eligibility.eligible,
     bachelorProjectAssessment: eligibility,
     scheduleStatus: schedule?.status || 'Not Started',

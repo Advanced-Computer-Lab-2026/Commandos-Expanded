@@ -2,10 +2,6 @@ import { useEffect, useState } from 'react';
 import { getMyProfile } from '../../api/profileApi';
 import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/authSession';
-import { fetchExtraHoursRequests, settleExtraHoursRequest } from '../../api/extraHoursWorkflowApi';
-import ApprovedExtraHoursCostCard from '../../components/student/ApprovedExtraHoursCostCard';
-import '../../components/student/approvedExtraHours.css';
-import PortalState from '../../components/layout/PortalState';
 
 export function StudentDashboard() {
   const { user } = useAuth();
@@ -13,10 +9,6 @@ export function StudentDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [extraHoursRequests, setExtraHoursRequests] = useState([]);
-  const [extraHoursLoading, setExtraHoursLoading] = useState(false);
-  const [extraHoursError, setExtraHoursError] = useState('');
-  const [settlingRequestId, setSettlingRequestId] = useState('');
 
   const reload = () => {
     setLoading(true);
@@ -48,39 +40,6 @@ export function StudentDashboard() {
       cancelled = true;
     };
   }, [reloadKey]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (user?.role !== 'Advising Student') {
-      queueMicrotask(() => { if (!cancelled) setExtraHoursRequests([]); });
-      return () => { cancelled = true; };
-    }
-    queueMicrotask(() => { if (!cancelled) { setExtraHoursLoading(true); setExtraHoursError(''); } });
-    fetchExtraHoursRequests({})
-      .then(requests => {
-        if (!cancelled) setExtraHoursRequests(requests.filter(request => request.coordinatorDecision === 'Approved'));
-      })
-      .catch(err => {
-        if (!cancelled) setExtraHoursError(err.response?.data?.message || 'Could not load approved extra-hours requests.');
-      })
-      .finally(() => {
-        if (!cancelled) setExtraHoursLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [user?.role, reloadKey]);
-
-  const handleExtraHoursSettlement = async (requestId, option) => {
-    setSettlingRequestId(requestId);
-    setExtraHoursError('');
-    try {
-      const updated = await settleExtraHoursRequest(requestId, { option });
-      setExtraHoursRequests(previous => previous.map(request => request._id === requestId ? { ...request, ...updated } : request));
-    } catch (err) {
-      setExtraHoursError(err.response?.data?.message || 'Could not settle this extra-hours request.');
-    } finally {
-      setSettlingRequestId('');
-    }
-  };
 
   if (loading) {
     return (
@@ -133,35 +92,6 @@ export function StudentDashboard() {
           [user.role === "Advising Student" ? "Assigned advisor" : "Academic support", profile.assignedAdvisor?.fullName || (user.role === "Advising Student" ? "Not assigned" : "Academic Office")],
         ].map(([label, value]) => <div key={label}><small>{label}</small><strong>{value}</strong></div>)}
       </div>
-
-      {user?.role === 'Advising Student' && (
-        <section className="student-extra-hours-section" aria-labelledby="student-extra-hours-heading">
-          <div className="student-extra-hours-heading">
-            <div>
-              <p className="eyebrow">COORDINATOR APPROVALS</p>
-              <h2 id="student-extra-hours-heading">Approved extra hours</h2>
-              <p>Review the course-by-course charges and settle approved requests.</p>
-            </div>
-            {extraHoursRequests.length > 0 && <span>{extraHoursRequests.length} {extraHoursRequests.length === 1 ? 'request' : 'requests'}</span>}
-          </div>
-          {extraHoursLoading ? <PortalState tone="loading" title="Checking approved requests" /> : null}
-          {extraHoursError && <PortalState tone="error" title="Approved requests couldn’t be loaded" description={extraHoursError} />}
-          {!extraHoursLoading && !extraHoursError && extraHoursRequests.length === 0 && (
-            <PortalState title="No approved extra-hours requests" description="When a coordinator approves your request, its charges and settlement options will appear here." />
-          )}
-          <div className="student-extra-hours-list">
-            {extraHoursRequests.map(request => (
-              <ApprovedExtraHoursCostCard
-                key={request._id}
-                request={request}
-                busy={settlingRequestId === request._id}
-                onSettle={option => handleExtraHoursSettlement(request._id, option)}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
 
     </div>
   );

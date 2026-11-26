@@ -137,6 +137,19 @@ test('wrong password, unknown account, inactive account and wrong role domains h
   }
 });
 
+test('removed advisors receive an access explanation only after verifying their password', async () => {
+  users = [account('Advisor', { isAdvisingActive: false })];
+  const wrong = await call('/auth/login', { email: users[0].email, password: 'wrong' });
+  assert.equal(wrong.status, 401);
+  assert.deepEqual(wrong.body, { message: 'Invalid email or password.' });
+  const removed = await call('/auth/login', { email: users[0].email, password });
+  assert.equal(removed.status, 403);
+  assert.deepEqual(removed.body, { message: 'Your advisor access has been removed. Contact a Coordinator to add you back to the advising roster.' });
+  assert.equal(removed.body.token, undefined);
+  users[0].isAdvisingActive = true;
+  assert.equal((await call('/auth/login', { email: users[0].email, password })).status, 200);
+});
+
 test('malformed credentials are rejected before a database query', async () => {
   for (const body of [{}, { email: { $ne: null }, password }, { email: ' ', password },
     { email: 'test@guc.edu.eg', password: 1 }, { email: 'test@guc.edu.eg', password: '' },
@@ -202,7 +215,7 @@ test('removed advisor cannot log in or use existing sessions; re-add requires fr
   users[0].isAdvisingActive = false;
   // A legacy removal without a version increment must still lose access immediately.
   for (const path of ['/auth/me', '/profile/me', '/advising/students']) assert.equal((await call(path, undefined, login.body.token)).status, 401);
-  assert.equal((await call('/auth/login', { email: users[0].email, password })).status, 401);
+  assert.equal((await call('/auth/login', { email: users[0].email, password })).status, 403);
   users[0].sessionVersion++;
   users[0].isAdvisingActive = true;
   assert.equal((await call('/auth/me', undefined, login.body.token)).status, 401);

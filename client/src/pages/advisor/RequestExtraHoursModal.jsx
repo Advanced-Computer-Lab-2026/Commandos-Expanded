@@ -3,7 +3,7 @@ import Modal from '../../components/admin/Modal';
 import './extraHoursRequest.css';
 import { createExtraHoursRequest, fetchAvailableCoursesForExtraHours, previewExtraHoursRequest } from '../../api/extraHoursWorkflowApi';
 
-const RequestExtraHoursModal = ({ studentId, universityId, termId, standardAllowance, onClose, onSuccess }) => {
+const RequestExtraHoursModal = ({ studentId, universityId, termId, standardAllowance, registeredHours, onClose, onSuccess }) => {
   const [courses, setCourses] = useState([]);
   const [selectedCourses, setSelectedCourses] = useState([]);
   const [courseSearch, setCourseSearch] = useState('');
@@ -15,8 +15,12 @@ const RequestExtraHoursModal = ({ studentId, universityId, termId, standardAllow
   const checkedSelection = validation?.key === selectionKey;
   const checking = hasSelection && !checkedSelection;
   const selectionError = hasSelection && checkedSelection && !validation.eligible ? validation.message : '';
-  const canSubmit = hasSelection && checkedSelection && validation.eligible && !loading;
   const quote = checkedSelection ? validation.quote : null;
+  // Req 60 has a separate full-course payment rule for project companions.
+  const exceedsStandardAllowance = quote && Number.isFinite(quote.projectedTotalHours)
+    && Number.isFinite(quote.standardAllowance) && quote.projectedTotalHours > quote.standardAllowance;
+  const needsExtraHours = Boolean(quote && quote.extraHours > 0 && (exceedsStandardAllowance || quote.bachelorProject));
+  const canSubmit = hasSelection && checkedSelection && validation.eligible && needsExtraHours && !loading;
   const searchTerm = courseSearch.toLowerCase().replace(/\s+/g, '');
   const visibleCourses = courses.filter(course => `${course.courseCode} ${course.courseTitle}`.toLowerCase().replace(/\s+/g, '').includes(searchTerm));
 
@@ -87,7 +91,7 @@ const RequestExtraHoursModal = ({ studentId, universityId, termId, standardAllow
       onClose={onClose} busy={loading}>
       <div className="extra-hours-request-content">
         <p>Student ID: {universityId || 'Not recorded'}</p>
-        <p>The standard allowance is assumed. Selected courses count as extra hours.</p>
+        <p>{quote?.bachelorProject ? 'Courses accompanying the Bachelor Project follow its full-course approval and payment rules.' : "Select the courses you want to request. A selected course that fits within the remaining standard allowance must be registered normally. Any leftover allowance is applied to requested courses in selection order; only the remaining extra credit hours are charged."}</p>
 
         <label className="course-search" htmlFor="extra-hours-course-search">
           <span>Search courses</span>
@@ -121,12 +125,15 @@ const RequestExtraHoursModal = ({ studentId, universityId, termId, standardAllow
         <div id="extra-hours-selection-status" aria-live="polite" aria-atomic="true">
           {checking && <p>Checking selected courses…</p>}
           {selectionError && <p className="error-msg">{selectionError}</p>}
+          {quote && !selectionError && !quote.bachelorProject && !exceedsStandardAllowance && <p className="extra-hours-allowance-note">Registered courses plus these additions total {quote.projectedTotalHours} hours, within the {quote.standardAllowance}-hour standard allowance. Register them through Select Schedule Courses; an extra-hours request is not needed.</p>}
         </div>
 
         <div className="summary-panel">
           <div className="summary-item"><span>Standard allowance:</span><strong>{quote?.standardAllowance ?? standardAllowance ?? '—'} hours</strong></div>
-          <div className="summary-item"><span>Assumed ordinary-course hours:</span><strong>{quote?.plannedOrdinaryHours ?? '—'}</strong></div>
+          <div className="summary-item"><span>Currently registered hours:</span><strong>{quote?.registeredHours ?? quote?.plannedOrdinaryHours ?? registeredHours ?? '—'}</strong></div>
           <div className="summary-item"><span>Selected course hours:</span><strong>{calculateTotalHours()}</strong></div>
+          <div className="summary-item"><span>Other pending course hours:</span><strong>{quote?.reservedHours ?? '—'}</strong></div>
+          <div className="summary-item"><span>Projected total / maximum:</span><strong>{quote ? `${quote.projectedTotalHours} / ${quote.maxAllowed}` : '—'}</strong></div>
           <div className="summary-item">
             <span style={{ opacity: 0.8 }}>Extra hours above allowance:</span>
             <strong style={{ fontSize: '1.1rem' }}>{quote?.extraHours ?? '—'}</strong>
@@ -137,16 +144,17 @@ const RequestExtraHoursModal = ({ studentId, universityId, termId, standardAllow
           </div>
         </div>
 
-        {quote?.courses?.map(course => <p key={course.courseCode}>{course.courseCode}: {Number(course.extraCreditHours.toFixed(3))} billable hours × {course.pricePerHour} EGP = {course.subtotal} EGP</p>)}
+        {quote?.courses?.map(course => <p key={course.courseCode}>{course.courseCode}: {course.extraCreditHours} extra credit hours × EGP {course.pricePerHour} per hour = EGP {course.subtotal}</p>)}
 
         {error && <div className="error-msg" role="alert">{error}</div>}
 
         <div className="modal-actions">
-          <button onClick={onClose} className="secondary-btn">Cancel</button>
+          <button type="button" onClick={onClose} className="secondary extra-hours-cancel">Cancel</button>
           <button
             onClick={handleSubmit}
+            type="button"
             disabled={!canSubmit}
-            className="primary-btn"
+            className="primary extra-hours-submit"
           >
             {loading ? 'Submitting...' : 'Submit Request'}
           </button>

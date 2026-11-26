@@ -1,4 +1,6 @@
 .financial-records { min-width: 0; }
+.ed-shell .ed-main .financial-records > .page-heading { justify-content:flex-end; min-height:0; padding:0; margin-bottom:12px; }
+.ed-shell .ed-main .financial-records > .page-heading > .audit-export { flex:0 0 auto; align-items:flex-end; margin-left:auto; }
 .financial-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .financial-search { grid-column: 1 / -1; }
 .financial-filters .audit-filter-actions { grid-column: 1 / -1; }

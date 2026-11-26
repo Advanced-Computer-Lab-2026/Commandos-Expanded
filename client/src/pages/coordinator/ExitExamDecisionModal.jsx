@@ -1,4 +1,5 @@
 import StatusBadge from '../../components/layout/StatusBadge';
+import ClickableTableRow from '../../components/common/ClickableTableRow';
 import { formatDateTime } from '../../utils/presentation';
 import PortalState from '../../components/layout/PortalState';
 import PortalSelect from '../../components/common/PortalSelect';
@@ -9,16 +10,18 @@ import { useResource } from '../../components/admin/adminHooks';
 import { decideExitExamRequest, getExitExamContext, getExitExamRequests } from '../../api/exitExamApi';
 
 export default function ExitExamDecisionModal({ request, onClose, onSuccess }) {
+  const readOnly = request.status !== 'Pending';
   const [decision, setDecision] = useState('Approved'), [note, setNote] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [eligibility, setEligibility] = useState(null), [eligibilityError, setEligibilityError] = useState('');
   const inFlight = useRef(false);
   useEffect(() => {
+    if (readOnly) return;
     const controller = new AbortController();
     getExitExamContext(request.student?._id, controller.signal).then(data => { if (!controller.signal.aborted) setEligibility(data); })
       .catch(failure => { if (!controller.signal.aborted) setEligibilityError(failure.response?.data?.message || 'Could not check current eligibility.'); });
     return () => controller.abort();
-  }, [request.student?._id]);
+  }, [request.student?._id, readOnly]);
   async function submit(event) {
     event.preventDefault();
     if (inFlight.current) return;
@@ -29,7 +32,20 @@ export default function ExitExamDecisionModal({ request, onClose, onSuccess }) {
     } catch (failure) { setError(failure.response?.data?.message || 'Could not save the decision.'); }
     finally { inFlight.current = false; setBusy(false); }
   }
-  return <Modal title="Decide exit-exam request" busy={busy} onClose={onClose}>
+  if (readOnly) return <Modal title="Exit-exam request details" onClose={onClose}>
+    <div className="modal-body exit-exam-request-summary">
+      <p><strong>{request.student?.fullName || 'Student unavailable'}</strong> · {request.student?.studentId || 'ID not recorded'}</p>
+      <p><strong>{request.course?.code}</strong> · {request.course?.name}</p>
+      <p>Advisor: {request.advisor?.fullName || 'Unavailable'} · {request.advisor?.email || 'Email not recorded'}</p>
+      <p>Submitted: {request.createdAt ? formatDateTime(request.createdAt) : 'Not recorded'}</p>
+      <p><StatusBadge>{request.status}</StatusBadge></p>
+      <p>Reason: {request.reasonWhyCannotBeRepeated || 'Not recorded'}</p>
+      <p>Coordinator response: {request.coordinatorResponseNote || 'No response note recorded.'}</p>
+      {(request.reviewedBy || request.reviewedAt) && <p>{request.reviewedBy?.fullName || 'Coordinator'}{request.reviewedAt ? ` · ${formatDateTime(request.reviewedAt)}` : ''}</p>}
+    </div>
+    <footer className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Close</button></footer>
+  </Modal>;
+  return <Modal hideHeadingText title="Decide exit-exam request" busy={busy} onClose={onClose}>
     <form className="exit-exam-decision-form" onSubmit={submit}>
     <div className="modal-body">
     <div className="exit-exam-request-summary">
@@ -47,7 +63,6 @@ export default function ExitExamDecisionModal({ request, onClose, onSuccess }) {
     {error && <p role="alert" className="form-error">{error}</p>}
     </div>
     <footer className="modal-actions exit-exam-decision-actions">
-      <button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancel</button>
       <button type="submit" className="primary" disabled={busy || !note.trim() || (decision === 'Approved' && !eligibility?.eligible)}>{busy ? 'Saving...' : 'Save decision'}</button>
     </footer>
     </form>
@@ -70,8 +85,8 @@ export function ExitExamReviewPage() {
     {!!resource.data?.items.length && <section id="exit-exam-requests" className="data-card">
       <div className="table-scroll"><table className="exit-exam-requests-table">
         <caption className="sr-only">Exit-exam requests and Coordinator responses</caption>
-        <thead><tr><th>Student</th><th>Advisor</th><th>Course</th><th>Status</th><th>Reason</th><th>Coordinator response</th><th>Action</th></tr></thead>
-        <tbody>{resource.data.items.map(request => <tr key={request._id}>
+        <thead><tr><th>Student</th><th>Advisor</th><th>Course</th><th>Status</th><th>Reason</th><th>Coordinator response</th></tr></thead>
+        <tbody>{resource.data.items.map(request => <ClickableTableRow key={request._id} onOpen={() => setSelected(request)} className={request.status === 'Pending' ? 'request-needs-review' : ''} label={`${request.status === 'Pending' ? 'Review' : 'View'} exit-exam request for ${request.student?.fullName || 'student'}`}>
           <td><strong>{request.student?.fullName || 'Student unavailable'}</strong><span className="cell-subtitle">{request.student?.studentId || 'ID not recorded'}</span></td>
           <td><strong>{request.advisor?.fullName || 'Unavailable'}</strong><span className="cell-subtitle">{request.advisor?.email || 'Email not recorded'}</span></td>
           <td><strong>{request.course?.code || 'Course unavailable'}</strong><span className="cell-subtitle">{request.course?.name || 'Course name not recorded'}</span></td>
@@ -80,8 +95,7 @@ export function ExitExamReviewPage() {
           <td className="exit-exam-request-note">{request.coordinatorResponseNote || (request.status === 'Pending' ? 'Awaiting response' : 'No response note recorded.')}
             {(request.reviewedBy || request.reviewedAt) && <span className="cell-subtitle">{request.reviewedBy?.fullName || 'Coordinator'}{request.reviewedAt ? ` · ${formatDateTime(request.reviewedAt)}` : ''}</span>}
           </td>
-          <td>{request.status === 'Pending' ? <button type="button" className="text-button portal-row-action" onClick={() => setSelected(request)}>Review request</button> : '—'}</td>
-        </tr>)}</tbody>
+        </ClickableTableRow>)}</tbody>
       </table></div>
     </section>}
     {resource.data && <PageNumbers page={page} total={resource.data.total || 0} limit={resource.data.limit || 10} noun="requests" disabled={resource.loading} onPage={setPage} />}

@@ -33,16 +33,15 @@ export default function AdvisingStudentDetailPage() {
   const studentOnProbation = student?.gpa >= 3.7 || student?.academicStanding === 'Probation';
   const assignedAdvisorId = student?.assignedAdvisor?.id ?? student?.assignedAdvisor?._id ?? student?.assignedAdvisor;
   const studentAssignedToAdvisor = assignedAdvisorId && String(assignedAdvisorId) === String(user._id);
+  const [overviewResult, setOverviewResult] = useState(null);
+  const [overviewRevision, setOverviewRevision] = useState(0);
+  const overview = overviewResult?.studentId === id ? overviewResult.data : null;
+  const overviewError = overviewResult?.studentId === id ? overviewResult.error : null;
   const extraHoursBlockedReason = studentOnProbation
     ? 'Probation students cannot receive extra hours'
     : user.role === 'Advisor' && !studentAssignedToAdvisor
       ? 'Extra hours can only be requested for your assigned students.'
       : '';
-
-  const [overviewResult, setOverviewResult] = useState(null);
-  const [overviewRevision, setOverviewRevision] = useState(0);
-  const overview = overviewResult?.studentId === id ? overviewResult.data : null;
-  const overviewError = overviewResult?.studentId === id ? overviewResult.error : null;
   const [showExtraHoursModal, setShowExtraHoursModal] = useState(false);
   const [submittedRequestStudentId, setSubmittedRequestStudentId] = useState(null);
   const [extraHoursRequests, setExtraHoursRequests] = useState([]);
@@ -208,6 +207,7 @@ export default function AdvisingStudentDetailPage() {
               universityId={student.studentId}
               termId={currentTermId}
               standardAllowance={overview?.standardAllowance}
+              registeredHours={overview?.plannedOrdinaryHours}
               onClose={() => setShowExtraHoursModal(false)}
               onSuccess={() => {
                 setShowExtraHoursModal(false);

@@ -55,7 +55,7 @@ export default function AcademicTermsPage() {
   const items = resource.data?.items || [];
   const showTable = !resource.loading && !resource.error && items.length > 0;
   const years = resource.data?.academicYears || (query.academicYear ? [query.academicYear] : []);
-  return <><div className="page-heading"><div><p className="eyebrow">ACADEMIC MANAGEMENT</p><h1>Academic terms</h1><p>Manage your academic calendar and advising deadlines.</p></div><div className="portal-page-actions"><button className="primary" onClick={() => setModal('create')}><Plus size={18} />Create term</button></div></div>
+  return <><div className="page-heading page-heading-actions-only"><div className="portal-page-actions"><button className="primary" onClick={() => setModal('create')}><Plus size={18} />Create term</button></div></div>
     {notice && <SuccessNotice key={notice.id} title={notice.title} message={notice.message} onDone={dismissNotice} />}
     <div className="terms-toolbar">
       <RequestFilterToolbar value={query.search} onSearch={applySearch} label="Search terms" placeholder="Search by term name…" filterCount={3}>

@@ -37,12 +37,12 @@ export default function AcademicHistoryPage() {
     {studentId !== 'me' && ['Advisor','Coordinator'].includes(user.role)
       ? <StudentRecordReturnLink state={state} to={user.role === 'Advisor' ? `/advisor/advising-students/${studentId}` : `/coordinator/students/${studentId}`} />
       : <ReturnLink state={state} to={homeForRole(user.role)}>Return to workspace</ReturnLink>}
-    <div className="page-heading">
-      <div>
+    <div className={`page-heading${user.role === 'Advising Student' ? ' page-heading-actions-only' : ''}`}>
+      {user.role !== 'Advising Student' && <div>
         <p className="eyebrow">STUDENT RECORDS</p>
         <h1>Academic history</h1>
         <p>{student.fullName} · {student.studentId || 'No student ID'}</p>
-      </div>
+      </div>}
       {transcriptPath && <Link className="secondary" to={transcriptPath}>View Transcript</Link>}
     </div>
     <dl className="academic-workflow-facts" aria-label="Academic summary">{fields.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>

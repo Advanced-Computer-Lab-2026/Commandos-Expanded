@@ -74,13 +74,7 @@ export default function SlotChangeAdjudicationPage() {
 
   const data = list.data;
   return <div className="sc-page">
-    <div className="page-heading">
-      <div>
-        <p className="eyebrow">{isCoordinator ? 'COORDINATOR WORKSPACE' : 'ADVISOR WORKSPACE'}</p>
-        <h1>Slot-change requests</h1>
-        <p>{isCoordinator ? 'Review slot-change requests from every advising student.' : 'Review slot-change requests from the students assigned to you.'}</p>
-      </div>
-    </div>
+
 
     <div className="sc-results slot-change-filter-layout">
       <FilterToolbar search={<ToolbarSearch hideActions value={search} onChange={changeSearch} onSearch={changeSearch}

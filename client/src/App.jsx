@@ -52,6 +52,11 @@ import ScheduleAuditHistoryPage from './pages/coordinator/ScheduleAuditHistoryPa
 import SlotChangeAdjudicationPage from './pages/staff/SlotChangeAdjudicationPage';
 import FinancialRecordsPage, { FinancialRecordDetailsPage, CoordinatorExtraHoursTabs } from './pages/staff/FinancialRecordsPage';
 
+function StudentDashboardRoute() {
+  const { user } = useAuth();
+  return user.role === 'Advising Student' ? <Navigate to="/student/profile" replace /> : <StudentDashboard />;
+}
+
 function HomeRedirect() {
   const { status, user } = useAuth();
   if (status === 'loading' || status === 'error') return <SessionStatus />;
@@ -170,8 +175,8 @@ const router = createBrowserRouter(createRoutesFromElements(
             {/* Student Workspace */}                                                                                                                                      
             <Route element={<ProtectedRoute roles={['Normal Student', 'Advising Student']} />}>
               <Route path="/student" element={<CoordinatorLayout />}>
-                <Route index element={<Navigate to="dashboard" replace />} />
-                <Route path="dashboard" element={<StudentDashboard />} />
+                <Route index element={<HomeRedirect />} />
+                <Route path="dashboard" element={<StudentDashboardRoute />} />
                 <Route element={<ProtectedRoute roles={['Advising Student']} />}>
                   <Route path="history" element={<AcademicHistoryPage />} />
                 </Route>

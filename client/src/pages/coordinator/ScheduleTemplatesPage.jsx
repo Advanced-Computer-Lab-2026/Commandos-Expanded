@@ -35,7 +35,9 @@ export default function ScheduleTemplatesPage() {
 
   return <div className="schedule-templates-page">
     {assignmentStudent && <StudentRecordReturnLink to={`/coordinator/students/${assignmentStudent._id || assignmentStudent.id}`} />}
+    {assignmentStudent && <>
     <div className="page-heading"><div><p className="eyebrow">STANDARD SCHEDULES</p><h1>{assignmentStudent ? 'Assign schedule template' : 'Schedule templates'}</h1><p>{assignmentStudent ? 'Choose a published timetable for this student.' : 'Create and edit group timetables, then assign normal students to their standard group.'}</p></div><div className="portal-page-actions"><RefreshButton disabled={templates.loading} onClick={() => { templates.reload(); options.reload(); }} /></div></div>
+    </>}
     {notice && <p className="success-message" role="status">{notice}</p>}
     {options.error && <p className="form-error" role="alert">{options.error} <button className="text-button" onClick={options.reload}>Retry term options</button></p>}
     {assignmentStudent && <section className="template-student-context" aria-label="Student being assigned">

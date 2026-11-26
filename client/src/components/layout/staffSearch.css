@@ -70,3 +70,16 @@
 .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main :is(.sc-page,.eh-requests-page,.pending-work-page) { row-gap:16px; }
 .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main :is(.sc-page,.eh-requests-page,.pending-work-page)>:is(.page-heading,.eh-page-heading) { margin-bottom:0; }
 .ed-shell.ed-shell:is([data-workspace-role="Administrator"],[data-workspace-role="Coordinator"],[data-workspace-role="Advisor"]) .ed-main .pending-work-page { display:grid; }
+
+/* Retain existing right-aligned actions when a page heading is removed. */
+.ed-shell .ed-main .page-heading.page-heading-actions-only {
+  justify-content:flex-end;
+  min-height:0;
+  padding:0;
+  margin-bottom:12px;
+}
+.ed-shell .ed-main .page-heading.page-heading-actions-only > :is(.portal-page-actions,.offering-page-actions,.audit-export) {
+  flex:0 0 auto;
+  align-items:flex-end;
+  margin-left:auto;
+}

@@ -3,6 +3,7 @@ import SubmittedPlanModal from './SubmittedPlanModal';
 import StatusBadge from '../layout/StatusBadge';
 import PortalState from '../layout/PortalState';
 import { formatDateTime } from '../../utils/presentation';
+import ClickableTableRow from '../common/ClickableTableRow';
 
 export default function SubmittedGraduationPlans({ resource, hideHeading = false }) {
   const [viewing, setViewing] = useState(null);
@@ -17,8 +18,8 @@ export default function SubmittedGraduationPlans({ resource, hideHeading = false
         : !plans.length ? <PortalState title="No submitted plans yet" description="Plans appear here after you submit a private draft to the Coordinator." />
           : <div className="table-scroll"><table className="submitted-plans-table">
             <caption className="sr-only">Your submitted graduation plans and Coordinator decisions</caption>
-            <thead><tr><th scope="col">Student</th><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col">Coordinator feedback</th><th scope="col">Plan</th></tr></thead>
-            <tbody>{plans.map(plan => <tr key={plan._id}>
+            <thead><tr><th scope="col">Student</th><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col">Coordinator feedback</th></tr></thead>
+            <tbody>{plans.map(plan => <ClickableTableRow key={plan._id} label={`View plan for ${plan.student?.fullName || 'student'}`} onOpen={() => setViewing(plan)}>
               <td><strong>{plan.student?.fullName || 'Student unavailable'}</strong><span className="cell-subtitle">{plan.student?.studentId || 'ID not recorded'}</span></td>
               <td>{formatDateTime(plan.submittedAt)}</td>
               <td><StatusBadge>{plan.status === 'Private Draft' && plan.coordinatorDecision === 'Rejected' ? 'Rejected' : plan.status}</StatusBadge>
@@ -27,8 +28,7 @@ export default function SubmittedGraduationPlans({ resource, hideHeading = false
               <td>{plan.coordinatorNote || (plan.status === 'Submitted' ? 'Awaiting Coordinator review' : 'No note provided')}
                 {plan.reviewedAt && <span className="cell-subtitle">Reviewed {formatDateTime(plan.reviewedAt)}</span>}
               </td>
-              <td><button type="button" className="secondary" aria-label={`View plan for ${plan.student?.fullName || 'student'}`} onClick={() => setViewing(plan)}>View Plan</button></td>
-            </tr>)}</tbody>
+            </ClickableTableRow>)}</tbody>
           </table></div>}
     {viewing && <SubmittedPlanModal plan={viewing} onClose={() => setViewing(null)} />}
   </section>;

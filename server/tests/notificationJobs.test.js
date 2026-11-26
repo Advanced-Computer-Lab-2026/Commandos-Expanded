@@ -19,7 +19,8 @@ import MandatoryRemovalRequest from '../models/MandatoryRemovalRequest.js';
 import ActivityLog from '../models/ActivityLog.js';
 
 let database, advisor, coordinator, student, term, assessment;
-const now = new Date('2026-11-09T10:00:00Z');
+// Keep fixture deadlines ahead of the real clock used by schedule write hooks.
+const now = new Date();
 const DAY = 86400000;
 const env = { ...process.env };
 const user = (name, role, extra = {}) => User.create({ fullName: name, role, password: 'test-only', email: `${name.toLowerCase()}@${role.includes('Student') ? 'student.' : ''}guc.edu.eg`, ...extra });

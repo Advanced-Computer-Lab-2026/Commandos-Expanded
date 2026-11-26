@@ -18,6 +18,7 @@ const financialRecordSchema = new mongoose.Schema(
     transactionReference: { type: String }, // e.g., "TXN-1727419200"[cite: 3]
     deferredChargeReference: { type: String }, // e.g., "DEF-1727419200"[cite: 3]
     linkedInstallmentTerm: { type: String }, // Next university installment[cite: 3]
+    linkedInstallment: { type: mongoose.Schema.Types.ObjectId, ref: 'UniversityInstallment', default: null },
     status: {
       type: String,
       enum: ['Completed', 'Deferred', 'Refunded', 'Cancelled'],

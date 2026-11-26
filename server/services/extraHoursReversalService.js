@@ -1,3 +1,4 @@
+import { cancelDeferredCharge } from './universityInstallmentService.js';
 import FinancialRecord from '../models/FinancialRecord.js';
 import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
@@ -141,6 +142,7 @@ export async function reverseStaffFinancialRecord(actor, id, body, { session: ex
       .select('walletBalance creditHourAllowance workflowStatus blockingStep currentSemester gpa academicStanding').session(session);
     if (!student) throw new ApiError(409, 'The advising student account is unavailable.');
 
+    if (record.recordType === 'Deferred-Payment Confirmation') await cancelDeferredCharge(record, session);
     await revokeScheduleAdditions(request, schedule, student, term, session);
     if (refund) {
       const balance = cents(student.walletBalance);
@@ -154,6 +156,7 @@ export async function reverseStaffFinancialRecord(actor, id, body, { session: ex
     request.isHoursActivated = false;
     request.settlementStatus = refund ? 'Refunded' : 'Cancelled';
     request.nextInstallmentTerm = null;
+    request.nextInstallment = null;
     await request.save({ session });
 
     const now = new Date(Math.max(Date.now(), Number(record.createdAt) + 1 || 0));
@@ -178,7 +181,7 @@ export async function reverseStaffFinancialRecord(actor, id, body, { session: ex
       recordType: refund ? 'Refund' : 'Charge Cancellation',
       settlementOption: record.settlementOption, status: record.status,
       transactionReference: record.transactionReference, deferredChargeReference: record.deferredChargeReference,
-      linkedInstallmentTerm: record.linkedInstallmentTerm,
+      linkedInstallmentTerm: record.linkedInstallmentTerm, linkedInstallment: record.linkedInstallment,
       paymentMethod: refund ? 'Student wallet' : simulated ? simulatedPaymentMethod : null,
       confirmationDate: now, createdAt: now, ...history,
     }], { session });

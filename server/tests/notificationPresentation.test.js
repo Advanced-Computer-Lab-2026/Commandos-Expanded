@@ -9,5 +9,6 @@ test('notification summary removes only a repeated event suffix and preserves st
 test('notification destinations reject external and malformed paths', () => {
   for (const actionLink of ['//external.test', 'https://external.test', '/\\external.test', null]) assert.equal(notificationAction({ actionLink }), null);
   assert.equal(notificationAction({ actionLink: '/coordinator/exit-exams', category: 'Exit Exam' }), 'View exit-exam request');
+  assert.equal(notificationAction({ actionLink: '/coordinator/students?studentType=Advising%20Student', category: 'Deadline Reminder' }), 'View open advising schedules');
   assert.equal(notificationAction({ actionLink: '/student/schedule', category: 'Unknown' }), 'View update');
 });

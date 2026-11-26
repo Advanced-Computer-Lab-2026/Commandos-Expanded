@@ -1,6 +1,7 @@
 import { useAuth } from '../../context/authSession';
 import GraduationPlanStudentPicker from '../../components/advisor/GraduationPlanStudentPicker';
 import GraduationPlanSeasonStep from '../../components/advisor/GraduationPlanSeasonStep';
+import ApprovedPlanExitExams from '../../components/advisor/ApprovedPlanExitExams';
 import { planPlacementIssues } from '../../utils/graduationPlanEligibility';
 import './graduationPlanWizard.css';
 import { flushSync } from 'react-dom';
@@ -13,6 +14,8 @@ import { useResource } from '../../components/admin/adminHooks';
 import DeleteGradPlanDialog from '../../components/advisor/DeleteGradPlanDialog';
 import SubmitPlanButton from '../../components/advisor/SubmitPlanButton';
 import SubmittedGraduationPlans from '../../components/advisor/SubmittedGraduationPlans';
+import StatusBadge from '../../components/layout/StatusBadge';
+import { formatDateTime } from '../../utils/presentation';
 import { createGraduationDraft, getGraduationDraft, getGraduationPlanContext, listGraduationDrafts, updateGraduationDraft } from '../../api/graduationPlanApi';
 import { getMySubmittedPlans } from '../../api/gradPlanGovernanceApi';
 import '../../components/advising/advising.css';
@@ -65,9 +68,13 @@ export default function GraduationPlanBuilderPage() {
   function selectStudent(value) { setStudentId(value); setEditing(null); setResource({ data: null, error: '' }); setTerms([]); setNotice(''); }
   function editPlan(plan) {
     setActiveTab('context');
-    setResource({ data: null, error: '' }); setTerms([]); setEditing(null); setNotice('');
-    setQuery({ draft: plan._id, step:'2' });
-    document.querySelector('.graduation-builder h1')?.focus();
+    if (draftId === String(plan._id)) {
+      setStep(1);
+    } else {
+      setResource({ data: null, error: '' }); setTerms([]); setEditing(null); setNotice('');
+      setQuery({ draft: plan._id, student: String(plan.student?._id || plan.student?.id || ''), step:'1' });
+    }
+    requestAnimationFrame(() => document.getElementById(`${tabId}-step-heading`)?.focus());
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function changed(message) { setNotice(message); drafts.reload(); submitted.reload(); }
@@ -79,12 +86,20 @@ export default function GraduationPlanBuilderPage() {
         ? await updateGraduationDraft(editing._id, { termsPlan: editableTerms(terms), requireComplete, updatedAt: editing.updatedAt })
         : await createGraduationDraft({ studentId, termsPlan: editableTerms(terms), requireComplete });
       changed('Plan saved successfully.' + (result.complete ? ' The private draft is complete and ready to submit from My Private Plans.' : ` Unassigned courses: ${result.unassignedCourses.length}.`));
-      flushSync(() => { setTerms(editableTerms(result.plan.termsPlan)); setEditing(result.plan); setBusy(false); });
+      flushSync(() => {
+        setTerms([]); setEditing(null); setResource({ data: null, error: '' });
+        setActiveTab('context'); setBusy(false);
+      });
+      setQuery({ step: '1' }, { replace: true });
+      requestAnimationFrame(() => document.getElementById(`${tabId}-step-heading`)?.focus());
+      window.scrollTo({ top: 0, behavior: 'instant' });
       return result;
     } catch (error) { setResource(previous => ({ ...previous, error: error.response?.data?.message || 'Could not save the plan.' })); }
     finally { inFlight.current = false; setBusy(false); }
   }
   const placementIssues = resource.data ? planPlacementIssues(resource.data, terms) : [];
+  const approvedExitExamCourses = resource.data?.remainingCourses.filter(course => course.exitExamApproved) || [];
+  const planningTerm = resource.data?.terms[step - 2];
   async function requestExitExam() {
     if (busy || !resource.data) return;
     const selectedStudentId = resource.data.student.id || studentId;
@@ -92,9 +107,6 @@ export default function GraduationPlanBuilderPage() {
     navigate(`/advisor/exit-exams?student=${encodeURIComponent(selectedStudentId)}`);
   }
   return <div className="advising-content graduation-builder">
-    <div className="page-heading"><div><h1 tabIndex={-1}>{draftId ? 'Edit graduation plan' : 'Graduation plan builder'}</h1>
-      <p>Create a plan for the next Winter, Spring and Summer terms. Drafts are private to your advisor account.</p></div>
-      </div>
     {notice && <p role="status" className="success-message plan-save-success">{notice}</p>}
     <div className="graduation-plan-tabs" role="tablist" aria-label="Graduation plan views" onKeyDown={event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -109,12 +121,14 @@ export default function GraduationPlanBuilderPage() {
     </div>
     <div className="graduation-plan-panel" role="tabpanel" id={`${tabId}-context-panel`} aria-labelledby={`${tabId}-context-tab`} hidden={activeTab !== 'context'}>
     <section className="plan-context graduation-plan-wizard" aria-label="Graduation plan steps">
-      <h2 tabIndex={-1}>{step === 1 ? '1. Select student' : `${step}. Select ${['Winter', 'Spring', 'Summer'][step - 2]} courses`}</h2>
-      {step === 1 ? <GraduationPlanStudentPicker value={resource.data?.student.id || studentId} disabled={busy || !!draftId || !!editing} onSelect={student => guard.request(() => selectStudent(student._id))} /> : resource.data && <>
+      <h2 id={`${tabId}-step-heading`} tabIndex={-1}>{step === 1 ? '1. Select student' : `${step}. Select ${planningTerm ? `${planningTerm.termSeason} ` : ''}courses`}</h2>
+      {step === 1 ? <>
+        {(!draftId || resource.data) && <GraduationPlanStudentPicker key={draftId || 'new-plan'} initialSearch={draftId ? resource.data.student.fullName : ''} value={resource.data?.student.id || studentId} disabled={busy || !!draftId || !!editing} onSelect={student => guard.request(() => selectStudent(student._id))} />}
+      </> : resource.data && <>
         <div className="plan-step-identity"><strong>{resource.data.student.fullName}</strong><span>ID {resource.data.student.studentId || 'Not recorded'}</span><span>{resource.data.student.major} · Semester {resource.data.student.currentSemester}</span><span>Advisor {user.fullName}</span></div>
         {editing?.coordinatorNote && <p>Coordinator feedback: {editing.coordinatorNote}</p>}
-        <GraduationPlanSeasonStep key={step} context={resource.data} season={['Winter','Spring','Summer'][step - 2]} termsPlan={terms} onChange={setTerms} disabled={busy} />
-        {!!resource.data.remainingCourses.filter(course => course.exitExamApproved).length && <p>Approved exit-exam courses are already covered and do not need taught-course placement.</p>}
+        {planningTerm && <GraduationPlanSeasonStep key={`${planningTerm.academicYear}:${planningTerm.termSeason}`} context={resource.data} season={planningTerm.termSeason} termsPlan={terms} onChange={setTerms} disabled={busy} />}
+        <ApprovedPlanExitExams courses={approvedExitExamCourses} />
         <details className="plan-step-rules"><summary>Planning rules</summary><p>{resource.data.notice}</p><p>Published offerings, prerequisite order and term credit-hour limits are checked again when saving. Unfinished plans can be saved privately.</p></details>
       </>}
       {(studentId || draftId) && !resource.data && !resource.error && <p role="status">Loading remaining courses and planning limits...</p>}
@@ -123,8 +137,8 @@ export default function GraduationPlanBuilderPage() {
       <footer className="plan-step-actions">
         {step > 1 && <button type="button" className="secondary" disabled={busy} onClick={() => setStep(step - 1)}>Back</button>}
         {step === 1 && (draftId || editing) && <button type="button" className="secondary" disabled={busy} onClick={() => guard.request(() => selectStudent(''))}>Choose another student</button>}
+        {step > 1 && <button type="button" className="secondary" disabled={busy || !resource.data || !!placementIssues.length} onClick={requestExitExam}>Request exit exam</button>}
         {step < 4 ? <button type="button" className="primary" disabled={busy || !resource.data} onClick={() => setStep(step + 1)}>Next</button> : <>
-          <button type="button" className="secondary" disabled={busy || !resource.data || !!placementIssues.length} onClick={requestExitExam}>Request exit exam</button>
           <button type="button" className="primary" disabled={busy || !resource.data || !!placementIssues.length} onClick={() => save(false)}>{busy ? 'Saving...' : 'Save'}</button>
         </>}
       </footer>
@@ -135,14 +149,21 @@ export default function GraduationPlanBuilderPage() {
       {drafts.loading && <p role="status">Loading drafts...</p>}
       {drafts.error && <p role="alert" className="form-error">{drafts.error}</p>}
       {drafts.data?.plans.length === 0 && <PortalState title="No private drafts" description="Open Student and Planning Context to begin a private graduation plan." />}
-      {drafts.data?.plans.map(plan => <article key={plan._id} className="private-plan-row">
-        <strong>{plan.student?.fullName || 'Student unavailable'} - Private Draft</strong>
-        <p>{plan.termsPlan.reduce((sum, term) => sum + term.courses.length, 0)} course assignments</p>
-        {plan.coordinatorNote && <p>Coordinator feedback: {plan.coordinatorNote}</p>}
-        <div className="actions"><button type="button" className="secondary" disabled={busy || draftId === plan._id} onClick={() => guard.request(() => editPlan(plan))}>Edit</button>
-          <button type="button" className="danger" disabled={busy || draftId === plan._id} onClick={() => setDeleting(plan)}>Delete</button>
-          {draftId !== plan._id && <SubmitPlanButton plan={plan} onSuccess={() => { changed('Plan submitted. It is read-only while awaiting the coordinator decision.'); setActiveTab('submitted'); }} />}</div>
-      </article>)}
+      {!!drafts.data?.plans.length && <div className="table-scroll"><table className="submitted-plans-table private-plans-table">
+        <caption className="sr-only">Your private graduation plans</caption>
+        <thead><tr><th scope="col">Student</th><th scope="col">Last updated</th><th scope="col">Course assignments</th><th scope="col">Coordinator feedback</th><th scope="col" className="private-plan-actions-heading">Actions</th></tr></thead>
+        <tbody>{drafts.data.plans.map(plan => <tr key={plan._id}>
+          <td><strong>{plan.student?.fullName || 'Student unavailable'}</strong><span className="cell-subtitle">{plan.student?.studentId || 'ID not recorded'}</span><StatusBadge>Private Draft</StatusBadge></td>
+          <td>{formatDateTime(plan.updatedAt)}</td>
+          <td>{plan.termsPlan.reduce((sum, term) => sum + term.courses.length, 0)}</td>
+          <td>{plan.coordinatorNote || 'No feedback yet'}</td>
+          <td><div className="private-plan-actions">
+            <button type="button" className="secondary" disabled={busy} aria-label={`Edit plan for ${plan.student?.fullName || 'student'}`} onClick={() => guard.request(() => editPlan(plan))}>Edit</button>
+            <button type="button" className="danger" disabled={busy || draftId === plan._id} aria-label={`Delete plan for ${plan.student?.fullName || 'student'}`} onClick={() => setDeleting(plan)}>Delete</button>
+            {draftId !== plan._id && <SubmitPlanButton plan={plan} disabled={busy} onSuccess={() => { changed('Plan submitted. It is read-only while awaiting the coordinator decision.'); setActiveTab('submitted'); }} />}
+          </div></td>
+        </tr>)}</tbody>
+      </table></div>}
     </section>
     </div>
     <div className="graduation-plan-panel" role="tabpanel" id={`${tabId}-submitted-panel`} aria-labelledby={`${tabId}-submitted-tab`} hidden={activeTab !== 'submitted'}>

@@ -31,7 +31,8 @@ export function planPlacementIssues(context, termsPlan) {
   return termsPlan.flatMap(term => term.courses.flatMap(item => {
     const course = byId.get(plannedCourseId(item));
     if (!course) return ['A selected course is no longer in the remaining courses.'];
-    if (item.isExitExam && course.exitExamApproved) return [];
+    // The server normalizes a prior taught-course selection to the approved exam.
+    if (course.exitExamApproved) return [];
     const reason = coursePlacementReason(context, termsPlan, course, context.terms.find(row => planTermKey(row) === planTermKey(term)));
     return reason ? [`${course.code}: ${reason}`] : [];
   }));

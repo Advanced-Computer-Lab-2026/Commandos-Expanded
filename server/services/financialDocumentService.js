@@ -22,6 +22,7 @@ export function createFinancialDocumentPdf(data) {
       doc.text(`Transaction reference: ${data.transactionReference}`);
     } else {
       doc.text(`Related installment: ${data.installment}`);
+      if (data.installmentReference) doc.text(`Installment reference: ${data.installmentReference}`);
       doc.text(`Amount due: ${money(data.amount)}`);
       doc.text(`Deferred charge reference: ${data.deferredChargeReference}`);
       doc.moveDown().fontSize(10).fillColor('#7a2e0e').text('This document confirms a deferred charge. It is not a payment receipt.');

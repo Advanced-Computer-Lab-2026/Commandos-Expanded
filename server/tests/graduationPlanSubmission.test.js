@@ -13,7 +13,7 @@ import ExitExamRequest from '../models/ExitExamRequest.js';
 import Notification from '../models/Notification.js';
 import { createGraduationDraft, getGraduationPlanContext, submitGraduationPlan, updateGraduationDraft, deleteGraduationDraft, getMyAcceptedGraduationPlans } from '../services/graduationPlanService.js';
 import { getRequestContext, createExitExamRequest, decideExitExamRequest, listExitExamRequests, listMyExitExamRequests } from '../services/exitExamService.js';
-import { decideGraduationPlan, resubmitGraduationPlan, getSubmittedPlans } from '../services/gradPlanGovernanceService.js';
+import { decideGraduationPlan, resubmitGraduationPlan, getSubmittedPlans, getMySubmittedPlans } from '../services/gradPlanGovernanceService.js';
 
 let database, server, advisor, other, coordinator, student, course;
 const id = value => String(value._id ?? value);
@@ -145,6 +145,20 @@ test('107 approved-only unassigned course is represented as an exit exam on subm
   assert.match(notice.eventKey, new RegExp(id(plan)));
 });
 
+test('103 permits empty unused terms and preserves chronological placement', async () => {
+  await Course.updateOne({ _id: course._id }, { $set: { creditHours: 2 } });
+  const context = await getGraduationPlanContext(advisor, id(student));
+  assert.deepEqual(context.terms.map(term => term.termSeason), ['Spring', 'Summer', 'Winter']);
+  const termsPlan = context.terms.map(term => ({ academicYear: term.academicYear, termSeason: term.termSeason,
+    courses: term.termSeason === 'Winter' ? [{ course: id(course) }] : [] }));
+  const saved = await createGraduationDraft(advisor, { studentId: id(student), termsPlan, requireComplete: true });
+  assert.equal(saved.complete, true);
+  assert.deepEqual(saved.plan.termsPlan.map(term => [term.termSeason, term.courses.length]), [['Spring', 0], ['Summer', 0], ['Winter', 1]]);
+  const submitted = await submitGraduationPlan(advisor, id(saved.plan), { updatedAt: saved.plan.updatedAt.toISOString() });
+  assert.equal(submitted.plan.status, 'Submitted');
+  assert.deepEqual(submitted.plan.termsPlan.map(term => term.courses.length), [0, 0, 1]);
+});
+
 test('approved exit exam completes an empty semester allocation and permits Coordinator acceptance', async () => {
   await approvedRequest();
   const saved = await createGraduationDraft(advisor, { studentId: id(student), termsPlan: [], requireComplete: true });
@@ -153,6 +167,16 @@ test('approved exit exam completes an empty semester allocation and permits Coor
   assert.equal(saved.plan.termsPlan.flatMap(term => term.courses).filter(item => !item.isExitExam).length, 0);
   const submitted = await submitGraduationPlan(advisor, id(saved.plan), { updatedAt: saved.plan.updatedAt.toISOString(), termsPlan: [] });
   assert.equal(submitted.plan.status, 'Submitted');
+  const submittedCourses = submitted.plan.termsPlan.flatMap(term => term.courses);
+  assert.equal(submittedCourses.filter(item => !item.isExitExam).reduce((sum, item) => sum + item.creditHours, 0), 0);
+  assert.equal(submittedCourses.reduce((sum, item) => sum + item.creditHours, 0), 4);
+  for (const viewer of [advisor, coordinator]) {
+    const plans = viewer.role === 'Advisor' ? await getMySubmittedPlans(viewer._id) : await getSubmittedPlans(viewer);
+    const entry = plans.find(item => id(item) === id(saved.plan)).termsPlan.flatMap(term => term.courses)[0];
+    assert.equal(entry.courseCode, course.code);
+    assert.equal(entry.courseName || entry.course?.name, course.name);
+    assert.equal(entry.isExitExam, true);
+  }
   const accepted = await decideGraduationPlan({ coordinator, planId: id(saved.plan), decision: 'Accepted', note: 'Approved exit exam covers the only remaining failed course.' });
   assert.equal(accepted.status, 'Accepted');
 });
@@ -163,6 +187,8 @@ test('a previously taught placement becomes an exit exam when its approval is av
   const result = await updateGraduationDraft(advisor, id(plan), { updatedAt: plan.updatedAt.toISOString(), requireComplete: true,
     termsPlan: [{ ...context.terms[0], courses: [{ course: id(course), isExitExam: false }] }] });
   assert.equal(result.complete, true); assert.equal(result.plan.termsPlan[0].courses[0].isExitExam, true);
+  assert.equal(result.plan.termsPlan.flatMap(term => term.courses).filter(item => !item.isExitExam)
+    .reduce((sum, item) => sum + item.creditHours, 0), 0);
 });
 
 test('120 notification failure rolls back an exit-exam submission', async () => {

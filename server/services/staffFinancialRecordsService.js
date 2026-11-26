@@ -7,7 +7,7 @@ import { staffFinancialRoles, financialReversalAvailability } from './extraHours
 
 const { ObjectId } = mongoose.Types;
 const dateValue = { $ifNull: ['$confirmationDate', '$createdAt'] };
-const recordFields = 'student request amount recordType settlementOption status transactionReference deferredChargeReference linkedInstallmentTerm paymentMethod confirmationDate createdAt reversalReason reversedBy reversedAt';
+const recordFields = 'student request amount recordType settlementOption status transactionReference deferredChargeReference linkedInstallmentTerm linkedInstallment paymentMethod confirmationDate createdAt reversalReason reversedBy reversedAt';
 
 function field(value, max, name) {
   if (value === undefined) return '';
@@ -99,12 +99,14 @@ export async function getStaffFinancialRecord(actor, id) {
   const record = await FinancialRecord.findById(validateId(id)).select(recordFields)
     .populate('student', 'fullName studentId')
     .populate('reversedBy', 'fullName')
+    .populate('linkedInstallment', 'reference outstandingCents label')
     .populate({ path: 'request', select: 'term requestedCourses totalRequestedHours settlementStatus isHoursActivated',
       populate: { path: 'term', select: 'name academicYear' } }).lean();
   if (!record) throw new ApiError(404, 'Financial record not found.');
   return {
     ...summary(record),
     linkedInstallmentTerm: record.linkedInstallmentTerm ?? null,
+    linkedInstallment: record.linkedInstallment ?? null,
     paymentMethod: record.paymentMethod ?? null,
     request: record.request ? {
       term: record.request.term ? { name: record.request.term.name, academicYear: record.request.term.academicYear } : null,

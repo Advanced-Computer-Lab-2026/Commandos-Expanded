@@ -85,14 +85,6 @@ export default function AdvisingStudentListPage() {
 
   return (
     <div className="advisor-student-directory student-directory coordinator-student-directory">
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">{user.role === 'Coordinator' ? 'COORDINATOR WORKSPACE' : 'ADVISOR WORKSPACE'}</p>
-          <h1>Advising students</h1>
-          <p>View all advising students, including students assigned to other advisors.</p>
-        </div>
-      </div>
-
       <div className="advisor-roster-layout">
         <div>
           <FilterToolbar filterCount={filters.advisingReason.length ? 1 : 0}

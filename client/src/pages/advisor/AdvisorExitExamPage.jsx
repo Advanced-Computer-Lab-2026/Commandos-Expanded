@@ -10,7 +10,7 @@ export default function AdvisorExitExamPage() {
   const studentId = params.get('student') || '';
   const [selected, setSelected] = useState(null), [busy, setBusy] = useState(false), [notice, setNotice] = useState('');
   return <div className="advising-content advisor-exit-exam-page">
-    <div className="page-heading"><div><h1>Exit-exam request</h1><p>Check a student's eligibility, request an exit exam, and track the Coordinator's response.</p></div></div>
+
     {notice && <p className="success-message" role="status">{notice}</p>}
     <section className="plan-context" aria-label="Select student for exit-exam request">
       <GraduationStudentSelect value={studentId} student={selected?._id === studentId ? selected : null} disabled={busy}

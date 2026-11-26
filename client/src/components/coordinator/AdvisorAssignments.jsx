@@ -1,6 +1,4 @@
 import ToolbarSearch from '../layout/ToolbarSearch';
-import PageHeader from '../layout/PageHeader';
-import RefreshButton from '../layout/RefreshButton';
 import { useState } from 'react';
 import '../layout/requestFilterToolbar.css';
 import client from '../../api/axiosClient';
@@ -18,8 +16,6 @@ export default function AdvisorAssignments() {
   const resource = useResource(loadStudents, query);
 
   return <section>
-    <PageHeader eyebrow="COORDINATION" title="Student advisor assignments" description="Assign or reassign an advisor while preserving the student’s records and history."
-      actions={<RefreshButton disabled={resource.loading} onClick={resource.reload} />} />
     <div className="filter-toolbar advisor-toolbar directory-search-toolbar">
       <div className="filter-toolbar-row">
         <ToolbarSearch hideActions value={query.search} onChange={text => setQuery(previous => ({ ...previous, search: text, page: 1 }))} onSearch={text => setQuery(previous => ({ ...previous, search: text, page: 1 }))} active={Boolean(query.search)}

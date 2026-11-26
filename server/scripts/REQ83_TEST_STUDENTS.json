@@ -1,0 +1,342 @@
+{
+  "purpose": "Req 83 actual-load extra-hours testing: new courses for a proven one-year graduate, repeated courses for a non-graduating student.",
+  "createdAt": "2026-11-26",
+  "database": "test",
+  "term": {
+    "id": "cb11f557d2a89066bbd5df1a",
+    "name": "Winter 2026"
+  },
+  "advisor": {
+    "id": "8a5ab01e08b02a7e36b2782c",
+    "name": "Nadia Salem",
+    "email": "dev.advisor1@guc.edu.eg"
+  },
+  "initialStateOnly": true,
+  "students": [
+    {
+      "id": "5258f135f1905c2445a7fffd",
+      "name": "Tamer Hisham",
+      "email": "tamer.hisham@student.guc.edu.eg",
+      "studentId": "99-98301",
+      "major": "CS",
+      "semester": 9,
+      "gpa": 1.99,
+      "academicStanding": "Good Academic Standing",
+      "advisingReasons": [
+        "Transfer from another major/university"
+      ],
+      "failedCourses": 0,
+      "scheduleId": "5cdb2e140771c5766ecd4490",
+      "initialWorkflow": "Draft",
+      "initialRegisteredHours": 24,
+      "registeredCourses": [
+        {
+          "code": "CSEN 901",
+          "creditHours": 4
+        },
+        {
+          "code": "CSEN 903",
+          "creditHours": 4
+        },
+        {
+          "code": "DMET 901",
+          "creditHours": 4
+        },
+        {
+          "code": "CSEN 701",
+          "creditHours": 5
+        },
+        {
+          "code": "CSEN 702",
+          "creditHours": 5
+        },
+        {
+          "code": "CHEMP 102",
+          "creditHours": 2
+        }
+      ],
+      "graduatingWithinOneYear": true,
+      "standardAllowance": 24,
+      "maximumTotalHours": 34,
+      "availableExtraHourCourses": [
+        {
+          "code": "CSEN 502",
+          "creditHours": 6,
+          "isRepeated": false
+        },
+        {
+          "code": "CSEN 703",
+          "creditHours": 4,
+          "isRepeated": false
+        }
+      ],
+      "verifiedExample": {
+        "course": "CSEN 502",
+        "addedCourseHours": 6,
+        "projectedTotal": 30,
+        "billableExtraHours": 6,
+        "costEGP": 4800
+      }
+    },
+    {
+      "id": "2a6976e9351318a33624d6d2",
+      "name": "Rami Fawzy",
+      "email": "rami.fawzy@student.guc.edu.eg",
+      "studentId": "99-98302",
+      "major": "CS",
+      "semester": 7,
+      "gpa": 2.8,
+      "academicStanding": "Good Academic Standing",
+      "advisingReasons": [
+        "More than two failed courses in a season"
+      ],
+      "failedCourses": 12,
+      "scheduleId": "15cb0eea76ee71dd45cd34dd",
+      "initialWorkflow": "Draft",
+      "initialRegisteredHours": 25,
+      "registeredCourses": [
+        {
+          "code": "CSEN 701",
+          "creditHours": 5
+        },
+        {
+          "code": "CSEN 702",
+          "creditHours": 5
+        },
+        {
+          "code": "CSEN 703",
+          "creditHours": 4
+        },
+        {
+          "code": "CSEN 704",
+          "creditHours": 4
+        },
+        {
+          "code": "CSEN 605",
+          "creditHours": 4
+        },
+        {
+          "code": "EDPT 201",
+          "creditHours": 3
+        }
+      ],
+      "graduatingWithinOneYear": false,
+      "standardAllowance": 28,
+      "maximumTotalHours": 31,
+      "availableExtraHourCourses": [
+        {
+          "code": "CSEN 503",
+          "creditHours": 4,
+          "isRepeated": true
+        },
+        {
+          "code": "CSEN 501",
+          "creditHours": 6,
+          "isRepeated": true
+        },
+        {
+          "code": "CSEN 502",
+          "creditHours": 6,
+          "isRepeated": true
+        }
+      ],
+      "verifiedExample": {
+        "course": "CSEN 501",
+        "addedCourseHours": 6,
+        "projectedTotal": 31,
+        "billableExtraHours": 3,
+        "costEGP": 3000
+      },
+      "latestAcademicUpdate": {
+        "at": "2026-11-26T10:15:27.435Z",
+        "addedFailedCourses": [
+          {
+            "code": "CHEMP 102",
+            "name": "Chemistry",
+            "semester": 1,
+            "creditHours": 2
+          },
+          {
+            "code": "EDPT 201",
+            "name": "Production Technology",
+            "semester": 1,
+            "creditHours": 3
+          },
+          {
+            "code": "PHYSP 301",
+            "name": "Physics III (p)",
+            "semester": 3,
+            "creditHours": 2
+          },
+          {
+            "code": "CSEN 605",
+            "name": "Digital System Design",
+            "semester": 5,
+            "creditHours": 4
+          },
+          {
+            "code": "CSEN 701",
+            "name": "Embedded System Architecture",
+            "semester": 7,
+            "creditHours": 5
+          },
+          {
+            "code": "CSEN 703",
+            "name": "Analysis and Design of Algorithms",
+            "semester": 7,
+            "creditHours": 4
+          },
+          {
+            "code": "CSEN 704",
+            "name": "Advanced Computer Lab",
+            "semester": 7,
+            "creditHours": 4
+          }
+        ],
+        "currentFailedCount": 19,
+        "currentGpa": 3.07,
+        "academicStanding": "Good Academic Standing"
+      },
+      "latestAcademicCorrection": {
+        "date": "2026-11-26",
+        "semester": 7,
+        "gpa": 3.06,
+        "removedPrematureResults": [
+          "DMET 502",
+          "DEMO 703",
+          "DEMO 704",
+          "EVAL-CS-03",
+          "EVAL-CS-04",
+          "EVAL-CS-05",
+          "CSEN 701",
+          "CSEN 703",
+          "CSEN 704"
+        ],
+        "failedEarlierOddCourses": [
+          {
+            "code": "CHEMP 102",
+            "semester": 1,
+            "selected": false,
+            "eligible": true,
+            "reason": null
+          },
+          {
+            "code": "EDPT 201",
+            "semester": 1,
+            "selected": false,
+            "eligible": true,
+            "reason": null
+          },
+          {
+            "code": "PHYSP 301",
+            "semester": 3,
+            "selected": true,
+            "eligible": true,
+            "reason": null
+          },
+          {
+            "code": "PHYST 301",
+            "semester": 3,
+            "selected": false,
+            "eligible": false,
+            "reason": "No published offering is available for this student in the current term."
+          },
+          {
+            "code": "CSEN 501",
+            "semester": 5,
+            "selected": true,
+            "eligible": true,
+            "reason": null
+          },
+          {
+            "code": "CSEN 502",
+            "semester": 5,
+            "selected": true,
+            "eligible": true,
+            "reason": null
+          },
+          {
+            "code": "CSEN 503",
+            "semester": 5,
+            "selected": true,
+            "eligible": true,
+            "reason": null
+          },
+          {
+            "code": "CSEN 605",
+            "semester": 5,
+            "selected": true,
+            "eligible": true,
+            "reason": null
+          },
+          {
+            "code": "DMET 501",
+            "semester": 5,
+            "selected": false,
+            "eligible": false,
+            "reason": "No published offering is available for this student in the current term."
+          },
+          {
+            "code": "MATH 501",
+            "semester": 5,
+            "selected": false,
+            "eligible": false,
+            "reason": "No published offering is available for this student in the current term."
+          }
+        ],
+        "semester7NonMandatory": [
+          {
+            "code": "CSEN 701",
+            "selected": true,
+            "eligible": true
+          },
+          {
+            "code": "CSEN 702",
+            "selected": false,
+            "eligible": true
+          },
+          {
+            "code": "CSEN 703",
+            "selected": false,
+            "eligible": true
+          },
+          {
+            "code": "CSEN 704",
+            "selected": false,
+            "eligible": true
+          },
+          {
+            "code": "DMET 502",
+            "selected": false,
+            "eligible": true
+          }
+        ],
+        "registeredHours": 27,
+        "remainingHours": 1,
+        "graduatingWithinYear": false,
+        "backup": "C:/Users/Dell/AppData/Local/Temp/rami-history-correction-1795690697428",
+        "selectionsAndSlotsPreserved": true
+      }
+    }
+  ],
+  "verification": {
+    "existingRecordsUnchanged": true,
+    "requestsPreSubmitted": false,
+    "applicationCodeChanged": false
+  },
+  "latestReset": {
+    "at": "2026-11-26T11:01:37.759Z",
+    "action": "Cleared all selected courses and assigned slots at user request.",
+    "students": [
+      {
+        "name": "Rami Fawzy",
+        "selectedCourses": 0,
+        "assignedSlots": 0,
+        "registeredHours": 0,
+        "remainingHours": 28,
+        "workflow": "Draft"
+      }
+    ],
+    "note": "Original registered-load examples require selecting ordinary courses again before requesting extra hours."
+  }
+}

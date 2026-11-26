@@ -1,6 +1,7 @@
 import { formatDateTime } from '../../utils/presentation';
 import { useId, useState } from 'react';
 import Modal from '../admin/Modal';
+import ApprovedPlanExitExams from './ApprovedPlanExitExams';
 
 const seasons = ['Winter', 'Spring', 'Summer'];
 export default function SubmittedPlanModal({ plan, onClose, showResponse = false, onReview }) {
@@ -22,8 +23,7 @@ export default function SubmittedPlanModal({ plan, onClose, showResponse = false
       {plan.snapshotUnavailable && <p>The earlier submission details were not recorded. The advisor’s current private draft remains private.</p>}
       <section role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${season}-tab`}>
         {terms.some(term => term.courses?.some(item => !item.isExitExam)) ? terms.filter(term => term.courses?.some(item => !item.isExitExam)).map((term, index) => <div key={`${term.academicYear}-${index}`}>
-          <h3>{term.termSeason} {term.academicYear}</h3>
-          <div className="table-scroll"><table><thead><tr><th>Course code</th><th>Course name</th><th>Credit hours</th></tr></thead>
+          <div className="table-scroll"><table><caption className="sr-only">Courses for {term.termSeason} {term.academicYear}</caption><thead><tr><th>Course code</th><th>Course name</th><th>Credit hours</th></tr></thead>
             <tbody>{term.courses.filter(item => !item.isExitExam).map((item, i) => <tr key={item.courseCode || i}>
               <td>{item.courseCode || item.course?.code || 'Not recorded'}</td>
               <td>{item.courseName || item.course?.name || 'Not recorded'}</td>
@@ -31,7 +31,7 @@ export default function SubmittedPlanModal({ plan, onClose, showResponse = false
             </tr>)}</tbody></table></div>
         </div>) : <p>No courses planned for {season}.</p>}
       </section>
-      {!!exams.length && <section aria-label="Approved exit exams"><h3>Approved exit exams</h3><p>No semester placement required.</p><ul>{exams.map((item, index) => <li key={index}>{item.courseCode || item.course?.code} · {item.courseName || item.course?.name || 'Course name not recorded'} · {item.creditHours ?? item.course?.creditHours ?? 'Not recorded'} credit hours</li>)}</ul></section>}
+      <ApprovedPlanExitExams courses={exams.map(item => ({ code:item.courseCode || item.course?.code, name:item.courseName || item.course?.name, creditHours:item.creditHours ?? item.course?.creditHours }))} />
       {showResponse && <section className="submitted-plan-response" aria-label="Coordinator response">
         <h3>Coordinator response</h3>
         <p><strong>{plan.status === 'Submitted' ? 'Awaiting review' : plan.status}</strong></p>

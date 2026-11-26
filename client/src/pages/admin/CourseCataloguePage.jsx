@@ -32,7 +32,7 @@ export default function CourseCataloguePage() {
     close(); if (query.page > 1 && modal.action === 'delete') setQuery(q => ({ ...q, page: 1 })); resource.reload();
   }
   const applySearch = text => setQuery(q => ({ ...q, search: text, page: 1 }));
-  return <><div className="page-heading"><div><p className="eyebrow">ACADEMIC MANAGEMENT</p><h1>Course catalogue</h1><p>One place for courses, electives and their prerequisites.</p></div><div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><button className="secondary" onClick={() => setModal({ action: 'import' })}><UploadCloud size={18} />Import</button><button className="primary" onClick={() => setModal({ action: 'create' })}><Plus size={18} />Create course</button></div></div>
+  return <><div className="page-heading page-heading-actions-only"><div className="portal-page-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><button className="secondary" onClick={() => setModal({ action: 'import' })}><UploadCloud size={18} />Import</button><button className="primary" onClick={() => setModal({ action: 'create' })}><Plus size={18} />Create course</button></div></div>
     {toast && <SuccessNotice key={toast.id} title={toast.title} message={toast.message} onDone={dismissToast} />}
     {notice && <p className="success-message" role="status">{notice}</p>}
     <div className="catalogue-toolbar">

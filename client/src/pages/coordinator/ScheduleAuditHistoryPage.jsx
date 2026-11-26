@@ -95,12 +95,12 @@ export default function ScheduleAuditHistoryPage() {
   return (
     <div className={`schedule-audit-page schedule-audit-history${studentId ? ' student-processing-history' : ''}`}>
       {studentId && <StudentRecordReturnLink to={`/${user?.role === 'Administrator' ? 'admin' : 'coordinator'}/students/${studentId}`} />}
-      <div className="page-heading">
-        <div>
+      <div className={`page-heading${!studentId ? ' page-heading-actions-only' : ''}`}>
+        {studentId && <div>
           <p className="eyebrow">{user?.role === 'Administrator' ? 'ADMINISTRATION' : 'COORDINATION MANAGEMENT'}</p>
           <h1>{studentId ? 'Student processing history' : 'Schedule audit history'}</h1>
           <p>Review recorded schedule activity, who performed it, and when it happened.</p>
-        </div>
+        </div>}
         <ExportAuditCsvButton filters={{ ...appliedFilters, search: appliedSearch, studentId, historyType }} />
       </div>
 

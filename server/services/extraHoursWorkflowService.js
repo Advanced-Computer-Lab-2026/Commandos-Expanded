@@ -39,7 +39,7 @@ async function assessRequest(request, session = null) {
 function requestInput(body = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400, 'Invalid extra-hours request.');
   if (body.plannedSemesterLoad !== undefined || body.plannedOrdinaryHours !== undefined) {
-    throw new ApiError(400, 'The standard allowance is assumed. A custom planned load is not supported.');
+    throw new ApiError(400, 'The registered courses determine the actual load. A client-supplied planned load is not supported.');
   }
   return body;
 }
@@ -49,13 +49,13 @@ export async function createRequest(actor, body) {
   requireActor(actor, ['Advisor']); validateId(studentId); validateId(termId); validateCourses(courses);
   return mongoose.connection.transaction(async session => {
     const { student, items, assessment } = await assessExtraHours({ studentId, termId, courses, session });
-    if (student.assignedAdvisor && id(student.assignedAdvisor) !== id(actor)) throw new ApiError(403, 'You can only request extra hours for a student assigned to you.');
+    if (id(student.assignedAdvisor) !== id(actor)) throw new ApiError(403, 'You can only request extra hours for a student assigned to you.');
     assertExtraHoursEligible(assessment);
     await lockExtraHoursStudent(student, session);
     const [request] = await ExtraHoursRequest.create([{
       student: studentId, advisor: actor._id, term: termId, requestedCourses: items,
       totalRequestedHours: assessment.requestedHours, totalCost: assessment.totalCost,
-      plannedOrdinaryHours: assessment.standardAllowance, plannedSemesterLoad: assessment.projectedTotalHours,
+      plannedOrdinaryHours: assessment.plannedOrdinaryHours, plannedSemesterLoad: assessment.projectedTotalHours,
       coordinatorDecision: 'Pending', settlementStatus: 'Awaiting Coordinator Approval', eligibilitySnapshot: assessment,
     }], { session });
     await notifyCoordinators({ type: 'extraHours', requestId: request._id, studentId,
@@ -68,9 +68,10 @@ export async function previewRequest(actor, body) {
   const { studentId, termId, courses } = requestInput(body);
   requireActor(actor, ['Advisor']); validateId(studentId); validateId(termId); validateCourses(courses);
   const { student, items, assessment } = await assessExtraHours({ studentId, termId, courses });
-  if (student.assignedAdvisor && id(student.assignedAdvisor) !== id(actor)) throw new ApiError(403, 'You can only request extra hours for a student assigned to you.');
+  if (id(student.assignedAdvisor) !== id(actor)) throw new ApiError(403, 'You can only request extra hours for a student assigned to you.');
   return { eligible: assessment.eligible, message: extraHoursErrorMessage(assessment), quote: { plannedOrdinaryHours: assessment.plannedOrdinaryHours, plannedSemesterLoad: assessment.plannedSemesterLoad,
-      standardAllowance: assessment.standardAllowance, extraHours: assessment.requestedHours, totalCost: assessment.totalCost, courses: items } };
+      standardAllowance: assessment.standardAllowance, registeredHours:assessment.registeredHours, reservedHours:assessment.reservedHours, projectedTotalHours:assessment.projectedTotalHours,
+      maxAllowed:assessment.maxAllowed, bachelorProject:assessment.bachelorProject, selectedCourseHours:assessment.selectedCourseHours, extraHours: assessment.requestedHours, totalCost: assessment.totalCost, courses: items } };
 }
 
 export async function requestFilterOptions(actor) {

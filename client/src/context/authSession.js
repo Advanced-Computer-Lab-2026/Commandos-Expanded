@@ -6,8 +6,8 @@ export const roleDestinations = {
   Administrator: '/admin/academic-terms',
   Coordinator: '/coordinator/students',
   Advisor: '/advisor/advising-students',
-  'Normal Student': '/student/dashboard',
-  'Advising Student': '/student/dashboard',
+  'Normal Student': '/student/profile',
+  'Advising Student': '/student/profile',
 };
 
 export function homeForRole(role) {

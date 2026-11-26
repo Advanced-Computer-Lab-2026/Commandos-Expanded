@@ -3,6 +3,8 @@ import Course from '../models/Course.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import CourseOffering from '../models/CourseOffering.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
+import Schedule from '../models/Schedule.js';
+import { registeredCourseState, quoteAdditionalCourses } from '../utils/extraHoursQuote.js';
 import { academicResults } from '../utils/academicRecords.js';
 import { normalizeOfferingCode as code } from '../utils/offeringValidation.js';
 import { referenceId as id, cents } from '../utils/advisingRules.js';
@@ -21,9 +23,12 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
   if (!term) throw new ApiError(404, 'Academic term not found.');
   const otherRequests = await ExtraHoursRequest.find({ student: studentId, term: termId, ...active,
     ...(excludeRequestId ? { _id: { $ne: excludeRequestId } } : {}) }).session(session).lean();
+  const existingRequest = excludeRequestId ? await ExtraHoursRequest.findById(excludeRequestId).select('createdAt').session(session).lean() : null;
   const catalogue = await Course.find({}).session(session).lean();
   const offeringRows = await CourseOffering.find({ term: termId, isPublished: true }).session(session).lean();
   const byId = new Map(catalogue.map(course => [id(course), course]));
+  const schedule = await Schedule.findOne({ student:studentId, term:termId }).session(session).lean();
+  const registered = registeredCourseState(schedule, catalogue);
   const results = academicResults(student, catalogue);
   const passed = new Set(results.filter(row => row.outcome === 'Passed').map(row => code(row.courseCode)));
   const previous = new Set(results.map(row => code(row.courseCode)));
@@ -36,6 +41,20 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
     reserved.set(key, row);
   }
   const reservedCodes = new Set([...reserved.values()].map(row => code(row.courseCode)));
+  const pendingCourses = new Map();
+  const earlierPendingCourses = new Map();
+  for (const request of otherRequests.filter(request => !request.isHoursActivated)) {
+    for (const row of request.requestedCourses) {
+      if (!registered.ids.has(courseId(row)) && !registered.codes.has(code(row.courseCode))) {
+        const key = courseId(row) || code(row.courseCode);
+        pendingCourses.set(key, row);
+        if (!existingRequest || request.createdAt < existingRequest.createdAt
+          || (+request.createdAt === +existingRequest.createdAt && id(request) < id(existingRequest))) earlierPendingCourses.set(key, row);
+      }
+    }
+  }
+  const activatedHours = otherRequests.filter(request => request.isHoursActivated && request.coordinatorDecision === 'Approved'
+    && ['Paid', 'Deferred to Next Installment'].includes(request.settlementStatus)).reduce((sum, request) => sum + Number(request.totalRequestedHours), 0);
   const checks = [];
   const check = (key, label, passed, message) => checks.push({ key, label, passed: Boolean(passed), message });
   check('account', 'Student account', student.isActive, student.isActive ? 'Active advising student.' : 'The student account is inactive.');
@@ -43,7 +62,8 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
     ? 'Probation students (GPA 3.70 or above, or a probation standing) cannot receive extra hours.' : 'The student is not on probation.');
   const ids = courses.map(row => id(row.courseId ?? row.course));
   check('selection', 'Unique course selection', courses.length > 0 && new Set(ids).size === ids.length, 'Select each requested course exactly once.');
-  const items = [];
+  check('scheduleLoad', 'Registered credit hours', Number.isFinite(registered.hours) && registered.hours >= 0, 'The registered course hours must be valid before requesting extra hours.');
+  let items = [];
   for (const input of courses) {
     const course = byId.get(id(input.courseId ?? input.course));
     if (!course) { check(`course:${id(input.courseId ?? input.course)}`, 'Catalogue course', false, 'A requested course is no longer in the catalogue.'); continue; }
@@ -55,6 +75,7 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
     const dependencies = [...(course.prerequisiteCodes || []).map(code), ...(course.prerequisites || []).map(ref => code(byId.get(id(ref))?.code))];
     check(`prerequisites:${id(course)}`, `${label}: prerequisites`, dependencies.every(value => value && passed.has(value)), `${label} requires all prerequisites to be completed.`);
     check(`completed:${id(course)}`, `${label}: remaining course`, !passed.has(normalized), `${label} must not already be completed.`);
+    check(`registered:${id(course)}`, `${label}: current registration`, !registered.ids.has(id(course)) && !registered.codes.has(normalized), `${label} is already registered in this term's schedule.`);
     check(`duplicate:${id(course)}`, `${label}: request duplication`, !reserved.has(id(course)) && !reservedCodes.has(normalized), `${label} is already included in another active extra-hours request.`);
     check(`hours:${id(course)}`, `${label}: credit hours`, Number.isFinite(course.creditHours) && course.creditHours > 0, `${label} must have positive valid credit hours.`);
     const repeated = previous.has(normalized);
@@ -63,20 +84,36 @@ export async function assessExtraHours({ studentId, termId, courses, excludeRequ
     items.push({ course: course._id, courseCode: course.code, courseName: course.name, creditHours: course.creditHours,
       isRepeated: repeated, pricePerHour, subtotal: cents(course.creditHours * pricePerHour) / 100 });
   }
-  const reservedHours = [...reserved.values()].reduce((sum, row) => sum + Number(row.creditHours), 0);
+  const reservedHours = [...pendingCourses.values()].reduce((sum, row) => sum + Number(row.creditHours), 0);
   const selectedCourseHours = items.reduce((sum, row) => sum + row.creditHours, 0);
-  const { graduatingWithinYear, standardAllowance, maxAllowed } = await currentHourPolicy({ student, term, catalogue, session, selectedCourses: [...reserved.values(), ...items] });
-  // All selected course hours are additional to the semester's standard load.
-  const ordinaryHours = standardAllowance;
-  const requestedHours = selectedCourseHours;
-  const projectedTotalHours = standardAllowance + reservedHours + requestedHours;
+  const { graduatingWithinYear, standardAllowance, maxAllowed } = await currentHourPolicy({ student, term, catalogue, session, selectedCourses: [...registered.courses, ...pendingCourses.values(), ...items] });
+  const ordinaryHours = registered.hours;
+  const projectedTotalHours = ordinaryHours + reservedHours + selectedCourseHours;
+  const earlierReservedHours = [...earlierPendingCourses.values()].reduce((sum, row) => sum + Number(row.creditHours), 0);
+  // Req 60 separately charges accompanying Bachelor Project courses in full.
+  const bachelorProject = registered.courses.some(row => row.isBachelorProject);
+  const unusedAllowance = bachelorProject ? 0 : Math.max(0, Math.min(34, standardAllowance + activatedHours) - ordinaryHours - earlierReservedHours);
+  items = quoteAdditionalCourses(items, unusedAllowance);
+  const requestedHours = Math.round(items.reduce((sum, item) => sum + item.extraCreditHours, 0) * 1000) / 1000;
   const maxExtraHours = Math.max(0, maxAllowed - standardAllowance);
+  // Check each selection against the current registration budget independently.
+  // Another requested course must not consume that budget to make a fitting
+  // course appear to need extra hours. Req 60 companions remain charged in full.
+  const registrationRemainingHours = Math.max(0, standardAllowance - ordinaryHours);
+  const fittingSelectedCourses = bachelorProject ? [] : items.filter(item => item.creditHours > 0 && item.creditHours <= registrationRemainingHours + 1e-8);
+  check('selectedCoursesNeedExtraHours', 'Each selected course requires extra hours', fittingSelectedCourses.length === 0,
+    fittingSelectedCourses.length
+      ? `${fittingSelectedCourses.map(item => `${item.courseCode} (${item.creditHours} hours)`).join(', ')} may be registered normally within the ${registrationRemainingHours} hours remaining under the ${standardAllowance}-hour standard allowance. Register these through Select Schedule Courses first, then request extra hours for courses that do not fit.`
+      : 'No selected course fits individually within the current remaining registration allowance.');
   check('hoursLimit', 'Extra-hour allowance', Number.isFinite(projectedTotalHours) && projectedTotalHours <= maxAllowed,
-    `Choose fewer courses. Only ${Math.max(0, maxExtraHours - reservedHours)} extra hours are available.`);
-  for (const item of items) item.extraCreditHours = item.creditHours;
+    `Choose fewer courses. Only ${Math.max(0, maxAllowed - ordinaryHours - reservedHours)} additional course hours are available.`);
+  check('aboveStandardAllowance', 'Total exceeds the standard allowance', bachelorProject || projectedTotalHours > standardAllowance,
+    `The resulting schedule must exceed the ${standardAllowance}-hour standard allowance to require extra hours. Register courses within that allowance through Select Schedule Courses.`);
+  check('extraHoursNeeded', 'Extra hours required', requestedHours > 0,
+    'These courses fit within the available allowance. Add them through Select Schedule Courses instead of requesting extra hours.');
   const totalCost = items.reduce((sum, row) => sum + cents(row.subtotal), 0) / 100;
   const assessment = { eligible: checks.every(row => row.passed), checks, probation: isProbation(student), standardAllowance,
-    reservedHours, requestedHours, selectedCourseHours, plannedOrdinaryHours: ordinaryHours,
+    reservedHours, requestedHours, selectedCourseHours, registeredHours:ordinaryHours, activatedExtraHours:activatedHours, unusedAllowance, bachelorProject, plannedOrdinaryHours: ordinaryHours,
     plannedSemesterLoad: projectedTotalHours, projectedTotalHours, maxAllowed, maxExtraHours, graduatingWithinYear,
     graduationBasis: graduatingWithinYear ? 'Remaining catalogue courses fit published offerings, prerequisite order and hour limits within one year.'
       : 'A valid one-year completion plan could not be established from the remaining courses and published terms; the standard allowance plus three-hour limit applies.',
@@ -94,7 +131,7 @@ export function extraHoursErrorMessage(assessment) {
 export function assertExtraHoursEligible(assessment, status = 400) {
   if (!assessment.eligible) {
     const errors = assessment.checks.filter(check => !check.passed);
-    const conflict = errors.some(check => check.key.startsWith('duplicate:'));
+    const conflict = errors.some(check => check.key.startsWith('duplicate:') || check.key.startsWith('registered:'));
     throw new ApiError(conflict ? 409 : status, extraHoursErrorMessage(assessment), { eligibility: assessment });
   }
 }

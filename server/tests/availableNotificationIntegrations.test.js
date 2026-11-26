@@ -11,6 +11,8 @@ import CourseOffering from '../models/CourseOffering.js';
 import Schedule from '../models/Schedule.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import FinancialRecord from '../models/FinancialRecord.js';
+import UniversityInstallment from '../models/UniversityInstallment.js';
+import PaymentAttempt from '../models/PaymentAttempt.js';
 import Notification from '../models/Notification.js';
 import SlotChangeRequest from '../models/SlotChangeRequest.js';
 import FinancialReversalRequest from '../models/FinancialReversalRequest.js';
@@ -94,6 +96,8 @@ for (const deferred of [false, true]) {
     assert.equal(detail.body.paid, !deferred);
     if (deferred) {
       assert.equal(detail.body.installment, `Next Spring (${term.academicYear})`);
+      const bill = await UniversityInstallment.findById(record.linkedInstallment);
+      assert.equal(bill.toObject().dueDate, undefined);
       assert.ok(detail.body.confirmationDate);
       assert.equal(detail.body.amount, 2400);
       assert.equal((await User.findById(student._id)).walletBalance, 10000);
@@ -241,6 +245,11 @@ test('102 refuses processed schedules and cancels an unpaid deferred charge with
   assert.equal((await FinancialRecord.findById(charge._id)).status, 'Deferred');
   assert.equal((await ExtraHoursRequest.findById(request._id)).isHoursActivated, true);
   await Schedule.updateOne({ _id: schedule._id }, { $set: { status: 'Draft', processedAt: null } });
+  failNotification();
+  assert.equal((await reverse()).status, 500);
+  assert.equal((await UniversityInstallment.findById(charge.linkedInstallment)).outstandingCents, 240000);
+  assert.equal((await FinancialRecord.findById(charge._id)).status, 'Deferred');
+  mock.restoreAll();
   const result = await reverse();
   assert.equal(result.status, 200, JSON.stringify(result.body));
   assert.equal((await reverse()).status, 409);
@@ -248,12 +257,17 @@ test('102 refuses processed schedules and cancels an unpaid deferred charge with
   const closed = await ExtraHoursRequest.findById(request._id);
   assert.equal(closed.settlementStatus, 'Cancelled');
   assert.equal(closed.nextInstallmentTerm, null);
+  assert.equal(closed.nextInstallment, null);
+  const bill = await UniversityInstallment.findById(charge.linkedInstallment);
+  assert.equal(bill.outstandingCents, 0);
+  assert.equal(bill.charges[0].status, 'Cancelled');
   assert.equal(closed.isHoursActivated, false);
   assert.equal((await Schedule.findById(schedule._id)).selectedCourses.filter(row => row.extraHoursRequest).length, 0);
   assert.equal((await FinancialRecord.findById(charge._id)).status, 'Cancelled');
   const cancellation = await FinancialRecord.findOne({ request: request._id, recordType: 'Charge Cancellation' });
   assert.equal(cancellation.deferredChargeReference, charge.deferredChargeReference);
   assert.equal(cancellation.linkedInstallmentTerm, charge.linkedInstallmentTerm);
+  assert.equal(id(cancellation.linkedInstallment), id(charge.linkedInstallment));
   assert.equal((await http(student, '/api/financial/me/documents/' + id(charge))).status, 409);
 });
 
@@ -375,6 +389,74 @@ test('92 deferral creates a charge notice, not a paid receipt; repeated choice c
 test('92 notification failure rolls back deferral and course activation', async () => {
   const request = await approved(); failNotification();
   assert.equal((await http(student, financial(request, 'choice'), 'POST', { choice: 'Defer' })).status, 500); await assertUnsettled(request);
+  assert.equal(await UniversityInstallment.countDocuments(), 0);
+});
+
+test('92 links a real outstanding bill and blocks wallet or gateway charges after deferral', async () => {
+  const request = await approved();
+  const result = await http(student, financial(request, 'choice'), 'POST', { choice: 'Defer' });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  const saved = await ExtraHoursRequest.findById(request._id);
+  const record = await FinancialRecord.findOne({ request: request._id });
+  const bill = await UniversityInstallment.findById(saved.nextInstallment);
+  assert.ok(bill); assert.equal(id(record.linkedInstallment), id(bill));
+  assert.equal(id(bill.student), id(student)); assert.equal(bill.outstandingCents, 240000);
+  assert.equal(bill.charges.length, 1); assert.equal(id(bill.charges[0].financialRecord), id(record));
+  assert.equal(id(bill.charges[0].request), id(request)); assert.equal(bill.charges[0].status, 'Outstanding');
+  assert.equal(bill.toObject().dueDate, undefined);
+  assert.equal(saved.isHoursActivated, true);
+  assert.ok((await Schedule.findById(schedule._id)).selectedCourses.some(row => id(row.extraHoursRequest) === id(request)));
+  assert.equal((await User.findById(student._id)).walletBalance, 10000);
+  assert.equal((await http(student, financial(request, 'choice'), 'POST', { choice: 'Pay Now' })).status, 409);
+  assert.equal((await http(student, financial(request, 'pay'), 'POST', { method: 'Wallet' })).status, 409);
+  const envNames = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'CLIENT_URL'];
+  const savedEnv = envNames.map(key => process.env[key]);
+  try {
+    process.env.STRIPE_SECRET_KEY = 'sk_test_installment_guard';
+    process.env.STRIPE_WEBHOOK_SECRET = 'whsec_installment_guard';
+    process.env.CLIENT_URL = 'http://localhost:5173';
+    const gateway = await http(student, financial(request, 'pay'), 'POST', { method: 'Stripe' });
+    assert.equal(gateway.status, 409);
+  } finally {
+    envNames.forEach((key, index) => { if (savedEnv[index] === undefined) delete process.env[key]; else process.env[key] = savedEnv[index]; });
+  }
+  assert.equal(await PaymentAttempt.countDocuments({ request: request._id }), 0);
+  const document = await http(student, '/api/financial/me/documents/' + id(record));
+  assert.equal(document.body.installmentId, id(bill)); assert.equal(document.body.installmentReference, bill.reference);
+  assert.equal(document.body.installmentOutstandingAmount, 2400);
+  assert.equal(document.body.installmentDueDate, undefined);
+  const settlement = await http(student, '/api/financial/me/extra-hours');
+  assert.equal(settlement.body.requests[0].records[0].linkedInstallment.reference, bill.reference);
+});
+
+test('92 reuses a scheduled installment and adds amounts to its outstanding balance', async () => {
+  const existing = await UniversityInstallment.create({ student: student._id, sourceTerm: term._id,
+    label: 'Scheduled university installment',
+    outstandingCents: 10000, charges: [{ request: new mongoose.Types.ObjectId(), financialRecord: new mongoose.Types.ObjectId(), amountCents: 10000 }] });
+  const request = await approved();
+  assert.equal((await http(student, financial(request, 'choice'), 'POST', { choice: 'Defer' })).status, 200);
+  const saved = await ExtraHoursRequest.findById(request._id);
+  assert.equal(id(saved.nextInstallment), id(existing));
+  const bill = await UniversityInstallment.findById(existing._id);
+  assert.equal(bill.charges.length, 2); assert.equal(bill.outstandingCents, 250000);
+  const charge = await FinancialRecord.findOne({ request: request._id });
+  const document = await http(student, '/api/financial/me/documents/' + id(charge));
+  assert.equal(document.body.amount, 2400);
+  assert.equal(document.body.installmentOutstandingAmount, 2500);
+  const settlement = await http(student, '/api/financial/me/extra-hours');
+  assert.equal(settlement.body.requests[0].records[0].linkedInstallment.outstandingCents, 250000);
+  assert.equal(settlement.body.requests[0].records[0].linkedInstallment.dueDate, undefined);
+  assert.equal(await UniversityInstallment.countDocuments(), 1);
+});
+
+test('92 concurrent confirmations add exactly one charge to one installment', async () => {
+  const request = await approved();
+  const replies = await Promise.all([1, 2].map(() => http(student, financial(request, 'choice'), 'POST', { choice: 'Defer' })));
+  assert.deepEqual(replies.map(x => x.status).sort(), [200, 409]);
+  const bill = await UniversityInstallment.findOne();
+  assert.equal(await UniversityInstallment.countDocuments(), 1);
+  assert.equal(bill.charges.length, 1); assert.equal(bill.outstandingCents, 240000);
+  assert.equal(await FinancialRecord.countDocuments({ request: request._id }), 1);
 });
 test('legacy settlement endpoint uses authoritative wallet activation and notification path', async () => {
   const request = await approved();

@@ -19,7 +19,7 @@ export const ROLE_NAV = {
   ],
   'Normal Student': [{ group: 'My academics', items: [...studentAcademics, ['Schedule swaps', '/student/swap', 'ArrowLeftRight']] }],
   'Advising Student': [
-    { group: 'My academics', items: [...studentAcademics, ['Scheduling preferences', '/student/preferences', 'FileText'], ['Slot change request', '/student/request-slot-change', 'ArrowLeftRight']] },
+    { group: 'My academics', items: [...studentAcademics.filter(([, path]) => path !== '/student/dashboard'), ['Scheduling preferences', '/student/preferences', 'FileText'], ['Slot change request', '/student/request-slot-change', 'ArrowLeftRight']] },
     { group: 'My progress', items: [['Graduation plan & exit exams', '/student/graduation-plan', 'Layers'], ['Academic history', '/student/history', 'FileClock'], ['Transcript', '/student/transcript', 'FileText'], ['Extra-hours payment', '/student/extra-hours-payment', 'Wallet']] },
   ],
 };

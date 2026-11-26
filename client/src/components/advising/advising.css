@@ -195,3 +195,20 @@
 }
 
 .student-preferences-panel > .data-card > .portal-state { margin-block:16px; }
+.ed-shell .advisor-exit-exam-requests { width:100%; table-layout:fixed; }
+.ed-shell .advisor-exit-exam-requests th:first-child { width:30%; }
+.ed-shell .advisor-exit-exam-requests th:last-child { width:15%; }
+.ed-shell .advisor-exit-exam-requests--responses th:first-child { width:25%; }
+.ed-shell .advisor-exit-exam-requests--responses th:nth-child(2) { width:30%; }
+.ed-shell .advisor-exit-exam-requests--responses th:nth-child(3) { width:15%; }
+.ed-shell .advisor-exit-exam-requests--responses th:last-child { width:30%; }
+.ed-shell .ed-main .advisor-exit-exam-page { gap:8px; }
+.ed-shell .ed-main .advisor-exit-exam-page > .plan-context { margin:0; padding-top:0; padding-bottom:0; }
+.ed-shell .ed-main .advisor-exit-exam-content { margin-top:0; padding-top:0; }
+.ed-shell .ed-main .advisor-exit-exam-content > .table-scroll { margin-top:0; }
+.ed-shell .ed-main .advisor-exit-exam-requests td { font-size:18px; line-height:1.6; white-space:normal; overflow-wrap:anywhere; vertical-align:top; }
+.ed-shell .ed-main .advisor-exit-exam-requests th { font-size:16px; }
+.ed-shell .ed-main .advisor-exit-exam-requests :is(.cell-subtitle,.portal-status) { font-size:16px; }
+.ed-shell .student-graduation-plans .student-page-tab-panel > section > .table-scroll { margin-top:0; }
+.ed-shell .student-graduation-plans .submitted-plans-table td { font-size:16px; line-height:1.6; white-space:normal; overflow-wrap:anywhere; }
+.ed-shell .student-graduation-plans .submitted-plans-table th { font-size:14px; }

@@ -226,6 +226,13 @@
   color: #28764b;
 }
 
+.ed-shell .ed-main .graduation-plans-page > .admin-modal:has(.plan-decision-form) {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  max-height:calc(100svh - 40px);
+}
+
 .plan-decision-form,
 .advisor-resubmission-form {
   max-height: calc(100svh - 145px);

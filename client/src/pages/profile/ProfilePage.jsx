@@ -68,7 +68,7 @@ export default function ProfilePage() {
             ['Advisor email', profile.assignedAdvisor?.email ? <a href={`mailto:${profile.assignedAdvisor.email}`}>{profile.assignedAdvisor.email}</a> : null],
           ] : []), ...(isAdvisingStudent ? [
             ['Standard allowance', hours(profile.standardAllowance, 'Not recorded')],
-            ['Assumed ordinary-course hours', hours(profile.plannedOrdinaryHours, 'Not set')],
+            ['Current registered hours', hours(profile.plannedOrdinaryHours, 'Not set')],
             ['Assumed total hours', hours(profile.plannedSemesterLoad, 'Not set')],
           ] : [])].map(([label, value]) =>
             <div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>

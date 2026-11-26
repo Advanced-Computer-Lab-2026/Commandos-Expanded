@@ -55,6 +55,7 @@ const extraHoursRequestSchema = new mongoose.Schema(
     isHoursActivated: { type: Boolean, default: false }, // Activated only after payment/deferred confirmation[cite: 3]
     paymentChoice: { type: String, enum: ['Pay Now', 'Defer'], default: null },
     nextInstallmentTerm: { type: String, default: null },
+    nextInstallment: { type: mongoose.Schema.Types.ObjectId, ref: 'UniversityInstallment', default: null },
   },
   { timestamps: true }
 );

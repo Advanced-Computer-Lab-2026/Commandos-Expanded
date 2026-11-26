@@ -306,12 +306,7 @@ export default function CourseOfferingsPage() {
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">ACADEMIC MANAGEMENT</p>
-          <h1>Course offerings</h1>
-          <p>Manage the weekly schedule for the academic term.</p>
-        </div>
+      <div className="page-heading page-heading-actions-only">
 
         {isEditMode ? (
           <div className="offering-page-actions">

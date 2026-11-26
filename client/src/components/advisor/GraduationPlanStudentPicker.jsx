@@ -9,8 +9,8 @@ const loadStudents = (query, signal) => query.search
   ? getAdvisorStudents(query, signal).then(response => response.data)
   : Promise.resolve({ items:[], total:0, page:1, limit:10 });
 
-export default function GraduationPlanStudentPicker({ value, disabled, onSelect }) {
-  const [search, setSearch] = useState('');
+export default function GraduationPlanStudentPicker({ value, disabled, onSelect, initialSearch = '' }) {
+  const [search, setSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
   const hasSearch = Boolean(search.trim());
   const resource = useResource(loadStudents, { search:search.trim(), page, limit:10 });

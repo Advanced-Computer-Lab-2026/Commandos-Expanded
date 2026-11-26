@@ -2,8 +2,10 @@
   --eh-ink: var(--ink);
   --eh-muted: var(--sub);
   --eh-border: var(--line);
-  max-width: 1120px;
-  margin: 0 auto;
+  max-width: none;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
   gap: 24px;
   color: var(--eh-ink);
 }
@@ -409,3 +411,50 @@
 }
 .financial-reversal-pending { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; padding-top: 8px; color: var(--sub); }
 [id^="financial-reversal-"] { scroll-margin-top: 80px; }
+
+.extra-hours-settlement-page .eh-request-group {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.extra-hours-settlement-page .student-page-tabs,
+.extra-hours-settlement-page .student-page-tab-panel,
+.extra-hours-settlement-page .eh-history-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ed-shell .ed-main .extra-hours-settlement-page .payment-documents {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+.ed-shell .ed-main .extra-hours-settlement-page .payment-documents > .table-scroll {
+  margin-top: 0;
+}
+
+.extra-hours-settlement-page .approved-extra-hours-title h3 { font-size: 18px; }
+.extra-hours-settlement-page .approved-extra-hours-title p { font-size: 14px; }
+.extra-hours-settlement-page .approved-extra-hours-table th { font-size: 13px; }
+.extra-hours-settlement-page .approved-extra-hours-table td { font-size: 16px; }
+.extra-hours-settlement-page .approved-extra-hours-table td small { font-size: 14px; }
+.extra-hours-settlement-page .approved-extra-hours-actions > span { font-size: 14px; }
+.extra-hours-settlement-page .approved-extra-hours-actions .eh-actions { margin: 0; }
+
+.ed-shell .ed-main .extra-hours-settlement-page .eh-button.eh-button-primary {
+  background: #174f43;
+  border-color: #174f43;
+  color: #fff;
+}
+.ed-shell .ed-main .extra-hours-settlement-page .eh-button.eh-button-primary:hover:not(:disabled) {
+  background: #103d33;
+}
+.ed-shell .ed-main .extra-hours-settlement-page .eh-button.eh-button-installment {
+  background: #fff3d6;
+  border-color: #b88926;
+  color: #684600;
+}
+.ed-shell .ed-main .extra-hours-settlement-page .eh-button.eh-button-installment:hover:not(:disabled) {
+  background: #ffe6ad;
+}

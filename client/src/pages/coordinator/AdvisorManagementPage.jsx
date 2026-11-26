@@ -43,9 +43,6 @@ export default function AdvisorManagementPage() {
 
   return (
     <div className="advisor-directory">
-      <div className="page-heading">
-        <div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Advisor management</h1><p>Manage the advising roster and support your students.</p></div>
-      </div>
       <div className="filter-toolbar advisor-toolbar directory-search-toolbar">
         <div className="filter-toolbar-row">
           <ToolbarSearch hideActions value={search} onChange={setSearch} onSearch={setSearch} active={Boolean(search)}

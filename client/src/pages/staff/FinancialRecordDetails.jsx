@@ -94,7 +94,7 @@ export function FinancialRecordDetailsPage() {
     <DetailRows rows={[['Student', record.student?.name], ['Student ID', record.student?.studentId, true]]} />
   </DetailCard>;
   const paymentCard = record && <DetailCard icon={CreditCard} title="Payment" index={2} headerAside={<span className="fr-recorded"><Check size={17} aria-hidden="true" />Recorded</span>}>
-    <DetailRows rows={[['Settlement option', record.settlementOption], ['Payment method', record.paymentMethod], ['Transaction reference', record.transactionReference, true], ['Deferred-charge reference', record.deferredChargeReference, true], ['Installment', record.linkedInstallmentTerm], ['Date (Cairo)', date(record.date)]]} />
+    <DetailRows rows={[['Settlement option', record.settlementOption], ['Payment method', record.paymentMethod], ['Transaction reference', record.transactionReference, true], ['Deferred-charge reference', record.deferredChargeReference, true], ['Installment', record.linkedInstallmentTerm], ['Installment reference', record.linkedInstallment?.reference], ['Date (Cairo)', date(record.date)]]} />
   </DetailCard>;
   const reversalControls = record && <>
               {success?.id === id && <p className="fr-success" role="status"><Check size={16} aria-hidden="true" /> {success.message}</p>}
@@ -167,7 +167,7 @@ export function FinancialRecordDetailsPage() {
             <ul className="fr-courses">{courses.map((course, index) => <li key={`${course.courseCode}-${index}`}>
               <span className="fr-course-code">{course.courseCode}</span>
               <span className="fr-course-name">{course.courseName}</span>
-              <span className="fr-course-hours">{course.creditHours} course hours · {course.extraCreditHours ?? course.creditHours} billable</span>
+              <span className="fr-course-hours">{course.creditHours} course hours · {course.extraCreditHours ?? course.creditHours} extra credit hours</span>
               <strong>{amount(course.subtotal)}</strong>
             </li>)}</ul>
           </DetailCard>}

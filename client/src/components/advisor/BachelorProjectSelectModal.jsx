@@ -964,7 +964,7 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
   const [chosen, setChosen] = useState([]);
   const [search, setSearch] = useState('');
   const [message, setMessage] = useState('');
-  const candidates = isOther ? (options.otherItems || []) : (options.mandatoryItems || []);
+  const candidates = isOther ? (options.otherItems || []) : (options.mandatoryItems || []).filter(row => row.matchesTermSeason !== false);
   const pending = candidates.filter(row => chosen.includes(row.id) && !row.selected && row.eligible);
   const pendingHours = pending.reduce((sum, row) => sum + row.creditHours, 0);
   const consumed = Math.round((options.budget.consumedHours + pendingHours) * 1e6) / 1e6;
@@ -1019,6 +1019,7 @@ function DraftCoursePicker({ phase = 'mandatory', data, busy, error, onClose, on
         title={candidates.length ? 'No matching courses' : isOther ? 'No eligible non-mandatory courses' : 'No mandatory courses to register'}
         description={candidates.length ? 'Try a different course code or name, or clear the search.'
           : isOther ? 'No additional eligible courses are available for this term. You can continue to the timetable.'
+            : options.mandatoryItems?.length ? 'No failed or unattended courses match this term. Existing mandatory-course requirements still apply.'
             : 'No failed or unattended courses require registration for this term. Continue to non-mandatory courses.'}
         actionLabel={candidates.length ? 'Clear search' : undefined}
         onAction={candidates.length ? () => setSearch('') : undefined} />
@@ -1144,7 +1145,6 @@ export function MandatoryRemovalRequestsPage() {
     finally { setBusy(false); }
   }
   return <div className="page-container mandatory-removal-requests-page">
-    <div className="page-heading"><div><p className="eyebrow">ADVISING MANAGEMENT</p><h1>Mandatory course removal requests</h1><p>Review advisor requests to remove failed or unattended mandatory courses.</p></div></div>
     {notice && <p className="success-message" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <RequestFilterToolbar value={search} onSearch={setSearch} label="Search removal requests" placeholder="Student ID, course code, advisor or email">

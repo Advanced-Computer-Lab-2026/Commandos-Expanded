@@ -334,6 +334,17 @@ async function draftCourseRules(ctx, session) {
     if (!offeringsByCourse.has(ref(offering.course))) offeringsByCourse.set(ref(offering.course), []);
     offeringsByCourse.get(ref(offering.course)).push(offering);
   }
+  function curriculumSemesters(course) {
+    return defaultOfferingGroups(course)
+      .filter(g => ['Both', 'None', student.major].includes(normalizeOfferingMajor(g.major)))
+      .map(g => Number(g.semester)).filter(value => Number.isInteger(value) && value >= 1 && value <= 10);
+  }
+  function matchesTermSeason(course) {
+    if (!['Winter', 'Spring'].includes(term.season)) return true;
+    const semesters = curriculumSemesters(course);
+    if (!semesters.length) return null;
+    return semesters.some(semester => semester % 2 === (term.season === 'Winter' ? 1 : 0));
+  }
   function eligibility(course, required) {
     if (course.isDeleted) return 'This course has been removed from the catalogue.';
     if (!Number.isFinite(course.creditHours) || course.creditHours <= 0) return 'Credit hours are missing or invalid.';
@@ -342,6 +353,11 @@ async function draftCourseRules(ctx, session) {
     const major = normalizeOfferingMajor(course.facultyMajor ?? course.major);
     if (!['Both', 'None', student.major].includes(major)) return 'This course is not eligible for the student major.';
     const placements = defaultOfferingGroups(course).filter(g => ['Both', 'None', student.major].includes(normalizeOfferingMajor(g.major)));
+    if (required && ['Winter', 'Spring'].includes(term.season)) {
+      const matches = matchesTermSeason(course);
+      if (matches === null) return 'The course curriculum semester must be recorded before selecting it.';
+      if (!matches) return `${term.season} allows only ${term.season === 'Winter' ? 'odd' : 'even'}-semester failed and unattended courses.`;
+    }
     if (!required && !placements.some(g => Number(g.semester) <= student.currentSemester)) return 'This course is ahead of the student semester progression.';
     const available = (offeringsByCourse.get(ref(course)) || []).filter(o => {
       if (o.season !== term.season || o.academicYear !== term.academicYear) return false;
@@ -362,8 +378,10 @@ async function draftCourseRules(ctx, session) {
   function item(course, why = []) {
     const required = reasons.has(ref(course)) && !removedIds.has(ref(course));
     const issue = eligibility(course, required);
+    const semesters = curriculumSemesters(course);
     return { id: ref(course), code: course.code, name: course.name, creditHours: course.creditHours,
-      reasons: why, selected: selectedIds.has(ref(course)), eligible: !issue, unavailableReason: issue,
+      curriculumSemester: semesters.length ? Math.min(...semesters) : null,
+      reasons: why, selected: selectedIds.has(ref(course)), eligible: !issue, unavailableReason: issue, matchesTermSeason: matchesTermSeason(course),
       approvedExtraHours: approvedByCourse.get(ref(course)) || 0, bachelorKind: companionKind(course) };
   }
   const mandatoryItems = [];
@@ -379,7 +397,8 @@ async function draftCourseRules(ctx, session) {
   const otherItems = courses.filter(course => !reasons.has(ref(course)) && !removedIds.has(ref(course))
     && !passedIds.has(ref(course)) && !passedCodes.has(norm(course.code)))
     .map(course => item(course)).filter(row => row.eligible);
-  const sort = (a, b) => a.code.localeCompare(b.code, undefined, { numeric: true });
+  const sort = (a, b) => ((a.curriculumSemester ?? Infinity) - (b.curriculumSemester ?? Infinity))
+    || a.code.localeCompare(b.code, undefined, { numeric: true });
   mandatoryItems.sort(sort); otherItems.sort(sort);
   const registeredApprovedCoverage = hours(schedule.selectedCourses.filter(row => !isProject(row)).reduce((sum, row) => {
     const id = ref(row.course) || ref(byCode.get(norm(row.courseCode)));

@@ -26,7 +26,10 @@ export default function SlotChangeAdjudicationPage() {
   const restored = location.state?.slotChangeQueue;
   const isCoordinator = user.role === 'Coordinator';
   const [search, setSearch] = useState(restored?.search || '');
-  const [filters, setFilters] = useState(restored?.filters || emptyFilters);
+  const [filters, setFilters] = useState(() => {
+    const submissionDate = restored?.filters?.submittedFrom || restored?.filters?.submittedTo || '';
+    return { ...emptyFilters, ...restored?.filters, submittedFrom: submissionDate, submittedTo: submissionDate };
+  });
   const [page, setPage] = useState(restored?.page || 1);
   const [reloadKey, setReloadKey] = useState(0);
   const [list, setList] = useState({ loading: true, data: null, error: '' });
@@ -89,7 +92,7 @@ export default function SlotChangeAdjudicationPage() {
           <label>Course<PortalSelect label="Course" value={filters.courseId} onChange={event => changeFilters({ ...filters, courseId: event.target.value })}>
             <option value="">All courses</option>{options.courses.map(course => <option key={course.id} value={course.id}>{course.code} – {course.name}</option>)}
           </PortalSelect></label>
-        </>} filterCount={[filters.submittedFrom, filters.submittedTo].filter(Boolean).length}>
+        </>} filterCount={filters.submittedFrom ? 1 : 0}>
         <SlotChangeFilterPanel filters={filters} onChange={changeFilters} />
       </FilterToolbar>
       {list.loading && <PortalState tone="loading" title="Loading slot-change requests" description="Retrieving requests for your workspace." />}

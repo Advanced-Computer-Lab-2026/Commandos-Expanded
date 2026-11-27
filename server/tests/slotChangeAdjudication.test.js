@@ -137,17 +137,40 @@ describe('Req 45 — filter by status, advisor, course and submission date', () 
     assert.equal((await list(f.coord, `?courseId=${f.math._id}`)).body.total, 0);
   });
 
-  it('filters by submission date using inclusive UTC days', async () => {
+  it('filters by submission date using inclusive Cairo days', async () => {
     const set = (request, iso) => SlotChangeRequest.collection.updateOne({ _id: request._id }, { $set: { createdAt: new Date(iso) } });
-    await set(f.s1.request, '2026-01-10T23:59:59.000Z');
-    await set(f.s2.request, '2026-01-11T00:00:00.000Z');
+    await set(f.s1.request, '2026-01-10T21:59:59.999Z');
+    await set(f.s2.request, '2026-01-10T22:00:00.000Z');
     await set(f.s3.request, '2026-01-12T12:00:00.000Z');
     await set(f.s4.request, '2026-02-01T00:00:00.000Z');
     assert.deepEqual(ids(await list(f.coord, '?submittedFrom=2026-01-11&submittedTo=2026-01-12')).sort(),
       [f.s2, f.s3].map(s => String(s.request._id)).sort());
     assert.deepEqual(ids(await list(f.coord, '?submittedTo=2026-01-10')), [String(f.s1.request._id)]);
+    assert.deepEqual(ids(await list(f.coord, '?submittedFrom=2026-01-11&submittedTo=2026-01-11')), [String(f.s2.request._id)]);
+    assert.deepEqual(ids(await list(f.advisorA, '?submittedFrom=2026-01-11&submittedTo=2026-01-11')), [String(f.s2.request._id)]);
     assert.equal((await list(f.coord, '?submittedFrom=2026-03-01&submittedTo=2026-01-01')).status, 400);
     assert.equal((await list(f.coord, '?submittedFrom=yesterday')).status, 400);
+    assert.equal((await list(f.coord, '?submittedFrom=2026-02-30')).status, 400);
+  });
+
+  it('excludes a request displayed on 27 November when filtering for 26 November', async () => {
+    for (const [scenario, iso] of [[f.s1, '2026-11-26T19:25:00.000Z'], [f.s2, '2026-11-26T22:40:00.000Z'],
+      [f.s3, '2026-12-01T00:00:00.000Z'], [f.s4, '2026-12-01T00:00:00.000Z']]) {
+      await SlotChangeRequest.collection.updateOne({ _id: scenario.request._id }, { $set: { createdAt: new Date(iso) } });
+    }
+    for (const actor of [f.coord, f.advisorA]) {
+      assert.deepEqual(ids(await list(actor, '?submittedFrom=2026-11-26&submittedTo=2026-11-26')), [String(f.s1.request._id)]);
+      assert.deepEqual(ids(await list(actor, '?submittedFrom=2026-11-27&submittedTo=2026-11-27')), [String(f.s2.request._id)]);
+    }
+  });
+
+  it('uses Cairo daylight-saving time for summer submission dates', async () => {
+    for (const [scenario, iso] of [[f.s1, '2026-05-31T20:59:59.999Z'], [f.s2, '2026-05-31T21:00:00.000Z'],
+      [f.s3, '2026-06-01T20:59:59.999Z'], [f.s4, '2026-06-01T21:00:00.000Z']]) {
+      await SlotChangeRequest.collection.updateOne({ _id: scenario.request._id }, { $set: { createdAt: new Date(iso) } });
+    }
+    assert.deepEqual(ids(await list(f.coord, '?submittedFrom=2026-06-01&submittedTo=2026-06-01')).sort(), [f.s2, f.s3].map(s => String(s.request._id)).sort());
+    assert.deepEqual(ids(await list(f.advisorA, '?submittedFrom=2026-06-01&submittedTo=2026-06-01')), [String(f.s2.request._id)]);
   });
 
   it('combines search and filters', async () => {

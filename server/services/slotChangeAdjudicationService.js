@@ -15,7 +15,6 @@ import { evaluateReplacement, findAssignedSlot } from './slotComparisonService.j
 export const REQUEST_STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn'];
 
 const STAFF_ROLES = ['Advisor', 'Coordinator'];
-const DAY_MS = 24 * 60 * 60 * 1000;
 const id = value => String(value?._id ?? value ?? '');
 const slotSummary = slot => (slot?.slotId ? {
   slotId: id(slot.slotId), groupNumber: slot.groupNumber ?? null, day: slot.day ?? null,
@@ -40,13 +39,13 @@ function studentScope(actor, advisorFilter) {
   return { assignedAdvisor: objectId(advisorFilter) };
 }
 
-// Same UTC day boundaries as the schedule audit history, so date filters behave consistently across the app.
-function dayBoundary(value, label, endOfDay = false) {
+// Validate calendar dates; the query below compares the Cairo dates shown in the table.
+function calendarDate(value, label) {
   if (value === undefined || value === '') return null;
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new ApiError(400, `Invalid ${label}.`);
   const date = new Date(`${value}T00:00:00.000Z`);
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) throw new ApiError(400, `Invalid ${label}.`);
-  return endOfDay ? new Date(date.getTime() + DAY_MS - 1) : date;
+  return value;
 }
 
 const populateRequest = query => query
@@ -93,10 +92,16 @@ export async function listRequests(actor, query = {}) {
   if (query.status) clauses.push({ status: enumeration(query.status, REQUEST_STATUSES, 'request status') });
   if (query.courseId) clauses.push({ course: objectId(query.courseId) });
 
-  const from = dayBoundary(query.submittedFrom, 'start date');
-  const to = dayBoundary(query.submittedTo, 'end date', true);
+  const from = calendarDate(query.submittedFrom, 'start date');
+  const to = calendarDate(query.submittedTo, 'end date');
   if (from && to && from > to) throw new ApiError(400, 'Start date must be on or before end date.');
-  if (from || to) clauses.push({ createdAt: { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) } });
+  if (from || to) {
+    const day = { $dateToString: { date: '$createdAt', format: '%Y-%m-%d', timezone: 'Africa/Cairo' } };
+    clauses.push({ $expr: { $and: [
+      ...(from ? [{ $gte: [day, from] }] : []),
+      ...(to ? [{ $lte: [day, to] }] : []),
+    ] } });
+  }
 
   const search = searchText(query.search);
   if (search) {

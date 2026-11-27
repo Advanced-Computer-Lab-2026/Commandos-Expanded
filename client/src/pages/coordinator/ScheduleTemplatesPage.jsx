@@ -49,6 +49,7 @@ export default function ScheduleTemplatesPage() {
         <label>Major<PortalSelect label="Major" value={query.major} onChange={event => filter('major', event.target.value)}><option value="">All majors</option><option>CS</option><option>DMET</option></PortalSelect></label>
         <label>Semester<PortalSelect label="Semester" value={query.semester} onChange={event => filter('semester', event.target.value)}><option value="">All semesters</option>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</PortalSelect></label>
         <label>Status<PortalSelect label="Status" value={query.isPublished} onChange={event => filter('isPublished', event.target.value)}><option value="">All templates</option><option value="true">Published</option><option value="false">Draft</option></PortalSelect></label>
+        <button type="button" className="primary template-create-button" onClick={() => setModal({ kind: 'create' })}><Plus size={18} aria-hidden="true" />Create Template</button>
       </div>
     <section className="data-card template-results-card" aria-label="Schedule template results">
       <ResourceState loading={templates.loading} error={templates.error} retry={templates.reload} />

@@ -20,7 +20,6 @@ const sessionLabel = slot => `${title(slot.componentType)}${slot.componentType =
 
 export default function OfferingScheduleWorkspace({ course, formData, setFormData, allTermSlots, disabled, saveStatus }) {
   const [types, setTypes] = useState(TYPES);
-  const [showOther, setShowOther] = useState(false);
   const [editor, setEditor] = useState(null);
   const [move, setMove] = useState(null);
   const [error, setError] = useState('');
@@ -80,16 +79,15 @@ export default function OfferingScheduleWorkspace({ course, formData, setFormDat
         {TYPES.map(type => <button key={type} type="button" aria-pressed={types.includes(type)} onClick={() => setTypes(previous => previous.includes(type) ? previous.filter(item => item !== type) : [...previous, type])}><span className={`offering-session-dot is-${type}`} />{title(type)}</button>)}
       </div>
       <button className="primary" type="button" onClick={event => add(undefined, undefined, event.currentTarget)}><Plus size={18} />Add Slot</button>
-      <label className="offering-other-courses"><input type="checkbox" checked={showOther} onChange={event => setShowOther(event.target.checked)} />Show other courses</label>
       <p className="offering-autosave-status" role="status">{saveStatus}</p>
     </div>
     {error && !editor && <p className="form-error" role="alert">{error}</p>}
     <div className="offering-calendar-stage">
       <PeriodTimetable label="Course offering timetable" tableClassName="offering-calendar" scrollClassName="offering-calendar-scroll"
-        slots={[...formData.slots.filter(slot => types.includes(slot.componentType)), ...(showOther ? allTermSlots.filter(slot => types.includes(slot.componentType)).map(slot => ({ ...slot, _otherCourse:true })) : [])]}
+        slots={formData.slots.filter(slot => types.includes(slot.componentType))}
         getCellProps={(day, period, index) => ({ onDragOver:event => { if (!disabled) event.preventDefault(); }, onDrop:event => drop(event, day, index) })}
         renderCellStart={(day, period) => <button type="button" className="offering-calendar-add" aria-label={`Add slot on ${day} at ${period.s}`} onClick={event => add(day, period.s, event.currentTarget)}><Plus size={18} /></button>}
-        renderSlot={slot => slot._otherCourse ? <div className="period-session offering-session is-other"><strong>{slot.courseCode} · {title(slot.componentType)}</strong><span>Group {slot.groupNumber}{slot.componentType !== 'lecture' ? ` · Tutorial/Lab ${slot.tutorialNumber}` : ''}</span><span>{slot.startTime}–{slot.endTime}</span><span>{slot.instructor}</span><span>{slot.room}</span></div> : <button type="button" className={`period-session offering-session is-${slot.componentType}${editor?.key === slotKey(slot) ? ' is-selected' : ''}`} aria-label={`Edit ${sessionLabel(slot)}, ${slot.day} ${slot.startTime}`} aria-pressed={editor?.key === slotKey(slot)} draggable={!disabled} onDragStart={event => { if (disabled) { event.preventDefault(); return; } event.dataTransfer.setData('application/x-offering-slot', slotKey(slot)); event.dataTransfer.effectAllowed = 'move'; }} onClick={event => open({ mode:'edit', key:slotKey(slot) }, event.currentTarget)}>
+        renderSlot={slot => <button type="button" className={`period-session offering-session is-${slot.componentType}${editor?.key === slotKey(slot) ? ' is-selected' : ''}`} aria-label={`Edit ${sessionLabel(slot)}, ${slot.day} ${slot.startTime}`} aria-pressed={editor?.key === slotKey(slot)} draggable={!disabled} onDragStart={event => { if (disabled) { event.preventDefault(); return; } event.dataTransfer.setData('application/x-offering-slot', slotKey(slot)); event.dataTransfer.effectAllowed = 'move'; }} onClick={event => open({ mode:'edit', key:slotKey(slot) }, event.currentTarget)}>
           <strong>{sessionLabel(slot)}</strong><span>{slot.startTime}–{slot.endTime}</span><span>{slot.instructor || 'No instructor assigned'}</span><span>{slot.room || 'Room not set'}</span><span className="offering-session-major">{slot.major === 'CS' ? 'MET' : slot.major === 'Both' ? 'MET and DMET' : slot.major}</span>
         </button>}
       />

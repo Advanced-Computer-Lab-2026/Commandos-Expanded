@@ -1,0 +1,25 @@
+{
+  "database": "commandos_dev",
+  "applied": true,
+  "before": {
+    "instructorConflicts": 5616,
+    "roomConflicts": 35,
+    "unresolvedInstructors": 134,
+    "slots": 970
+  },
+  "after": {
+    "instructorConflicts": 0,
+    "roomConflicts": 0,
+    "unresolvedInstructors": 0,
+    "slots": 970
+  },
+  "instructorsBefore": 41,
+  "instructorsAdded": 55,
+  "instructorsAfter": 96,
+  "offeringsUpdated": 186,
+  "roomsReassigned": 35,
+  "scheduleSnapshotsUpdated": 5,
+  "templateSnapshotsUpdated": 4,
+  "slotRequestSnapshotsUpdated": 0,
+  "backupDirectory": "C:\\Users\\Dell\\OneDrive\\Documents\\Commandos-Expanded\\outputs\\offering-resources-2026-11-27T12-22-28-949Z"
+}

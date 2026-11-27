@@ -45,7 +45,7 @@ export async function runDeadlineReminders(now = new Date(), { recipient = null,
         message: `${student.fullName}${student.studentId ? ` (${student.studentId})` : ''} has an open schedule for ${term.name}. Advising closes ${deadline} (Africa/Cairo).`,
         actionLink: `/advisor/advising-students/${student._id}`, isRead: false,
       };
-      await insertNotification(student.assignedAdvisor, `${key}:${schedule._id}`, values);
+      if (!loginId) await insertNotification(student.assignedAdvisor, `${key}:${schedule._id}`, values);
       reminders.push(values);
     }
     if (schedules.length && recipient?.role !== 'Advisor') {
@@ -57,10 +57,21 @@ export async function runDeadlineReminders(now = new Date(), { recipient = null,
         message: `${schedules.length} assigned advising schedule(s) remain open for ${term.name}. Advising closes ${deadline} (Africa/Cairo).`,
         actionLink: '/coordinator/students?studentType=Advising%20Student', isRead: false,
         };
-        await insertNotification(coordinator._id, key, values);
+        if (!loginId) await insertNotification(coordinator._id, key, values);
         reminders.push(values);
       }
     }
+  }
+  if (loginId && recipient && reminders.length) {
+    const combined = {
+      category: 'Deadline Reminder', title: 'Advising deadline reminder',
+      message: reminders.map(reminder => reminder.message).join('\n\n'),
+      actionLink: reminders.length === 1 ? reminders[0].actionLink
+        : recipient.role === 'Advisor' ? '/advisor/advising-students' : '/coordinator/students?studentType=Advising%20Student',
+      isRead: false,
+    };
+    await insertNotification(recipient._id, `deadline:login:${loginId}`, combined);
+    return [combined];
   }
   return reminders;
 }

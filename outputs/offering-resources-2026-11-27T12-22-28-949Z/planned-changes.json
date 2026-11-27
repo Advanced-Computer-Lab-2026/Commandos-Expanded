@@ -1,0 +1,625 @@
+{
+  "report": {
+    "database": "commandos_dev",
+    "applied": true,
+    "before": {
+      "instructorConflicts": 5616,
+      "roomConflicts": 35,
+      "unresolvedInstructors": 134,
+      "slots": 970
+    },
+    "after": {
+      "instructorConflicts": 0,
+      "roomConflicts": 0,
+      "unresolvedInstructors": 0,
+      "slots": 970
+    },
+    "instructorsBefore": 41,
+    "instructorsAdded": 55,
+    "instructorsAfter": 96,
+    "offeringsUpdated": 186,
+    "roomsReassigned": 35,
+    "scheduleSnapshotsUpdated": 5,
+    "templateSnapshotsUpdated": 4,
+    "slotRequestSnapshotsUpdated": 0
+  },
+  "newInstructors": [
+    {
+      "_id": "70a09a9a891333b2b2204392",
+      "email": "scheduling.instructor001@guc.edu.eg",
+      "fullName": "Scheduling Instructor 001",
+      "name": "Scheduling Instructor 001",
+      "role": "Instructor"
+    },
+    {
+      "_id": "9bebf3bcd40381e0295ac695",
+      "email": "scheduling.instructor002@guc.edu.eg",
+      "fullName": "Scheduling Instructor 002",
+      "name": "Scheduling Instructor 002",
+      "role": "Instructor"
+    },
+    {
+      "_id": "f00e08f2c88a89c5a9f71e58",
+      "email": "scheduling.instructor003@guc.edu.eg",
+      "fullName": "Scheduling Instructor 003",
+      "name": "Scheduling Instructor 003",
+      "role": "Instructor"
+    },
+    {
+      "_id": "3c128311112d22b5024bf8ad",
+      "email": "scheduling.instructor004@guc.edu.eg",
+      "fullName": "Scheduling Instructor 004",
+      "name": "Scheduling Instructor 004",
+      "role": "Instructor"
+    },
+    {
+      "_id": "0a4ec10d1fdbe74d8c6e24e4",
+      "email": "scheduling.instructor005@guc.edu.eg",
+      "fullName": "Scheduling Instructor 005",
+      "name": "Scheduling Instructor 005",
+      "role": "Instructor"
+    },
+    {
+      "_id": "7d07583b4f79cbeb3f2508f3",
+      "email": "scheduling.instructor006@guc.edu.eg",
+      "fullName": "Scheduling Instructor 006",
+      "name": "Scheduling Instructor 006",
+      "role": "Instructor"
+    },
+    {
+      "_id": "91089b280d7a518b8c4d666f",
+      "email": "scheduling.instructor007@guc.edu.eg",
+      "fullName": "Scheduling Instructor 007",
+      "name": "Scheduling Instructor 007",
+      "role": "Instructor"
+    },
+    {
+      "_id": "99a57c8a0f25c3b207d7ed40",
+      "email": "scheduling.instructor008@guc.edu.eg",
+      "fullName": "Scheduling Instructor 008",
+      "name": "Scheduling Instructor 008",
+      "role": "Instructor"
+    },
+    {
+      "_id": "72fe240d2380f1e89ce4bb0f",
+      "email": "scheduling.instructor009@guc.edu.eg",
+      "fullName": "Scheduling Instructor 009",
+      "name": "Scheduling Instructor 009",
+      "role": "Instructor"
+    },
+    {
+      "_id": "0747b9605121b8b42e507c11",
+      "email": "scheduling.instructor010@guc.edu.eg",
+      "fullName": "Scheduling Instructor 010",
+      "name": "Scheduling Instructor 010",
+      "role": "Instructor"
+    },
+    {
+      "_id": "d1c60a1ea2a3651aad2e2032",
+      "email": "scheduling.instructor011@guc.edu.eg",
+      "fullName": "Scheduling Instructor 011",
+      "name": "Scheduling Instructor 011",
+      "role": "Instructor"
+    },
+    {
+      "_id": "fd9d665711a5f541344afcc0",
+      "email": "scheduling.instructor012@guc.edu.eg",
+      "fullName": "Scheduling Instructor 012",
+      "name": "Scheduling Instructor 012",
+      "role": "Instructor"
+    },
+    {
+      "_id": "a5501876059a86f7aedc8cb1",
+      "email": "scheduling.instructor013@guc.edu.eg",
+      "fullName": "Scheduling Instructor 013",
+      "name": "Scheduling Instructor 013",
+      "role": "Instructor"
+    },
+    {
+      "_id": "02ee473606d92fb97ca29109",
+      "email": "scheduling.lecturer001@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 001",
+      "name": "Scheduling Lecturer 001",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "3d07d9b1e596f864fd84a5e7",
+      "email": "scheduling.instructor014@guc.edu.eg",
+      "fullName": "Scheduling Instructor 014",
+      "name": "Scheduling Instructor 014",
+      "role": "Instructor"
+    },
+    {
+      "_id": "d466c1d69ae199ffcee1e780",
+      "email": "scheduling.lecturer002@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 002",
+      "name": "Scheduling Lecturer 002",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "434531eba7d66852198f0db5",
+      "email": "scheduling.instructor015@guc.edu.eg",
+      "fullName": "Scheduling Instructor 015",
+      "name": "Scheduling Instructor 015",
+      "role": "Instructor"
+    },
+    {
+      "_id": "274fc98799e05b86d3a31c0f",
+      "email": "scheduling.lecturer003@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 003",
+      "name": "Scheduling Lecturer 003",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "db9059d0146906b733277b46",
+      "email": "scheduling.instructor016@guc.edu.eg",
+      "fullName": "Scheduling Instructor 016",
+      "name": "Scheduling Instructor 016",
+      "role": "Instructor"
+    },
+    {
+      "_id": "e8f7b4347feaa977e12f6c82",
+      "email": "scheduling.lecturer004@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 004",
+      "name": "Scheduling Lecturer 004",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "ec5c2c7b05b5c2694da506ae",
+      "email": "scheduling.instructor017@guc.edu.eg",
+      "fullName": "Scheduling Instructor 017",
+      "name": "Scheduling Instructor 017",
+      "role": "Instructor"
+    },
+    {
+      "_id": "1537c471e3abed9321c1fe63",
+      "email": "scheduling.lecturer005@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 005",
+      "name": "Scheduling Lecturer 005",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "3778b7d01b6c5818158ceb68",
+      "email": "scheduling.instructor018@guc.edu.eg",
+      "fullName": "Scheduling Instructor 018",
+      "name": "Scheduling Instructor 018",
+      "role": "Instructor"
+    },
+    {
+      "_id": "a670b042ccb4e47fbc312241",
+      "email": "scheduling.lecturer006@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 006",
+      "name": "Scheduling Lecturer 006",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "1a0a7a7be9e00a5af953ec97",
+      "email": "scheduling.instructor019@guc.edu.eg",
+      "fullName": "Scheduling Instructor 019",
+      "name": "Scheduling Instructor 019",
+      "role": "Instructor"
+    },
+    {
+      "_id": "fe7506f10983796ad4db6c4b",
+      "email": "scheduling.lecturer007@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 007",
+      "name": "Scheduling Lecturer 007",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "b767f497e7da66c91fc4eff7",
+      "email": "scheduling.instructor020@guc.edu.eg",
+      "fullName": "Scheduling Instructor 020",
+      "name": "Scheduling Instructor 020",
+      "role": "Instructor"
+    },
+    {
+      "_id": "7b89419958a3f479f221da81",
+      "email": "scheduling.lecturer008@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 008",
+      "name": "Scheduling Lecturer 008",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "97b93ee33bf498c843199b08",
+      "email": "scheduling.instructor021@guc.edu.eg",
+      "fullName": "Scheduling Instructor 021",
+      "name": "Scheduling Instructor 021",
+      "role": "Instructor"
+    },
+    {
+      "_id": "294b9eeb81002991a040edca",
+      "email": "scheduling.lecturer009@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 009",
+      "name": "Scheduling Lecturer 009",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "32eadee81371bc4b019c1a4f",
+      "email": "scheduling.instructor022@guc.edu.eg",
+      "fullName": "Scheduling Instructor 022",
+      "name": "Scheduling Instructor 022",
+      "role": "Instructor"
+    },
+    {
+      "_id": "6ef9a9528d4f55b917192c25",
+      "email": "scheduling.lecturer010@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 010",
+      "name": "Scheduling Lecturer 010",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "b6024ef0ac21821e93ac04d3",
+      "email": "scheduling.instructor023@guc.edu.eg",
+      "fullName": "Scheduling Instructor 023",
+      "name": "Scheduling Instructor 023",
+      "role": "Instructor"
+    },
+    {
+      "_id": "bb6b46776e82cc6cd567fdd0",
+      "email": "scheduling.lecturer011@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 011",
+      "name": "Scheduling Lecturer 011",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "f4c65c7616034d159a6726bb",
+      "email": "scheduling.instructor024@guc.edu.eg",
+      "fullName": "Scheduling Instructor 024",
+      "name": "Scheduling Instructor 024",
+      "role": "Instructor"
+    },
+    {
+      "_id": "7705f35fd591405498bd203b",
+      "email": "scheduling.lecturer012@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 012",
+      "name": "Scheduling Lecturer 012",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "e48d291d387f9ba847e9759c",
+      "email": "scheduling.instructor025@guc.edu.eg",
+      "fullName": "Scheduling Instructor 025",
+      "name": "Scheduling Instructor 025",
+      "role": "Instructor"
+    },
+    {
+      "_id": "47c8fbcd064d7248a257b25d",
+      "email": "scheduling.lecturer013@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 013",
+      "name": "Scheduling Lecturer 013",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "83c8d5a7cfdabe30485416b9",
+      "email": "scheduling.instructor026@guc.edu.eg",
+      "fullName": "Scheduling Instructor 026",
+      "name": "Scheduling Instructor 026",
+      "role": "Instructor"
+    },
+    {
+      "_id": "a815cc60db496c078a2ade84",
+      "email": "scheduling.lecturer014@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 014",
+      "name": "Scheduling Lecturer 014",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "c243639b4273a4192ee3e330",
+      "email": "scheduling.instructor027@guc.edu.eg",
+      "fullName": "Scheduling Instructor 027",
+      "name": "Scheduling Instructor 027",
+      "role": "Instructor"
+    },
+    {
+      "_id": "53b62ad8999df7526a7bf040",
+      "email": "scheduling.lecturer015@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 015",
+      "name": "Scheduling Lecturer 015",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "f761a53b8105bd8e6456e24b",
+      "email": "scheduling.instructor028@guc.edu.eg",
+      "fullName": "Scheduling Instructor 028",
+      "name": "Scheduling Instructor 028",
+      "role": "Instructor"
+    },
+    {
+      "_id": "1d15ba0019367e2ba0fc88ef",
+      "email": "scheduling.lecturer016@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 016",
+      "name": "Scheduling Lecturer 016",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "cbeed219a9dae6eb1e82fa0a",
+      "email": "scheduling.instructor029@guc.edu.eg",
+      "fullName": "Scheduling Instructor 029",
+      "name": "Scheduling Instructor 029",
+      "role": "Instructor"
+    },
+    {
+      "_id": "7672d006c44004489850cc2f",
+      "email": "scheduling.lecturer017@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 017",
+      "name": "Scheduling Lecturer 017",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "9c11dc5c74f2e36ced270002",
+      "email": "scheduling.instructor030@guc.edu.eg",
+      "fullName": "Scheduling Instructor 030",
+      "name": "Scheduling Instructor 030",
+      "role": "Instructor"
+    },
+    {
+      "_id": "5664f703a0483d15bea55b38",
+      "email": "scheduling.lecturer018@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 018",
+      "name": "Scheduling Lecturer 018",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "89defde17b729f1f120b1133",
+      "email": "scheduling.instructor031@guc.edu.eg",
+      "fullName": "Scheduling Instructor 031",
+      "name": "Scheduling Instructor 031",
+      "role": "Instructor"
+    },
+    {
+      "_id": "bcff23c106ca749cc836b86e",
+      "email": "scheduling.lecturer019@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 019",
+      "name": "Scheduling Lecturer 019",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "12545d151d747d0ff04b3403",
+      "email": "scheduling.instructor032@guc.edu.eg",
+      "fullName": "Scheduling Instructor 032",
+      "name": "Scheduling Instructor 032",
+      "role": "Instructor"
+    },
+    {
+      "_id": "2068002a1f0bc496e00d9f55",
+      "email": "scheduling.lecturer020@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 020",
+      "name": "Scheduling Lecturer 020",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "e431d52252b25c863a54f6b5",
+      "email": "scheduling.lecturer021@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 021",
+      "name": "Scheduling Lecturer 021",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "f7b531ae9cefcd018a1d1d2e",
+      "email": "scheduling.lecturer022@guc.edu.eg",
+      "fullName": "Scheduling Lecturer 022",
+      "name": "Scheduling Lecturer 022",
+      "role": "Lecturer"
+    },
+    {
+      "_id": "5b9fa99fc0ff50aec249fe69",
+      "email": "scheduling.instructor033@guc.edu.eg",
+      "fullName": "Scheduling Instructor 033",
+      "name": "Scheduling Instructor 033",
+      "role": "Instructor"
+    }
+  ],
+  "roomChanges": [
+    {
+      "offering": "2412e010f25d0534abca6c1b",
+      "slotId": "c8050d3eeab33672d1199524",
+      "previousRoom": "DMET-5-1-5",
+      "room": "Teaching Room 001"
+    },
+    {
+      "offering": "2412e010f25d0534abca6c1b",
+      "slotId": "d6b03e211b66f2aedaf323bc",
+      "previousRoom": "DMET-5-1-6",
+      "room": "Teaching Room 001"
+    },
+    {
+      "offering": "2412e010f25d0534abca6c1b",
+      "slotId": "65ba61e417ddab2d4ca29bde",
+      "previousRoom": "DMET-5-1-7",
+      "room": "Teaching Room 001"
+    },
+    {
+      "offering": "42693369cddee367426aa64a",
+      "slotId": "5d6db542242756c1183dc15f",
+      "previousRoom": "CS-7-1-1",
+      "room": "Teaching Room 001"
+    },
+    {
+      "offering": "42693369cddee367426aa64a",
+      "slotId": "dfd1f4cea4bef1adeab32a99",
+      "previousRoom": "CS-7-1-2",
+      "room": "Teaching Room 001"
+    },
+    {
+      "offering": "42693369cddee367426aa64a",
+      "slotId": "a161c038c74acb75d398ff47",
+      "previousRoom": "CS-7-1-3",
+      "room": "Teaching Room 001"
+    },
+    {
+      "offering": "20e16de9f3e425da7d3ee19b",
+      "slotId": "6668f76410f2050447cc091a",
+      "previousRoom": "DMET-5-1-8",
+      "room": "Teaching Room 001"
+    },
+    {
+      "offering": "20e16de9f3e425da7d3ee19b",
+      "slotId": "f5c50371bc751c23c6ec1380",
+      "previousRoom": "DMET-5-1-9",
+      "room": "Teaching Room 001"
+    },
+    {
+      "offering": "d20a5e01f4556e6a1ed9c37a",
+      "slotId": "b93da958b8dd623be4f7b604",
+      "previousRoom": "DMET-5-1-1",
+      "room": "Teaching Room 002"
+    },
+    {
+      "offering": "d20a5e01f4556e6a1ed9c37a",
+      "slotId": "c1e18706c96aafbc154b302d",
+      "previousRoom": "DMET-5-1-2",
+      "room": "Teaching Room 002"
+    },
+    {
+      "offering": "360628dc7923cd0228802afb",
+      "slotId": "19ef37ca3013e0084279a22e",
+      "previousRoom": "CS-3-1-1",
+      "room": "Teaching Room 003"
+    },
+    {
+      "offering": "360628dc7923cd0228802afb",
+      "slotId": "a3456f82e0398c63ad6929a2",
+      "previousRoom": "CS-3-1-2",
+      "room": "Teaching Room 003"
+    },
+    {
+      "offering": "705e6791d44200b3ca8c3207",
+      "slotId": "72e64fe22e1399b270668c15",
+      "previousRoom": "CS-7-1-4",
+      "room": "Teaching Room 001"
+    },
+    {
+      "offering": "705e6791d44200b3ca8c3207",
+      "slotId": "8d3b4d1340ae2b50612d7e42",
+      "previousRoom": "CS-7-1-5",
+      "room": "Teaching Room 002"
+    },
+    {
+      "offering": "70bc8e4192be1842f96c22a5",
+      "slotId": "487203e6fc443d5ed9c69878",
+      "previousRoom": "DMET-5-1-3",
+      "room": "Teaching Room 002"
+    },
+    {
+      "offering": "70bc8e4192be1842f96c22a5",
+      "slotId": "da59fcb6ba1e59ff69f006f0",
+      "previousRoom": "DMET-5-1-4",
+      "room": "Teaching Room 002"
+    },
+    {
+      "offering": "8c239501264b9ae2093baca1",
+      "slotId": "a7783b1ab6db80a6b5fb6d82",
+      "previousRoom": "DMET-9-1-1",
+      "room": "Teaching Room 004"
+    },
+    {
+      "offering": "8c239501264b9ae2093baca1",
+      "slotId": "3630e98d2ec3493ac5d6e777",
+      "previousRoom": "DMET-9-1-2",
+      "room": "Teaching Room 004"
+    },
+    {
+      "offering": "a1d13c8e8f67f8234b0350f2",
+      "slotId": "5df3636fdef1139ca647c1da",
+      "previousRoom": "CS-3-1-4",
+      "room": "Teaching Room 003"
+    },
+    {
+      "offering": "a1d13c8e8f67f8234b0350f2",
+      "slotId": "0f800ab9cb8274a72a8e8a1b",
+      "previousRoom": "CS-3-1-5",
+      "room": "Teaching Room 003"
+    },
+    {
+      "offering": "cb7e26e23d9db376f03f1606",
+      "slotId": "70215cacc7df6f5a128cbd5c",
+      "previousRoom": "CS-7-1-6",
+      "room": "Teaching Room 002"
+    },
+    {
+      "offering": "cb7e26e23d9db376f03f1606",
+      "slotId": "57cbe8411aa7366ffa0a691d",
+      "previousRoom": "CS-7-1-7",
+      "room": "Teaching Room 002"
+    },
+    {
+      "offering": "7c91c7cfe82fa629c00b2f79",
+      "slotId": "7189463fb4f0bd603e7f76e9",
+      "previousRoom": "DMET-9-1-6",
+      "room": "Teaching Room 003"
+    },
+    {
+      "offering": "7c91c7cfe82fa629c00b2f79",
+      "slotId": "26432c90fa7694fe3282a13e",
+      "previousRoom": "DMET-9-1-7",
+      "room": "Teaching Room 003"
+    },
+    {
+      "offering": "cdfae213cfff557e2e816453",
+      "slotId": "21822495b09c5f07695802d5",
+      "previousRoom": "DMET-9-1-3",
+      "room": "Teaching Room 003"
+    },
+    {
+      "offering": "cdfae213cfff557e2e816453",
+      "slotId": "9cfb3917eda72ce8886ec1d4",
+      "previousRoom": "DMET-9-1-4",
+      "room": "Teaching Room 004"
+    },
+    {
+      "offering": "dd0ab77dd88a25ca086b72eb",
+      "slotId": "9e99b823176bf7410eef750e",
+      "previousRoom": "DMET-9-1-8",
+      "room": "Teaching Room 002"
+    },
+    {
+      "offering": "dd0ab77dd88a25ca086b72eb",
+      "slotId": "f8d968ee00729c8e3f9b79f1",
+      "previousRoom": "DMET-9-1-9",
+      "room": "Teaching Room 002"
+    },
+    {
+      "offering": "f8c709011389b0dd23457e48",
+      "slotId": "0a22f7fde9e6b4ba7e6049bb",
+      "previousRoom": "CS-7-1-8",
+      "room": "Teaching Room 003"
+    },
+    {
+      "offering": "f8c709011389b0dd23457e48",
+      "slotId": "da8c877d41830af127ed153d",
+      "previousRoom": "CS-7-1-9",
+      "room": "Teaching Room 003"
+    },
+    {
+      "offering": "10c16816e27652d508d02a18",
+      "slotId": "c61e7f591731a59c33fe311a",
+      "previousRoom": "CS-3-1-6",
+      "room": "Teaching Room 004"
+    },
+    {
+      "offering": "434ab34d61619618f516a755",
+      "slotId": "9ced96ef3424e3c8c65d0098",
+      "previousRoom": "CS-7-1-11",
+      "room": "Teaching Room 001"
+    },
+    {
+      "offering": "8db8a3ecdc3fbbb04f26b924",
+      "slotId": "757f0245431cc8c6104ce8e1",
+      "previousRoom": "CS-3-1-3",
+      "room": "Teaching Room 004"
+    },
+    {
+      "offering": "e52446799be7f2f7922a091d",
+      "slotId": "19c42b2dc0359e65da846be7",
+      "previousRoom": "DMET-9-1-5",
+      "room": "Teaching Room 004"
+    },
+    {
+      "offering": "fb55372e02e90b59bf47439d",
+      "slotId": "5aa67f7187d4593b83c8b5a4",
+      "previousRoom": "CS-7-1-10",
+      "room": "Teaching Room 001"
+    }
+  ]
+}

@@ -12,6 +12,9 @@ export function slotsOverlap(a, b) {
   return a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime;
 }
 
+export const offeringResourceKey = value => String(value ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+const sameResource = (a, b) => Boolean(offeringResourceKey(a)) && offeringResourceKey(a) === offeringResourceKey(b);
+
 export function offeringSlotConflictError(slots, externalSlots = [], eligibleMajorGroups = []) {
   slots = slots.map(slot => ({ ...slot, major: effectiveSlotMajor(slot, eligibleMajorGroups) }));
   externalSlots = externalSlots.map(slot => ({ ...slot, major: effectiveSlotMajor(slot, slot.eligibleMajorGroups) }));
@@ -30,8 +33,8 @@ export function offeringSlotConflictError(slots, externalSlots = [], eligibleMaj
         return 'A tutorial/lab for Group ' + a.groupNumber + ' overlaps with its own lecture.';
       }
       if (slotMajorsOverlap(a,b) && sameOfferingGroup(a.groupNumber, b.groupNumber) && a.componentType === 'lecture' && b.componentType === 'lecture') return 'Timetable conflict: group ' + a.groupNumber + ' has overlapping lectures.';
-      if (a.room && a.room === b.room) return 'Timetable conflict: room ' + a.room + ' is double-booked.';
-      if (a.instructor && a.instructor === b.instructor) return 'Timetable conflict: instructor ' + a.instructor + ' is double-booked.';
+      if (sameResource(a.room, b.room)) return 'Timetable conflict: room ' + a.room + ' is double-booked.';
+      if (sameResource(a.instructorKey || a.instructor, b.instructorKey || b.instructor)) return 'Timetable conflict: instructor ' + a.instructor + ' is double-booked.';
       if (slotMajorsOverlap(a,b) && sameOfferingGroup(a.groupNumber, b.groupNumber) && sameTutorial(a.tutorialNumber, b.tutorialNumber) && ['tutorial', 'lab'].includes(a.componentType) && ['tutorial', 'lab'].includes(b.componentType)) return 'Timetable conflict: group ' + a.groupNumber + ' has overlapping tutorial/lab meetings.';
     }
     for (const b of externalSlots) {
@@ -40,8 +43,8 @@ export function offeringSlotConflictError(slots, externalSlots = [], eligibleMaj
       if (cohort && sameOfferingGroup(a.groupNumber, b.groupNumber) && tracksAttendTogether(a, b)) {
         return `Timetable conflict: Group ${a.groupNumber} has overlapping ${a.componentType} and ${b.componentType} meetings in semester ${cohort.semester}${b.courseCode ? ' with ' + b.courseCode : ''}.`;
       }
-      if (a.room && a.room === b.room) return 'Timetable conflict: room ' + a.room + ' is already occupied by another course.';
-      if (a.instructor && a.instructor === b.instructor) return 'Timetable conflict: instructor ' + a.instructor + ' is already scheduled in another course.';
+      if (sameResource(a.room, b.room)) return 'Timetable conflict: room ' + a.room + ' is already occupied by another course.';
+      if (sameResource(a.instructorKey || a.instructor, b.instructorKey || b.instructor)) return 'Timetable conflict: instructor ' + a.instructor + ' is already scheduled in another course.';
     }
   }
   return null;

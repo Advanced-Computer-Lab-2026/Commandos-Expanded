@@ -7,9 +7,7 @@
 .ed-shell .offering-session-dot { width:12px; height:12px; flex:none; border-radius:50%; background:#7ba68a; }
 .ed-shell .offering-session-dot.is-tutorial { background:#d7b252; }
 .ed-shell .offering-session-dot.is-lab { background:#b399d0; }
-.ed-shell .ed-main .offering-other-courses { display:flex; flex-direction:row; align-items:center; gap:8px; margin:0 0 0 auto; font-size:16px; font-weight:400; }
-.ed-shell .offering-other-courses input { width:18px; height:18px; margin:0; }
-.ed-shell .ed-main .offering-schedule-toolbar .offering-autosave-status { margin:0; font-size:14px; color:var(--forest-dark); }
+.ed-shell .ed-main .offering-schedule-toolbar .offering-autosave-status { margin:0 0 0 auto; font-size:14px; color:var(--forest-dark); }
 .ed-shell .offering-calendar-stage { position:relative; min-width:0; }
 .ed-shell .offering-calendar td:hover { background:#f0f5f2; }
 .ed-shell .ed-main .offering-calendar .offering-calendar-add { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; border:0; background:transparent; color:var(--forest); border-radius:0; padding:0; width:100%; height:100%; }
@@ -34,7 +32,7 @@
 .ed-shell .ed-main .offering-slot-remove { color:var(--danger); border-color:#c97a6e; }
 @media(max-width:800px) {
   .ed-shell .offering-slot-drawer { position:fixed; inset:76px 12px 12px; width:auto; max-height:calc(100dvh - 88px); margin:0; box-shadow:0 3px 24px #18362d35; }
-  .ed-shell .offering-other-courses { margin-left:0; }
+  .ed-shell .ed-main .offering-schedule-toolbar .offering-autosave-status { margin-left:0; }
 }
 @media(max-width:450px) {
   .ed-shell .offering-slot-drawer { padding:16px; }

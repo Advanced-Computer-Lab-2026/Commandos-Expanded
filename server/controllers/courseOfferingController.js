@@ -2,9 +2,9 @@ import User from '../models/User.js';
 import { normalizeSlotMajor, defaultSlotMajor, slotAllowsMajor } from '../utils/slotMajor.js';
 import { meetingsOverlap, tracksAttendTogether, sameTutorial, sameOfferingGroup } from '../utils/offeringTracks.js';
 import { exclusiveGroupConflict } from '../utils/templateGroupReservations.js';
-import { offeringSlotConflictError } from '../utils/offeringConflicts.js';
+import { offeringResourceKey, offeringSlotConflictError } from '../utils/offeringConflicts.js';
 // Register the model used by offering instructor references for standalone route loading.
-import '../models/Instructors.js';
+import Instructor from '../models/Instructors.js';
 import { offeringSlotDetailsError, defaultOfferingGroups } from '../utils/offeringValidation.js';
 import mongoose from 'mongoose';
 import CourseOffering from '../models/CourseOffering.js';
@@ -86,7 +86,14 @@ export const createCourseOffering = async (req, res) => {
       slots: capacitySlots(slots || [])
     });
 
-    await newOffering.save();
+    await mongoose.connection.transaction(async session => {
+      // Serialize competing room/instructor reservations across offerings in this term.
+      const lock = await AcademicTerm.updateOne({ _id: term }, { $inc: { __v: 1 } }, { session });
+      if (!lock.matchedCount) { const error = new Error('Academic term not found.'); error.status = 404; throw error; }
+      const conflict = await validateSlots(term, newOffering.slots.toObject(), null, effectiveMajorGroups, session);
+      if (conflict) { const error = new Error(conflict); error.status = 400; throw error; }
+      await newOffering.save({ session });
+    });
     res.status(201).json(newOffering);
   } catch (error) {
     res.status(error.code === 11000 ? 409 : error.name === 'ValidationError' || error.name === 'CastError' ? 400 : error.status || 500).json({ message: error.status || ['ValidationError', 'CastError'].includes(error.name) ? error.message : 'Error creating course offering', ...(error.fields ? { fields: error.fields } : {}) });
@@ -130,12 +137,22 @@ export const getCourseOfferingById = async (req, res) => {
 };
 
 // Helper function to validate slot collisions
-async function validateSlots(termId, slots, excludeOfferingId = null, eligibleMajorGroups = []) {
+async function validateSlots(termId, slots, excludeOfferingId = null, eligibleMajorGroups = [], session = null) {
   const query = { term: termId };
   if (excludeOfferingId) {
     query._id = { $ne: excludeOfferingId };
   }
-  const otherOfferings = await CourseOffering.find(query).populate('course');
+  const [otherOfferings, instructors] = await Promise.all([
+    CourseOffering.find(query).populate('course').session(session),
+    Instructor.find().select('fullName name email').session(session).lean(),
+  ]);
+  const aliases = new Map();
+  for (const person of instructors) {
+    for (const value of [person.fullName, person.name, person.email, String(person._id)]) {
+      if (value) aliases.set(offeringResourceKey(value), String(person._id));
+    }
+  }
+  const identity = slot => ({ ...slot, instructorKey: aliases.get(offeringResourceKey(slot.instructor)) || offeringResourceKey(slot.instructor) });
   
   const otherSlots = [];
   otherOfferings.forEach(off => {
@@ -145,7 +162,7 @@ async function validateSlots(termId, slots, excludeOfferingId = null, eligibleMa
     }
   });
 
-  return offeringSlotConflictError(slots, otherSlots, eligibleMajorGroups);
+  return offeringSlotConflictError(slots.map(identity), otherSlots.map(identity), eligibleMajorGroups);
 }
 
 // Req 25: update a course offering or one of its lecture, tutorial or lab slots
@@ -258,6 +275,10 @@ export const updateCourseOffering = async (req, res) => {
     let updated;
     try {
       await session.withTransaction(async () => {
+        const lock = await AcademicTerm.updateOne({ _id: targetTerm._id }, { $inc: { __v: 1 } }, { session });
+        if (!lock.matchedCount) { const error = new Error('Academic term not found.'); error.status = 404; throw error; }
+        const conflict = await validateSlots(targetTerm._id, offering.slots.toObject(), id, effectiveMajorGroups, session);
+        if (conflict) { const error = new Error(conflict); error.status = 400; throw error; }
         // Read and write dependent snapshots in the same transaction as the offering.
         const replacements = new Map(offering.slots.map(slot => [String(slot._id), slot]));
         const fields = ['major', 'componentType', 'groupNumber', 'tutorialNumber', 'day', 'startTime', 'endTime', 'room'];

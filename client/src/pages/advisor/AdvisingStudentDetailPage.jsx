@@ -30,13 +30,7 @@ export default function AdvisingStudentDetailPage() {
   const resource = useAdvisingResource(`/advising/students/${id}`, { keepPrevious: true });
   const student = resource.data?.student;
   const studentOnProbation = student?.gpa >= 3.7 || student?.academicStanding === 'Probation';
-  const assignedAdvisorId = student?.assignedAdvisor?.id ?? student?.assignedAdvisor?._id ?? student?.assignedAdvisor;
-  const studentAssignedToAdvisor = assignedAdvisorId && String(assignedAdvisorId) === String(user._id);
-  const extraHoursBlockedReason = studentOnProbation
-    ? 'Probation students cannot receive extra hours'
-    : user.role === 'Advisor' && !studentAssignedToAdvisor
-      ? 'Extra hours can only be requested for your assigned students.'
-      : '';
+  const extraHoursBlockedReason = studentOnProbation ? 'Probation students cannot receive extra hours' : '';
 
   const [scheduleRevision, setScheduleRevision] = useState(0);
   const [showExtraHoursModal, setShowExtraHoursModal] = useState(false);

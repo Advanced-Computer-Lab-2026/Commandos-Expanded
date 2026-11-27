@@ -628,9 +628,9 @@ test('83 selection preview reports a short error and recovery without creating r
   assert.equal((await Schedule.findById(schedule._id)).selectedCourses.length, 1);
 });
 
-test('83 selection preview enforces advisor ownership, role and valid input', async () => {
+test('83 extra-hour requests enforce advisor role and valid input', async () => {
   const body = { studentId: id(student), termId: id(term), courses: [{ courseId: id(course) }] };
-  for (const actor of [student, coordinator, otherAdvisor]) {
+  for (const actor of [student, coordinator]) {
     assert.equal((await http(actor, '/api/extra-hours/requests/preview', 'POST', body)).status, 403);
     assert.equal((await http(actor, '/api/extra-hours/requests', 'POST', body)).status, 403);
     assert.equal((await http(actor, `/api/extra-hours/available-courses?studentId=${id(student)}&termId=${id(term)}`)).status, 403);
@@ -638,6 +638,25 @@ test('83 selection preview enforces advisor ownership, role and valid input', as
   assert.equal((await http(advisor, '/api/extra-hours/requests/preview', 'POST', { ...body, courses: [] })).status, 400);
   assert.equal(await ExtraHoursRequest.countDocuments(), 0);
 });
+for (const assigned of [true, false]) {
+  test(`83 another advisor can request extra hours for ${assigned ? 'someone else’s' : 'an unassigned'} advising student`, async () => {
+    await fullOrdinaryLoadIfEmpty();
+    if (!assigned) await User.updateOne({ _id: student._id }, { $set: { assignedAdvisor: null } });
+    const root = '/api/extra-hours';
+    const body = { studentId: id(student), termId: id(term), courses: [{ courseId: id(course) }] };
+    const available = await http(otherAdvisor, `${root}/available-courses?studentId=${id(student)}&termId=${id(term)}`);
+    assert.equal(available.status, 200);
+    assert(available.body.some(row => row.courseId === id(course)));
+    const preview = await http(otherAdvisor, `${root}/requests/preview`, 'POST', body);
+    assert.equal(preview.status, 200);
+    assert.equal(preview.body.eligible, true);
+    const submitted = await http(otherAdvisor, `${root}/requests`, 'POST', body);
+    assert.equal(submitted.status, 201, JSON.stringify(submitted.body));
+    assert.equal(submitted.body.advisor, id(otherAdvisor));
+    assert.equal((await User.findById(student._id).lean()).assignedAdvisor?.toString() ?? null, assigned ? id(advisor) : null);
+    assert.equal((await http(otherAdvisor, `${root}/requests/${id(submitted.body)}`)).status, 200);
+  });
+}
 for (const normalHours of [0, 27]) test(`83 prevents invalid extra-hour requests for an actual load of ${normalHours}/28`, async () => {
   await User.updateOne({ _id: student._id }, { $set: { currentSemester: 7 } });
   await setScheduledHours(normalHours);

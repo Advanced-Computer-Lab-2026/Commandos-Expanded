@@ -22,6 +22,7 @@ export default function OfferingScheduleWorkspace({ course, formData, setFormDat
   const [types, setTypes] = useState(TYPES);
   const [editor, setEditor] = useState(null);
   const [move, setMove] = useState(null);
+  const [slotToRemove, setSlotToRemove] = useState(null);
   const [error, setError] = useState('');
   const headingId = useId();
   const panelRef = useRef(null), triggerRef = useRef(null);
@@ -31,6 +32,10 @@ export default function OfferingScheduleWorkspace({ course, formData, setFormDat
   const proposedSlots = draft ? editor.mode === 'add' ? [...formData.slots, draft] : replaceEditedSlot(formData.slots, draft) : formData.slots;
   const conflict = offeringSlotConflictError(proposedSlots, allTermSlots, formData.eligibleMajorGroups);
   const issue = validation || conflict;
+  // A submitted add form must describe its current values, not an earlier attempt.
+  const currentError = editor?.mode === 'add' && error
+    ? issue || (!draft?.instructor?.trim() ? 'Select an instructor.' : '')
+    : error;
 
   const editorMode = editor?.mode, editorKey = editor?.key;
   useEffect(() => { if (editorMode) panelRef.current?.querySelector('button')?.focus(); }, [editorMode, editorKey]);
@@ -57,7 +62,7 @@ export default function OfferingScheduleWorkspace({ course, formData, setFormDat
   };
   const remove = () => {
     if (disabled || !editingSlot || (editingSlot.assignedStudentCount || 0) > 0) return;
-    setFormData(previous => ({ ...previous, slots:previous.slots.filter(slot => slotKey(slot) !== editor.key) })); close();
+    setSlotToRemove({ key:editor.key, slot:{ ...editingSlot } });
   };
   const drop = (event, day, index) => {
     event.preventDefault();
@@ -74,6 +79,15 @@ export default function OfferingScheduleWorkspace({ course, formData, setFormDat
   };
 
   return <div className="offering-schedule-workspace">
+    {slotToRemove && <ConfirmDialog title="Remove slot?" description={`${course?.code} · ${sessionLabel(slotToRemove.slot)} · ${slotToRemove.slot.day} ${slotToRemove.slot.startTime}–${slotToRemove.slot.endTime}. Removing this slot saves the change automatically.`} confirmLabel="Remove slot" destructive busy={disabled} onClose={() => setSlotToRemove(null)} onConfirm={() => {
+      if (disabled) return;
+      const current = formData.slots.find(slot => slotKey(slot) === slotToRemove.key);
+      if (!current || JSON.stringify(current) !== JSON.stringify(slotToRemove.slot) || (current.assignedStudentCount || 0) > 0) {
+        setError('This slot changed. Select it again before removing it.'); setSlotToRemove(null); return;
+      }
+      setFormData(previous => ({ ...previous, slots:previous.slots.filter(slot => slotKey(slot) !== slotToRemove.key) }));
+      setSlotToRemove(null); close();
+    }} />}
     <div className="offering-schedule-toolbar">
       <div className="offering-session-filters" role="group" aria-label="Session types">
         {TYPES.map(type => <button key={type} type="button" aria-pressed={types.includes(type)} onClick={() => setTypes(previous => previous.includes(type) ? previous.filter(item => item !== type) : [...previous, type])}><span className={`offering-session-dot is-${type}`} />{title(type)}</button>)}
@@ -105,7 +119,7 @@ export default function OfferingScheduleWorkspace({ course, formData, setFormDat
           <label className="offering-slot-field-wide">Capacity<input type="number" min={Math.max(1, draft.assignedStudentCount || 0)} value={draft.maxCapacity ?? ''} onChange={event => change({ maxCapacity:event.target.value === '' ? '' : Number(event.target.value) })} /></label>
         </div>
         <p className="help">Assigned students: {draft.assignedStudentCount || 0} · Remaining: {Math.max(0, (draft.maxCapacity || 0) - (draft.assignedStudentCount || 0))}</p>
-        {(error || (editor.mode === 'edit' && issue)) ? <p className="form-error" role="alert">{error || issue}</p> : !issue && <p className="offering-slot-valid"><Check size={18} />No timetable conflicts</p>}
+        {(currentError || (editor.mode === 'edit' && issue)) ? <p className="form-error" role="alert">{currentError || issue}</p> : !issue && <p className="offering-slot-valid"><Check size={18} />No timetable conflicts</p>}
         <footer><span>Changes save automatically</span>{editor.mode === 'add' ? <button className="primary" type="button" onClick={commitAdd}><Plus size={18} />Add slot</button> : <button className="secondary offering-slot-remove" type="button" disabled={(draft.assignedStudentCount || 0) > 0} onClick={remove}><Trash2 size={18} />Remove slot</button>}</footer>
         {editor.mode === 'edit' && (draft.assignedStudentCount || 0) > 0 && <p className="help">Move assigned students before removing this slot. Schedule and template references are also checked when saving.</p>}
       </section>}

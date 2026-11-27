@@ -2,25 +2,39 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { slotKey, replaceEditedSlot } from '../../client/src/utils/offeringSlots.js';
 import { capacitySlots } from '../controllers/courseOfferingController.js';
-import { offeringInstructorSelectionError } from '../../client/src/utils/offeringInstructors.js';
+import { offeringInstructorSelectionError, offeringInstructorSelectionHint } from '../../client/src/utils/offeringInstructors.js';
+
+const mixedCourse = { lectureHours: 2, tutorialHours: 2, labHours: 0 };
 
 test('offering creation requires a lecturer as well as an instructor', () => {
   const selected = [
     { _id: 'amira', fullName: 'Amira Yassin', role: 'Instructor' },
     { _id: 'ahmed', fullName: 'Ahmed Mostafa', role: 'Instructor' },
   ];
-  assert.match(offeringInstructorSelectionError([]), /one lecturer and one instructor/);
-  assert.match(offeringInstructorSelectionError(selected), /one lecturer/);
-  assert.match(offeringInstructorSelectionError([{ role: 'Lecturer' }, { role: 'Lecturer' }]), /one instructor/);
-  assert.equal(offeringInstructorSelectionError([...selected, { role: 'Lecturer' }]), '');
+  assert.match(offeringInstructorSelectionError([], mixedCourse), /one lecturer and one instructor/);
+  assert.match(offeringInstructorSelectionError(selected, mixedCourse), /one lecturer/);
+  assert.match(offeringInstructorSelectionError([{ role: 'Lecturer' }, { role: 'Lecturer' }], mixedCourse), /one instructor/);
+  assert.equal(offeringInstructorSelectionError([...selected, { role: 'Lecturer' }], mixedCourse), '');
 });
 
 test('removing either required role blocks progression again', () => {
   const selected = [{ role: 'Lecturer' }, { role: 'Instructor' }];
-  assert.equal(offeringInstructorSelectionError(selected), '');
-  assert.match(offeringInstructorSelectionError(selected.slice(0, 1)), /one instructor/);
-  assert.match(offeringInstructorSelectionError(selected.slice(1)), /one lecturer/);
-  assert.match(offeringInstructorSelectionError([{ role: 'Lecturer' }, { role: 'Teaching Assistant' }]), /one instructor/);
+  assert.equal(offeringInstructorSelectionError(selected, mixedCourse), '');
+  assert.match(offeringInstructorSelectionError(selected.slice(0, 1), mixedCourse), /one instructor/);
+  assert.match(offeringInstructorSelectionError(selected.slice(1), mixedCourse), /one lecturer/);
+  assert.match(offeringInstructorSelectionError([{ role: 'Lecturer' }, { role: 'Teaching Assistant' }], mixedCourse), /one instructor/);
+});
+
+test('catalogue hours determine the required teaching roles for every component combination', () => {
+  for (let mask = 1; mask < 8; mask++) {
+    const course = { lectureHours: mask & 1 ? 2 : 0, tutorialHours: mask & 2 ? 2 : 0, labHours: mask & 4 ? 2 : 0 };
+    const lecturer = { role: 'Lecturer' }, instructor = { role: 'Instructor' };
+    const expected = [course.lectureHours ? lecturer : null, course.tutorialHours || course.labHours ? instructor : null].filter(Boolean);
+    assert.equal(offeringInstructorSelectionError(expected, course), '');
+    assert.ok(offeringInstructorSelectionError([], course));
+    for (const person of expected) assert.ok(offeringInstructorSelectionError(expected.filter(item => item !== person), course));
+    assert.equal(offeringInstructorSelectionHint(course), `Select at least ${expected.map(person => `one ${person.role.toLowerCase()}`).join(' and ')}.`);
+  }
 });
 
 for (const componentType of ['lecture', 'tutorial', 'lab']) {

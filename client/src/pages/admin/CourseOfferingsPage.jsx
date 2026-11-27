@@ -33,6 +33,7 @@ export default function CourseOfferingsPage() {
   const [keyword,setKeyword] = useState(query.get('search') || '');
   const [review, setReview] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
+  const [publicationErrors, setPublicationErrors] = useState([]);
   const [outcomes, setOutcomes] = useState([]);
   const [retryKind, setRetryKind] = useState('');
   const [failedPublish, setFailedPublish] = useState([]);
@@ -146,21 +147,27 @@ export default function CourseOfferingsPage() {
 
   async function publishRecords(records) {
     if (mutation.current) return;
-    mutation.current = true; setSaving(true); setError('');
+    mutation.current = true; setSaving(true); setError(''); setPublicationErrors([]);
     try {
       const results = await settleOfferingUpdates(records, item => updateCourseOffering(item._id, { isPublished: !item.isPublished }));
       setOutcomes(results); setRetryKind('publish'); setFailedPublish(records.filter(item => results.some(result => !result.success && result.id === item._id)));
+      const failures = results.filter(item => !item.success);
+      setPublicationErrors(failures);
+      if (!failures.length) setConfirmation(null);
+      else setConfirmation(current => current ? { ...current, action: () => publishRecords(records.filter(item => failures.some(failure => failure.id === item._id))) } : current);
       setNotice(`${results.filter(item => item.success).length} succeeded · ${results.filter(item => !item.success).length} failed.`);
       await loadOfferings();
-    } finally { mutation.current = false; setSaving(false); setConfirmation(null); }
+    } finally { mutation.current = false; setSaving(false); }
   }
   const togglePublish = (id) => {
+    setPublicationErrors([]);
     const offering = offerings.find(item => item._id === id);
     if (offering) setConfirmation({ destructive:offering.isPublished, title: `${offering.isPublished ? 'Unpublish' : 'Publish'} ${offering.course?.code}?`,
       description: `Offering ${offering._id} · ${offering.term?.name || offering.season}. Existing server assignment and scheduling rules still apply.`,
       label: offering.isPublished ? 'Unpublish offering' : 'Publish offering', action: () => publishRecords([offering]) });
   };
   const handleBulkPublish = () => {
+    setPublicationErrors([]);
     const records = offerings.filter(item => !item.isPublished);
     setConfirmation({ title: `Publish ${records.length} offerings?`, description: `All unpublished offerings in ${terms.find(item => item._id === selectedTerm)?.name || 'this term'} will be published. Each result will be reported separately.`, label: 'Publish offerings', records,
       action: () => publishRecords(records) });
@@ -403,7 +410,7 @@ export default function CourseOfferingsPage() {
 
       </section>
       <UnsavedChangesDialog guard={guard} busy={saving} onReview={changed.length && !slotEditor ? () => setReview(true) : undefined} />
-      {confirmation && <ConfirmDialog destructive={confirmation.destructive} title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label} onConfirm={confirmation.action} onClose={() => setConfirmation(null)} busy={saving}>{confirmation.records && <ul>{confirmation.records.map(item => <li key={item._id}>{item.course?.code} · {item._id}</li>)}</ul>}</ConfirmDialog>}
+      {confirmation && <ConfirmDialog destructive={confirmation.destructive} title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label} onConfirm={confirmation.action} onClose={() => { setConfirmation(null); setPublicationErrors([]); }} busy={saving}>{confirmation.records && <ul>{confirmation.records.map(item => <li key={item._id}>{item.course?.code} · {item._id}</li>)}</ul>}{publicationErrors.length > 0 && <div className="form-error" role="alert">{publicationErrors.map(item => <p key={item.id}>{item.error}</p>)}</div>}</ConfirmDialog>}
       {review && <ConfirmDialog title={`Review ${changed.length} changed offerings`} description="Only these exact offering records will be updated. Server validation runs again before each save." confirmLabel="Save reviewed changes" onConfirm={handleConfirmEdit} onClose={() => setReview(false)} busy={saving}><ul>{changed.map(item => <li key={item._id}><strong>{item.course?.code} · {item._id}</strong><p>{offerings.find(original => original._id === item._id)?.slots.length || 0} original slots → {item.slots.length} draft slots</p>{item.slots.map((slot, index) => { const original = offerings.find(original => original._id === item._id)?.slots.find(old => old._id === slot._id) || offerings.find(original => original._id === item._id)?.slots[index]; return JSON.stringify(slot) !== JSON.stringify(original) ? <p key={slot._id || index}>{slot.componentType} G{slot.groupNumber}: {original?.day} {original?.startTime}–{original?.endTime} → {slot.day} {slot.startTime}–{slot.endTime}; room {original?.room} → {slot.room}; maximum {original?.maxCapacity} → {slot.maxCapacity}</p> : null; })}</li>)}</ul></ConfirmDialog>}
       {viewOffering && <OfferingSlotListDrawer offering={viewOffering} onClose={() => setViewOffering(null)} />}
       {deleteOffering && <DeleteOfferingDialog offering={deleteOffering} busy={saving} error={deleteError} onConfirm={handleDelete} onClose={() => setDeleteOffering(null)} />}

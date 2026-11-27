@@ -3,11 +3,11 @@ import Modal from '../admin/Modal';
 
 /* Shown after an advisor was added to / removed from the advising roster: an animated check mark, what happened,
    and whether the notification email went out. */
-export default function AdvisorResultDialog({ kind, advisor, student, previousAdvisor, unassignedStudents = 0, emailSent, emailPending, onClose }) {
+export default function AdvisorResultDialog({ kind, advisor, student, previousAdvisor, unassignedStudents = 0, emailSent, emailPending, emailSuppressed, onClose }) {
   const added = kind === 'added';
   const assigned = kind === 'assigned';
   const title = assigned ? (previousAdvisor ? 'Advisor reassigned' : 'Advisor assigned') : added ? 'Advisor added' : 'Advisor removed';
-  const emailState = emailSent ? 'sent' : emailPending ? 'pending' : 'failed';
+  const emailState = emailSent ? 'sent' : emailPending ? 'pending' : emailSuppressed ? 'suppressed' : 'failed';
   const students = unassignedStudents === 1 ? '1 student was' : `${unassignedStudents} students were`;
   return <Modal title={title} onClose={onClose} role="alertdialog" showClose={false} bare>
     <div className="advisor-result">
@@ -26,6 +26,7 @@ export default function AdvisorResultDialog({ kind, advisor, student, previousAd
         {emailState === 'sent' && <><Check size={15} aria-hidden="true" /><Mail size={15} aria-hidden="true" /> Notification email sent to {advisor.email}</>}
         {emailState === 'pending' && <><Loader2 size={15} className="advisor-result-spin" aria-hidden="true" /> Notification email is still being sent</>}
         {emailState === 'failed' && <><AlertTriangle size={15} aria-hidden="true" /> The notification email could not be sent</>}
+        {emailState === 'suppressed' && <><Mail size={15} aria-hidden="true" /> Email skipped: this recipient is not enabled for email delivery.</>}
       </p>}
       <button type="button" className="add-advisor-submit advisor-result-done" onClick={onClose} data-autofocus>Done</button>
     </div>

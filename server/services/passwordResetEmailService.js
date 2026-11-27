@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { ApiError } from '../utils/ApiError.js';
+import { isEmailRecipientAllowed, suppressedEmailDelivery } from '../utils/emailRecipientPolicy.js';
 
 // Separate from advisor mail: password reset must never use a console transport.
 export function passwordResetConfiguration() {
@@ -22,6 +23,7 @@ export function passwordResetConfiguration() {
 }
 
 export async function sendPasswordResetEmail(email, code, configuration) {
+  if (!isEmailRecipientAllowed(email)) return suppressedEmailDelivery();
   const transporter = nodemailer.createTransport(configuration.transport);
   try {
     const result = await transporter.sendMail({

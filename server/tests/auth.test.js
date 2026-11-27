@@ -11,11 +11,13 @@ import AcademicTerm from '../models/AcademicTerm.js';
 let server, base, passwordHash;
 let users = [];
 const originalSecret = process.env.JWT_SECRET;
+const originalEmailAllowlist = process.env.EMAIL_RECIPIENT_ALLOWLIST;
 const secret = 'offline-auth-tests-only';
 const password = 'Login-test-password!';
 const id = 'a'.repeat(24);
 
 before(async () => {
+  process.env.EMAIL_RECIPIENT_ALLOWLIST = 'test@guc.edu.eg,test@student.guc.edu.eg';
   process.env.JWT_SECRET = secret;
   passwordHash = await bcrypt.hash(password, 4);
   mock.method(AcademicTerm, 'findOne', () => ({ select: () => ({ lean: async () => null }) }));
@@ -36,6 +38,8 @@ after(async () => {
   mock.restoreAll();
   if (originalSecret === undefined) delete process.env.JWT_SECRET;
   else process.env.JWT_SECRET = originalSecret;
+  if (originalEmailAllowlist === undefined) delete process.env.EMAIL_RECIPIENT_ALLOWLIST;
+  else process.env.EMAIL_RECIPIENT_ALLOWLIST = originalEmailAllowlist;
   if (server?.listening) await new Promise(resolve => server.close(resolve));
 });
 

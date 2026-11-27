@@ -6,6 +6,7 @@ import Schedule from '../models/Schedule.js';
 import Notification from '../models/Notification.js';
 import ProbationEmailDelivery from '../models/ProbationEmailDelivery.js';
 import { sendProbationWarningEmail } from './probationEmailService.js';
+import { allowedEmailRecipients, isEmailRecipientAllowed } from '../utils/emailRecipientPolicy.js';
 
 const DAY = 86400000;
 const eligibleStudent = { role: 'Advising Student', isActive: true, academicStanding: 'Probation', consecutiveProbationCount: { $gte: 2 } };
@@ -78,7 +79,9 @@ export async function runDeadlineReminders(now = new Date(), { recipient = null,
 
 export async function runProbationWarnings(now = new Date(), sendEmail = sendProbationWarningEmail) {
   const endedTerms = await AcademicTerm.find({ termEndDate: { $lte: now } }).select('_id').lean();
-  const students = await User.find({ ...eligibleStudent, probationAssessmentTerm: { $in: endedTerms.map(t => t._id) } }).select('_id probationAssessmentTerm').lean();
+  const students = await User.find({ ...eligibleStudent, email: { $in: allowedEmailRecipients() }, probationAssessmentTerm: { $in: endedTerms.map(t => t._id) } }).select('_id probationAssessmentTerm').lean();
+  await ProbationEmailDelivery.updateMany({ student: { $in: students.map(student => student._id) }, status: 'Suppressed' },
+    { $set: { status: 'Pending', nextAttemptAt: now }, $unset: { lastError: 1 } });
   for (const student of students) {
     try {
       await ProbationEmailDelivery.updateOne({ student: student._id, assessmentTerm: student.probationAssessmentTerm },
@@ -101,6 +104,11 @@ export async function runProbationWarnings(now = new Date(), sendEmail = sendPro
       // Keep obsolete assessments pending without emailing; a later pass can recheck corrected data.
       if (!student || !completedAssessment) {
         await ProbationEmailDelivery.updateOne({ _id: job._id, leaseToken }, { $set: { status: 'Pending', nextAttemptAt: new Date(now.getTime() + DAY) }, $unset: { leaseToken: 1, leaseUntil: 1 } });
+        continue;
+      }
+      if (!isEmailRecipientAllowed(student.email)) {
+        await ProbationEmailDelivery.updateOne({ _id: job._id, leaseToken }, { $set: { status: 'Suppressed',
+          lastError: 'Recipient is not in EMAIL_RECIPIENT_ALLOWLIST.' }, $unset: { leaseToken: 1, leaseUntil: 1 } });
         continue;
       }
       await sendEmail(student);

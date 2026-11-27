@@ -1,8 +1,10 @@
 import nodemailer from 'nodemailer';
 import { randomUUID } from 'node:crypto';
 import { runDeadlineReminders } from './notificationJobsService.js';
+import { isEmailRecipientAllowed, suppressedEmailDelivery } from '../utils/emailRecipientPolicy.js';
 
 export async function sendDeadlineReminderEmail(recipient, reminders) {
+  if (!isEmailRecipientAllowed(recipient.email)) return suppressedEmailDelivery();
   const { SMTP_HOST, SMTP_USER, SMTP_PASS, MAIL_FROM } = process.env;
   const port = Number(process.env.SMTP_PORT || 587);
   if (!SMTP_HOST?.trim() || !SMTP_USER?.trim() || !SMTP_PASS || !MAIL_FROM?.trim()
@@ -28,7 +30,7 @@ export async function sendDeadlineRemindersOnLogin(user, { now = new Date(), sen
     // Each successful login gets fresh reminders, scoped to this recipient.
     // Scheduled 7-day/1-day reminders retain their existing deduplication keys.
     const reminders = await runDeadlineReminders(now, { recipient: user, loginId: randomUUID() });
-    if (reminders.length) await sendEmail(user, reminders);
+    if (reminders.length && isEmailRecipientAllowed(user.email)) await sendEmail(user, reminders);
   } catch {
     // In-app reminders survive SMTP errors; the next login can retry email.
     // Delivery failures must not prevent a valid account from logging in.

@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { hasValidLoginIdentity } from '../utils/authIdentity.js';
 import { passwordResetConfiguration, sendPasswordResetEmail } from './passwordResetEmailService.js';
+import { isEmailRecipientAllowed } from '../utils/emailRecipientPolicy.js';
 
 export const RESET_EXPIRY_MS = 10 * 60 * 1000;
 const configuredCooldown = Number(process.env.RESET_COOLDOWN_SECONDS ?? 60);
@@ -33,6 +34,7 @@ function digest(secret, userId, challenge, code) {
 }
 
 export async function issueResetCode(email, configuration = passwordResetConfiguration()) {
+  if (!isEmailRecipientAllowed(email)) return;
   const user = await User.findOne({ email, isActive: true }).select(PRIVATE_FIELDS);
   if (!user || !hasValidLoginIdentity(user)) return;
   const now = new Date();

@@ -40,6 +40,7 @@ before(async () => {
     ExtraHoursRequest, MandatoryRemovalRequest, ActivityLog, BachelorProjectSelection].map(m => m.init()));
 });
 beforeEach(async () => {
+  process.env.EMAIL_RECIPIENT_ALLOWLIST = 'advisor@guc.edu.eg,coordinator@guc.edu.eg,student@student.guc.edu.eg';
   await Promise.all(Object.values(mongoose.connection.collections).map(c => c.deleteMany({})));
   advisor = await user('Advisor', 'Advisor');
   coordinator = await user('Coordinator', 'Coordinator');
@@ -48,7 +49,7 @@ beforeEach(async () => {
   student = await user('Student', 'Advising Student', { studentId: '64-12345', assignedAdvisor: advisor._id,
     academicStanding: 'Probation', consecutiveProbationCount: 2, probationAssessmentTerm: assessment._id });
 });
-afterEach(() => { mock.restoreAll(); for (const key of ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM']) {
+afterEach(() => { mock.restoreAll(); for (const key of ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM', 'EMAIL_RECIPIENT_ALLOWLIST']) {
   if (env[key] === undefined) delete process.env[key]; else process.env[key] = env[key];
 } });
 after(async () => { await mongoose.disconnect(); if (database) await database.stop(); });
@@ -97,6 +98,26 @@ test('118 permits a warning for a new assessment without resending the old one',
   await AcademicTerm.updateOne({ _id: term._id }, { $set: { termEndDate: now } });
   await runProbationWarnings(now, async () => sent++);
   assert.equal(sent, 2);
+});
+
+test('excluded probation recipients are suppressed without sending and may be enabled later', async () => {
+  await ProbationEmailDelivery.create({ student: student._id, assessmentTerm: assessment._id, status: 'Pending', nextAttemptAt: now });
+  process.env.EMAIL_RECIPIENT_ALLOWLIST = '';
+  await runProbationWarnings(now, async () => assert.fail('Suppressed recipients must not send'));
+  let job = await ProbationEmailDelivery.findOne();
+  assert.equal(job.status, 'Suppressed'); assert.equal(job.sentAt, undefined);
+  process.env.EMAIL_RECIPIENT_ALLOWLIST = student.email;
+  let sends = 0;
+  await runProbationWarnings(now, async () => { sends++; });
+  job = await ProbationEmailDelivery.findOne();
+  assert.equal(sends, 1); assert.equal(job.status, 'Sent');
+});
+
+test('excluded staff still receive login notifications without any reminder email attempt', async () => {
+  await createSchedule();
+  process.env.EMAIL_RECIPIENT_ALLOWLIST = '';
+  await sendDeadlineRemindersOnLogin(advisor, { now, sendEmail: async () => assert.fail('Suppressed email') });
+  assert.equal(await Notification.countDocuments({ recipientId: advisor._id }), 1);
 });
 test('118 requires actual SMTP configuration and checks acceptance and warning wording', async () => {
   delete process.env.SMTP_HOST;

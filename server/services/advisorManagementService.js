@@ -5,6 +5,7 @@ import ActivityLog from '../models/ActivityLog.js';
 import Notification from '../models/Notification.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendAdvisorAddedEmail, sendAdvisorRemovedEmail } from './emailService.js';
+import { isEmailRecipientAllowed } from '../utils/emailRecipientPolicy.js';
 
 const STAFF_EMAIL = /^[a-zA-Z0-9._%+-]+@guc\.edu\.eg$/;
 
@@ -59,6 +60,7 @@ const emailWaitMs = () => Number(process.env.ADVISOR_EMAIL_WAIT_MS) || 4000;
 /* Email is best-effort: a mail failure must not undo the roster change (Req 13).
    Resolves true (sent), false (failed) or 'pending' (still sending when the wait ran out). */
 async function dispatchEmail(send, advisor) {
+  if (!isEmailRecipientAllowed(advisor.email)) return 'suppressed';
   const sending = (async () => {
     try {
       if (!process.env.SMTP_USER) throw new Error('SMTP is not configured; no notification email was sent');
@@ -107,7 +109,7 @@ export async function addAdvisor(email) {
   if (modifiedCount === 0) throw new ApiError(409, 'This advisor is already in the advising system');
 
   const mail = await dispatchEmail(sendAdvisorAddedEmail, advisor);
-  return { advisor: summary(advisor), emailSent: mail === true, emailPending: mail === 'pending' };
+  return { advisor: summary(advisor), emailSent: mail === true, emailPending: mail === 'pending', emailSuppressed: mail === 'suppressed' };
 }
 
 /* Req 12 + 13 — remove an advisor by GUC email. Students are unassigned; history is never deleted. */
@@ -130,7 +132,7 @@ export async function removeAdvisor(email, actor) {
   });
 
   const mail = await dispatchEmail(sendAdvisorRemovedEmail, advisor);
-  return { advisor: summary(advisor), unassignedStudents: students.length, emailSent: mail === true, emailPending: mail === 'pending' };
+  return { advisor: summary(advisor), unassignedStudents: students.length, emailSent: mail === true, emailPending: mail === 'pending', emailSuppressed: mail === 'suppressed' };
 }
 
 /* Req 14 — assign or reassign an advisor. Only the advisor link changes; schedule, requests and plans are untouched. */

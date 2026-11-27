@@ -1,7 +1,8 @@
 import nodemailer from 'nodemailer';
+import { isEmailRecipientAllowed, suppressedEmailDelivery } from '../utils/emailRecipientPolicy.js';
 
 export async function sendProbationWarningOnLogin(student) {
-  if (!student.probationEmailOnLogin || student.role !== 'Advising Student' || !student.isActive
+  if (!isEmailRecipientAllowed(student.email) || !student.probationEmailOnLogin || student.role !== 'Advising Student' || !student.isActive
     || !(student.consecutiveProbationCount >= 2) || !(student.gpa >= 3.7 || student.academicStanding === 'Probation')) return;
   try {
     await sendProbationWarningEmail(student);
@@ -12,6 +13,7 @@ export async function sendProbationWarningOnLogin(student) {
 }
 
 export async function sendProbationWarningEmail(student) {
+  if (!isEmailRecipientAllowed(student.email)) return suppressedEmailDelivery();
   const { SMTP_HOST, SMTP_USER, SMTP_PASS, MAIL_FROM } = process.env;
   const port = Number(process.env.SMTP_PORT || 587);
   if (!SMTP_HOST?.trim() || !SMTP_USER?.trim() || !SMTP_PASS || !MAIL_FROM?.trim()

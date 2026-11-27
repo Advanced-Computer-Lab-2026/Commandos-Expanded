@@ -9,6 +9,7 @@ import ActivityLog from '../models/ActivityLog.js';
 import GraduationPlan from '../models/GraduationPlan.js';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import Notification from '../models/Notification.js';
+const originalEmailAllowlist = process.env.EMAIL_RECIPIENT_ALLOWLIST;
 
 let app;
 let f; // fixtures from seed()
@@ -17,9 +18,14 @@ let sent; // emails captured instead of sent
 before(async () => {
   app = await startTestApp({ replicaSet: true });
 });
-after(() => app.stop());
+after(async () => {
+  if (originalEmailAllowlist === undefined) delete process.env.EMAIL_RECIPIENT_ALLOWLIST;
+  else process.env.EMAIL_RECIPIENT_ALLOWLIST = originalEmailAllowlist;
+  await app.stop();
+});
 
 beforeEach(async () => {
+  process.env.EMAIL_RECIPIENT_ALLOWLIST = 'alice@guc.edu.eg,bob@guc.edu.eg,amrahmed@guc.edu.eg';
   f = await seed();
   sent = [];
   mock.method(getTransporter(), 'sendMail', async (mail) => {
@@ -95,6 +101,16 @@ describe('Req 11 — add advisor by GUC email', () => {
 });
 
 describe('Req 13 — roster change emails', () => {
+  it('skips excluded roster emails without undoing the advisor change', async () => {
+    process.env.EMAIL_RECIPIENT_ALLOWLIST = '';
+    const result = await addAdvisor(f.alice.email);
+    assert.equal(result.status, 201);
+    assert.equal(result.body.emailSent, false);
+    assert.equal(result.body.emailPending, false);
+    assert.equal(result.body.emailSuppressed, true);
+    assert.equal(sent.length, 0);
+    assert.equal((await User.findById(f.alice._id)).isAdvisingActive, true);
+  });
   it('emails the advisor when added', async () => {
     const res = await addAdvisor('alice@guc.edu.eg');
     assert.equal(res.body.emailSent, true);

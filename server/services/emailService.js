@@ -1,8 +1,10 @@
 import { getTransporter } from '../config/mailer.js';
+import { isEmailRecipientAllowed, suppressedEmailDelivery } from '../utils/emailRecipientPolicy.js';
 
 const FROM = () => process.env.MAIL_FROM || 'GUC Advising System <no-reply@guc.edu.eg>';
 
 async function sendMail({ to, subject, text }) {
+  if (!isEmailRecipientAllowed(to)) return suppressedEmailDelivery();
   const info = await getTransporter().sendMail({ from: FROM(), to, subject, text });
   if (!process.env.SMTP_USER) console.log(`[emailService] SMTP not configured, email logged only:\n${info.message}`);
   return info;

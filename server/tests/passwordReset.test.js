@@ -17,7 +17,7 @@ let database, server, base, hash, sent, transportOptions, failMail = false;
 let sequence = 0;
 const oldPassword = 'Original-password!';
 const newPassword = ' New-password-with-spaces ';
-const configurationKeys = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM', 'RESET_OTP_SECRET', 'JWT_SECRET'];
+const configurationKeys = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM', 'RESET_OTP_SECRET', 'JWT_SECRET', 'EMAIL_RECIPIENT_ALLOWLIST'];
 const originalEnvironment = Object.fromEntries(configurationKeys.map(key => [key, process.env[key]]));
 
 before(async () => {
@@ -58,7 +58,9 @@ after(async () => {
 });
 async function account(role = 'Administrator', changes = {}) {
   const domain = role.includes('Student') ? 'student.guc.edu.eg' : 'guc.edu.eg';
-  return User.create({ fullName: 'Reset Test', email: `reset${++sequence}@${domain}`, password: hash, role, ...changes });
+  const values = { fullName: 'Reset Test', email: `reset${++sequence}@${domain}`, password: hash, role, ...changes };
+  process.env.EMAIL_RECIPIENT_ALLOWLIST = [process.env.EMAIL_RECIPIENT_ALLOWLIST, values.email].filter(Boolean).join(',');
+  return User.create(values);
 }
 async function call(path, body, token) {
   const response = await fetch(base + path, {
@@ -122,6 +124,16 @@ test('configuration errors are uniform and malformed inputs do not reach email d
     }
   } finally { process.env.SMTP_PASS = saved; }
   assert.equal(sent.length, 0);
+});
+
+test('excluded reset recipients receive the generic response without a mail attempt or code reservation', async () => {
+  const user = await account('Advising Student');
+  process.env.EMAIL_RECIPIENT_ALLOWLIST = 'enabled@guc.edu.eg';
+  assert.equal((await request(user.email)).status, 202);
+  assert.equal(sent.length, 0);
+  const saved = await metadata(user._id);
+  assert.equal(saved.resetPasswordChallenge, undefined);
+  assert.equal(saved.resetPasswordLastSentAt, undefined);
 });
 
 test('every active role can reset; digest stays hidden; old and legacy sessions fail; new login works', async () => {

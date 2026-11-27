@@ -21,9 +21,6 @@ const courseId = row => id(row.course) || id(row.courseId);
 export function requireExtraHoursRequester(actor, student) {
   requireActor(actor, ['Advisor']);
   if (student.role !== 'Advising Student') throw new ApiError(403, 'Extra-hours requests are available only for advising students.');
-  if (id(student.assignedAdvisor) !== id(actor)) {
-    throw new ApiError(403, 'Only the studentâ€™s advisor can request advising extra hours.');
-  }
 }
 
 export function assertNormalProjectDraft(student, schedule, term, catalogue) {

@@ -44,7 +44,6 @@ const StudentSchedulePage = () => {
   }, [studentId, id, user?.role, navigate]);
 
   const selfSchedule = !id && ['Normal Student', 'Advising Student'].includes(user?.role);
-  const unavailableReason = error || (schedule ? `Your schedule is ${schedule.status}. Downloading and printing are available only after it is processed.` : 'No processed schedule is available to download or print.');
   const header = (
     <>{selfSchedule && <>
       <h1 className="sr-only">My academic schedule</h1>
@@ -53,8 +52,10 @@ const StudentSchedulePage = () => {
         <ScheduleCalendarActions />
       </div>
     </>}
-      {selfSchedule && user?.role === 'Advising Student' && !error && schedule?.status !== 'Processed' && <p className="schedule-export-unavailable">{unavailableReason}</p>}
-      {selfSchedule && exportError && <p className="form-error" role="alert">{exportError}</p>}
+      {selfSchedule && user?.role === 'Advising Student' && schedule && !error && schedule.status !== 'Processed' && (
+        <p className="schedule-export-unavailable">Your schedule is {schedule.status}. Downloading and printing are available only after it is processed.</p>
+      )}
+      {selfSchedule && !error && exportError && <p className="form-error" role="alert">{exportError}</p>}
     </>
   );
   if (assignmentStudent && !schedule) return <div className={`page-container ed-schedule-page${id ? ' ed-schedule-page--student-record' : ''}`}>{header}

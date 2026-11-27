@@ -197,6 +197,8 @@ export function inspectDraft(ctx) {
     if (!eligibility.eligible) add('BACHELOR_PROJECT_RULE', eligibility.reason);
     if (projects.some(p => !['Winter', 'Spring'].includes(p.bachelorSeason) || p.creditHours !== 0)) {
       add('BACHELOR_PROJECT_RULE', 'The bachelor project needs a Winter or Spring season and must carry zero taught-course credit hours.');
+    } else if (projects.some(p => p.bachelorSeason !== term.season)) {
+      add('BACHELOR_PROJECT_RULE', `The registered Bachelor Project season does not match the ${term.season} draft. Remove the project and register it in the correct term.`);
     }
     try { validateCompanionCourses(selected, courses); } catch (error) {
       if (!(error instanceof ApiError)) throw error;
@@ -208,8 +210,18 @@ export function inspectDraft(ctx) {
   }
   totalHours = round(totalHours);
   const allowedHours = round(Math.min(baseAllowance + approvedExtraHours, ctx.hourPolicy?.maxAllowed ?? 34));
-  if (totalHours > allowedHours || totalHours > 34 || totalHours - baseAllowance > round(selectedApprovalCoverage)) {
-    add('CREDIT_HOUR_LIMIT', `Registered hours (${totalHours}) exceed the allowed or course-specific approved hours (${allowedHours} maximum).`);
+  const coverage = round(selectedApprovalCoverage);
+  const uncoveredHours = round(totalHours - baseAllowance - coverage);
+  if (totalHours > allowedHours) {
+    add('CREDIT_HOUR_LIMIT', `Registered hours (${totalHours}) exceed the allowed maximum of ${allowedHours}.`);
+  } else if (uncoveredHours > 0) {
+    const approvedUnregisteredCourses = [...approvedByCourse.keys()]
+      .filter(courseId => !selectedIds.has(courseId))
+      .map(courseId => byId.get(courseId).code)
+      .sort();
+    const otherApprovals = approvedUnregisteredCourses.length
+      ? ` Approved extra hours for unregistered courses: ${approvedUnregisteredCourses.join(', ')}.` : '';
+    add('CREDIT_HOUR_LIMIT', `The selected courses need ${uncoveredHours} more approved extra credit hours. Of the ${round(totalHours - baseAllowance)} hours above the base allowance of ${baseAllowance}, ${coverage} are covered by approvals for the selected courses.${otherApprovals}`);
   }
   for (const courseId of selectedIds) for (const prerequisite of byId.get(courseId)?.prerequisites || []) referencedCourseIds.add(id(prerequisite));
   return { issues, budget: { baseAllowance, approvedExtraHours, allowedHours, totalRegisteredHours: totalHours,

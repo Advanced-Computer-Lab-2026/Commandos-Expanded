@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Modal from '../admin/Modal';
 import client from '../../api/axiosClient';
 import { errorMessage } from '../../api/errorMessage';
+import './draftScheduleWorkspace.css';
 
 export default function ReopenScheduleModal(props) {
   const { studentId, schedule, open = true } = props;
@@ -42,11 +43,13 @@ function ReopenForm({ studentId, schedule, busy = false, disabled = false, avail
 
   return <Modal title="Reopen processed schedule" busy={busy || pending} onClose={onClose}>
     <form onSubmit={reopen}>
-      <div className="modal-body">
+      <div className="modal-body schedule-reopen-body">
         <p>Reopening returns the schedule to Draft and hides it from the student until it is completed, validated and marked Ready for Student Review again.</p>
-        <label htmlFor={reasonId}>Reopening reason (required)</label>
-        <textarea id={reasonId} data-autofocus required maxLength={2000} rows={4} value={reason}
-          onChange={event => setReason(event.target.value)} disabled={busy || pending || reopened} />
+        <div className="schedule-reopen-reason">
+          <label htmlFor={reasonId}>Reopening reason (required)</label>
+          <textarea id={reasonId} data-autofocus required maxLength={2000} rows={4} value={reason}
+            onChange={event => setReason(event.target.value)} disabled={busy || pending || reopened} />
+        </div>
         {!available && <p className="form-error" role="alert">{availability?.reason || schedule?.availability?.reason || 'Schedule reopening is unavailable.'}</p>}
         {failure && <p className="form-error" role="alert">{failure}</p>}
         {reopened && <p className="success-message" role="status">Schedule returned to Draft. It is hidden from student review until marked ready again.</p>}

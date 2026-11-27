@@ -158,10 +158,15 @@ test('Req 22/25 authenticated POST and PUT persist valid selections and reject i
       { code: 'DMET502', recommendedSemester: 5, courseType: 'core' },
       { code: 'CSEN102', recommendedSemester: 1, courseType: 'core' },
     ].map(course => Course.create({ ...metadata, ...course, name: course.code })));
-    const winterJoint = await request('POST', '', { course: records[0].id, term: winter.id, selectedSemesters: [9], selectedMajors: ['MET', 'DMET'], slots: [] });
+    const lecture = { componentType: 'lecture', major: 'Both', groupNumber: 'G1', day: 'Sunday', startTime: '08:15', endTime: '09:45', room: 'H1', instructor: 'Test Lecturer', maxCapacity: 50 };
+    const missingSlots = await request('POST', '', { course: records[0].id, term: winter.id, selectedSemesters: [9], selectedMajors: ['MET', 'DMET'], slots: [] });
+    assert.equal(missingSlots.status, 400);
+    assert.match(missingSlots.body.message, /required catalogue component: Lecture/);
+    assert.equal(await CourseOffering.countDocuments(), 0);
+    const winterJoint = await request('POST', '', { course: records[0].id, term: winter.id, selectedSemesters: [9], selectedMajors: ['MET', 'DMET'], slots: [lecture] });
     assert.equal(winterJoint.status, 201, JSON.stringify(winterJoint.body));
     assert.deepEqual(winterJoint.body.eligibleMajorGroups.map(group => group.major), ['CS', 'DMET']);
-    const springJoint = await request('POST', '', { course: records[1].id, term: spring.id, eligibleMajorGroups: [{ major: 'Both', semester: 10 }] });
+    const springJoint = await request('POST', '', { course: records[1].id, term: spring.id, eligibleMajorGroups: [{ major: 'Both', semester: 10 }], slots: [lecture] });
     assert.equal(springJoint.status, 201, JSON.stringify(springJoint.body));
     const count = await CourseOffering.countDocuments();
     const invalidCreates = [
@@ -181,7 +186,7 @@ test('Req 22/25 authenticated POST and PUT persist valid selections and reject i
       assert.equal((await request('PUT', '/' + before._id, body)).status, 400);
       assert.deepEqual(await CourseOffering.findById(before._id).lean(), before);
     }
-    const exclusive = await request('POST', '', { course: records[2].id, term: winter.id, selectedSemesters: [9], selectedMajors: ['DMET'] });
+    const exclusive = await request('POST', '', { course: records[2].id, term: winter.id, selectedSemesters: [9], selectedMajors: ['DMET'], slots: [{ ...lecture, major: 'DMET', day: 'Monday' }] });
     assert.equal(exclusive.status, 201);
     for (const selectedMajors of [['MET'], ['Both']]) {
       const before = await CourseOffering.findById(exclusive.body._id).lean();
@@ -194,13 +199,13 @@ test('Req 22/25 authenticated POST and PUT persist valid selections and reject i
       assert.equal((await request('PUT', '/' + springJoint.body._id, body)).status, 400);
       assert.deepEqual(await CourseOffering.findById(before._id).lean(), before);
     }
-    const subset = await request('PUT', '/' + winterJoint.body._id, { selectedSemesters: [9], selectedMajors: ['CSEN'] });
+    const subset = await request('PUT', '/' + winterJoint.body._id, { selectedSemesters: [9], selectedMajors: ['CSEN'], slots: winterJoint.body.slots.map(slot => ({ ...slot, major: 'CS' })) });
     assert.equal(subset.status, 200, JSON.stringify(subset.body));
     assert.deepEqual(subset.body.eligibleMajorGroups.map(group => group.major), ['CS']);
-    const dual = await request('POST', '', { course: records[3].id, term: winter.id });
+    const dual = await request('POST', '', { course: records[3].id, term: winter.id, slots: [{ ...lecture, day: 'Tuesday' }] });
     assert.equal(dual.status, 201); assert.deepEqual(dual.body.eligibleMajorGroups.map(({major, semester}) => ({major, semester})), [{major:'DMET',semester:5},{major:'CS',semester:7}]);
     assert.equal((await request('PUT', '/' + dual.body._id, { eligibleMajorGroups: [{ major: 'Both', semester: 5 }] })).status, 400);
-    const csen102 = await request('POST', '', { course: records[4].id, term: winter.id });
+    const csen102 = await request('POST', '', { course: records[4].id, term: winter.id, slots: [{ ...lecture, day: 'Wednesday' }] });
     assert.equal(csen102.status, 201);
     assert.equal((await request('PUT', '/' + csen102.body._id, { term: spring.id, eligibleMajorGroups: [{major:'Both',semester:2}] })).status, 200);
     const view = await request('GET', '/' + springJoint.body._id);

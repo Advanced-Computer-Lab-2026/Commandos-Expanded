@@ -7,7 +7,7 @@ import { proposedMove } from '../../utils/offeringWorkspace';
 import { flushSync } from 'react-dom';
 import SlotTimeSelect from './SlotTimeSelect';
 import { OFFERING_PERIODS as SLOTS } from '../../utils/offeringPeriods';
-import { offeringInstructorSelectionError } from '../../utils/offeringInstructors';
+import { offeringInstructorSelectionError, offeringInstructorSelectionHint } from '../../utils/offeringInstructors';
 import { requiredOfferingComponentsError } from '../../utils/offeringComponents';
 import SlotMajorSelect from './SlotMajorSelect';
 import { eligibleSlotMajors, defaultSlotMajor } from '../../utils/slotMajor';
@@ -119,7 +119,7 @@ export default function CreateOfferingModal() {
   const eligibilityFeedback = offeringEligibilityFeedback(eligibilityInput);
   const eligibilityMessage = eligibilityAttempted ? eligibilityFeedback.message : '';
   const invalidFields = eligibilityAttempted ? eligibilityFeedback.fields : [];
-  const instructorMessage = instructorsAttempted ? offeringInstructorSelectionError(formData.assignedInstructors) : '';
+  const instructorMessage = instructorsAttempted ? offeringInstructorSelectionError(formData.assignedInstructors, selectedCourse) : '';
 
   const handleNext = () => {
     setEligibilityAttempted(true);
@@ -128,7 +128,7 @@ export default function CreateOfferingModal() {
     catch { return; }
     if (step === 2) {
       setInstructorsAttempted(true);
-      if (offeringInstructorSelectionError(formData.assignedInstructors)) return;
+      if (offeringInstructorSelectionError(formData.assignedInstructors, selectedCourse)) return;
     }
     setStep(s => s + 1);
   };
@@ -139,7 +139,7 @@ export default function CreateOfferingModal() {
     setError('');
     try { validateOfferingEligibility(eligibilityInput); }
     catch { setStep(1); return; }
-    if (offeringInstructorSelectionError(formData.assignedInstructors)) {
+    if (offeringInstructorSelectionError(formData.assignedInstructors, selectedCourse)) {
       setInstructorsAttempted(true);
       setStep(2);
       return;
@@ -243,7 +243,7 @@ export default function CreateOfferingModal() {
       {step === 2 && (
         <div className="data-card" style={{ padding: '30px', maxWidth: '600px', margin: '0 auto' }}>
           <h2>2. Add instructors</h2>
-          <p className="help">Select at least one lecturer and one instructor.</p>
+          <p className="help">{offeringInstructorSelectionHint(selectedCourse)}</p>
           <fieldset className="form-grid" style={{ marginTop: '20px' }}>
             <div className="span-two">
               <label style={{ display: 'block', marginBottom: '5px' }}>Assigned Instructors</label>
@@ -417,6 +417,7 @@ function RightPanelTabs({
 }) {
   const [editSlotIndex, setEditSlotIndex] = useState(null);
   const [editForm, setEditForm] = useState(null);
+  const [slotToRemove, setSlotToRemove] = useState(null);
 
   const startEdit = (index, slot) => {
     setEditSlotIndex(index);
@@ -437,6 +438,10 @@ function RightPanelTabs({
 
   return (
     <div>
+      {slotToRemove && <ConfirmDialog title="Remove slot?" description={`${course?.code} · ${slotToRemove.componentType} · Group ${slotToRemove.groupNumber} · ${slotToRemove.day} ${slotToRemove.startTime}–${slotToRemove.endTime}. Remove this slot from the new offering?`} confirmLabel="Remove slot" destructive onClose={() => setSlotToRemove(null)} onConfirm={() => {
+        setFormData(previous => ({ ...previous, slots:previous.slots.filter(slot => slot !== slotToRemove) }));
+        setSlotToRemove(null);
+      }} />}
       <div style={{ display: 'flex', borderBottom: '1px solid var(--line)', marginBottom: '15px' }}>
         {['slots', 'instructors'].map(t => (
           <button
@@ -527,7 +532,7 @@ function RightPanelTabs({
                             <button className="text-button" style={{ color: 'var(--forest)' }} onClick={() => startEdit(i, s)}>
                               <Edit2 size={12} />
                             </button>
-                            <button className="text-button" style={{ color: '#bd3341' }} onClick={() => setFormData({...formData, slots: formData.slots.filter((_, idx) => idx !== i)})}>
+                            <button type="button" className="text-button" aria-label="Remove slot" style={{ color: '#bd3341' }} onClick={() => setSlotToRemove(s)}>
                               <Trash2 size={12} />
                             </button>
                           </div>
@@ -584,6 +589,7 @@ function RightPanelTabs({
 function AddSlotFormsArea({ course, eligibleMajorGroups, type, group, major, tutorialNumber, formsData, setFormsData, assignedInstructors, existingSlots, allTermSlots, onSave, onCancel }) {
   const [error, setError] = useState('');
   const updateForm = (idx, field, value) => {
+    setError('');
     setFormsData(prev => prev.map((f, i) => i === idx ? { ...f, [field]: value } : f));
   };
 

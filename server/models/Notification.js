@@ -13,7 +13,7 @@ const notificationSchema = new mongoose.Schema({
       'Schedule Swap', 'Slot Change', 'Schedule Processed', 
       'Schedule Reopened', 'Extra Hours', 'Payment Confirmation', 
       'Refund', 'Graduation Plan', 'Exit Exam', 'Probation Warning', 
-      'Deadline Reminder', 'Advisor Assignment', 'Mandatory Removal', 'Financial Reversal', 'Schedule Review', 'Deferred Charge'
+      'Deadline Reminder', 'Advisor Assignment', 'Mandatory Removal', 'Financial Reversal', 'Schedule Review', 'Deferred Charge', 'Course Drop'
     ] 
   },
   title: { type: String, required: true },

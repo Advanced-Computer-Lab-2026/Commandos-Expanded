@@ -10,6 +10,7 @@ const events = {
   swapCompleted: ['Normal Student', 'Schedule Swap', 'Schedule swap completed', '/student/swap'],
   reviewReady: ['Advising Student', 'Schedule Review', 'Your schedule is ready for review', '/student/schedule'],
   slotDecision: ['Advising Student', 'Slot Change', 'Slot-change request decided', '/student/request-slot-change'],
+  courseDropDecision: ['Advising Student', 'Course Drop', 'Course drop request decided', '/student/schedule'],
   processed: [null, 'Schedule Processed', 'Your schedule has been processed', '/student/schedule'],
   reopened: ['Advising Student', 'Schedule Reopened', 'Your schedule has been reopened', '/student/dashboard'],
   extraHours: [null, 'Extra Hours', 'Extra-hours request decided', '/student/extra-hours-payment'],

@@ -3,12 +3,17 @@ import { auth } from '../middleware/auth.js';
 import { role } from '../middleware/roles.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import * as controller from '../controllers/advisingController.js';
+import * as dropRequestController from '../controllers/courseDropRequestController.js';
 
 const router = Router();
 router.use(auth, (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 const staff = role('Advisor', 'Coordinator', 'Administrator');
 const own = role('Advising Student');
 const advisingStaff = role('Advisor', 'Coordinator');
+router.post('/request-drop', own, asyncHandler(dropRequestController.createDropRequest));
+router.get('/drop-requests/mine', own, asyncHandler(dropRequestController.listMyDropRequests));
+router.get('/drop-requests', role('Advisor'), asyncHandler(dropRequestController.listDropRequests));
+router.patch('/drop-requests/:id', role('Advisor'), asyncHandler(dropRequestController.reviewDropRequest));
 router.get('/terms', staff, asyncHandler(controller.terms));
 router.get('/students', staff, asyncHandler(controller.list));
 router.get('/me/preferences', own, asyncHandler(controller.myPreferences));

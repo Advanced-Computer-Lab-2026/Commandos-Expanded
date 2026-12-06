@@ -5,6 +5,7 @@ import Course from '../models/Course.js';
 import CourseOffering from '../models/CourseOffering.js';
 import Schedule from '../models/Schedule.js';
 import User from '../models/User.js';
+import CourseDropRequest from '../models/CourseDropRequest.js';
 import { ApiError } from '../utils/ApiError.js';
 import { scheduleDisplayStatus } from '../utils/scheduleWorkflowRules.js';
 
@@ -51,8 +52,14 @@ export async function loadMySchedule(user, processedOnly = false, registeredCour
   }
   // Visibility follows the schedule lifecycle, independently of administrative blockers.
   const workflowStatus = scheduleDisplayStatus(schedule);
+  const emptiedByApprovedDrop = user.role === 'Advising Student'
+    && schedule.scheduleType === 'Advising'
+    && schedule.status === 'Ready for Student Review'
+    && schedule.selectedCourses.length === 0
+    && await CourseDropRequest.exists({ student: user._id, term: term._id, status: 'Approved' });
   const visible = schedule.status === 'Processed' || (user.role === 'Advising Student'
-    && schedule.scheduleType === 'Advising' && workflowStatus === 'Ready for Student Review' && completeReviewSchedule(schedule));
+    && schedule.scheduleType === 'Advising' && workflowStatus === 'Ready for Student Review'
+    && (completeReviewSchedule(schedule) || emptiedByApprovedDrop));
   const normalProjectDraft = registeredCoursesOnly && user.role === 'Normal Student' && schedule.scheduleType === 'Standard'
     && ['Draft', 'Reopened'].includes(schedule.status) && schedule.selectedCourses.some(row => row.isBachelorProject);
   const coursesVisible = normalProjectDraft || (registeredCoursesOnly && user.role === 'Advising Student'

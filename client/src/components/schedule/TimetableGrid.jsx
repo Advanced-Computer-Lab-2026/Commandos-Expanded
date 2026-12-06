@@ -1,6 +1,6 @@
 import PortalState from '../layout/PortalState';
 import { useState } from 'react';
-import { CalendarDays, Clock, Hash, MapPin, Users } from 'lucide-react';
+import { CalendarDays, Clock, Hash, MapPin, Users, Trash2 } from 'lucide-react';
 import Modal from '../admin/Modal';
 import PeriodTimetable from './PeriodTimetable';
 import './TimetableGrid.css';
@@ -13,7 +13,7 @@ const minutes = time => {
   return hours * 60 + minute;
 };
 
-export default function TimetableGrid({ slots = [], showCourseName = true, showDaysOff = false, slotActions = null, fallbackTutorialNumber = null, compact = false }) {
+export default function TimetableGrid({ slots = [], showCourseName = true, showDaysOff = false, slotActions = null, fallbackTutorialNumber = null, compact = false, canRequestCourseDrop = false, courseDropRequests = {}, onRequestCourseDrop }) {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const componentLabel = slot => {
     const label = COMPONENT_LABELS[slot.componentType] || 'Session';
@@ -26,20 +26,33 @@ export default function TimetableGrid({ slots = [], showCourseName = true, showD
   return (
     <div className="timetable-scroll" aria-label="Weekly schedule">
       {validSlots.length !== slots.length && <PortalState tone="info" compact title="Some sessions could not be displayed" description="These sessions have incomplete day or time information." />}
-      <PeriodTimetable compact={compact} slots={validSlots} showDaysOff={showDaysOff} renderSlot={slot => <button
-        type="button"
-        className={`period-session is-${slot.componentType}`}
-        aria-haspopup="dialog"
-        aria-label={`Show details for ${slot.courseCode || slot.course?.code || 'course'} ${componentLabel(slot)}`}
-        onClick={() => setSelectedSlot(slot)}
-      >
-        <strong>{slot.courseCode || slot.course?.code || 'Course'}</strong>
-        {showCourseName && (slot.courseName || slot.course?.name) && <span>{slot.courseName || slot.course?.name}</span>}
-        <span>{componentLabel(slot)}{slot.groupNumber && ` · Group ${slot.groupNumber}`}</span>
-        <span className="timetable-slot-time">{slot.startTime}–{slot.endTime}</span>
-        {slot.instructor && <span>{typeof slot.instructor === 'object' ? slot.instructor.fullName || slot.instructor.name : slot.instructor}</span>}
-        <span>{slot.room || 'Location pending'}</span>
-      </button>} />
+      <PeriodTimetable compact={compact} slots={validSlots} showDaysOff={showDaysOff} renderSlot={slot => {
+        const courseId = String(slot.course?._id ?? slot.course ?? '');
+        const dropStatus = courseDropRequests[courseId];
+        return <div className="period-session-group">
+          <button
+            type="button"
+            className={`period-session is-${slot.componentType}`}
+            aria-haspopup="dialog"
+            aria-label={`Show details for ${slot.courseCode || slot.course?.code || 'course'} ${componentLabel(slot)}`}
+            onClick={() => setSelectedSlot(slot)}
+          >
+            <strong>{slot.courseCode || slot.course?.code || 'Course'}</strong>
+            {showCourseName && (slot.courseName || slot.course?.name) && <span>{slot.courseName || slot.course?.name}</span>}
+            <span>{componentLabel(slot)}{slot.groupNumber && ` · Group ${slot.groupNumber}`}</span>
+            <span className="timetable-slot-time">{slot.startTime}–{slot.endTime}</span>
+            {slot.instructor && <span>{typeof slot.instructor === 'object' ? slot.instructor.fullName || slot.instructor.name : slot.instructor}</span>}
+            <span>{slot.room || 'Location pending'}</span>
+          </button>
+          {dropStatus === 'Pending'
+            ? <span className="period-drop-pending">Drop Pending</span>
+            : canRequestCourseDrop && courseId && <button type="button" className="period-drop-action"
+                aria-label={`Request to drop ${slot.courseCode || slot.course?.code || 'course'}`}
+                onClick={() => onRequestCourseDrop?.(slot)}>
+                <Trash2 size={12} aria-hidden="true" /> Drop
+              </button>}
+        </div>;
+      }} />
       {selectedSlot && <Modal title={selectedSlot.courseName || selectedSlot.course?.name || 'Course details'} subtitle={selectedSlot.courseCode || selectedSlot.course?.code} onClose={()=>setSelectedSlot(null)}><div className="slot-detail">
           <span className={`slot-detail-badge slot-detail-badge--${selectedSlot.componentType}`}>{COMPONENT_LABELS[selectedSlot.componentType] || 'Session'}</span>
           <dl className="slot-detail-list">

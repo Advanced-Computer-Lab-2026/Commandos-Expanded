@@ -1,4 +1,6 @@
 import dotenv from 'dotenv';
+import advisingChatRoutes from './routes/advisingChatRoutes.js';
+import { ChatMessage, ChatThread, ChatTyping } from './models/AdvisingChat.js';
 import Notification from './models/Notification.js';
 import PaymentAttempt from './models/PaymentAttempt.js';
 import FinancialReversalRequest from './models/FinancialReversalRequest.js';
@@ -98,6 +100,7 @@ app.use('/api/workflow-dashboard', workflowDashboardRoutes);
 app.use('/api/calendar', calendarRoutes);
 
 /* Yassin Sprint 1 */
+app.use('/api/advising-chat', advisingChatRoutes);
 app.use('/api/advising', advisingRoutes);
 app.use('/api/bachelor-project', bachelorProjectRoutes);
 app.use('/api/financial', financialRoutes);
@@ -118,7 +121,7 @@ if (
 ) {
   await connectDB();
 
-  await Promise.all([Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init(), PaymentAttempt.init(), FinancialReversalRequest.init()]);
+  await Promise.all([ChatMessage.init(), ChatThread.init(), ChatTyping.init(), Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init(), PaymentAttempt.init(), FinancialReversalRequest.init()]);
   startNotificationJobs();
 
   app.listen(PORT, () => {

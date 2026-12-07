@@ -16,6 +16,10 @@ import AcademicTerm from '../../models/AcademicTerm.js';
 import notificationRoutes from '../../routes/notification.routes.js';
 import Notification from '../../models/Notification.js';
 import ActivityLog from '../../models/ActivityLog.js';
+import Course from '../../models/Course.js';
+import CourseDropRequest from '../../models/CourseDropRequest.js';
+import CourseOffering from '../../models/CourseOffering.js';
+import advisingRoutes from '../../routes/advisingRoutes.js';
 
 process.env.JWT_SECRET = 'test-secret';
 process.env.SMTP_USER = 'test'; // real transport is created but every test mocks sendMail, so nothing is sent
@@ -26,7 +30,7 @@ export async function startTestApp({ replicaSet = false } = {}) {
     ? await MongoMemoryReplSet.create({ replSet: { count: 1 } })
     : await MongoMemoryServer.create();
   await mongoose.connect(mongod.getUri());
-  await Promise.all([User.init(), Schedule.init(), Notification.init(), ActivityLog.init(), ChatMessage.init(), ChatThread.init(), ChatTyping.init()]); // initialize before transactional writes
+  await Promise.all([User.init(), Schedule.init(), Course.init(), CourseOffering.init(), CourseDropRequest.init(), Notification.init(), ActivityLog.init(), ChatMessage.init(), ChatThread.init(), ChatTyping.init()]); // initialize before transactional writes
 
   const app = express();
   app.use(express.json());
@@ -38,6 +42,7 @@ export async function startTestApp({ replicaSet = false } = {}) {
   app.use('/api/advisors', advisorManagementRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
+  app.use('/api/advising', advisingRoutes);
   app.use((err, req, res, next) => {
     const status = err.status || 500;
     if (status === 500) console.error(err);

@@ -42,6 +42,7 @@ import SchedulingPreferencesPage from './pages/student/SchedulingPreferencesPage
 import TranscriptPage from './pages/academic/TranscriptPage';
 import GraduationPlanBuilderPage from './pages/advisor/GraduationPlanBuilderPage';
 import AdvisorExitExamPage from './pages/advisor/AdvisorExitExamPage';
+import DropRequestsPage from './pages/advisor/DropRequestsPage';
 import { ExitExamReviewPage } from './pages/coordinator/ExitExamDecisionModal';
 import AcceptedGradPlanPage from './pages/student/AcceptedGradPlanPage';
 import WalletPage from './pages/student/WalletPage';
@@ -149,6 +150,7 @@ const router = createBrowserRouter(createRoutesFromElements(
                 <Route index element={<Navigate to="advising-students" replace />} />
                 <Route path="dashboard" element={<Navigate to="/advisor/advising-students" replace />} />
                 <Route path="advising-students" element={<AdvisingStudentListPage />} />
+                <Route path="drop-requests" element={<DropRequestsPage />} />
                 <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                   <Route path="slot-changes/:requestId" element={<SlotChangeRequestDetailsPage />} />
                 <Route path="advising-students/:id" element={<AdvisingStudentDetailPage />} />

@@ -34,6 +34,6 @@ export function notificationAction(item) {
     'Slot Change': 'View slot-change request', 'Schedule Swap': 'View schedule swap',
     'Schedule Review': 'View schedule review', 'Payment Confirmation': 'View payment',
     'Financial Reversal': 'View reversal request', 'Advisor Assignment': 'View advisor assignment',
-    'Deadline Reminder': 'View open advising schedules',
+    'Deadline Reminder': 'View open advising schedules', 'Advising Chat': 'Open conversation',
   })[item.category] || 'View update';
 }

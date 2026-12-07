@@ -123,7 +123,9 @@ export async function removeAdvisor(email, actor) {
   if (modifiedCount === 0) throw new ApiError(409, 'This advisor is not in the advising system');
 
   const students = await User.find({ assignedAdvisor: advisor._id }).select('studentId').lean();
-  await User.updateMany({ _id: { $in: students.map((s) => s._id) } }, { $set: { assignedAdvisor: null } });
+  await User.updateMany({ _id: { $in: students.map((s) => s._id) }, assignedAdvisor: advisor._id }, {
+    $set: { assignedAdvisor: null }, $inc: { advisorAssignmentVersion: 1 },
+  });
   await logAdvisorChanges({
     students,
     action: 'Advisor Removed',
@@ -160,7 +162,7 @@ export async function assignAdvisor(studentId, advisorId, actor) {
   await User.db.transaction(async session => {
     const { modifiedCount } = await User.updateOne(
       { _id: student._id, assignedAdvisor: previous?._id ?? null },
-      { $set: { assignedAdvisor: advisor._id } },
+      { $set: { assignedAdvisor: advisor._id }, $inc: { advisorAssignmentVersion: 1 } },
       { session }
     );
     if (modifiedCount === 0) throw new ApiError(409, "The student's advisor was changed by someone else. Reload and try again");

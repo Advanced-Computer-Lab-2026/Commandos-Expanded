@@ -81,6 +81,10 @@ export default function NotificationBell({ fullPage = false }) {
       if (openLink && notification?.actionLink?.startsWith('/') && !notification.actionLink.startsWith('//')
         && !notification.actionLink.includes('\\')) {
         setIsOpen(false);
+        if (notification.category === 'Advising Chat') {
+          const threadId = new URL(notification.actionLink, window.location.origin).searchParams.get('chat');
+          if (threadId && !window.dispatchEvent(new CustomEvent('advising-chat:thread', { detail: threadId, cancelable: true }))) return;
+        }
         // The shell scrolls to (and briefly highlights) the section the notification refers to.
         navigate(notification.actionLink, { state: { notificationTarget: notificationSections(notification) } });
       }

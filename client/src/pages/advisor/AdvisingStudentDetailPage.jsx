@@ -15,7 +15,7 @@ import WithdrawExtraHoursButton from '../../components/advisor/WithdrawExtraHour
 import { useState, useEffect } from 'react';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
 import StudentInformation from '../../components/coordinator/StudentInformation';
-import { CalendarDays, Layers, BookOpen, FileText, CreditCard, ListChecks } from 'lucide-react';
+import { CalendarDays, Layers, BookOpen, FileText, CreditCard, ListChecks, MessageSquare } from 'lucide-react';
 import { StudentAction, StudentActionGroup } from '../../components/coordinator/StudentActionGroups';
 import '../../components/advising/advising.css';
 import '../../components/coordinator/studentInformation.css';
@@ -105,6 +105,8 @@ export default function AdvisingStudentDetailPage() {
               <StudentAction title="View Schedule" description="View the student timetable without editing." icon={<CalendarDays aria-hidden="true" />} to={`${base}/students/${id}/schedule`} />
             </>}
             recordActions={<>
+              {user.role === 'Advisor' && <StudentAction title="Message student" description="Open the advising conversation." icon={<MessageSquare aria-hidden="true" />}
+                onClick={() => window.dispatchEvent(new CustomEvent('advising-chat:student', { detail: id }))} />}
               <StudentAction title="View Academic History" description="Completed, current and remaining courses." icon={<BookOpen aria-hidden="true" />} to={`${base}/students/${id}/history`} />
               <StudentAction title="View Transcript" description="Course results and grades by academic year." icon={<FileText aria-hidden="true" />} to={`${base}/students/${id}/transcript`} />
             </>}

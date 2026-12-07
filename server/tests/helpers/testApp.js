@@ -1,3 +1,5 @@
+import advisingChatRoutes from '../../routes/advisingChatRoutes.js';
+import { ChatMessage, ChatThread, ChatTyping } from '../../models/AdvisingChat.js';
 import express from 'express';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
@@ -24,7 +26,7 @@ export async function startTestApp({ replicaSet = false } = {}) {
     ? await MongoMemoryReplSet.create({ replSet: { count: 1 } })
     : await MongoMemoryServer.create();
   await mongoose.connect(mongod.getUri());
-  await Promise.all([User.init(), Schedule.init(), Notification.init(), ActivityLog.init()]); // initialize before transactional writes
+  await Promise.all([User.init(), Schedule.init(), Notification.init(), ActivityLog.init(), ChatMessage.init(), ChatThread.init(), ChatTyping.init()]); // initialize before transactional writes
 
   const app = express();
   app.use(express.json());
@@ -32,6 +34,7 @@ export async function startTestApp({ replicaSet = false } = {}) {
   app.use('/api/users', userRoutes);
   app.use('/api/academic-history', academicHistoryRoutes);
   app.use('/api/term-replication', termReplicationRoutes);
+  app.use('/api/advising-chat', advisingChatRoutes);
   app.use('/api/advisors', advisorManagementRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/advisor-students', advisorStudentDirectoryRoutes);
@@ -64,7 +67,7 @@ export async function startTestApp({ replicaSet = false } = {}) {
     await mongod.stop();
   };
 
-  return { call, stop };
+  return { base, call, stop };
 }
 
 const makeUser = (fields) => User.create({ password: 'hashed-in-real-life', ...fields });

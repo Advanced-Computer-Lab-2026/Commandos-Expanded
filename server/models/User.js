@@ -42,6 +42,8 @@ const userSchema = new mongoose.Schema(
     // Explicit evaluation opt-in; ordinary Req 118 warnings remain deduplicated by assessment.
     probationEmailOnLogin: { type: Boolean, default: false, select: false },
     probationAssessmentTerm: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', default: null },
+    advisorAssignmentVersion: { type: Number, default: 0 },
+    chatMessageFence: { type: Number, default: 0, select: false },
     assignedAdvisor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }, // Req 14, 15
     studyGroup: { type: String }, // e.g. "G14"
 

@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
 import { House, Inbox, Users, CalendarDays, Layers, UserRoundCheck, Wallet, BookOpen, ArrowLeftRight, User, FileClock, FileText, Menu, X, LogOut } from 'lucide-react';
 import { useAuth, profileForRole, homeForRole } from '../../context/authSession';
+import AdvisingChat from '../chat/AdvisingChat';
 import NotificationBell from '../common/NotificationBell';
 import { ROLE_NAV, workspaceNavigation } from './navigationConfig';
 import './appShell.css';
@@ -44,7 +45,7 @@ export default function AppShell() {
       <div className="ed-user"><div className="ed-identity"><span className="ed-avatar">{initials}</span><span className="ed-identity-text"><strong>{name}</strong><small>{user.role}</small></span></div><button type="button" className="ed-signout" onClick={() => { const event = new CustomEvent('workspace:leave',{cancelable:true,detail:()=>logout()}); if(window.dispatchEvent(event))logout(); }}><LogOut size={15} aria-hidden="true" /> Sign out</button></div>
     </aside>
     <div className="ed-content">
-      <header className="ed-topbar"><div className="ed-topbar-start">{expanded && sidebarToggle}<nav className="ed-breadcrumb" aria-label="Breadcrumb"><Link to={homeForRole(user.role)}>{isStudent ? 'My profile' : 'Workspace'}</Link>{crumbs.length > 0 && <span>/</span>}{crumbs.map((crumb,index) => <span className="ed-crumb" key={`${crumb.label}-${index}`}>{index > 0 && <span aria-hidden="true">/</span>}{crumb.to ? <Link to={crumb.to} state={crumb.state}>{crumb.label}</Link> : <strong aria-current="page">{crumb.label}</strong>}</span>)}</nav></div><div className="ed-top-actions">{user.role === 'Advising Student' && <Link className="ed-wallet-link" to="/student/wallet" aria-label="Wallet" title="Wallet"><Wallet size={20} aria-hidden="true" /></Link>}<NotificationBell /><Link className="ed-avatar" aria-label="View profile" to={profileForRole(user.role)}>{initials}</Link></div></header>
+      <header className="ed-topbar"><div className="ed-topbar-start">{expanded && sidebarToggle}<nav className="ed-breadcrumb" aria-label="Breadcrumb"><Link to={homeForRole(user.role)}>{isStudent ? 'My profile' : 'Workspace'}</Link>{crumbs.length > 0 && <span>/</span>}{crumbs.map((crumb,index) => <span className="ed-crumb" key={`${crumb.label}-${index}`}>{index > 0 && <span aria-hidden="true">/</span>}{crumb.to ? <Link to={crumb.to} state={crumb.state}>{crumb.label}</Link> : <strong aria-current="page">{crumb.label}</strong>}</span>)}</nav></div><div className="ed-top-actions">{user.role === 'Advising Student' && <Link className="ed-wallet-link" to="/student/wallet" aria-label="Wallet" title="Wallet"><Wallet size={20} aria-hidden="true" /></Link>}{['Advisor', 'Advising Student'].includes(user.role) && <AdvisingChat key={user._id} user={user} />}<NotificationBell /><Link className="ed-avatar" aria-label="View profile" to={profileForRole(user.role)}>{initials}</Link></div></header>
       <main id="main" className="ed-main" tabIndex={-1}><Outlet context={{user}} /></main>
     </div>
   </div>;

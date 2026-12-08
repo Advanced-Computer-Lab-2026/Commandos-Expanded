@@ -136,6 +136,7 @@ These capabilities are exposed by the integrated code. Availability depends on r
 | Accounts and profiles | Existing-account login for five roles, domain validation, session restoration, OTP password reset, profiles and administrator activation/deactivation. No public sign-up. |
 | Academic administration | Terms, seasons, deadlines and teaching periods; catalogue and CSV preview/import; offerings, eligibility groups, instructors, rooms, slots, capacity and term replication. |
 | Staff directories and assignments | Student search, filters and details; advisor roster management; coordinator advisor assignment/reassignment with transactional activity and notification writes. |
+| Advising meetings | Advisor office hours, 30-minute default appointments, one upcoming booking per advising student, cancellation/rescheduling, attendance, internal student-profile notes and coordinator oversight of capacity, repeated absences and unanswered conversations. |
 | Standard schedules (28–30) | Coordinator templates, group destinations, offering-slot selection, publication and assignment controls. |
 | Normal Student scheduling | Assigned schedules, weekly timetable, eligible group discovery, open swap requests, completion and withdrawal under eligibility/capacity checks. |
 | Academic history (54–56) | Advising-student history, completed/current/remaining courses, attended-year transcripts and PDFs; permitted staff can open student academic records. |
@@ -153,6 +154,10 @@ These capabilities are exposed by the integrated code. Availability depends on r
 ### Important workflow rules
 
 - Staff use `@guc.edu.eg`; students use `@student.guc.edu.eg`. Access also checks account and advisor-roster status.
+- Meetings use Cairo time. Advisors publish rooms or enter their own HTTP/HTTPS meeting links from any provider. Booked students can open the link from their appointment. Booking, rescheduling and link-change notifications include the room or link; cancellation notifications mark the appointment cancelled. Booking and rescheduling reserve slots transactionally. Cancellation/rescheduling closes two hours before the meeting.
+- Students cannot read internal advising notes. The currently assigned Advisor can read all of a student's notes, add notes and edit only their own. Reassignment revokes the former Advisor's access; Coordinators can read every student's notes and conversations, without editing another person's notes.
+- Meeting reminders run 24 hours and one hour before appointments through the existing background worker. In-app reminders remain available when email fails. Email obeys `EMAIL_RECIPIENT_ALLOWLIST`; fake test recipients are never automatically enabled. The backend must be running for reminders to execute.
+- Coordinator meeting oversight flags three missed meetings in the current academic term and student messages awaiting an Advisor reply for at least 48 elapsed hours excluding Fridays in Cairo. Saturdays count; reading or receiving a follow-up message does not reset the reply clock.
 - Saving a private draft does not process it. Reopening requires a reason and hides student schedule details until review-ready again.
 - Extra-hours quotes use the **actual selected-course load**. Remaining ordinary/activated allowance is consumed in selection order; only excess hours are charged. Already registered courses are excluded/rejected. Bachelor Project accompanying courses retain their specific full-course extra-hours rule.
 - Non-graduating extra-hours limits use standard allowance plus three within 34 hours. The 34-hour one-year-graduation exception requires evidence. Server-derived rates distinguish new/repeated courses; approval and settlement recheck eligibility and coverage.
@@ -430,6 +435,7 @@ npm run test:seed --prefix server
 npm run test:available-notifications --prefix server
 npm run test:calendar-workflows --prefix server
 npm run test:sprint2-review-fixes --prefix server
+npm run test:meetings --prefix server
 npm run build --prefix client
 npm run lint --prefix client
 ```
@@ -441,6 +447,8 @@ node --test tests/slotChangeAdjudication.test.js tests/gradPlanGovernance.test.j
 ```
 
 `mongodb-memory-server` may download a MongoDB binary and needs local ports. Set `MONGOMS_SYSTEM_BINARY` to use a compatible cached executable; PowerShell example: `$env:MONGOMS_SYSTEM_BINARY = 'C:/path/to/mongod.exe'`. Isolated suites do not need the application's Atlas database.
+
+For optional meeting browser QA, run `node server/tests/helpers/meetingUiQa.mjs` from the repository root. It creates a disposable local database and serves the test UI at `http://127.0.0.1:5174`, prints temporary account details, disables SMTP recipients and does not start background jobs. Stop it with Ctrl+C. It does not seed or connect to Atlas.
 
 ### Representative automated cases
 

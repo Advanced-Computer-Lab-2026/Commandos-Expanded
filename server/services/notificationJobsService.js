@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { runCalendarSyncJobs } from './calendarSyncService.js';
+import { runMeetingReminders } from './meetingReminderService.js';
 import User from '../models/User.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import Schedule from '../models/Schedule.js';
@@ -128,7 +129,7 @@ export function startNotificationJobs({ intervalMs = 60000, onError = () => cons
     running = true;
     try {
       // Keep one job's failure from suppressing the other job.
-      const results = await Promise.allSettled([runDeadlineReminders(), runProbationWarnings(), runCalendarSyncJobs()]);
+      const results = await Promise.allSettled([runDeadlineReminders(), runProbationWarnings(), runCalendarSyncJobs(), runMeetingReminders()]);
       for (const result of results) if (result.status === 'rejected') onError();
     } finally { running = false; }
   }

@@ -24,6 +24,7 @@ export function notificationSections(item) {
     case 'Exit Exam': return ['exit-exam-status-heading', 'exit-exam-requests'];
     case 'Mandatory Removal': return ['mandatory-removal-requests'];
     case 'Advisor Assignment': case 'Deadline Reminder': return ['advising-record-title', 'student-directory-results'];
+    case 'Advising Meeting': return ['meeting-appointments'];
     default: return [];
   }
 }
@@ -34,6 +35,6 @@ export function notificationAction(item) {
     'Slot Change': 'View slot-change request', 'Schedule Swap': 'View schedule swap',
     'Schedule Review': 'View schedule review', 'Payment Confirmation': 'View payment',
     'Financial Reversal': 'View reversal request', 'Advisor Assignment': 'View advisor assignment',
-    'Deadline Reminder': 'View open advising schedules', 'Advising Chat': 'Open conversation',
+    'Deadline Reminder': 'View open advising schedules', 'Advising Chat': 'Open conversation', 'Advising Meeting': 'View advising meeting',
   })[item.category] || 'View update';
 }

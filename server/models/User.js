@@ -44,6 +44,7 @@ const userSchema = new mongoose.Schema(
     probationAssessmentTerm: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', default: null },
     advisorAssignmentVersion: { type: Number, default: 0 },
     chatMessageFence: { type: Number, default: 0, select: false },
+    meetingFence: { type: Number, default: 0, select: false },
     assignedAdvisor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }, // Req 14, 15
     studyGroup: { type: String }, // e.g. "G14"
 

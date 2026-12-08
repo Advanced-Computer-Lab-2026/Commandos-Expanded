@@ -1,4 +1,5 @@
 import SlotChangeRequestDetailsPage from './pages/staff/SlotChangeRequestDetailsPage';
+import AdvisingMeetingsPage from './pages/advising/AdvisingMeetingsPage';
 import ExtraHoursRequestDetailsPage from './pages/coordinator/ExtraHoursRequestDetailsPage';
 import TemplateEditorPage from './pages/coordinator/TemplateEditorPage';
 import NotificationBell from './components/common/NotificationBell';
@@ -118,6 +119,7 @@ const router = createBrowserRouter(createRoutesFromElements(
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
+                  <Route path="meetings" element={<AdvisingMeetingsPage />} />
                   <Route path="extra-hours-requests" element={<CoordinatorExtraHoursTabs />}>
                     <Route index element={<ExtraHoursRequestsPage />} />
                     <Route path="request/:id" element={<ExtraHoursRequestDetailsPage />} />
@@ -150,6 +152,7 @@ const router = createBrowserRouter(createRoutesFromElements(
                 <Route index element={<Navigate to="advising-students" replace />} />
                 <Route path="dashboard" element={<Navigate to="/advisor/advising-students" replace />} />
                 <Route path="advising-students" element={<AdvisingStudentListPage />} />
+                <Route path="meetings" element={<AdvisingMeetingsPage />} />
                 <Route path="drop-requests" element={<DropRequestsPage />} />
                 <Route path="slot-changes" element={<SlotChangeAdjudicationPage />} />
                   <Route path="slot-changes/:requestId" element={<SlotChangeRequestDetailsPage />} />
@@ -186,6 +189,7 @@ const router = createBrowserRouter(createRoutesFromElements(
                 <Route path="calendar" element={<Navigate to="/student/schedule" replace />} />
                 <Route element={<ProtectedRoute roles={['Advising Student']} />}>
                   <Route path="preferences" element={<SchedulingPreferencesPage />} />
+                  <Route path="meetings" element={<AdvisingMeetingsPage />} />
                   <Route path="request-slot-change" element={<RequestSlotChangePage />} />
                   <Route path="graduation-plan" element={<AcceptedGradPlanPage />} />
                   <Route path="transcript" element={<TranscriptPage />} />

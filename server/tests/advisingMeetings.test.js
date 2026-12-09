@@ -12,6 +12,7 @@ import Notification from '../models/Notification.js';
 import { AdvisingMeeting, AdvisingNote, MeetingSlot, MeetingReminder } from '../models/AdvisingMeeting.js';
 import { ChatMessage, ChatThread } from '../models/AdvisingChat.js';
 import { bookMeeting, cancelMeeting, recordMeetingOutcome, rescheduleMeeting } from '../services/advisingMeetingService.js';
+import { assignAdvisor } from '../services/advisorManagementService.js';
 import { runMeetingReminders, sendMeetingReminderEmail } from '../services/meetingReminderService.js';
 import { meetingDate, responseHoursWithoutFriday, HOUR } from '../utils/meetingRules.js';
 
@@ -127,7 +128,15 @@ test('cancellation frees the slot, preserves history, notifies both sides and pe
   assert.equal(cancelled.status, 'Cancelled'); assert.equal(cancelled.history.at(-1).action, 'Cancelled');
   assert.equal((await MeetingSlot.findById(meeting.slot)).bookedMeeting, null);
   assert.equal(await Notification.countDocuments({ category: 'Advising Meeting' }), 4);
+  for (const [recipient, path] of [[f.student, '/student/meetings'], [f.advisor, '/advisor/meetings']]) {
+    const alert = await Notification.findOne({ recipientId: recipient._id, title: 'Advising meeting cancelled' });
+    assert.equal(alert.actionLink, `${path}?status=Cancelled&meetingId=${meeting.id}`);
+  }
   assert.equal((await api(f.student, 'POST', '', { slotId: id(meeting.slot), topic: 'Draft Review' })).status, 201);
+  const target = `?status=Cancelled&meetingId=${meeting.id}`;
+  assert.deepEqual((await api(f.student, 'GET', target)).body.items.map(row => row.id), [meeting.id]);
+  assert.equal((await api(f.second, 'GET', target)).body.total, 0);
+  assert.equal((await api(f.other, 'GET', target)).body.total, 0);
 });
 
 test('the two-hour change cutoff is enforced including its exact boundary and stale versions', async () => {
@@ -192,10 +201,40 @@ test('after reassignment only the new Advisor can read prior notes, and only the
 test('reassignment releases a former Advisor reservation when a student books with the new Advisor', async () => {
   const meeting = await booked();
   await User.updateOne({ _id: f.student._id }, { $set: { assignedAdvisor: f.other._id } });
+  assert.equal((await api(f.student, 'GET', '?status=Booked')).body.total, 0);
   const [slot] = await slots(60, { room: 'New office' }, f.other);
   assert.equal((await api(f.student, 'POST', '', { slotId: id(slot), topic: 'Draft Review' })).status, 201);
   assert.equal((await AdvisingMeeting.findById(meeting._id)).status, 'Cancelled');
   assert.equal((await MeetingSlot.findById(meeting.slot)).bookedMeeting, null);
+});
+
+test('Coordinator reassignment immediately cancels the old booking and frees the slot, including inside the student cutoff', async () => {
+  const meeting = await booked(1);
+  const [replacement] = await slots(60, {}, f.other);
+
+  await assignAdvisor(f.student.id, f.other.id, f.coordinator);
+
+  const cancelled = await AdvisingMeeting.findById(meeting._id);
+  assert.equal(cancelled.status, 'Cancelled');
+  assert.equal(cancelled.history.at(-1).action, 'Cancelled after reassignment');
+  assert.equal(cancelled.reminderVersion, meeting.reminderVersion + 1);
+  assert.equal((await MeetingSlot.findById(meeting.slot)).bookedMeeting, null);
+  const alerts = await Notification.find({ title: 'Meeting cancelled after Advisor reassignment' }).lean();
+  assert.equal(alerts.length, 2);
+  assert.equal(alerts.find(alert => id(alert.recipientId) === f.student.id).actionLink, `/student/meetings?status=Cancelled&meetingId=${meeting.id}`);
+  assert.equal((await api(f.student, 'GET', '?status=Booked')).body.total, 0);
+  assert.equal((await api(f.student, 'POST', '', { slotId: id(replacement), topic: 'Draft Review' })).status, 201);
+});
+
+test('a failed cancellation notification rolls back the Advisor reassignment and slot release', async () => {
+  const meeting = await booked();
+  mock.method(Notification, 'updateOne', async () => { throw new Error('Notification unavailable'); });
+
+  await assert.rejects(assignAdvisor(f.student.id, f.other.id, f.coordinator), /Notification unavailable/);
+
+  assert.equal(id((await User.findById(f.student._id)).assignedAdvisor), f.advisor.id);
+  assert.equal((await AdvisingMeeting.findById(meeting._id)).status, 'Booked');
+  assert.equal(id((await MeetingSlot.findById(meeting.slot)).bookedMeeting), meeting.id);
 });
 
 test('manual online links are validated, shown only after booking, and editable only by the assigned meeting Advisor', async () => {

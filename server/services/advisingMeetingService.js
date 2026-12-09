@@ -42,9 +42,13 @@ export async function notifyMeeting(meeting, title, event, session) {
   const location = meeting.status === 'Cancelled' ? 'This appointment is cancelled.'
     : meeting.mode === 'In Person' ? `Room: ${meeting.room}` : `Meeting link: ${meeting.customLink}`;
   for (const [recipientId, role] of [[meeting.student, 'Advising Student'], [meeting.advisor, 'Advisor']]) {
+    const path = meetingPath(role);
+    const actionLink = meeting.status !== 'Cancelled' ? path
+      : event === 'reassigned' && role === 'Advisor' ? null
+      : `${path}?status=Cancelled&meetingId=${id(meeting)}`;
     await Notification.updateOne({ recipientId, eventKey: `meeting:${id(meeting)}:${meeting.version}:${event}` }, { $setOnInsert: {
       category: 'Advising Meeting', title, message: `${meeting.topic} · ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }).format(meeting.startsAt)} (Cairo). ${location}`,
-      actionLink: meetingPath(role), isRead: false,
+      actionLink, isRead: false,
     } }, { upsert: true, session });
   }
 }
@@ -140,8 +144,8 @@ async function expirePastReservation(studentId, now, session) {
   await AdvisingMeeting.updateMany({ student: studentId, status: 'Booked', endsAt: { $lte: now } }, { $set: { status: 'Awaiting Attendance' } }, { session });
 }
 
-export async function reconcileStudentMeetings(student, now = new Date(), session = null) {
-  // Called inside the booking transaction; reassignment cannot leave the student locked to a former Advisor.
+export async function reconcileStudentMeetings(student, now, session) {
+  // Release stale reservations in the same transaction as assignment or booking.
   const stale = await AdvisingMeeting.find({ student: student._id, status: 'Booked', advisor: { $ne: student.assignedAdvisor }, endsAt: { $gt: now } }).session(session);
   for (const meeting of stale) {
     meeting.status = 'Cancelled'; meeting.cancelledReason = 'Advisor assignment changed.'; meeting.version += 1; meeting.reminderVersion += 1;
@@ -250,10 +254,15 @@ export async function listMeetings(actor, query = {}, now = new Date()) {
     if (actor.role === 'Advisor') delete filter.advisor;
   }
   if (actor.role === 'Coordinator' && query.advisorId) filter.advisor = objectId(query.advisorId);
+  if (query.meetingId) filter._id = objectId(query.meetingId);
   if (query.status) {
     enumeration(query.status, MEETING_STATUSES, 'meeting status');
     if (query.status === 'Awaiting Attendance') filter.$or = [{ status: 'Awaiting Attendance' }, { status: 'Booked', endsAt: { $lte: now } }];
     else { filter.status = query.status; if (query.status === 'Booked') filter.endsAt = { $gt: now }; }
+    if (query.status === 'Booked' && actor.role === 'Advising Student') {
+      const student = await User.findById(actor._id).select('assignedAdvisor').lean();
+      filter.advisor = student?.assignedAdvisor ?? null;
+    }
   }
   if (query.from || query.to) { const { from, to } = dateRange(query, now); filter.startsAt = { $gte: from, $lt: to }; }
   const [rows, total] = await Promise.all([

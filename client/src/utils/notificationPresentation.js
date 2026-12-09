@@ -28,8 +28,17 @@ export function notificationSections(item) {
     default: return [];
   }
 }
+export function notificationDestination(item) {
+  const path = item.actionLink;
+  if (!path?.startsWith('/') || path.startsWith('//') || path.includes('\\')) return null;
+  // Older cancellation notifications have only the meeting page path.
+  if (item.category === 'Advising Meeting' && /meeting cancelled/i.test(item.title || '')
+    && ['/student/meetings', '/advisor/meetings'].includes(path)) return `${path}?status=Cancelled`;
+  return path;
+}
+
 export function notificationAction(item) {
-  if (!item.actionLink?.startsWith('/') || item.actionLink.startsWith('//') || item.actionLink.includes('\\')) return null;
+  if (!notificationDestination(item)) return null;
   return ({ 'Exit Exam': 'View exit-exam request', 'Graduation Plan': 'View graduation plan',
     'Extra Hours': 'View extra-hours request', 'Mandatory Removal': 'View course-removal request',
     'Slot Change': 'View slot-change request', 'Schedule Swap': 'View schedule swap',

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/authSession';
 import { meetingDelete, meetingPatch, meetingPost } from '../../api/advisingMeetingApi';
 import { useMeetingResource } from '../../components/meetings/useMeetingResource';
@@ -81,19 +81,36 @@ function CoordinatorConversations() {
 }
 
 export default function AdvisingMeetingsPage() {
-  const { user } = useAuth(), [search] = useSearchParams(), tabsId = useId();
+  const { user } = useAuth(), [search, setSearch] = useSearchParams(), tabsId = useId();
+  const { key: locationKey } = useLocation();
   const advisor = user.role === 'Advisor', student = user.role === 'Advising Student', coordinator = user.role === 'Coordinator';
   const tabs = coordinator ? [['oversight', 'Oversight'], ['appointments', 'Appointments'], ['conversations', 'Conversations']]
     : advisor ? [['appointments', 'Appointments'], ['availability', 'Office hours'], ['messages', 'Messages awaiting reply']]
       : [['appointments', 'My appointments'], ['availability', 'Book a meeting']];
-  const [tab, setTab] = useState(coordinator ? 'oversight' : 'appointments');
-  const [page, setPage] = useState(1), [slotPage, setSlotPage] = useState(1), [status, setStatus] = useState(student ? 'Booked' : '');
+  const [tabSelection, setTabSelection] = useState(null);
+  const [pageSelection, setPageSelection] = useState(null), [slotPage, setSlotPage] = useState(1);
+  const defaultTab = coordinator && !search.has('status') && !search.has('studentId') ? 'oversight' : 'appointments';
+  const tab = tabSelection?.key === locationKey ? tabSelection.value : defaultTab;
+  const page = pageSelection?.key === locationKey ? pageSelection.value : 1;
+  const setTab = value => setTabSelection({ key: locationKey, value });
+  const setPage = value => setPageSelection({ key: locationKey, value });
+  const requestedStatus = search.get('status');
+  const status = requestedStatus === '' || statuses.includes(requestedStatus) ? requestedStatus : student ? 'Booked' : '';
+  const meetingId = search.get('meetingId');
+  const showAppointments = (nextStatus, selectedMeetingId) => {
+    const nextSearch = new URLSearchParams(search);
+    nextSearch.set('status', nextStatus);
+    if (selectedMeetingId) nextSearch.set('meetingId', selectedMeetingId);
+    else nextSearch.delete('meetingId');
+    setSearch(nextSearch, { replace: true });
+  };
   const [dialog, setDialog] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [form, setForm] = useState({ startsAt: '', endsAt: '', durationMinutes: 30, mode: 'In Person', room: '', customLink: '' });
   const [topic, setTopic] = useState(topics[0]), [description, setDescription] = useState(''), [slotId, setSlotId] = useState('');
   const [reason, setReason] = useState(''), [attendance, setAttendance] = useState('Attended'), [note, setNote] = useState(''), [link, setLink] = useState('');
   const params = new URLSearchParams({ page, limit: 10 });
   if (status) params.set('status', status);
+  if (meetingId) params.set('meetingId', meetingId);
   if (!student && search.get('studentId')) params.set('studentId', search.get('studentId'));
   const meetings = useMeetingResource(`?${params}`);
   const slots = useMeetingResource(`/office-hours?page=${slotPage}&limit=20`, !coordinator);
@@ -109,7 +126,14 @@ export default function AdvisingMeetingsPage() {
   const act = async work => {
     if (busy) return;
     setBusy(true); setError(''); setNotice('');
-    try { const result = await work(); setNotice(result.message || 'Office hours published.'); if (['book', 'reschedule'].includes(dialog?.type)) setTab('appointments'); setDialog(null); reload(); }
+    try {
+      const result = await work();
+      setNotice(result.message || 'Office hours published.');
+      if (dialog?.type === 'book') showAppointments('Booked', result.id);
+      if (dialog?.type === 'reschedule') showAppointments('Booked', dialog.meeting.id);
+      setDialog(null);
+      reload();
+    }
     catch (failure) { setError(errorText(failure)); if ([403, 404, 409].includes(failure.response?.status)) reload(); }
     finally { setBusy(false); }
   };
@@ -137,7 +161,9 @@ export default function AdvisingMeetingsPage() {
     {tab === 'messages' && <section className="data-card"><div className="meeting-section-heading"><div><h2>Messages awaiting your reply</h2><p>The 48-hour response clock excludes Fridays. Follow-up messages do not reset the clock.</p></div><button className="secondary" type="button" onClick={pending.reload}>Refresh</button></div>
       <ResourceFeedback resource={pending} />{pending.data?.items.length ? <UnansweredTable items={pending.data.items} role="Advisor" /> : pending.data && <PortalState compact title="No unanswered student messages" />}</section>}
     {tab === 'appointments' && <section className="data-card" id="meeting-appointments"><div className="meeting-section-heading"><div><h2>{student ? 'My appointments' : 'Appointments'}</h2><p>Cancel or reschedule more than 2 hours before the start. Reminders are scheduled 24 hours and 1 hour before each meeting.</p></div><button type="button" className="secondary" onClick={reload} disabled={busy}>Refresh</button></div>
-      <div className="meeting-form"><label>Meeting status<select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</select></label></div>
+      <div className="meeting-form"><label>Meeting status<select value={status} onChange={event => showAppointments(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</select></label>
+        {meetingId && <button type="button" className="secondary" onClick={() => showAppointments(status)}>Back to appointment list</button>}
+      </div>
       <ResourceFeedback resource={meetings} />
       {meetings.data?.items.length === 0 && <PortalState compact title="No matching appointments" description={student ? 'Use Book a meeting to choose a free slot.' : 'Appointments will appear here after students book.'} />}
       <div className="meeting-cards">{meetings.data?.items.map(meeting => <article className="meeting-card" key={meeting.id}>

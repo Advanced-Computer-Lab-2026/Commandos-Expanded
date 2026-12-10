@@ -24,16 +24,26 @@ export function notificationSections(item) {
     case 'Exit Exam': return ['exit-exam-status-heading', 'exit-exam-requests'];
     case 'Mandatory Removal': return ['mandatory-removal-requests'];
     case 'Advisor Assignment': case 'Deadline Reminder': return ['advising-record-title', 'student-directory-results'];
+    case 'Advising Meeting': return ['meeting-appointments'];
     default: return [];
   }
 }
+export function notificationDestination(item) {
+  const path = item.actionLink;
+  if (!path?.startsWith('/') || path.startsWith('//') || path.includes('\\')) return null;
+  // Older cancellation notifications have only the meeting page path.
+  if (item.category === 'Advising Meeting' && /meeting cancelled/i.test(item.title || '')
+    && ['/student/meetings', '/advisor/meetings'].includes(path)) return `${path}?status=Cancelled`;
+  return path;
+}
+
 export function notificationAction(item) {
-  if (!item.actionLink?.startsWith('/') || item.actionLink.startsWith('//') || item.actionLink.includes('\\')) return null;
+  if (!notificationDestination(item)) return null;
   return ({ 'Exit Exam': 'View exit-exam request', 'Graduation Plan': 'View graduation plan',
     'Extra Hours': 'View extra-hours request', 'Mandatory Removal': 'View course-removal request',
     'Slot Change': 'View slot-change request', 'Schedule Swap': 'View schedule swap',
     'Schedule Review': 'View schedule review', 'Payment Confirmation': 'View payment',
     'Financial Reversal': 'View reversal request', 'Advisor Assignment': 'View advisor assignment',
-    'Deadline Reminder': 'View open advising schedules', 'Advising Chat': 'Open conversation',
+    'Deadline Reminder': 'View open advising schedules', 'Advising Chat': 'Open conversation', 'Advising Meeting': 'View advising meeting',
   })[item.category] || 'View update';
 }

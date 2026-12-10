@@ -6,6 +6,7 @@ import Notification from '../models/Notification.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendAdvisorAddedEmail, sendAdvisorRemovedEmail } from './emailService.js';
 import { isEmailRecipientAllowed } from '../utils/emailRecipientPolicy.js';
+import { reconcileStudentMeetings } from './advisingMeetingService.js';
 
 const STAFF_EMAIL = /^[a-zA-Z0-9._%+-]+@guc\.edu\.eg$/;
 
@@ -137,7 +138,7 @@ export async function removeAdvisor(email, actor) {
   return { advisor: summary(advisor), unassignedStudents: students.length, emailSent: mail === true, emailPending: mail === 'pending', emailSuppressed: mail === 'suppressed' };
 }
 
-/* Req 14 — assign or reassign an advisor. Only the advisor link changes; schedule, requests and plans are untouched. */
+/* Req 14 — assign or reassign an advisor and release upcoming meetings with the previous advisor. */
 export async function assignAdvisor(studentId, advisorId, actor) {
   if (!mongoose.isValidObjectId(studentId) || !mongoose.isValidObjectId(advisorId)) {
     throw new ApiError(400, 'Invalid student or advisor id');
@@ -166,6 +167,8 @@ export async function assignAdvisor(studentId, advisorId, actor) {
       { session }
     );
     if (modifiedCount === 0) throw new ApiError(409, "The student's advisor was changed by someone else. Reload and try again");
+
+    await reconcileStudentMeetings({ _id: student._id, assignedAdvisor: advisor._id }, new Date(), session);
 
     await logAdvisorChanges({
       students: [student],

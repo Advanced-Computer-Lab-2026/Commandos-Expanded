@@ -7,7 +7,7 @@ import './NotificationBell.css';
 import PortalState from '../layout/PortalState';
 import RefreshButton from '../layout/RefreshButton';
 import { useWorkspaceRefresh } from '../layout/useWorkspaceRefresh';
-import { notificationSummary, notificationAction, notificationSections } from '../../utils/notificationPresentation';
+import { notificationSummary, notificationAction, notificationSections, notificationDestination } from '../../utils/notificationPresentation';
 
 export default function NotificationBell({ fullPage = false }) {
   const [data, setData] = useState({ items: [], unreadCount: 0, page: 1, total: 0 });
@@ -78,15 +78,15 @@ export default function NotificationBell({ fullPage = false }) {
       await refresh(data.page);
       window.dispatchEvent(new CustomEvent('notifications:changed', { detail: instance }));
       // Only allow navigation to local application routes.
-      if (openLink && notification?.actionLink?.startsWith('/') && !notification.actionLink.startsWith('//')
-        && !notification.actionLink.includes('\\')) {
+      const destination = openLink && notification ? notificationDestination(notification) : null;
+      if (destination) {
         setIsOpen(false);
         if (notification.category === 'Advising Chat') {
-          const threadId = new URL(notification.actionLink, window.location.origin).searchParams.get('chat');
+          const threadId = new URL(destination, window.location.origin).searchParams.get('chat');
           if (threadId && !window.dispatchEvent(new CustomEvent('advising-chat:thread', { detail: threadId, cancelable: true }))) return;
         }
         // The shell scrolls to (and briefly highlights) the section the notification refers to.
-        navigate(notification.actionLink, { state: { notificationTarget: notificationSections(notification) } });
+        navigate(destination, { state: { notificationTarget: notificationSections(notification) } });
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to mark notifications as read.');

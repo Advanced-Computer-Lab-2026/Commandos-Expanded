@@ -1,5 +1,7 @@
 import dotenv from 'dotenv';
 import advisingChatRoutes from './routes/advisingChatRoutes.js';
+import advisingMeetingRoutes from './routes/advisingMeetingRoutes.js';
+import { AdvisingMeeting, AdvisingNote, MeetingSlot, MeetingReminder } from './models/AdvisingMeeting.js';
 import { ChatMessage, ChatThread, ChatTyping } from './models/AdvisingChat.js';
 import Notification from './models/Notification.js';
 import PaymentAttempt from './models/PaymentAttempt.js';
@@ -101,6 +103,7 @@ app.use('/api/calendar', calendarRoutes);
 
 /* Yassin Sprint 1 */
 app.use('/api/advising-chat', advisingChatRoutes);
+app.use('/api/meetings', advisingMeetingRoutes);
 app.use('/api/advising', advisingRoutes);
 app.use('/api/bachelor-project', bachelorProjectRoutes);
 app.use('/api/financial', financialRoutes);
@@ -121,7 +124,7 @@ if (
 ) {
   await connectDB();
 
-  await Promise.all([ChatMessage.init(), ChatThread.init(), ChatTyping.init(), Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init(), PaymentAttempt.init(), FinancialReversalRequest.init()]);
+  await Promise.all([ChatMessage.init(), ChatThread.init(), ChatTyping.init(), Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init(), PaymentAttempt.init(), FinancialReversalRequest.init(), AdvisingMeeting.init(), AdvisingNote.init(), MeetingSlot.init(), MeetingReminder.init()]);
   startNotificationJobs();
 
   app.listen(PORT, () => {

@@ -9,18 +9,18 @@ export const ROLE_NAV = {
     { group: 'Records', items: [['Students', '/admin/students', 'Users'], ['Schedule audit', '/admin/schedule-audit', 'FileClock'], ['Financial records', '/admin/financial-records', 'Wallet']] },
   ],
   Coordinator: [
-    { group: 'Workspace', items: [['Review queue', '/coordinator/pending-work', 'Inbox'], ['Students', '/coordinator/students', 'Users']] },
+    { group: 'Workspace', items: [['Review queue', '/coordinator/pending-work', 'Inbox'], ['Students', '/coordinator/students', 'Users'], ['Advising meetings', '/coordinator/meetings', 'CalendarDays']] },
     { group: 'Decisions', items: [['Graduation plans', '/coordinator/graduation-plans', 'Layers'], ['Course removal requests', '/coordinator/mandatory-removal-requests', 'FileText'], ['Slot changes', '/coordinator/slot-changes', 'ArrowLeftRight'], ['Extra-hours requests', '/coordinator/extra-hours-requests', 'Wallet']] },
     { group: 'Planning & records', items: [['Advisors', '/coordinator/advisors', 'Users'], ['Advisor assignments', '/coordinator/student-advisors', 'UserRoundCheck'], ['Schedule templates', '/coordinator/schedule-templates', 'CalendarDays'], ['Schedule audit', '/coordinator/schedule-audit', 'FileClock']] },
   ],
   Advisor: [
-    { group: 'Workspace', items: [['Advising students', '/advisor/advising-students', 'Users'], ['Drop requests', '/advisor/drop-requests', 'FileText'], ['Slot changes', '/advisor/slot-changes', 'ArrowLeftRight']] },
+    { group: 'Workspace', items: [['Advising students', '/advisor/advising-students', 'Users'], ['Advising meetings', '/advisor/meetings', 'CalendarDays'], ['Drop requests', '/advisor/drop-requests', 'FileText'], ['Slot changes', '/advisor/slot-changes', 'ArrowLeftRight']] },
     { group: 'Academic planning', items: [['Graduation plans', '/advisor/graduation-plans/drafts', 'Layers'], ['Exit-exam request', '/advisor/exit-exams', 'FileText']] },
   ],
   'Normal Student': [{ group: 'My academics', items: [...studentAcademics, ['Schedule swaps', '/student/swap', 'ArrowLeftRight'],
     ['Extra-hours payment', '/student/extra-hours-payment', 'Wallet']] }],
   'Advising Student': [
-    { group: 'My academics', items: [...studentAcademics.filter(([, path]) => path !== '/student/dashboard'), ['Scheduling preferences', '/student/preferences', 'FileText'], ['Slot change request', '/student/request-slot-change', 'ArrowLeftRight']] },
+    { group: 'My academics', items: [...studentAcademics.filter(([, path]) => path !== '/student/dashboard'), ['Advising meetings', '/student/meetings', 'CalendarDays'], ['Scheduling preferences', '/student/preferences', 'FileText'], ['Slot change request', '/student/request-slot-change', 'ArrowLeftRight']] },
     { group: 'My progress', items: [['Graduation plan & exit exams', '/student/graduation-plan', 'Layers'], ['Academic history', '/student/history', 'FileClock'], ['Transcript', '/student/transcript', 'FileText'], ['Extra-hours payment', '/student/extra-hours-payment', 'Wallet']] },
   ],
 };

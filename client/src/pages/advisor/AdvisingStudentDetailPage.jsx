@@ -15,6 +15,7 @@ import WithdrawExtraHoursButton from '../../components/advisor/WithdrawExtraHour
 import { useState, useEffect } from 'react';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
 import StudentInformation from '../../components/coordinator/StudentInformation';
+import StudentMeetingNotes from '../../components/meetings/StudentMeetingNotes';
 import { CalendarDays, Layers, BookOpen, FileText, CreditCard, ListChecks, MessageSquare } from 'lucide-react';
 import { StudentAction, StudentActionGroup } from '../../components/coordinator/StudentActionGroups';
 import '../../components/advising/advising.css';
@@ -109,6 +110,7 @@ export default function AdvisingStudentDetailPage() {
                 onClick={() => window.dispatchEvent(new CustomEvent('advising-chat:student', { detail: id }))} />}
               <StudentAction title="View Academic History" description="Completed, current and remaining courses." icon={<BookOpen aria-hidden="true" />} to={`${base}/students/${id}/history`} />
               <StudentAction title="View Transcript" description="Course results and grades by academic year." icon={<FileText aria-hidden="true" />} to={`${base}/students/${id}/transcript`} />
+              <StudentAction title="Advising meetings" description="Review this student's appointments and attendance." icon={<CalendarDays aria-hidden="true" />} to={`${base}/meetings?studentId=${id}`} />
             </>}
             additionalActions={user.role === 'Advisor' && <StudentActionGroup title="Credit-Hour Requests">
               <span className="extra-hours-action" tabIndex={extraHoursBlockedReason ? 0 : undefined}
@@ -121,6 +123,7 @@ export default function AdvisingStudentDetailPage() {
               <StudentAction title="View Extra-Hours Requests" description="Review decisions, settlement history and withdraw pending requests." icon={<ListChecks aria-hidden="true" />} to={`${pathname}?view=extra-hours`} state={state} />
             </StudentActionGroup>}
           />}
+          {!extraHoursView && <StudentMeetingNotes key={`notes:${id}`} studentId={id} />}
           {extraHoursView && <header className="student-information-heading"><h1>Extra-hours requests</h1><p>{student.fullName} Â· ID {student.studentId || 'â€”'}</p></header>}
           {extraHoursView && (
             <section className="data-card advisor-extra-hours-requests" aria-labelledby="advisor-extra-hours-title">

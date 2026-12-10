@@ -6,6 +6,7 @@ import { errorMessage } from '../../api/errorMessage';
 import StudentDetailHeader from '../../components/coordinator/StudentDetailHeader';
 import StudentAdvisingSummary from '../../components/coordinator/StudentAdvisingSummary';
 import StudentInformation from '../../components/coordinator/StudentInformation';
+import StudentMeetingNotes from '../../components/meetings/StudentMeetingNotes';
 import { StudentAction } from '../../components/coordinator/StudentActionGroups';
 import AssignAdvisorModal from '../../components/coordinator/AssignAdvisorModal';
 import AccountStatusDialog from '../../components/admin/AccountStatusDialog';
@@ -87,11 +88,13 @@ export default function StudentDetailPage({ basePath = '/coordinator/students' }
         recordActions={canViewCourseSelection && <>
           <StudentAction title="View Academic History" description="Completed, current and remaining courses." icon={<BookOpen aria-hidden="true" />} to={`${basePath}/${id}/history`} state={{returnTo}} />
           <StudentAction title="View Transcript" description="Course results and grades by academic year." icon={<FileText aria-hidden="true" />} to={`${basePath}/${id}/transcript`} />
+          <StudentAction title="Advising meetings" description="View appointments and attendance." icon={<CalendarDays aria-hidden="true" />} to={`/${user.role === 'Advisor' ? 'advisor' : 'coordinator'}/meetings?studentId=${id}`} />
         </>}
         activityActions={(student.studentType || student.role) === 'Advising Student' && ['Coordinator','Administrator'].includes(user.role) &&
           <StudentAction title="Schedule Processing History" description="Review processing, reopening, versions and reasons." icon={<ListChecks aria-hidden="true" />} to={`/${user.role === 'Administrator' ? 'admin' : 'coordinator'}/schedule-audit?studentId=${id}`} />}
       />
       {notice && <p className="success-message" role="status">{notice}</p>}
+      {canViewCourseSelection && <StudentMeetingNotes key={`notes:${id}`} studentId={id} />}
 
 
       {!collapsibleInformation && <StudentAdvisingSummary student={student} />}

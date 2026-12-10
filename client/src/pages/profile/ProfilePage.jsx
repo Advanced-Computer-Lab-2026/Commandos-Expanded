@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import PortalState from '../../components/layout/PortalState';
 import { useAuth } from '../../context/authSession';
 import { getMyProfile } from '../../api/profileApi.js';
@@ -73,6 +74,7 @@ export default function ProfilePage() {
           ] : [])].map(([label, value]) =>
             <div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
         </section>)}
+      {isAdvisingStudent && <section className="data-card"><h2>Advising meetings</h2><p>Book an appointment with your assigned Advisor or review your meeting history.</p><Link to="/student/meetings">View advising meetings</Link></section>}
     </div>
   );
 }

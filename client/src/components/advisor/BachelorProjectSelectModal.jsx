@@ -17,7 +17,7 @@ import Modal from '../admin/Modal';
 import TimetableGrid from '../schedule/TimetableGrid';
 import StudentPreferencesPanel from '../advising/StudentPreferencesPanel';
 import MandatoryCoursesPanel from '../advising/MandatoryCoursesPanel';
-import { getBachelorProjectContext, createOpenDraft, addBachelorProjectToDraft, getDraftCourseSelection, addDraftCourses, getDraftCourseSlots, assignDraftSlots, removeDraftSlot, requestMandatoryRemoval, getMandatoryRemovalRequests, reviewMandatoryRemoval } from '../../api/bachelorProjectApi';
+import { getBachelorProjectContext, createOpenDraft, autoFillDraftSchedule, addBachelorProjectToDraft, getDraftCourseSelection, addDraftCourses, getDraftCourseSlots, assignDraftSlots, removeDraftSlot, requestMandatoryRemoval, getMandatoryRemovalRequests, reviewMandatoryRemoval } from '../../api/bachelorProjectApi';
 import { removeCourseFromDraft as removeDraftCourse, saveDraftSchedule } from '../../api/scheduleLifecycleApi';
 import RemoveCourseFromDraftButton from './RemoveCourseFromDraftButton';
 import SaveDraftScheduleButton from './SaveDraftScheduleButton';
@@ -367,6 +367,7 @@ export function AdvisingDraftSchedulePage() {
   const [expandedCourseId, setExpandedCourseId] = useState(null);
   const [notice, setNotice] = useState('');
   const [workspaceTab, setWorkspaceTab] = useState('schedule');
+  const [autoFillWarnings, setAutoFillWarnings] = useState([]);
   const data = resource.data;
   const base = user.role === 'Coordinator' ? '/coordinator' : '/advisor';
   const defaultReturn = base + (user.role === 'Advisor' ? '/advising-students/' : '/students/') + studentId;
@@ -424,15 +425,33 @@ export function AdvisingDraftSchedulePage() {
     return result;
   }
 
+  async function autoFill() {
+    setNotice('');
+    setAutoFillWarnings([]);
+    const result = await resource.run(() => autoFillDraftSchedule(studentId, schedule.version));
+    if (result) {
+      setNotice(result.autoFill.assignedMeetings
+        ? `Auto-fill assigned ${result.autoFill.assignedMeetings} meeting(s). Review the draft before marking it ready.`
+        : 'All required meetings are already assigned.');
+      setAutoFillWarnings(result.autoFill.warnings);
+      setWorkspaceTab('schedule');
+      setExpandedCourseId(null);
+    }
+  }
 
   return (
     <div className="page-container advising-draft-workspace">
       <PageHeader eyebrow="ACADEMIC SCHEDULE" title="Student academic schedule"
         back={back}
         description={<>{data.student.fullName} · {data.term.name} · <StatusBadge>{schedule.status}</StatusBadge></>}
-        actions={editable && <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
+        actions={editable && <>
+          {schedule.status === 'Draft' && <button type="button" className="secondary"
+            disabled={resource.busy || !data.availability.allowed || !schedule.selectedCourses.some(course => !course.isBachelorProject)}
+            title="Fill missing meetings using scheduling preferences. Existing assigned slots are kept."
+            aria-busy={resource.busy} onClick={autoFill}>Auto-fill Schedule</button>}
+          <SaveDraftScheduleButton key={schedule.id} studentId={studentId} schedule={schedule}
           busy={resource.busy} disabled={!data.availability.allowed}
-          onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} />} />
+          onSave={() => resource.run(() => saveDraftSchedule(studentId, schedule.version))} /></>} />
 
       {draftSetup && <ScheduleSteps current="schedule" mandatoryComplete={mandatoryComplete} busy={resource.busy} onChange={changeStep} />}
       {!canEditDraft && <PortalState tone="info" compact title="Read-only schedule" description="Your current role can view this schedule." />}
@@ -446,6 +465,9 @@ export function AdvisingDraftSchedulePage() {
       </div>
 
       {notice && <p className="success-message" role="status" style={{ margin: '8px 0 16px' }}>{notice}</p>}
+      {!!autoFillWarnings.length && <PortalState tone="info" compact title="Review scheduling preferences">
+        <ul>{autoFillWarnings.map(warning => <li key={warning}>{warning}</li>)}</ul>
+      </PortalState>}
       {resource.error && <p className="form-error" role="alert" style={{ margin: '8px 0 16px' }}>{resource.error}</p>}
 
       <div className="draft-workspace-tabs" role="tablist" aria-label="Schedule workspace" onKeyDown={event => {

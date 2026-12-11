@@ -49,7 +49,7 @@ function CoordinatorOversight() {
   if (to) params.set('to', `${to}T23:59`);
   const resource = useMeetingResource(`/oversight?${params}`);
   return <>
-    <section className="data-card"><div className="meeting-section-heading"><div><h2>Advising oversight</h2><p>Default workload window: the next seven days. Absences are counted for the current academic term.</p></div><button className="secondary" type="button" onClick={resource.reload}>Refresh</button></div>
+    <section className="data-card">
       <div className="meeting-form"><label>Workload from<input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label><label>Workload through<input type="date" value={to} onChange={event => setTo(event.target.value)} /></label></div>
       <ResourceFeedback resource={resource} />
       {resource.data && <><h3>Advisor workload</h3><div className="meeting-table-wrap"><table><thead><tr><th>Advisor</th><th>Published slots</th><th>Booked</th><th>Free</th><th>Status</th></tr></thead><tbody>
@@ -69,7 +69,7 @@ function CoordinatorOversight() {
 function CoordinatorConversations() {
   const [page, setPage] = useState(1), [thread, setThread] = useState(null);
   const resource = useMeetingResource(`/conversations?page=${page}&limit=10`);
-  return <section className="data-card"><div className="meeting-section-heading"><h2>Student conversations</h2><button className="secondary" type="button" onClick={resource.reload}>Refresh</button></div>
+  return <section className="data-card">
     <ResourceFeedback resource={resource} />
     {resource.data?.items.length === 0 && <PortalState compact title="No conversations yet" />}
     {resource.data?.items.length > 0 && <div className="meeting-table-wrap"><table><thead><tr><th>Student</th><th>Advisor</th><th>Last message</th><th>Assignment</th><th>Action</th></tr></thead><tbody>
@@ -89,13 +89,13 @@ export default function AdvisingMeetingsPage() {
       : [['appointments', 'My appointments'], ['availability', 'Book a meeting']];
   const [tabSelection, setTabSelection] = useState(null);
   const [pageSelection, setPageSelection] = useState(null), [slotPage, setSlotPage] = useState(1);
-  const defaultTab = coordinator && !search.has('status') && !search.has('studentId') ? 'oversight' : 'appointments';
+  const defaultTab = 'appointments';
   const tab = tabSelection?.key === locationKey ? tabSelection.value : defaultTab;
   const page = pageSelection?.key === locationKey ? pageSelection.value : 1;
   const setTab = value => setTabSelection({ key: locationKey, value });
   const setPage = value => setPageSelection({ key: locationKey, value });
   const requestedStatus = search.get('status');
-  const status = requestedStatus === '' || statuses.includes(requestedStatus) ? requestedStatus : student ? 'Booked' : '';
+  const status = requestedStatus === '' || statuses.includes(requestedStatus) ? requestedStatus : '';
   const meetingId = search.get('meetingId');
   const showAppointments = (nextStatus, selectedMeetingId) => {
     const nextSearch = new URLSearchParams(search);
@@ -139,31 +139,32 @@ export default function AdvisingMeetingsPage() {
   };
   const submitDialog = event => {
     event.preventDefault();
+    if (dialog.type === 'publish') return act(() => meetingPost('/office-hours', { ...form, durationMinutes: Number(form.durationMinutes), ...(form.endsAt ? {} : { endsAt: undefined }) }));
     if (dialog.type === 'book') return act(() => meetingPost('', { slotId: dialog.slot.id, topic, description }));
     if (dialog.type === 'cancel') return act(() => meetingPost(`/${dialog.meeting.id}/cancel`, { version: dialog.meeting.version, reason }));
     if (dialog.type === 'reschedule') return act(() => meetingPost(`/${dialog.meeting.id}/reschedule`, { version: dialog.meeting.version, slotId }));
     if (dialog.type === 'outcome') return act(() => meetingPost(`/${dialog.meeting.id}/outcome`, { version: dialog.meeting.version, attendance, note }));
     if (dialog.type === 'link') return act(() => meetingPatch(`/${dialog.meeting.id}/link`, { version: dialog.meeting.version, customLink: link }));
   };
-  return <div className="meeting-workspace">
-    <header><h1>Advising meetings</h1><p>{coordinator ? 'Monitor appointment capacity, attendance, internal notes and student conversations.' : advisor ? 'Publish office hours, meet your assigned students and record the outcomes.' : 'Book a free appointment with your assigned Advisor.'} All times use Cairo.</p></header>
-    <div className="meeting-tabs" role="tablist" aria-label="Advising meeting sections" onKeyDown={event => {
+  const meetingStatusFilter = <label className="meeting-status-filter"><span className="sr-only">Meeting status</span><select aria-label="Meeting status" value={status} onChange={event => showAppointments(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</select></label>;
+  return <div className="meeting-workspace meeting-workspace--compact">
+    <div className="meeting-navigation"><div className="meeting-tabs" role="tablist" aria-label="Advising meeting sections" onKeyDown={event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault(); const index = tabs.findIndex(([key]) => key === tab);
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
       setTab(tabs[next][0]); document.getElementById(`${tabsId}-${tabs[next][0]}`)?.focus();
     }}>{tabs.map(([key, label]) => <button type="button" role="tab" id={`${tabsId}-${key}`} key={key} aria-controls={`${tabsId}-${key}-panel`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}</div>
+      {tab === 'appointments' && <div className="meeting-form meeting-appointment-toolbar">{meetingStatusFilter}</div>}
+    </div>
     {notice && <p className="success-message" role="status">{notice}</p>}
     {error && !dialog && <PortalState tone="error" title="Meeting action could not be completed" description={error} />}
     <div role="tabpanel" id={`${tabsId}-${tab}-panel`} aria-labelledby={`${tabsId}-${tab}`}>
     {tab === 'oversight' && <CoordinatorOversight />}
     {tab === 'conversations' && <CoordinatorConversations />}
-    {tab === 'messages' && <section className="data-card"><div className="meeting-section-heading"><div><h2>Messages awaiting your reply</h2><p>The 48-hour response clock excludes Fridays. Follow-up messages do not reset the clock.</p></div><button className="secondary" type="button" onClick={pending.reload}>Refresh</button></div>
+    {tab === 'messages' && <section className="data-card"><div className="meeting-section-heading"><div><h2>Messages awaiting your reply</h2><p>The 48-hour response clock excludes Fridays. Follow-up messages do not reset the clock.</p></div></div>
       <ResourceFeedback resource={pending} />{pending.data?.items.length ? <UnansweredTable items={pending.data.items} role="Advisor" /> : pending.data && <PortalState compact title="No unanswered student messages" />}</section>}
-    {tab === 'appointments' && <section className="data-card" id="meeting-appointments"><div className="meeting-section-heading"><div><h2>{student ? 'My appointments' : 'Appointments'}</h2><p>Cancel or reschedule more than 2 hours before the start. Reminders are scheduled 24 hours and 1 hour before each meeting.</p></div><button type="button" className="secondary" onClick={reload} disabled={busy}>Refresh</button></div>
-      <div className="meeting-form"><label>Meeting status<select value={status} onChange={event => showAppointments(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</select></label>
-        {meetingId && <button type="button" className="secondary" onClick={() => showAppointments(status)}>Back to appointment list</button>}
-      </div>
+    {tab === 'appointments' && <section className="data-card" id="meeting-appointments">
+      {meetingId && <div className="meeting-form"><button type="button" className="secondary" onClick={() => showAppointments(status)}>Back to appointment list</button></div>}
       <ResourceFeedback resource={meetings} />
       {meetings.data?.items.length === 0 && <PortalState compact title="No matching appointments" description={student ? 'Use Book a meeting to choose a free slot.' : 'Appointments will appear here after students book.'} />}
       <div className="meeting-cards">{meetings.data?.items.map(meeting => <article className="meeting-card" key={meeting.id}>
@@ -184,22 +185,11 @@ export default function AdvisingMeetingsPage() {
       {meetings.data && <PageNumbers page={page} total={meetings.data.total} limit={meetings.data.limit} noun="appointments" onPage={setPage} disabled={busy} />}
     </section>}
     {tab === 'availability' && <>
-      {advisor && <section className="data-card"><h2>Publish office hours</h2><p className="meeting-help">Default appointments last 30 minutes. An optional end time splits your office hours into consecutive appointment slots.</p>
-        <form className="meeting-form" onSubmit={event => { event.preventDefault(); act(() => meetingPost('/office-hours', { ...form, durationMinutes: Number(form.durationMinutes), ...(form.endsAt ? {} : { endsAt: undefined }) })); }}>
-          <label>Starts at · Cairo<input type="datetime-local" required value={form.startsAt} onChange={event => setForm({ ...form, startsAt: event.target.value })} /></label>
-          <label>Office hours end · Cairo (optional)<input type="datetime-local" value={form.endsAt} onChange={event => setForm({ ...form, endsAt: event.target.value })} /></label>
-          <label>Appointment duration (minutes)<input type="number" required min="5" max="240" value={form.durationMinutes} onChange={event => setForm({ ...form, durationMinutes: event.target.value })} /></label>
-          <label>Meeting mode<select value={form.mode} onChange={event => setForm({ ...form, mode: event.target.value })}><option>In Person</option><option>Online</option></select></label>
-          {form.mode === 'In Person' ? <label>Room<input required maxLength={200} value={form.room} onChange={event => setForm({ ...form, room: event.target.value })} /></label>
-            : <label>Your meeting link<input type="url" required maxLength={2000} placeholder="https://…" value={form.customLink} onChange={event => setForm({ ...form, customLink: event.target.value })} /><small>Paste a meeting link from any provider. Your booked student can open it from their appointment.</small></label>}
-          <div className="meeting-actions"><button type="submit" className="primary" disabled={busy}>{busy ? 'Publishing…' : 'Publish office hours'}</button></div>
-        </form>
-      </section>}
-      <section className="data-card"><div className="meeting-section-heading"><div><h2>{advisor ? 'Published office hours' : 'Available appointments'}</h2><p>{student ? 'One upcoming meeting at a time. Only your assigned Advisor’s free slots are shown.' : 'Availability for the next 30 days. Booked slots must be cancelled before removing their availability.'}</p></div><button type="button" className="secondary" disabled={busy} onClick={reload}>Refresh</button></div>
+      <section className="data-card"><div className="meeting-section-heading"><div><h2>{advisor ? 'Published office hours' : 'Available appointments'}</h2><p>{student ? 'One upcoming meeting at a time. Only your assigned Advisor’s free slots are shown.' : 'Availability for the next 30 days. Booked slots must be cancelled before removing their availability.'}</p></div>{advisor && <button type="button" className="primary" disabled={busy} onClick={() => open({ type: 'publish' })}>Publish Office Hour</button>}</div>
         <ResourceFeedback resource={slots} />
         {student && upcoming.error && <PortalState tone="error" compact title="Could not check your upcoming appointment" description={upcoming.error} actionLabel="Try again" onAction={upcoming.reload} />}
         {student && upcoming.data?.total > 0 && <PortalState tone="info" compact title="You already have an upcoming meeting" description="View My appointments to cancel or reschedule it." />}
-        {slots.data?.items.length === 0 && <PortalState compact title="No available office hours" description={student ? 'Your assigned Advisor has no free slots in the next 30 days. You can contact them through Advising Chat.' : 'Publish a time above to offer appointments.'} />}
+        {slots.data?.items.length === 0 && <PortalState compact title="No available office hours" description={student ? 'Your assigned Advisor has no free slots in the next 30 days. You can contact them through Advising Chat.' : 'Use Publish Office Hour to offer appointments.'} />}
         <div className="meeting-cards">{slots.data?.items.map(slot => <article className="meeting-card" key={slot.id}><h3>{interval(slot)}</h3><p>{slot.advisor?.fullName}</p><p>{slot.mode}{slot.room ? ` · ${slot.room}` : ''}</p>
           {advisor ? <div className="meeting-actions"><span className="meeting-status">{slot.booked ? 'Booked' : 'Free'}</span><button type="button" className="secondary" disabled={busy || slot.booked} onClick={() => act(() => meetingDelete(`/office-hours/${slot.id}`))}>Remove availability</button></div>
             : <button className="primary" type="button" disabled={busy || upcoming.loading || Boolean(upcoming.error) || upcoming.data?.total > 0} onClick={() => open({ type: 'book', slot })}>Book appointment</button>}
@@ -208,16 +198,26 @@ export default function AdvisingMeetingsPage() {
       </section>
     </>}
     </div>
-    {dialog && <Modal title={({ book: 'Book advising meeting', cancel: 'Cancel meeting', reschedule: 'Reschedule meeting', outcome: 'Record attendance and notes', link: 'Update meeting link' })[dialog.type]} onClose={() => setDialog(null)} busy={busy}>
-      <form className="meeting-dialog" onSubmit={submitDialog}>
-        <p>{interval(dialog.slot || dialog.meeting)}</p>
+    {dialog && <Modal title={({ publish: 'Publish office hours', book: 'Book advising meeting', cancel: 'Cancel meeting', reschedule: 'Reschedule meeting', outcome: 'Record attendance and notes', link: 'Update meeting link' })[dialog.type]} hideHeadingText={dialog.type === 'publish'} onClose={() => setDialog(null)} busy={busy}>
+      <form className={`meeting-dialog${dialog.type === 'publish' ? ' meeting-publish-dialog' : ''}`} onSubmit={submitDialog}>
+        {dialog.type === 'publish' ? <>
+          <p className="meeting-help">Default appointments last 30 minutes. An optional end time splits your office hours into consecutive appointment slots.</p>
+          <div className="meeting-form">
+            <label>Starts at · Cairo<input data-autofocus type="datetime-local" required value={form.startsAt} onChange={event => setForm({ ...form, startsAt: event.target.value })} /></label>
+            <label>Office hours end · Cairo (optional)<input type="datetime-local" value={form.endsAt} onChange={event => setForm({ ...form, endsAt: event.target.value })} /></label>
+            <label>Appointment duration (minutes)<input type="number" required min="5" max="240" value={form.durationMinutes} onChange={event => setForm({ ...form, durationMinutes: event.target.value })} /></label>
+            <label>Meeting mode<select value={form.mode} onChange={event => setForm({ ...form, mode: event.target.value })}><option>In Person</option><option>Online</option></select></label>
+            {form.mode === 'In Person' ? <label>Room<input required maxLength={200} value={form.room} onChange={event => setForm({ ...form, room: event.target.value })} /></label>
+              : <label>Your meeting link<input type="url" required maxLength={2000} placeholder="https://…" value={form.customLink} onChange={event => setForm({ ...form, customLink: event.target.value })} /><small>Paste a meeting link from any provider. Your booked student can open it from their appointment.</small></label>}
+          </div>
+        </> : <p>{interval(dialog.slot || dialog.meeting)}</p>}
         {dialog.type === 'book' && <><label>Meeting topic<select value={topic} onChange={event => setTopic(event.target.value)}>{topics.map(value => <option key={value}>{value}</option>)}</select></label><label>Details for your Advisor (optional)<textarea rows={3} maxLength={2000} value={description} onChange={event => setDescription(event.target.value)} /></label></>}
         {dialog.type === 'cancel' && <label>Reason (optional)<textarea rows={3} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} /></label>}
         {dialog.type === 'reschedule' && <><label>New available appointment<select value={slotId} required onChange={event => setSlotId(event.target.value)}><option value="">Choose a slot</option>{slots.data?.items.filter(item => !item.booked).map(slot => <option value={slot.id} key={slot.id}>{interval(slot)} · {slot.mode}</option>)}</select></label><ResourceFeedback resource={slots} />{slots.data && <PageNumbers page={slotPage} total={slots.data.total} limit={slots.data.limit} noun="available slots" onPage={setSlotPage} disabled={busy} />}</>}
         {dialog.type === 'outcome' && <><label>Attendance<select value={attendance} onChange={event => setAttendance(event.target.value)}><option>Attended</option><option>Did Not Attend</option></select></label><label>Internal meeting summary (optional)<textarea rows={5} maxLength={5000} value={note} onChange={event => setNote(event.target.value)} /></label><p className="meeting-help">Saved as your note on the student profile. Hidden from the student.</p></>}
         {dialog.type === 'link' && <label>Your meeting link<input type="url" required maxLength={2000} value={link} onChange={event => setLink(event.target.value)} /></label>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="meeting-actions"><button type="submit" className="primary" disabled={busy || (dialog.type === 'reschedule' && !slotId)}>{busy ? 'Saving…' : 'Confirm'}</button><button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>Back</button></div>
+        <div className="meeting-actions"><button type="submit" className="primary" disabled={busy || (dialog.type === 'reschedule' && !slotId)}>{busy ? 'Saving…' : dialog.type === 'publish' ? 'Publish office hours' : 'Confirm'}</button>{dialog.type !== 'publish' && <button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>Back</button>}</div>
       </form>
     </Modal>}
   </div>;

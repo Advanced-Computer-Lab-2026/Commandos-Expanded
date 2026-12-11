@@ -19,6 +19,7 @@ router.delete('/students/:studentId/draft/courses/:courseId', controller.removeC
 router.post('/students/:studentId/draft/courses/:courseId/remove', controller.removeCourse);
 router.get('/students/:studentId/draft/courses/:courseId/slots', controller.courseSlots);
 router.post('/students/:studentId/draft/slots', controller.assignSlots);
+router.post('/students/:studentId/draft/auto-fill', controller.autoFill);
 router.put('/students/:studentId/draft/slots/:slotId', controller.changeSlot);
 router.delete('/students/:studentId/draft/slots/:slotId', controller.removeSlot);
 router.post('/students/:studentId/draft/slots/:slotId/remove', controller.removeSlot);

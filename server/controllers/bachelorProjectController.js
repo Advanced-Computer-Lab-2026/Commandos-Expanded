@@ -1,5 +1,10 @@
 import asyncHandler from '../utils/asyncHandler.js';
 import * as service from '../services/bachelorProjectService.js';
+import { autoFillDraftSchedule } from '../services/autoFillScheduleService.js';
+
+export const autoFill = asyncHandler(async (req, res) => {
+  res.json(await autoFillDraftSchedule(req.user, req.params.studentId, req.body));
+});
 
 export const context = asyncHandler(async (req, res) => {
   res.json(await service.getBachelorProjectContext(req.user, req.params.studentId));

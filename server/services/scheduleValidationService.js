@@ -40,14 +40,16 @@ export function draftRevision(body) {
 
 // Shared by the read/check endpoints and the final transition. Every lookup in
 // a transition uses its transaction session rather than a cached validation.
-export async function loadValidationContext(actor, studentId, session = null) {
+export async function loadValidationContext(actor, studentId, session = null, { editDraft = false } = {}) {
   requireValidationStaff(actor);
   const student = await User.findOne({ _id: objectId(studentId), role: 'Advising Student' })
     .select('fullName studentId role isActive assignedAdvisor major faculty currentSemester gpa academicStanding academicResults completedCourses failedCourses unattendedCourses')
     .session(session).lean();
   if (!student) throw new ApiError(404, 'Advising student not found.');
   if (session) {
-    requireScheduleManager(actor, student);
+    // Draft editing is shared by active Advisors and Coordinators. Lifecycle
+    // transitions retain the assigned-advisor restriction by default.
+    if (!editDraft) requireScheduleManager(actor, student);
     await User.updateOne({ _id: student._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
   }
   const terms = await AcademicTerm.find({ isCurrent: true }).limit(2).session(session).lean();

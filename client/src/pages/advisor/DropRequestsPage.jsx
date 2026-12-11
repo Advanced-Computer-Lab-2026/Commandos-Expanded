@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, RefreshCw, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import ClickableTableRow from '../../components/common/ClickableTableRow';
 import PortalState from '../../components/layout/PortalState';
 import { getCourseDropRequests, reviewCourseDropRequest } from '../../api/courseDropRequestApi';
@@ -53,10 +53,6 @@ export default function DropRequestsPage() {
   };
 
   return <div className="dr-page">
-    <div className="page-heading">
-      <div><p className="eyebrow">ACADEMIC ADVISING</p><h1>Drop Requests</h1><p>Review course drop requests from your assigned students.</p></div>
-      <button type="button" className="secondary dr-refresh" onClick={reload} disabled={loading}><RefreshCw size={16} aria-hidden="true" />Refresh</button>
-    </div>
     {notice && <p className="dr-notice" role="status">{notice}</p>}
     {actionError && <p className="form-error" role="alert">{actionError}</p>}
     {loading && <PortalState tone="loading" title="Loading drop requests" description="Retrieving requests from your advising roster." />}

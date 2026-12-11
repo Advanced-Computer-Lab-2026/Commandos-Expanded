@@ -14,6 +14,7 @@
     "test:sprint2-advising-fixes": "node --test tests/sprint2AdvisingFixes.test.js tests/extraHoursActualLoad.test.js tests/availableNotificationIntegrations.test.js tests/advisingRules.test.js tests/advising.integration.test.js tests/slotChangeAdjudication.test.js",
     "test:available-notifications": "node --test tests/availableNotificationIntegrations.test.js tests/calendarWorkflows.test.js tests/notifications.test.js tests/advisorManagement.test.js tests/slotChangeAdjudication.test.js tests/notificationJobs.test.js",
     "test:offering-resources": "node --test tests/offeringResources.test.js",
+    "test:auto-fill": "node --test tests/autoFillSchedule.test.js",
     "test:history": "node --test tests/academicHistory.test.js tests/academicHistoryRepair.test.js tests/advising.integration.test.js",
     "history:repair": "node scripts/repairAcademicHistory.js",
     "test:accounts": "node --test tests/userAccounts.test.js",

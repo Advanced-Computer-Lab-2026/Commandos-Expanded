@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileClock, LockKeyhole, Mail, Trash2, Users } from 'lucide-react';
+import { CalendarX, FileClock, LockKeyhole, Mail, Trash2, Users } from 'lucide-react';
 import { removeAdvisor } from '../../api/advisorManagementApi';
 import { errorMessage } from '../../api/errorMessage';
 import ModalShell from './ModalShell';
@@ -29,6 +29,7 @@ export default function RemoveAdvisorDialog({ advisor, onClose, onRemoved }) {
 
         <div className="remove-advisor-impact">
           <p className="is-strong"><Users size={16} aria-hidden="true" /><span>{students === 1 ? '1 student will become unassigned.' : students > 0 ? `${students} students will become unassigned.` : 'This advisor has no assigned students.'}</span></p>
+          <p><CalendarX size={16} aria-hidden="true" /><span>Upcoming advising meetings will be cancelled and the students will be notified in the portal.</span></p>
           <p><LockKeyhole size={16} aria-hidden="true" /><span>The advisor will be signed out and will lose sign-in access until they are added to the roster again.</span></p>
           <p><FileClock size={16} aria-hidden="true" /><span>Their previous actions stay in the schedule activity history.</span></p>
           <p><Mail size={16} aria-hidden="true" /><span>They will be notified by email.</span></p>

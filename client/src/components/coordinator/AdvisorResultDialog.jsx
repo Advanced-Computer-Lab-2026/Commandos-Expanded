@@ -3,7 +3,7 @@ import Modal from '../admin/Modal';
 
 /* Shown after an advisor was added to / removed from the advising roster: an animated check mark, what happened,
    and whether the notification email went out. */
-export default function AdvisorResultDialog({ kind, advisor, student, previousAdvisor, unassignedStudents = 0, emailSent, emailPending, emailSuppressed, onClose }) {
+export default function AdvisorResultDialog({ kind, advisor, student, previousAdvisor, unassignedStudents = 0, cancelledMeetings = 0, emailSent, emailPending, emailSuppressed, onClose }) {
   const added = kind === 'added';
   const assigned = kind === 'assigned';
   const title = assigned ? (previousAdvisor ? 'Advisor reassigned' : 'Advisor assigned') : added ? 'Advisor added' : 'Advisor removed';
@@ -21,6 +21,9 @@ export default function AdvisorResultDialog({ kind, advisor, student, previousAd
         {assigned ? `${previousAdvisor ? `Previously assigned to ${previousAdvisor.fullName}. ` : ''}Schedule, requests, plans and advisor history were preserved.` : added ? 'They are now part of the advising roster and can be assigned students.'
           : unassignedStudents > 0 ? `${students} unassigned. Their previous actions stay in the schedule history.` : 'They no longer appear in the advising roster. Their previous actions stay in the schedule history.'}
       </p>
+      {!assigned && !added && cancelledMeetings > 0 && <p className="advisor-result-sub">
+        {cancelledMeetings === 1 ? 'One meeting was cancelled.' : `${cancelledMeetings} meetings were cancelled.`} Affected students were notified in the portal.
+      </p>}
       {assigned ? <p className="advisor-result-email is-sent" role="status"><Check size={15} aria-hidden="true" /><Bell size={15} aria-hidden="true" /> {advisor.fullName} was notified in the app</p>
       : <p className={`advisor-result-email is-${emailState}`} role="status">
         {emailState === 'sent' && <><Check size={15} aria-hidden="true" /><Mail size={15} aria-hidden="true" /> Notification email sent to {advisor.email}</>}

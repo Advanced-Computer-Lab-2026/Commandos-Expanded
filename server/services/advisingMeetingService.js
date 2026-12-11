@@ -44,7 +44,7 @@ export async function notifyMeeting(meeting, title, event, session) {
   for (const [recipientId, role] of [[meeting.student, 'Advising Student'], [meeting.advisor, 'Advisor']]) {
     const path = meetingPath(role);
     const actionLink = meeting.status !== 'Cancelled' ? path
-      : event === 'reassigned' && role === 'Advisor' ? null
+      : role === 'Advisor' && ['reassigned', 'advisor-removed'].includes(event) ? null
       : `${path}?status=Cancelled&meetingId=${id(meeting)}`;
     await Notification.updateOne({ recipientId, eventKey: `meeting:${id(meeting)}:${meeting.version}:${event}` }, { $setOnInsert: {
       category: 'Advising Meeting', title, message: `${meeting.topic} · ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }).format(meeting.startsAt)} (Cairo). ${location}`,
@@ -144,16 +144,38 @@ async function expirePastReservation(studentId, now, session) {
   await AdvisingMeeting.updateMany({ student: studentId, status: 'Booked', endsAt: { $lte: now } }, { $set: { status: 'Awaiting Attendance' } }, { session });
 }
 
+async function cancelBooking(meeting, { reason, action, actor, title, event, now, session }) {
+  meeting.status = 'Cancelled';
+  meeting.cancelledReason = reason;
+  meeting.version += 1;
+  meeting.reminderVersion += 1;
+  meeting.history.push({ action, actor, at: now, startsAt: meeting.startsAt, endsAt: meeting.endsAt });
+  await meeting.save({ session });
+  await MeetingSlot.updateOne({ _id: meeting.slot, bookedMeeting: meeting._id }, { $set: { bookedMeeting: null } }, { session });
+  await notifyMeeting(meeting, title, event, session);
+}
+
 export async function reconcileStudentMeetings(student, now, session) {
   // Release stale reservations in the same transaction as assignment or booking.
   const stale = await AdvisingMeeting.find({ student: student._id, status: 'Booked', advisor: { $ne: student.assignedAdvisor }, endsAt: { $gt: now } }).session(session);
   for (const meeting of stale) {
-    meeting.status = 'Cancelled'; meeting.cancelledReason = 'Advisor assignment changed.'; meeting.version += 1; meeting.reminderVersion += 1;
-    meeting.history.push({ action: 'Cancelled after reassignment', at: now, startsAt: meeting.startsAt, endsAt: meeting.endsAt });
-    await meeting.save({ session });
-    await MeetingSlot.updateOne({ _id: meeting.slot, bookedMeeting: meeting._id }, { $set: { bookedMeeting: null } }, { session });
-    await notifyMeeting(meeting, 'Meeting cancelled after Advisor reassignment', 'reassigned', session);
+    await cancelBooking(meeting, {
+      reason: 'Advisor assignment changed.', action: 'Cancelled after reassignment',
+      title: 'Meeting cancelled after Advisor reassignment', event: 'reassigned', now, session,
+    });
   }
+}
+
+export async function cancelRemovedAdvisorMeetings(advisorId, actorId, now, session) {
+  const meetings = await AdvisingMeeting.find({ advisor: advisorId, status: 'Booked', endsAt: { $gt: now } }).session(session);
+  for (const meeting of meetings) {
+    await cancelBooking(meeting, {
+      reason: 'The Advisor was removed from the advising roster.',
+      action: 'Cancelled after Advisor removal', actor: actorId,
+      title: 'Meeting cancelled after Advisor removal', event: 'advisor-removed', now, session,
+    });
+  }
+  return meetings.length;
 }
 
 export async function bookMeeting(actor, body, now = new Date()) {
@@ -192,11 +214,9 @@ export async function cancelMeeting(actor, meetingId, body, now = new Date()) {
     const meeting = await ownedMeeting(actor, meetingId, session);
     if (input.version !== meeting.version) throw new ApiError(409, 'The meeting changed. Reload before cancelling.');
     assertMeetingChangeAllowed(meeting, now);
-    meeting.status = 'Cancelled'; meeting.cancelledReason = reason; meeting.version += 1; meeting.reminderVersion += 1;
-    meeting.history.push({ action: 'Cancelled', actor: actor._id, at: now, startsAt: meeting.startsAt, endsAt: meeting.endsAt });
-    await meeting.save({ session });
-    await MeetingSlot.updateOne({ _id: meeting.slot, bookedMeeting: meeting._id }, { $set: { bookedMeeting: null } }, { session });
-    await notifyMeeting(meeting, 'Advising meeting cancelled', 'cancelled', session);
+    await cancelBooking(meeting, {
+      reason, action: 'Cancelled', actor: actor._id, title: 'Advising meeting cancelled', event: 'cancelled', now, session,
+    });
     return { message: 'Meeting cancelled.' };
   });
 }

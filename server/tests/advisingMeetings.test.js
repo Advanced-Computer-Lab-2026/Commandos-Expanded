@@ -12,17 +12,19 @@ import Notification from '../models/Notification.js';
 import { AdvisingMeeting, AdvisingNote, MeetingSlot, MeetingReminder } from '../models/AdvisingMeeting.js';
 import { ChatMessage, ChatThread } from '../models/AdvisingChat.js';
 import { bookMeeting, cancelMeeting, recordMeetingOutcome, rescheduleMeeting } from '../services/advisingMeetingService.js';
-import { assignAdvisor } from '../services/advisorManagementService.js';
+import { addAdvisor, assignAdvisor, removeAdvisor } from '../services/advisorManagementService.js';
 import { runMeetingReminders, sendMeetingReminderEmail } from '../services/meetingReminderService.js';
 import { meetingDate, responseHoursWithoutFriday, HOUR } from '../utils/meetingRules.js';
 
 let database, server, base, f;
 const oldSecret = process.env.JWT_SECRET;
+const oldEmailAllowlist = process.env.EMAIL_RECIPIENT_ALLOWLIST;
 const id = value => String(value?._id ?? value);
 const future = (hours = 48) => new Date(Date.now() + hours * HOUR).toISOString();
 const person = (name, role, extra = {}) => User.create({ fullName: name, role, email: `${name.toLowerCase()}@${role.includes('Student') ? 'student.' : ''}guc.edu.eg`, password: 'test-only', ...extra });
 before(async () => {
   process.env.JWT_SECRET = 'meeting-tests-only';
+  process.env.EMAIL_RECIPIENT_ALLOWLIST = '';
   database = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(database.getUri());
   await Promise.all(Object.values(mongoose.models).map(model => model.init()));
@@ -48,9 +50,10 @@ afterEach(() => mock.restoreAll());
 after(async () => {
   await new Promise(resolve => server.close(resolve)); await mongoose.disconnect(); await database.stop();
   if (oldSecret === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = oldSecret;
+  if (oldEmailAllowlist === undefined) delete process.env.EMAIL_RECIPIENT_ALLOWLIST; else process.env.EMAIL_RECIPIENT_ALLOWLIST = oldEmailAllowlist;
 });
 async function call(actor, method, path, body) {
-  const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(actor ? { Authorization: `Bearer ${jwt.sign({ id: id(actor) }, process.env.JWT_SECRET)}` } : {}) },
+  const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(actor ? { Authorization: `Bearer ${jwt.sign({ id: id(actor), sessionVersion: actor.sessionVersion ?? 0 }, process.env.JWT_SECRET)}` } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   return { status: response.status, body: await response.json() };
 }
@@ -232,6 +235,63 @@ test('a failed cancellation notification rolls back the Advisor reassignment and
 
   await assert.rejects(assignAdvisor(f.student.id, f.other.id, f.coordinator), /Notification unavailable/);
 
+  assert.equal(id((await User.findById(f.student._id)).assignedAdvisor), f.advisor.id);
+  assert.equal((await AdvisingMeeting.findById(meeting._id)).status, 'Booked');
+  assert.equal(id((await MeetingSlot.findById(meeting.slot)).bookedMeeting), meeting.id);
+});
+
+test('removing an Advisor cancels their current bookings, releases the slots and links students to cancellation history', async () => {
+  const first = await booked(1);
+  const second = await booked(48, f.second);
+  const previous = await AdvisingMeeting.create({
+    student: f.student._id, advisor: f.advisor._id, slot: new mongoose.Types.ObjectId(),
+    startsAt: new Date(future(-3)), endsAt: new Date(future(-2)), mode: 'In Person', room: 'Advising-1',
+    topic: 'Draft Review', status: 'Attended',
+  });
+  const unrelated = await person('Unrelated', 'Advising Student', { assignedAdvisor: f.other._id });
+  const [otherSlot] = await slots(48, {}, f.other);
+  const otherBooking = await api(unrelated, 'POST', '', { slotId: id(otherSlot), topic: 'Draft Review' });
+  assert.equal(otherBooking.status, 201);
+  await MeetingReminder.create({
+    meeting: first._id, recipient: f.student._id, version: first.reminderVersion, hoursBefore: 1, status: 'Pending',
+  });
+
+  const result = await removeAdvisor(f.advisor.email, f.coordinator);
+
+  assert.equal(result.unassignedStudents, 2);
+  assert.equal(result.cancelledMeetings, 2);
+  assert.equal((await AdvisingMeeting.findById(previous._id)).status, 'Attended');
+  assert.equal((await AdvisingMeeting.findById(otherBooking.body.id)).status, 'Booked');
+  await assert.rejects(removeAdvisor(f.advisor.email, f.coordinator), { status: 409 });
+  for (const [student, meeting] of [[f.student, first], [f.second, second]]) {
+    assert.equal((await User.findById(student._id)).assignedAdvisor, null);
+    assert.equal((await MeetingSlot.findById(meeting.slot)).bookedMeeting, null);
+    const alert = await Notification.find({ recipientId: student._id, title: 'Meeting cancelled after Advisor removal' }).lean();
+    const path = `?status=Cancelled&meetingId=${meeting.id}`;
+    assert.equal(alert.length, 1);
+    assert.equal(alert[0].actionLink, `/student/meetings${path}`);
+    const { items } = (await api(student, 'GET', path)).body;
+    assert.equal(items[0].status, 'Cancelled');
+    assert.equal(items[0].joinUrl, null);
+    assert.equal(items[0].history.at(-1).actor, f.coordinator.id);
+  }
+  let sent = 0;
+  await runMeetingReminders(new Date(+first.startsAt - 50 * 60000), async () => { sent++; return { sent: true }; });
+  assert.equal(sent, 0);
+  assert.equal((await MeetingReminder.findOne({ meeting: first._id })).status, 'Suppressed');
+  await addAdvisor(f.advisor.email);
+  const restoredAdvisor = await User.findById(f.advisor._id).select('+sessionVersion');
+  const availability = await api(restoredAdvisor, 'GET', '/office-hours');
+  assert.equal(availability.status, 200);
+  assert.equal(availability.body.items.length, 2);
+  assert.ok(availability.body.items.every(slot => !slot.booked));
+});
+
+test('failure to save a meeting cancellation alert rolls back roster removal and unassignment', async () => {
+  const meeting = await booked();
+  mock.method(Notification, 'updateOne', async () => { throw new Error('Notification unavailable'); });
+  await assert.rejects(removeAdvisor(f.advisor.email, f.coordinator), /Notification unavailable/);
+  assert.equal((await User.findById(f.advisor._id)).isAdvisingActive, true);
   assert.equal(id((await User.findById(f.student._id)).assignedAdvisor), f.advisor.id);
   assert.equal((await AdvisingMeeting.findById(meeting._id)).status, 'Booked');
   assert.equal(id((await MeetingSlot.findById(meeting.slot)).bookedMeeting), meeting.id);

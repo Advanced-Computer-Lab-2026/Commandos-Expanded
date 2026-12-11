@@ -6,7 +6,7 @@ import Notification from '../models/Notification.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendAdvisorAddedEmail, sendAdvisorRemovedEmail } from './emailService.js';
 import { isEmailRecipientAllowed } from '../utils/emailRecipientPolicy.js';
-import { reconcileStudentMeetings } from './advisingMeetingService.js';
+import { cancelRemovedAdvisorMeetings, reconcileStudentMeetings } from './advisingMeetingService.js';
 
 const STAFF_EMAIL = /^[a-zA-Z0-9._%+-]+@guc\.edu\.eg$/;
 
@@ -117,25 +117,31 @@ export async function addAdvisor(email) {
 export async function removeAdvisor(email, actor) {
   const advisor = await findAdvisorAccount(email);
 
-  const { modifiedCount } = await User.updateOne(
-    { _id: advisor._id, role: 'Advisor', isAdvisingActive: true },
-    { $set: { isAdvisingActive: false }, $inc: { sessionVersion: 1 } }
-  );
-  if (modifiedCount === 0) throw new ApiError(409, 'This advisor is not in the advising system');
+  const { unassignedStudents, cancelledMeetings } = await User.db.transaction(async session => {
+    const { modifiedCount } = await User.updateOne(
+      { _id: advisor._id, role: 'Advisor', isAdvisingActive: true },
+      { $set: { isAdvisingActive: false }, $inc: { sessionVersion: 1 } },
+      { session }
+    );
+    if (modifiedCount === 0) throw new ApiError(409, 'This advisor is not in the advising system');
 
-  const students = await User.find({ assignedAdvisor: advisor._id }).select('studentId').lean();
-  await User.updateMany({ _id: { $in: students.map((s) => s._id) }, assignedAdvisor: advisor._id }, {
-    $set: { assignedAdvisor: null }, $inc: { advisorAssignmentVersion: 1 },
-  });
-  await logAdvisorChanges({
-    students,
-    action: 'Advisor Removed',
-    actor,
-    metadataFor: () => ({ removedAdvisor: summary(advisor) }),
+    const students = await User.find({ assignedAdvisor: advisor._id }).select('studentId').session(session).lean();
+    await User.updateMany({ _id: { $in: students.map((s) => s._id) }, assignedAdvisor: advisor._id }, {
+      $set: { assignedAdvisor: null }, $inc: { advisorAssignmentVersion: 1 },
+    }, { session });
+    const cancelledMeetings = await cancelRemovedAdvisorMeetings(advisor._id, actor._id, new Date(), session);
+    await logAdvisorChanges({
+      students,
+      action: 'Advisor Removed',
+      actor,
+      metadataFor: () => ({ removedAdvisor: summary(advisor) }),
+      session,
+    });
+    return { unassignedStudents: students.length, cancelledMeetings };
   });
 
   const mail = await dispatchEmail(sendAdvisorRemovedEmail, advisor);
-  return { advisor: summary(advisor), unassignedStudents: students.length, emailSent: mail === true, emailPending: mail === 'pending', emailSuppressed: mail === 'suppressed' };
+  return { advisor: summary(advisor), unassignedStudents, cancelledMeetings, emailSent: mail === true, emailPending: mail === 'pending', emailSuppressed: mail === 'suppressed' };
 }
 
 /* Req 14 — assign or reassign an advisor and release upcoming meetings with the previous advisor. */
@@ -161,6 +167,14 @@ export async function assignAdvisor(studentId, advisorId, actor) {
 
   // Only applies if the student still has the advisor we read, so a concurrent reassignment is never silently overwritten.
   await User.db.transaction(async session => {
+    // Serialize assignments to this Advisor with their removal from the roster.
+    const stillOnRoster = await User.updateOne(
+      { _id: advisor._id, role: 'Advisor', isAdvisingActive: true },
+      { $inc: { meetingFence: 1 } },
+      { session, timestamps: false }
+    );
+    if (stillOnRoster.matchedCount === 0) throw new ApiError(409, 'This advisor is no longer in the advising system');
+
     const { modifiedCount } = await User.updateOne(
       { _id: student._id, assignedAdvisor: previous?._id ?? null },
       { $set: { assignedAdvisor: advisor._id }, $inc: { advisorAssignmentVersion: 1 } },

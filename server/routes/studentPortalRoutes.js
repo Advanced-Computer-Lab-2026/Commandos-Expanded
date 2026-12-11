@@ -7,8 +7,14 @@ import { auth } from '../middleware/auth.js';
 import { role } from '../middleware/roles.js';
 import { ApiError } from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
+import { getAcademicFutureContext } from '../services/academicFutureService.js';
 
 const router = Router();
+
+router.get('/me/future-simulator', auth, role('Normal Student', 'Advising Student'), asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await getAcademicFutureContext(req.user));
+}));
 
 router.get('/me', auth, role('Normal Student', 'Advising Student'), asyncHandler(async (req, res) => {
   const student = await User.findById(req.user._id)

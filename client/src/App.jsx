@@ -46,6 +46,7 @@ import AdvisorExitExamPage from './pages/advisor/AdvisorExitExamPage';
 import DropRequestsPage from './pages/advisor/DropRequestsPage';
 import { ExitExamReviewPage } from './pages/coordinator/ExitExamDecisionModal';
 import AcceptedGradPlanPage from './pages/student/AcceptedGradPlanPage';
+import AcademicFutureSimulatorPage from './pages/student/AcademicFutureSimulatorPage';
 import WalletPage from './pages/student/WalletPage';
 import ExtraHoursSettlementPage from './pages/student/ExtraHoursSettlementPage';
 import PendingWorkPage from './pages/coordinator/PendingWorkPage';
@@ -182,6 +183,7 @@ const router = createBrowserRouter(createRoutesFromElements(
               <Route path="/student" element={<CoordinatorLayout />}>
                 <Route index element={<HomeRedirect />} />
                 <Route path="dashboard" element={<StudentDashboardRoute />} />
+                <Route path="future-simulator" element={<AcademicFutureSimulatorPage />} />
                 <Route element={<ProtectedRoute roles={['Advising Student']} />}>
                   <Route path="history" element={<AcademicHistoryPage />} />
                 </Route>

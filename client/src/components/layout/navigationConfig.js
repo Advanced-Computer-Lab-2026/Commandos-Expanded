@@ -2,6 +2,7 @@
 const studentAcademics = [
   ['Overview', '/student/dashboard', 'House'], ['My schedule', '/student/schedule', 'CalendarDays'],
   ['Registered courses', '/student/registered-courses', 'BookOpen'],
+  ['Academic future simulator', '/student/future-simulator', 'Layers'],
 ];
 export const ROLE_NAV = {
   Administrator: [

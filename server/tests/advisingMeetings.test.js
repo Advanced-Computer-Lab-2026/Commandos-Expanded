@@ -11,7 +11,7 @@ import AcademicTerm from '../models/AcademicTerm.js';
 import Notification from '../models/Notification.js';
 import { AdvisingMeeting, AdvisingNote, MeetingSlot, MeetingReminder } from '../models/AdvisingMeeting.js';
 import { ChatMessage, ChatThread } from '../models/AdvisingChat.js';
-import { bookMeeting, cancelMeeting, recordMeetingOutcome, rescheduleMeeting } from '../services/advisingMeetingService.js';
+import { bookMeeting, cancelMeeting, publishOfficeHours, recordMeetingOutcome, rescheduleMeeting } from '../services/advisingMeetingService.js';
 import { addAdvisor, assignAdvisor, removeAdvisor } from '../services/advisorManagementService.js';
 import { runMeetingReminders, sendMeetingReminderEmail } from '../services/meetingReminderService.js';
 import { meetingDate, responseHoursWithoutFriday, HOUR } from '../utils/meetingRules.js';
@@ -95,6 +95,28 @@ test('concurrent office-hour publishing cannot create overlaps', async () => {
   const body = { startsAt: future(), mode: 'In Person', room: 'Office' };
   const responses = await Promise.all([api(f.advisor, 'POST', '/office-hours', body), api(f.advisor, 'POST', '/office-hours', body)]);
   assert.deepEqual(responses.map(response => response.status).sort(), [201, 409]); assert.equal(await MeetingSlot.countDocuments(), 1);
+});
+
+test('Advisors can publish one minute ahead through the API without a notice-period restriction', async () => {
+  const startsAt = new Date(Date.now() + 60000).toISOString();
+  const response = await api(f.advisor, 'POST', '/office-hours', { startsAt, mode: 'In Person', room: 'Office' });
+  assert.equal(response.status, 201, JSON.stringify(response.body));
+  assert.equal(new Date(response.body.items[0].startsAt).toISOString(), startsAt);
+});
+
+test('Cairo local publication accepts one minute ahead in winter and summer, but never now or the past', async () => {
+  for (const day of ['2026-12-12', '2027-07-12']) {
+    const now = meetingDate(`${day}T12:00`);
+    const result = await publishOfficeHours(f.advisor, { startsAt: `${day}T12:01`, mode: 'In Person', room: 'Office' }, now);
+    assert.equal(+result.items[0].startsAt - +now, 60000);
+    for (const startsAt of [now.toISOString(), new Date(+now - 1).toISOString()]) {
+      await assert.rejects(publishOfficeHours(f.advisor, { startsAt, mode: 'In Person', room: 'Office' }, now),
+        error => error.status === 400 && /must start in the future/.test(error.message));
+    }
+    // There is no one-minute minimum either: any positive lead time is allowed.
+    const immediate = await publishOfficeHours(f.other, { startsAt: new Date(+now + 1000).toISOString(), mode: 'In Person', room: 'Office' }, now);
+    assert.equal(+immediate.items[0].startsAt - +now, 1000);
+  }
 });
 
 test('booking is assigned-advisor scoped, accepts a topic and shows only free slots without other student details', async () => {

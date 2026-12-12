@@ -59,7 +59,11 @@ export async function publishOfficeHours(actor, body, now = new Date()) {
   const startsAt = meetingDate(input.startsAt), duration = input.durationMinutes ?? 30;
   if (!Number.isInteger(duration) || duration < 5 || duration > 240) throw new ApiError(400, 'Appointment duration must be a whole number between 5 and 240 minutes.');
   const endsAt = input.endsAt ? meetingDate(input.endsAt, 'office-hours end') : new Date(+startsAt + duration * 60000);
-  if (startsAt <= now || endsAt <= startsAt || (+endsAt - +startsAt) % (duration * 60000) !== 0 || +endsAt - +startsAt > 12 * 3600000) {
+  // No minimum notice period: even a start one minute from now is valid.
+  if (startsAt <= now) {
+    throw new ApiError(400, 'Office hours must start in the future. Choose a time later than the current time in Cairo.');
+  }
+  if (endsAt <= startsAt || (+endsAt - +startsAt) % (duration * 60000) !== 0 || +endsAt - +startsAt > 12 * 3600000) {
     throw new ApiError(400, 'Use future office hours containing complete appointment slots, up to 12 hours at a time.');
   }
   const mode = enumeration(input.mode, MEETING_MODES, 'meeting mode');

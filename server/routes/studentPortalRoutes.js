@@ -8,12 +8,19 @@ import { role } from '../middleware/roles.js';
 import { ApiError } from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { getAcademicFutureContext } from '../services/academicFutureService.js';
+import { getSavedAcademicFuture, saveAcademicFutureAction } from '../services/academicFutureScenarioService.js';
 
 const router = Router();
 
 router.get('/me/future-simulator', auth, role('Normal Student', 'Advising Student'), asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json(await getAcademicFutureContext(req.user));
+  const context = await getAcademicFutureContext(req.user);
+  res.json({ ...context, savedScenario: await getSavedAcademicFuture(req.user, context) });
+}));
+
+router.put('/me/future-simulator/scenario', auth, role('Normal Student', 'Advising Student'), asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await saveAcademicFutureAction(req.user, req.body));
 }));
 
 router.get('/me', auth, role('Normal Student', 'Advising Student'), asyncHandler(async (req, res) => {

@@ -120,7 +120,7 @@ const router = createBrowserRouter(createRoutesFromElements(
                 <Route path="student-schedules" element={<StaffStudentSchedulesPage />} />
                 <Route path="schedule-audit" element={<ScheduleAuditHistoryPage />} />
                 <Route element={<ProtectedRoute roles={['Coordinator']} />}>
-                  <Route path="meetings" element={<AdvisingMeetingsPage />} />
+                  <Route path="meetings" element={<Navigate to="/coordinator/students" replace />} />
                   <Route path="extra-hours-requests" element={<CoordinatorExtraHoursTabs />}>
                     <Route index element={<ExtraHoursRequestsPage />} />
                     <Route path="request/:id" element={<ExtraHoursRequestDetailsPage />} />

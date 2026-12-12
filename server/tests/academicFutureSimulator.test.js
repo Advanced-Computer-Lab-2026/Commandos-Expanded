@@ -74,8 +74,9 @@ test('both student roles can simulate their own coursework without altering regi
   const postponed = projectAcademicFuture(context, { BASE101: { mode: 'postpone', termIndex: 1 } });
   assert.equal(postponed.timeline[0].credits, 0);
   assert.deepEqual(postponed.timeline[1].courses.map(course => course.key), ['BASE101']);
-  assert.equal(postponed.graduationTermIndex, 4);
-  assert.equal(postponed.timeline[4].courses[0].source, 'Projected');
+  assert.equal(postponed.graduationTermIndex, -1);
+  assert.match(postponed.unplaced.find(course => course.key === 'ADV202').reason, /earlier term/);
+  assert.equal(postponed.timeline[4].courses.length, 0);
 
   const conflicting = projectAcademicFuture(context, {
     BASE101: { mode: 'postpone', termIndex: 1 }, ADV202: { mode: 'take', termIndex: 1 },
@@ -88,8 +89,9 @@ test('both student roles can simulate their own coursework without altering regi
   assert.match(dropped.unplaced.find(course => course.key === 'BASE101').reason, /still required/);
 
   const taking = projectAcademicFuture(context, { OPT300: { mode: 'take', termIndex: 1 } });
-  assert.equal(taking.timeline[1].credits, elective.creditHours);
-  assert.equal(taking.graduationTermIndex, 4);
+  assert.equal(taking.timeline[1].credits, advanced.creditHours);
+  assert.match(taking.unplaced.find(course => course.key === 'OPT300').reason, /credit limit/);
+  assert.equal(taking.graduationTermIndex, 1);
   const postponedElective = projectAcademicFuture(context, { OPT300: { mode: 'postpone', termIndex: 2 } });
   assert.ok(postponedElective.timeline[4].courses.some(course => course.key === 'OPT300'));
 
@@ -97,4 +99,48 @@ test('both student roles can simulate their own coursework without altering regi
   assert.equal(persisted.selectedCourses.length, 1);
   assert.equal(String(persisted.selectedCourses[0].course), String(foundation._id));
   assert.deepEqual(persisted.updatedAt, schedule.updatedAt);
+
+  const save = (user, body) => fetch(`http://127.0.0.1:${server.address().port}/api/student-portal/me/future-simulator/scenario`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json',
+      ...(user ? { Authorization: `Bearer ${jwt.sign({ sub: String(user._id) }, process.env.JWT_SECRET)}` } : {}) },
+    body: JSON.stringify(body),
+  });
+  const termKey = context.terms[0].key;
+  const addElective = { termKey, expectedVersion: 0, action: { kind: 'edit', courseKey: 'OPT300', edit: { mode: 'take', termIndex: 4 } } };
+  assert.equal((await save(null, addElective)).status, 401);
+  assert.equal((await save(advisor, addElective)).status, 403);
+  const savedResponse = await save(student, addElective);
+  assert.equal(savedResponse.status, 200);
+  const saved = await savedResponse.json();
+  assert.equal(saved.version, 1);
+  assert.deepEqual(saved.edits.OPT300, { mode: 'take', termIndex: 4 });
+  assert.deepEqual(saved.previousEdits, {});
+  const restored = await (await request(student)).json();
+  assert.deepEqual(restored.savedScenario, saved);
+  assert.equal((await (await request(other)).json()).savedScenario.version, 0);
+  assert.equal((await save(student, addElective)).status, 409, 'stale sessions cannot overwrite the saved plan');
+
+  const overAllowance = await save(student, { ...addElective, expectedVersion: 1,
+    action: { kind: 'edit', courseKey: 'OPT300', edit: { mode: 'take', termIndex: 1 } } });
+  assert.equal(overAllowance.status, 400);
+  assert.match((await overAllowance.json()).message, /exceeding its allowance/);
+  const invalidPrerequisite = await save(student, { ...addElective, expectedVersion: 1,
+    action: { kind: 'edit', courseKey: 'BASE101', edit: { mode: 'take', termIndex: 1 } } });
+  assert.equal(invalidPrerequisite.status, 400);
+  assert.match((await invalidPrerequisite.json()).message, /earlier term/);
+  assert.deepEqual((await (await request(student)).json()).savedScenario, saved, 'rejected changes are not saved');
+
+  const undo = await save(student, { termKey, expectedVersion: 1, action: { kind: 'undo', courseKey: 'OPT300' } });
+  const undone = await undo.json();
+  assert.equal(undone.version, 2);
+  assert.deepEqual(undone.edits, {});
+  assert.deepEqual(undone.previousEdits, saved.edits);
+  const reset = await save(student, { termKey, expectedVersion: 2, action: { kind: 'reset' } });
+  assert.deepEqual(await reset.json(), { edits: {}, previousEdits: null, version: 3 });
+
+  const normalSave = await save(other, { termKey, expectedVersion: 0, action: { kind: 'edit', courseKey: 'BASE101', edit: { mode: 'drop' } } });
+  assert.equal(normalSave.status, 200);
+  assert.deepEqual((await (await request(other)).json()).savedScenario.edits, { BASE101: { mode: 'drop' } });
+  assert.equal((await (await request(student)).json()).savedScenario.version, 3);
+  assert.deepEqual((await Schedule.findById(schedule._id).lean()).updatedAt, schedule.updatedAt, 'simulator saves never change registrations');
 });

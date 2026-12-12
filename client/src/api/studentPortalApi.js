@@ -5,3 +5,6 @@ export const getMyStudentPortal = (signal) =>
 
 export const getMyAcademicFuture = (_query, signal) =>
   client.get('/student-portal/me/future-simulator', { signal }).then(response => response.data);
+
+export const saveMyAcademicFutureAction = (body) =>
+  client.put('/student-portal/me/future-simulator/scenario', body).then(response => response.data);

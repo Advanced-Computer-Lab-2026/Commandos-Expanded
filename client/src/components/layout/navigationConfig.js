@@ -10,7 +10,7 @@ export const ROLE_NAV = {
     { group: 'Records', items: [['Students', '/admin/students', 'Users'], ['Schedule audit', '/admin/schedule-audit', 'FileClock'], ['Financial records', '/admin/financial-records', 'Wallet']] },
   ],
   Coordinator: [
-    { group: 'Workspace', items: [['Review queue', '/coordinator/pending-work', 'Inbox'], ['Students', '/coordinator/students', 'Users'], ['Advising meetings', '/coordinator/meetings', 'CalendarDays']] },
+    { group: 'Workspace', items: [['Review queue', '/coordinator/pending-work', 'Inbox'], ['Students', '/coordinator/students', 'Users']] },
     { group: 'Decisions', items: [['Graduation plans', '/coordinator/graduation-plans', 'Layers'], ['Course removal requests', '/coordinator/mandatory-removal-requests', 'FileText'], ['Slot changes', '/coordinator/slot-changes', 'ArrowLeftRight'], ['Extra-hours requests', '/coordinator/extra-hours-requests', 'Wallet']] },
     { group: 'Planning & records', items: [['Advisors', '/coordinator/advisors', 'Users'], ['Advisor assignments', '/coordinator/student-advisors', 'UserRoundCheck'], ['Schedule templates', '/coordinator/schedule-templates', 'CalendarDays'], ['Schedule audit', '/coordinator/schedule-audit', 'FileClock']] },
   ],

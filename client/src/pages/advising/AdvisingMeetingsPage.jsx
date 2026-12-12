@@ -66,25 +66,11 @@ function CoordinatorOversight() {
   </>;
 }
 
-function CoordinatorConversations() {
-  const [page, setPage] = useState(1), [thread, setThread] = useState(null);
-  const resource = useMeetingResource(`/conversations?page=${page}&limit=10`);
-  return <section className="data-card">
-    <ResourceFeedback resource={resource} />
-    {resource.data?.items.length === 0 && <PortalState compact title="No conversations yet" />}
-    {resource.data?.items.length > 0 && <div className="meeting-table-wrap"><table><thead><tr><th>Student</th><th>Advisor</th><th>Last message</th><th>Assignment</th><th>Action</th></tr></thead><tbody>
-      {resource.data.items.map(item => <tr key={item.id}><td>{item.student.fullName}<br />{item.student.studentId}</td><td>{item.advisor.fullName}</td><td>{formatDateTime(item.lastMessageAt)}</td><td>{item.archived ? 'Previous assignment' : 'Current assignment'}</td><td><button className="text-button" type="button" onClick={() => setThread(item.id)}>Read conversation</button></td></tr>)}
-    </tbody></table></div>}
-    {resource.data && <PageNumbers page={page} total={resource.data.total} limit={resource.data.limit} noun="conversations" onPage={setPage} />}
-    {thread && <ConversationReader key={thread} threadId={thread} onClose={() => setThread(null)} />}
-  </section>;
-}
-
 export default function AdvisingMeetingsPage() {
   const { user } = useAuth(), [search, setSearch] = useSearchParams(), tabsId = useId();
   const { key: locationKey } = useLocation();
   const advisor = user.role === 'Advisor', student = user.role === 'Advising Student', coordinator = user.role === 'Coordinator';
-  const tabs = coordinator ? [['oversight', 'Oversight'], ['appointments', 'Appointments'], ['conversations', 'Conversations']]
+  const tabs = coordinator ? [['oversight', 'Oversight'], ['appointments', 'Appointments']]
     : advisor ? [['appointments', 'Appointments'], ['availability', 'Office hours'], ['messages', 'Messages awaiting reply']]
       : [['appointments', 'My appointments'], ['availability', 'Book a meeting']];
   const [tabSelection, setTabSelection] = useState(null);
@@ -160,7 +146,6 @@ export default function AdvisingMeetingsPage() {
     {error && !dialog && <PortalState tone="error" title="Meeting action could not be completed" description={error} />}
     <div role="tabpanel" id={`${tabsId}-${tab}-panel`} aria-labelledby={`${tabsId}-${tab}`}>
     {tab === 'oversight' && <CoordinatorOversight />}
-    {tab === 'conversations' && <CoordinatorConversations />}
     {tab === 'messages' && <section className="data-card"><div className="meeting-section-heading"><div><h2>Messages awaiting your reply</h2><p>The 48-hour response clock excludes Fridays. Follow-up messages do not reset the clock.</p></div></div>
       <ResourceFeedback resource={pending} />{pending.data?.items.length ? <UnansweredTable items={pending.data.items} role="Advisor" /> : pending.data && <PortalState compact title="No unanswered student messages" />}</section>}
     {tab === 'appointments' && <section className="data-card" id="meeting-appointments">

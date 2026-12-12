@@ -9,6 +9,7 @@ import FinancialReversalRequest from './models/FinancialReversalRequest.js';
 import ProbationEmailDelivery from './models/ProbationEmailDelivery.js';
 import CalendarConnection from './models/CalendarConnection.js';
 import CalendarOAuthState from './models/CalendarOAuthState.js';
+import AcademicFutureScenario from './models/AcademicFutureScenario.js';
 import calendarRoutes from './routes/calendarRoutes.js';
 import { startNotificationJobs } from './services/notificationJobsService.js';
 dotenv.config({ quiet: true });
@@ -124,7 +125,7 @@ if (
 ) {
   await connectDB();
 
-  await Promise.all([ChatMessage.init(), ChatThread.init(), ChatTyping.init(), Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init(), PaymentAttempt.init(), FinancialReversalRequest.init(), AdvisingMeeting.init(), AdvisingNote.init(), MeetingSlot.init(), MeetingReminder.init()]);
+  await Promise.all([ChatMessage.init(), ChatThread.init(), ChatTyping.init(), Notification.init(), ProbationEmailDelivery.init(), CalendarConnection.init(), CalendarOAuthState.init(), AcademicFutureScenario.init(), PaymentAttempt.init(), FinancialReversalRequest.init(), AdvisingMeeting.init(), AdvisingNote.init(), MeetingSlot.init(), MeetingReminder.init()]);
   startNotificationJobs();
 
   app.listen(PORT, () => {

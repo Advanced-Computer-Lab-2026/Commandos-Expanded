@@ -196,6 +196,9 @@
 .future-assumptions p { margin-block: 4px 10px; max-width: 74ch; font-size: 15px; line-height: 1.6; }
 
 .future-course-fields {
+  border: 0;
+  margin: 0;
+  min-width: 0;
   display: grid;
   gap: 15px;
   padding: 20px clamp(18px, 4vw, 28px);

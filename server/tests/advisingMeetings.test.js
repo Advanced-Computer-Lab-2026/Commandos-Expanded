@@ -88,7 +88,25 @@ test('office hours default to 30 minutes and reject invalid times, missing locat
     { startsAt: future(72), mode: 'In Person', room: 'A', durationMinutes: 0 },
   ]) assert.equal((await api(f.advisor, 'POST', '/office-hours', body)).status, 400);
   const start = future(96), end = new Date(+new Date(start) + HOUR).toISOString();
-  assert.equal((await slots(96, { startsAt: start, endsAt: end })).length, 2);
+  const custom = await slots(96, { startsAt: start, endsAt: end });
+  assert.equal(custom.length, 1);
+  assert.equal(+new Date(custom[0].endsAt) - +new Date(custom[0].startsAt), HOUR);
+});
+
+test('an explicit end time creates one meeting with its exact duration, including 23:00–23:20 Cairo', async () => {
+  const now = meetingDate('2026-12-12T22:00');
+  for (const [startsAt, endsAt, minutes] of [
+    ['2026-12-12T23:00', '2026-12-12T23:20', 20],
+    ['2026-12-13T10:00', '2026-12-13T10:45', 45],
+    ['2026-12-13T23:50', '2026-12-14T00:10', 20],
+  ]) {
+    const result = await publishOfficeHours(f.advisor, { startsAt, endsAt, mode: 'In Person', room: 'Office' }, now);
+    assert.equal(result.items.length, 1);
+    assert.equal(+result.items[0].endsAt - +result.items[0].startsAt, minutes * 60000);
+  }
+  for (const endsAt of ['2026-12-14T10:00', '2026-12-14T09:59']) {
+    await assert.rejects(publishOfficeHours(f.advisor, { startsAt: '2026-12-14T10:00', endsAt, mode: 'In Person', room: 'Office' }, now), { status: 400 });
+  }
 });
 
 test('concurrent office-hour publishing cannot create overlaps', async () => {

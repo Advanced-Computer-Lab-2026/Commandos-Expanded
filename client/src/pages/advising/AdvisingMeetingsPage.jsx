@@ -91,7 +91,7 @@ export default function AdvisingMeetingsPage() {
     setSearch(nextSearch, { replace: true });
   };
   const [dialog, setDialog] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
-  const [form, setForm] = useState({ startsAt: '', endsAt: '', durationMinutes: 30, mode: 'In Person', room: '', customLink: '' });
+  const [form, setForm] = useState({ startsAt: '', endsAt: '', mode: 'In Person', room: '', customLink: '' });
   const [topic, setTopic] = useState(topics[0]), [description, setDescription] = useState(''), [slotId, setSlotId] = useState('');
   const [reason, setReason] = useState(''), [attendance, setAttendance] = useState('Attended'), [note, setNote] = useState(''), [link, setLink] = useState('');
   const params = new URLSearchParams({ page, limit: 10 });
@@ -125,7 +125,7 @@ export default function AdvisingMeetingsPage() {
   };
   const submitDialog = event => {
     event.preventDefault();
-    if (dialog.type === 'publish') return act(() => meetingPost('/office-hours', { ...form, durationMinutes: Number(form.durationMinutes), ...(form.endsAt ? {} : { endsAt: undefined }) }));
+    if (dialog.type === 'publish') return act(() => meetingPost('/office-hours', { ...form, ...(form.endsAt ? {} : { endsAt: undefined }) }));
     if (dialog.type === 'book') return act(() => meetingPost('', { slotId: dialog.slot.id, topic, description }));
     if (dialog.type === 'cancel') return act(() => meetingPost(`/${dialog.meeting.id}/cancel`, { version: dialog.meeting.version, reason }));
     if (dialog.type === 'reschedule') return act(() => meetingPost(`/${dialog.meeting.id}/reschedule`, { version: dialog.meeting.version, slotId }));
@@ -186,11 +186,10 @@ export default function AdvisingMeetingsPage() {
     {dialog && <Modal title={({ publish: 'Publish office hours', book: 'Book advising meeting', cancel: 'Cancel meeting', reschedule: 'Reschedule meeting', outcome: 'Record attendance and notes', link: 'Update meeting link' })[dialog.type]} hideHeadingText={dialog.type === 'publish'} onClose={() => setDialog(null)} busy={busy}>
       <form className={`meeting-dialog${dialog.type === 'publish' ? ' meeting-publish-dialog' : ''}`} onSubmit={submitDialog}>
         {dialog.type === 'publish' ? <>
-          <p className="meeting-help">Default appointments last 30 minutes. An optional end time splits your office hours into consecutive appointment slots.</p>
+          <p className="meeting-help">Leave the end time empty for a 30-minute meeting, or enter an end time to set its duration.</p>
           <div className="meeting-form">
             <label>Starts at · Cairo<input data-autofocus type="datetime-local" required value={form.startsAt} onChange={event => setForm({ ...form, startsAt: event.target.value })} /></label>
             <label>Office hours end · Cairo (optional)<input type="datetime-local" value={form.endsAt} onChange={event => setForm({ ...form, endsAt: event.target.value })} /></label>
-            <label>Appointment duration (minutes)<input type="number" required min="5" max="240" value={form.durationMinutes} onChange={event => setForm({ ...form, durationMinutes: event.target.value })} /></label>
             <label>Meeting mode<select value={form.mode} onChange={event => setForm({ ...form, mode: event.target.value })}><option>In Person</option><option>Online</option></select></label>
             {form.mode === 'In Person' ? <label>Room<input required maxLength={200} value={form.room} onChange={event => setForm({ ...form, room: event.target.value })} /></label>
               : <label>Your meeting link<input type="url" required maxLength={2000} placeholder="https://…" value={form.customLink} onChange={event => setForm({ ...form, customLink: event.target.value })} /><small>Paste a meeting link from any provider. Your booked student can open it from their appointment.</small></label>}

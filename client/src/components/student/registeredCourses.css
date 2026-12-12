@@ -6,6 +6,13 @@
 .ed-shell .ed-main .rc-term p { margin: 4px 0 0; font-size: 13px; color: var(--sub); }
 
 .registered-courses-card { overflow-x: auto; }
+.ed-shell .ed-main .registered-courses-table .rc-drop {
+  background: var(--danger, #b42318);
+  border: 1px solid var(--danger, #b42318);
+  color: #fff;
+  white-space: nowrap;
+}
+.ed-shell .ed-main .registered-courses-table .rc-drop:hover:not(:disabled) { filter: brightness(.9); }
 .ed-shell .ed-main .registered-courses-table { width: 100%; border-collapse: collapse; text-align: left; }
 .ed-shell .ed-main .registered-courses-table caption { padding: 20px; text-align: left; font-weight: 600; }
 .ed-shell .ed-main .registered-courses-table th,

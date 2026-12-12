@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import ClickableTableRow from '../../components/common/ClickableTableRow';
 import PortalState from '../../components/layout/PortalState';
+import Modal from '../../components/admin/Modal';
 import { getCourseDropRequests, reviewCourseDropRequest } from '../../api/courseDropRequestApi';
 import './dropRequests.css';
 
@@ -15,6 +16,7 @@ export default function DropRequestsPage() {
   const [notice, setNotice] = useState('');
   const [selectedId, setSelectedId] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [decision, setDecision] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -36,8 +38,16 @@ export default function DropRequestsPage() {
     setReloadKey(value => value + 1);
   }, []);
 
-  const decide = async (event, request, status) => {
+  const confirmDecision = (event, request, status) => {
     event.stopPropagation();
+    if (busyId) return;
+    setActionError('');
+    setDecision({ request, status });
+  };
+
+  const decide = async () => {
+    if (!decision || busyId) return;
+    const { request, status } = decision;
     setBusyId(request.id);
     setActionError('');
     setNotice('');
@@ -45,6 +55,7 @@ export default function DropRequestsPage() {
       const result = await reviewCourseDropRequest(request.id, status);
       setItems(previous => previous.map(item => item.id === request.id ? result.request : item));
       setNotice(`Request ${status.toLowerCase()}.`);
+      setDecision(null);
     } catch (error) {
       setActionError(error.response?.data?.message || 'The decision could not be saved. Please try again.');
     } finally {
@@ -54,7 +65,7 @@ export default function DropRequestsPage() {
 
   return <div className="dr-page">
     {notice && <p className="dr-notice" role="status">{notice}</p>}
-    {actionError && <p className="form-error" role="alert">{actionError}</p>}
+    {actionError && !decision && <p className="form-error" role="alert">{actionError}</p>}
     {loading && <PortalState tone="loading" title="Loading drop requests" description="Retrieving requests from your advising roster." />}
     {!loading && loadError && <PortalState tone="error" title="Requests could not be loaded" description={loadError} actionLabel="Try again" onAction={reload} />}
     {!loading && !loadError && items.length === 0 && <PortalState title="No course drop requests" description="Requests from your assigned advising students will appear here." />}
@@ -72,12 +83,26 @@ export default function DropRequestsPage() {
           <td><span className={`dr-status dr-status--${request.status.toLowerCase()}`}>{request.status}</span></td>
           <td><div className="dr-actions">
             {request.status === 'Pending' ? <>
-              <button type="button" className="dr-approve" disabled={Boolean(busyId)} onClick={event => decide(event, request, 'Approved')}><Check size={15} aria-hidden="true" />Approve</button>
-              <button type="button" className="dr-reject" disabled={Boolean(busyId)} onClick={event => decide(event, request, 'Rejected')}><X size={15} aria-hidden="true" />Reject</button>
+              <button type="button" className="dr-approve" disabled={Boolean(busyId)} onClick={event => confirmDecision(event, request, 'Approved')}><Check size={15} aria-hidden="true" />Approve</button>
+              <button type="button" className="dr-reject" disabled={Boolean(busyId)} onClick={event => confirmDecision(event, request, 'Rejected')}><X size={15} aria-hidden="true" />Reject</button>
             </> : <span className="dr-reviewed">Reviewed {request.reviewedAt ? dateLabel(request.reviewedAt) : ''}</span>}
           </div></td>
         </ClickableTableRow>)}</tbody>
       </table>
     </div>}
+    {decision && <Modal title={decision.status === 'Approved' ? 'Approve course drop?' : 'Reject course drop?'}
+      subtitle={`${decision.request.student?.fullName || 'Student'} · ${decision.request.course?.code || 'Course'}`}
+      busy={Boolean(busyId)} onClose={() => { setDecision(null); setActionError(''); }}>
+      <div className="dr-confirmation">
+        <p>Are you sure you want to {decision.status === 'Approved' ? 'approve' : 'reject'} this course-drop request?</p>
+        {actionError && <p className="form-error" role="alert">{actionError}</p>}
+      </div>
+      <footer className="modal-actions">
+        <button type="button" className="secondary" data-autofocus disabled={Boolean(busyId)} onClick={() => { setDecision(null); setActionError(''); }}>Cancel</button>
+        <button type="button" className={decision.status === 'Approved' ? 'primary' : 'danger'} disabled={Boolean(busyId)} onClick={decide}>
+          {busyId ? 'Saving…' : decision.status === 'Approved' ? 'Approve' : 'Reject'}
+        </button>
+      </footer>
+    </Modal>}
   </div>;
 }

@@ -56,15 +56,19 @@ export async function notifyMeeting(meeting, title, event, session) {
 export async function publishOfficeHours(actor, body, now = new Date()) {
   requireMeetingRole(actor, ['Advisor']);
   const input = bodyFields(body, ['startsAt', 'endsAt', 'durationMinutes', 'mode', 'room', 'customLink']);
-  const startsAt = meetingDate(input.startsAt), duration = input.durationMinutes ?? 30;
-  if (!Number.isInteger(duration) || duration < 5 || duration > 240) throw new ApiError(400, 'Appointment duration must be a whole number between 5 and 240 minutes.');
-  const endsAt = input.endsAt ? meetingDate(input.endsAt, 'office-hours end') : new Date(+startsAt + duration * 60000);
+  const startsAt = meetingDate(input.startsAt);
+  if (input.durationMinutes !== undefined && (!Number.isInteger(input.durationMinutes) || input.durationMinutes < 5 || input.durationMinutes > 240)) {
+    throw new ApiError(400, 'Appointment duration must be a whole number between 5 and 240 minutes.');
+  }
+  const endsAt = input.endsAt ? meetingDate(input.endsAt, 'office-hours end') : new Date(+startsAt + (input.durationMinutes ?? 30) * 60000);
   // No minimum notice period: even a start one minute from now is valid.
   if (startsAt <= now) {
     throw new ApiError(400, 'Office hours must start in the future. Choose a time later than the current time in Cairo.');
   }
-  if (endsAt <= startsAt || (+endsAt - +startsAt) % (duration * 60000) !== 0 || +endsAt - +startsAt > 12 * 3600000) {
-    throw new ApiError(400, 'Use future office hours containing complete appointment slots, up to 12 hours at a time.');
+  const duration = input.durationMinutes ?? ((+endsAt - +startsAt) / 60000);
+  if (endsAt <= startsAt || (+endsAt - +startsAt) % 60000 !== 0
+    || (+endsAt - +startsAt) % (duration * 60000) !== 0 || +endsAt - +startsAt > 12 * 3600000) {
+    throw new ApiError(400, 'The end time must be after the start time, in whole minutes, with office hours lasting no more than 12 hours.');
   }
   const mode = enumeration(input.mode, MEETING_MODES, 'meeting mode');
   const room = mode === 'In Person' ? meetingText(input.room, 'Room', 200) : '';
